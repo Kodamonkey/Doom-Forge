@@ -38,10 +38,26 @@ class MobilityStateTest {
         var s = airborne(5); s.record(DOUBLE_JUMP, 100, T); s.record(AIR_DASH, 110, T); s.land();
         assertEquals(0, s.airJumpsUsed()); assertEquals(0, s.airDashesUsed());
     }
-    @Test void rejectionSyncsCharges() {
+    @Test void rejectionAdoptsHigherServerCount() {
+        var s = airborne(5);
+        assertTrue(s.applyRejection(s.flight(), 1, 1));
+        assertEquals(1, s.airJumpsUsed()); assertEquals(1, s.airDashesUsed());
+    }
+    @Test void rejectionNeverRefunds() {
+        var s = airborne(5); s.record(DOUBLE_JUMP, 100, T);
+        assertTrue(s.applyRejection(s.flight(), 0, 0));
+        assertEquals(1, s.airJumpsUsed());
+    }
+    @Test void rejectionKeepsLaterPrediction() {
         var s = airborne(5); s.record(DOUBLE_JUMP, 100, T); s.record(AIR_DASH, 110, T);
-        assertTrue(s.applyRejection(s.flight(), 1, 0));
-        assertEquals(1, s.airJumpsUsed()); assertEquals(0, s.airDashesUsed());
+        assertTrue(s.applyRejection(s.flight(), 0, 0));
+        assertEquals(1, s.airJumpsUsed()); assertEquals(1, s.airDashesUsed());
+    }
+    @Test void landThenTickGroundStartsNewFlight() {
+        var s = airborne(5); int before = s.flight(); s.record(DOUBLE_JUMP, 100, T);
+        s.land(); s.tickGround(false);
+        assertEquals(before + 1, s.flight());
+        assertEquals(0, s.airJumpsUsed()); assertEquals(0, s.airDashesUsed());
     }
     @Test void staleRejectionIgnored() {
         var s = airborne(5); int old = s.flight(); s.record(AIR_DASH, 100, T);

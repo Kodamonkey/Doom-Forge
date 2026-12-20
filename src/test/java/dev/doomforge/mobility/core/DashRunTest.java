@@ -24,4 +24,8 @@ class DashRunTest {
         assertEquals(DashStep.EXIT, r.step());
         assertFalse(r.active());
     }
+    @Test void resetLeavesNoPendingExit() {
+        var r = new DashRun(); r.start(new Dir(0, 1), 4); r.step(); r.reset();
+        assertFalse(r.active()); assertEquals(DashStep.IDLE, r.step());
+    }
 }

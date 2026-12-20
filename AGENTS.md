@@ -33,7 +33,7 @@ El índice completo está en `docs/context/README.md`.
 
 1. **Un solo puente a Epic Fight.** Solo el paquete `dev.doomforge.compat.epicfight` (y sus subpaquetes) importa `yesman.epicfight.*`.
 2. **Núcleo puro.** Los paquetes `core` (`dev.doomforge.mobility.core` y los de etapas futuras) no importan `net.minecraft.*`, `net.neoforged.*` ni `yesman.*`. Toda regla de juego vive ahí, con pruebas unitarias.
-3. **Cliente separado.** El código de solo cliente vive en paquetes llamados `client`. Nada fuera de un paquete `client` lo referencia, con **una sola excepción**: pasar una referencia a método de un manejador de red de cliente a `PayloadRegistrar.playToClient`. Un servidor dedicado tiene que arrancar: `./gradlew runServer` debe llegar a `Done (`.
+3. **Cliente separado.** El código de solo cliente vive en paquetes llamados `client`. Nada fuera de un paquete `client` lo referencia, con **una sola excepción**: pasar una lambda que llama al manejador de red de cliente a `PayloadRegistrar.playToClient` (no una referencia a método: ver D-028). Un servidor dedicado tiene que arrancar: `./gradlew runServer` debe llegar a `Done (`.
 4. **Confirma antes de usar.** Cada llamada a Epic Fight se comprueba contra el `-sources.jar` de la versión fijada. La rama de GitHub no corresponde a la versión publicada.
 5. **No copies recursos de Epic Fight.** Sus animaciones, modelos y texturas son "todos los derechos reservados". Se referencian en tiempo de ejecución; nunca entran al repositorio.
 6. **Versiones fijadas.** No subas versiones de NeoForge, ModDevGradle, Gradle o Epic Fight sin registrar la decisión en `docs/context/decisions.md`. Los valores vigentes están en `docs/context/tech-stack.md`; si otro archivo dice otra cosa, manda ese.

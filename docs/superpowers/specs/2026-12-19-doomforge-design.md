@@ -193,7 +193,9 @@ Todos configurables en la configuración de servidor, que se sincroniza a los cl
    - **Tiempo:** en la regla 6 descuenta `serverTimingSlack` ticks. Las peticiones llegan con retraso variable y un cliente honesto no debe ser rechazado por eso.
    - **Aterrizajes:** el servidor no puede perderse un aterrizaje. Además de revisar cada tick si el jugador está en el suelo, recupera las cargas cuando NeoForge le avisa de una caída (`LivingFallEvent`), que se dispara al procesar el paquete de movimiento que aterriza.
 4. **Si acepta:** cobra estamina, registra la carga, reinicia la distancia de caída, abre la ventana de invulnerabilidad si es un dash, y emite sonido y partículas para los demás jugadores.
-5. **Si rechaza:** le responde al cliente con el motivo, el número de vuelo que recibió y **las cargas usadas según el servidor**. Si el cliente sigue en ese mismo vuelo, reemplaza sus cargas por las del servidor; si ya aterrizó, ignora la respuesta. Si hay un dash en curso, termina en ese momento. El movimiento ya aplicado no se deshace (lo decide el cliente), pero un movimiento rechazado no reinicia la caída en el servidor ni da invulnerabilidad.
+5. **Si rechaza:** le responde al cliente con el motivo, el número de vuelo que recibió y **las cargas usadas según el servidor**. Si el cliente sigue en ese mismo vuelo, mezcla sus cargas con las del servidor usando el máximo; si ya aterrizó, ignora la respuesta. Si hay un dash en curso, termina en ese momento. El movimiento ya aplicado no se deshace (lo decide el cliente), pero un movimiento rechazado no reinicia la caída en el servidor ni da invulnerabilidad.
+
+> Nota (D-030): el cliente mezcla las cargas con el máximo y no las reemplaza; un rechazo nunca devuelve un movimiento.
 
 Por qué el rechazo corrige en vez de devolver la carga: si el servidor dice "no te quedan cargas" y el cliente se la devuelve, el cliente puede repetir el movimiento gratis una y otra vez hasta aterrizar.
 

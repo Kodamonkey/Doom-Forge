@@ -34,7 +34,7 @@ public class DoomForge {
 
         NeoForge.EVENT_BUS.addListener(DebugCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onPlayerTick);
-        NeoForge.EVENT_BUS.addListener(MobilityTicker::onFall);
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, MobilityTicker::onFall);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onFlyableFall);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DashInvulnerability::onIncomingDamage);
         EpicFightBridge.registerDodgeWindow(DashInvulnerability::blocks);

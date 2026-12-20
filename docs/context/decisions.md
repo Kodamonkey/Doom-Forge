@@ -32,9 +32,13 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-022 | 2026-12-19 | El control aéreo no aumenta la velocidad | Asistente | Vigente |
 | D-023 | 2026-12-19 | Invulnerabilidad del dash igual al esquive de Epic Fight | Asistente | Vigente |
 | D-024 | 2026-12-20 | Se juega en solitario: el ajuste se hace para un jugador | Dueño | Vigente |
-| D-025 | 2026-12-19 | El servidor valida con tolerancia y el rechazo corrige en vez de devolver | Asistente | Vigente |
+| D-025 | 2026-12-19 | El servidor valida con tolerancia y el rechazo corrige en vez de devolver | Asistente | Modificada por D-030 |
 | D-026 | 2026-12-20 | Hechicería tecnológica (magia con ciencia) al backlog, con poderes y nombres propios | Dueño (idea), asistente (alcance) | Backlog |
 | D-027 | 2026-12-20 | El plan de la Etapa 1 se ejecuta con un agente por tarea y revisión entre tareas | Dueño | Vigente |
+| D-028 | 2026-12-20 | El manejador de red del cliente se registra como lambda, no como referencia a método | Agente controlador (por revisar por el dueño) | Vigente |
+| D-029 | 2026-12-20 | La Etapa 1 cierra como "Código terminado" hasta que pasen las pruebas del dueño en el juego | Agente controlador (por revisar por el dueño) | Vigente |
+| D-030 | 2026-12-20 | Un rechazo mezcla las cargas con el máximo y nunca devuelve un movimiento (modifica D-025) | Agente controlador (por revisar por el dueño) | Vigente |
+| D-031 | 2026-12-20 | El dash termina antes al aterrizar o al entrar en un fluido | Agente controlador (por revisar por el dueño) | Vigente |
 
 ---
 
@@ -199,6 +203,8 @@ El dueño jugará en solitario (2026-12-20). Consecuencias:
 
 ## D-025 · Servidor tolerante y rechazo que corrige
 
+**Estado: modificada por D-030** (el rechazo ya no copia los contadores del servidor: los mezcla con el máximo). El texto original se conserva abajo.
+
 El servidor solo conoce el estado del jugador por los paquetes del cliente, que llegan con retraso variable. Sin tolerancia, rechaza a clientes honestos. Por eso:
 
 - Descuenta `serverTimingSlack` ticks (2) en el intervalo mínimo.
@@ -221,6 +227,42 @@ Se diseña con su propia sesión de diseño, después de jugar la Etapa 2. Pregu
 ## D-027 · Ejecución con un agente por tarea
 
 El dueño aprobó el 2026-12-20 ejecutar el plan con `superpowers:subagent-driven-development`: un agente nuevo implementa cada tarea y otro la revisa antes de la siguiente. Las 8 tareas comparten nombres y firmas, y un error en la red o en el puente con Epic Fight cuesta caro de rastrear si se detecta al final.
+
+## D-028 · Manejador de red del cliente como lambda
+
+**Decidido el 2026-12-20 por el agente controlador durante la ejecución; pendiente de revisión del dueño.**
+
+El manejador de red del cliente se registra en `PayloadRegistrar.playToClient` como una lambda que llama a `ClientMobility.onRejected`, no como referencia a método (`ClientMobility::onRejected`).
+
+**Por qué:** una referencia `::` hace que la JVM resuelva `ClientMobility` al ejecutar `register()`, y eso rompe un servidor dedicado (la clase es de solo cliente). El cuerpo de una lambda solo carga la clase cuando se invoca.
+**Consecuencia:** la excepción de la regla 3 de `AGENTS.md` pasa a hablar de una lambda.
+
+## D-029 · La Etapa 1 cierra como "Código terminado"
+
+**Decidido el 2026-12-20 por el agente controlador durante la ejecución; pendiente de revisión del dueño.**
+
+La Etapa 1 queda en "Código terminado" hasta que el dueño pase las comprobaciones en el juego. El segundo cliente de prueba opcional (`runClient2`) se omitió porque el dueño juega en solitario (D-024).
+
+**Por qué:** lo que el jugador ve y siente solo lo puede comprobar una persona.
+**Consecuencia:** el estado "Terminada" espera el visto bueno del dueño.
+
+## D-030 · El rechazo nunca devuelve un movimiento
+
+**Decidido el 2026-12-20 por el agente controlador durante la ejecución; pendiente de revisión del dueño.** Modifica D-025 y el paso 5 de la sección 7.4 del diseño.
+
+Al rechazar, el cliente mezcla sus cargas con las del servidor usando el máximo (`Math.max`), y nunca las reemplaza a la baja.
+
+**Por qué:** copiar los contadores devolvía una carga con cualquier rechazo que no fuera `NO_CHARGES` (por ejemplo `TOO_SOON`), y con las respuestas que llegan después de una predicción más nueva.
+**Consecuencia:** `MobilityState.applyRejection` usa el máximo; hay pruebas `rejectionNeverRefunds` y `rejectionKeepsLaterPrediction`.
+
+## D-031 · El dash termina al aterrizar o al entrar en un fluido
+
+**Decidido el 2026-12-20 por el agente controlador durante la ejecución; pendiente de revisión del dueño.**
+
+Si el dash está activo y el jugador queda en el suelo o dentro de un fluido, `ClientMobility` llama a `DASH.stop()` y el dash termina con el recorte normal de salida (EXIT).
+
+**Por qué:** seguir empujando a velocidad de dash por el suelo o el agua no es lo que se diseñó, y es el mismo camino que ya usa el bloqueo de movimiento.
+**Consecuencia:** hay que comprobarlo en el juego (dash corto cerca del suelo, dash hacia el agua).
 
 ---
 

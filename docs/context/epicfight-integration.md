@@ -213,6 +213,18 @@ Trampas:
 - 2026-12-20 · NeoForge: `PlayerTickEvent.Post`, `LivingFallEvent`, `PlayerFlyableFallEvent`, `LivingIncomingDamageEvent`, `AttachmentType.builder`, `NeoForgeRegistries.ATTACHMENT_TYPES`, `RegisterPayloadHandlersEvent#registrar("1")` con `playToServer`/`playToClient`, `PacketDistributor.sendToPlayer`, `ModConfigSpec`, `Player#mayFly()` y `ItemStack#canElytraFly(LivingEntity)` · comprobado (compilados con los nombres y paquetes del plan, sin cambios) · Claude
 - 2026-12-20 · Servidor dedicado con la Tarea 5 (config, adjuntos, cargas de red, ganchos de daño) · comprobado · `runServer` llegó a `Done (4.382s)!`, creó `run/config/doomforge-server.toml` y no hubo errores de carga útil ni de configuración · Claude
 - **Pendiente (paso 7, [Persona]):** probar `/doomforge debug status` y `drain` en el juego (valor de `battleMode` con R, recarga en modo normal para D-013, `drain 5` y `drain 100`).
+- 2026-12-20 · `EventHook` ordena los suscriptores con `Comparator.reverseOrder()`: una prioridad mayor corre primero; la nuestra (2) corre antes que `GuardSkill` (1) · coincide con el jar (javap -c) · Claude
+- 2026-12-20 · `CancelableEventHook.processSub` salta los suscriptores posteriores una vez cancelado el evento · coincide con el jar (javap -c) · Claude
+- 2026-12-20 · Un `TakeDamageEvent.Income` cancelado hace que `LivingEntityPatch.tryHurt` devuelva `AttackResult` `MISSED`, y `VanillaEntityEventHooks.onDamageIncomes` cancela entonces el evento de NeoForge · coincide con el jar (javap -c) · Claude
+- 2026-12-20 · El filtro de daño del dash coincide con el validador de `DodgeAnimation` · coincide con el jar (javap -c) · Claude
+- 2026-12-20 · `getModifiedStaminaConsume(x)` es lineal, `(1 + (weight/40 − 1)·penalty)·x`, así que `costMultiplier = f(1.0F)` es exacto · coincide con el jar (javap -c) · Claude
+- 2026-12-20 · `setStamina` limita el valor y escribe en `ExpandedSyncedData`, así que el valor se sincroniza con el cliente · coincide con el jar (javap -c) · Claude
+- 2026-12-20 · `resetActionTick` pone `staminaRegenAwaitTicks = 30` · coincide con el jar (javap -c) · Claude
+- 2026-12-20 · La recarga de estamina corre en `PlayerPatch.preTickServer` sin comprobar el modo batalla · **leído** (no confirmado en el juego); baja el riesgo de D-013 · Claude
+
+### Preguntas abiertas
+
+- ¿La regla de juego `WEIGHT_PENALTY` se sincroniza con el cliente? Si no se sincroniza y alguien la cambia, los multiplicadores de coste del cliente y del servidor serían distintos.
 
 Formato de cada entrada:
 

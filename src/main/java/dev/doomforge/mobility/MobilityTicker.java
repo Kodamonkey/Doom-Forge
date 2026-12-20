@@ -1,7 +1,5 @@
 package dev.doomforge.mobility;
 
-import dev.doomforge.mobility.core.Flag;
-import dev.doomforge.mobility.core.MobilityFacts;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
@@ -15,10 +13,7 @@ public final class MobilityTicker {
 
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
-        MobilityFacts facts = FactsReader.read(player);
-        boolean grounded = facts.has(Flag.GROUNDED) || facts.has(Flag.IN_FLUID)
-                || facts.has(Flag.CLIMBING) || facts.has(Flag.RIDING);
-        MobilityAttachments.state(player).tickGround(grounded);
+        MobilityAttachments.state(player).tickGround(FactsReader.groundedForTick(player));
     }
 
     /**

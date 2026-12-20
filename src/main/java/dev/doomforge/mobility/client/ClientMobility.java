@@ -11,6 +11,7 @@ import dev.doomforge.mobility.core.DashMath;
 import dev.doomforge.mobility.core.DashRun;
 import dev.doomforge.mobility.core.Decision;
 import dev.doomforge.mobility.core.Dir;
+import dev.doomforge.mobility.core.Flag;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.MobilityRules;
 import dev.doomforge.mobility.core.MobilityState;
@@ -27,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -43,6 +45,13 @@ public final class ClientMobility {
     private static final DashRun DASH = new DashRun();
 
     private ClientMobility() {
+    }
+
+    /** Static state must not leak into the next world. */
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        DASH.reset();
+        jumpWasDown = false;
     }
 
     @SubscribeEvent
@@ -64,6 +73,12 @@ public final class ClientMobility {
         MobilityTuning tuning = ServerConfig.tuning();
         Input input = event.getInput();
         float yaw = EpicFightClientBridge.forwardYaw(player);
+
+        MobilityFacts facts = FactsReader.read(player);
+        // A dash ends on landing or on entering a fluid (normal EXIT clamp).
+        if (DASH.active() && (facts.has(Flag.GROUNDED) || facts.has(Flag.IN_FLUID))) {
+            DASH.stop();
+        }
 
         // 1. Dash trigger.
         while (MobilityKeys.AIR_DASH.consumeClick()) {
@@ -93,7 +108,6 @@ public final class ClientMobility {
 
         // 3. Air control.
         boolean hasInput = input.forwardImpulse != 0F || input.leftImpulse != 0F;
-        MobilityFacts facts = FactsReader.read(player);
         if (AirControl.allowed(facts, tuning, DASH.active(), hasInput)) {
             Dir a = DashMath.direction(yaw, input.forwardImpulse, input.leftImpulse);
             Vec3 cur = player.getDeltaMovement();

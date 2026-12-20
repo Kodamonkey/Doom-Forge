@@ -30,4 +30,13 @@ public final class FactsReader {
         return new MobilityFacts(flags, EpicFightBridge.stamina(player), EpicFightBridge.costMultiplier(player),
                 player.level().getGameTime());
     }
+
+    /**
+     * Cheap per-tick check for landing detection: same result as the GROUNDED, IN_FLUID, CLIMBING
+     * or RIDING flags of {@link #read}, using vanilla calls only (no Epic Fight lookups).
+     */
+    public static boolean groundedForTick(Player player) {
+        return player.onGround() || player.isInWater() || player.isInLava()
+                || player.onClimbable() || player.isPassenger();
+    }
 }

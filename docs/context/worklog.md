@@ -43,12 +43,19 @@ Plantilla:
 4. Tarea 5, paso 10: tras un salto corto, `status` muestra `lastLanding` reciente. En el suelo, `/doomforge debug move double_jump` da `ON_GROUND`. Tras `/tp @s ~ ~150 ~`, `move double_jump` en la caída: `accepted`, barra -2 y partículas; el segundo: `NO_CHARGES`. Sin daño de caída si se hace justo antes de tocar el suelo. Con `doubleJumpCost = 20`: `NO_STAMINA` (devolver a 2.0). Usar `/effect give @s minecraft:resistance 60 4` para no morir.
 5. Tarea 6, paso 5: Espacio en el aire da el segundo salto con sonido; el tercero no hace nada; mantener Espacio desde el suelo no dispara; escaleras sin dobles saltos accidentales; 20 saltos seguidos con doble salto, todos funcionan; mantener Espacio durante un ataque aéreo no dispara uno al terminar; élitros, creativo, agua, escalera de mano, montura y espectador se comportan como siempre; caer 30 bloques y doble salto cerca del suelo: sin daño.
 6. Tarea 7, paso 7 (cámara de Epic Fight en `ALWAYS`): V en el aire da un impulso de unos 6 bloques y en modo batalla cuesta 3; A/S/D cambian la dirección; un segundo dash en el vuelo no hace nada; salto, doble salto y dash en cadena; doble salto durante el dash no hace nada; dash cerca del suelo tras caer 20 bloques: sin daño; control aéreo (A/D giran, S frena, W no acelera de más); dash sin dirección sale hacia donde apunta la cámara; un ataque durante el dash lo corta; V no hace nada en agua, escalera, montura, élitros, vuelo creativo ni espectador.
-7. Tarea 8, paso 5, matriz: doble salto, dash y la cadena en primera y tercera persona, en modo normal, modo batalla y modo batalla con objetivo fijado (G). Casos sueltos: morir en el aire y reaparecer con cargas; cruzar un portal del Nether con cargas; armadura de netherita completa cuesta más de 2 el doble salto; con Phantom Ascent en modo batalla, Espacio en el aire dispara un solo salto; la barra pequeña aparece al gastar estamina fuera del modo batalla, desaparece al llenarse y se oculta con F1. Comprobar también su posición y que no tape nada.
+7. Tarea 8, paso 5, matriz: doble salto, dash y la cadena en primera y tercera persona, en modo normal, modo batalla y modo batalla con objetivo fijado (G). Casos sueltos: morir en el aire y reaparecer con cargas; cruzar un portal del Nether con cargas; armadura de netherita completa cuesta más de 2 el doble salto; con Phantom Ascent en modo batalla, Espacio en el aire dispara un solo salto; la barra pequeña aparece al gastar estamina fuera del modo batalla, desaparece al llenarse y se oculta con F1. Comprobar también su posición y que no tape nada: en concreto, que la barra no se superponga al nombre del objeto seleccionado (se muestra unos 2 s tras cambiar de objeto) ni a una segunda fila de corazones (manzana dorada o absorción).
 8. Tarea 8, paso 6: poner `dashIFrameTicks = 20` en `run/config/doomforge-server.toml`, reingresar y pasar en dash junto a un zombi o vindicador: los golpes durante el dash no hacen daño y uno un segundo después sí; devolver a 6. Hacer dash contra paredes y esquinas y anotar si el servidor te devuelve atrás. Servidor dedicado: poner `online-mode=false` en `run/server.properties`, arrancar el servidor, conectar con `runClient` a `localhost` y comprobar doble salto y dash.
 
+
+**Revisión final y correcciones:** la revisión de toda la rama encontró cinco problemas, ya corregidos:
+1. Un rechazo ya no devuelve cargas: `applyRejection` mezcla con el máximo (D-030), con pruebas nuevas.
+2. El estado estático del cliente (dash y tecla de salto) se reinicia al salir de un mundo (`LoggingOut`; `DashRun.reset()`).
+3. El dash termina al aterrizar o al entrar en un fluido (D-031).
+4. `onFall` recibe el evento aunque otro mod lo cancele (`receiveCanceled = true`).
+5. El ticker ya no lee todos los datos de Epic Fight cada tick: usa `FactsReader.groundedForTick`, solo con llamadas de Minecraft.
+Decisiones nuevas: D-028 (lambda en vez de referencia a método), D-029 (Etapa 1 cierra como "Código terminado"), D-030 y D-031.
+
 ---
-
-
 
 ## 2026-12-20 · Tarea 5: configuración, red y autoridad del servidor
 

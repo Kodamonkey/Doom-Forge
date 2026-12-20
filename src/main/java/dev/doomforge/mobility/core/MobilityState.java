@@ -69,11 +69,16 @@ public final class MobilityState {
         return hasDash && dashStart <= gameTime && gameTime <= dashStart + dashIFrames;
     }
 
-    /** Copies the server's charge counts if the rejection belongs to the current flight. */
+    /**
+     * Merges the server's charge counts into ours if the rejection belongs to the current flight.
+     * Uses the maximum, never a plain copy: copying would give a charge back for any rejection
+     * other than NO_CHARGES, and for a reply that arrives after a newer prediction. A rejection
+     * must never refund a move.
+     */
     public boolean applyRejection(int flight, int airJumpsUsed, int airDashesUsed) {
         if (flight != this.flight) return false;
-        this.airJumpsUsed = airJumpsUsed;
-        this.airDashesUsed = airDashesUsed;
+        this.airJumpsUsed = Math.max(this.airJumpsUsed, airJumpsUsed);
+        this.airDashesUsed = Math.max(this.airDashesUsed, airDashesUsed);
         return true;
     }
 }

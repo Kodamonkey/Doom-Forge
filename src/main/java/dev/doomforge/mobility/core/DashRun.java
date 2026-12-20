@@ -43,4 +43,11 @@ public final class DashRun {
             exitPending = true;
         }
     }
+
+    /** Drops the dash with no EXIT: back to idle. For a world change, where there is nothing to clamp. */
+    public void reset() {
+        remaining = 0;
+        exitPending = false;
+        dir = Dir.ZERO;
+    }
 }

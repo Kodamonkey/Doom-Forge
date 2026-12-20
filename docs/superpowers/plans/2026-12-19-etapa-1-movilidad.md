@@ -799,6 +799,7 @@ public final class ClientMobility {
 - [ ] **Paso 2: implementar `onMovementInput`.** Detectar el flanco de subida de la **tecla** de salto, `Minecraft.getInstance().options.keyJump.isDown()`, comparándola con su valor del evento anterior. No usar `event.getInput().jumping`: Epic Fight escucha el mismo evento y lo pone en cero mientras bloquea el movimiento, lo que fabricaría un flanco falso al terminar un ataque. En el flanco, `tryMove(player, DOUBLE_JUMP, Dir.ZERO)`.
 
 - [ ] **Paso 3: implementar `onRejected`.** `state.applyRejection(payload.flight(), payload.airJumpsUsed(), payload.airDashesUsed())` sobre el estado del jugador local. Conectar como manejador de `MobilityRejectedPayload` en `MobilityNetwork` con la referencia `ClientMobility::onRejected` (la excepción permitida por la regla 3 de `AGENTS.md`).
+  Nota (D-028): se registra como lambda, no como referencia a método.
 
 - [ ] **Paso 4: compilar y arrancar el servidor.** `./gradlew build` → todo en verde; servidor → `Done (` (confirma que `ClientMobility` no se carga en el servidor).
 
