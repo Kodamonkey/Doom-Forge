@@ -17,6 +17,39 @@ Plantilla:
 
 ---
 
+## 2026-12-20 · Etapa 1: código completo (Tareas 1-8)
+
+**Quién:** Claude (un subagente por tarea, D-027)
+**Qué se hizo:**
+- Tarea 1: proyecto NeoForge 1.21.1 que compila y carga con Epic Fight.
+- Tarea 2: reglas de movilidad en el núcleo puro (`MobilityRules`, `MobilityService`, estado y cargas).
+- Tarea 3: matemática del dash, control aéreo e invulnerabilidad (`DashMath`, `AirControl`, `IFrames`, `StaminaBar`).
+- Tarea 4: `EpicFightBridge`, `EpicFightClientBridge` y `/doomforge debug status|drain`.
+- Tarea 5: `ServerConfig`, estado adjunto al jugador, cargas de red y autoridad del servidor (`ServerMobility`), `DashInvulnerability`, `/doomforge debug move`.
+- Tarea 6: doble salto en el cliente, con predicción y tecla propia.
+- Tarea 7: dash aéreo (tecla V) y control aéreo en el cliente.
+- Tarea 8: `ClientConfig` (`hud.showStaminaOutsideBattleMode`, por defecto `true`) y `StaminaHud`, una barra de 81x5 px con `GuiGraphics.fill` que se ve fuera del modo batalla mientras la estamina no esté llena y se oculta con F1. Capa registrada con `registerAbove(VanillaGuiLayers.EXPERIENCE_BAR, doomforge:stamina, ...)`.
+**Comprobado** (compilado o visto correr): `./gradlew build` en verde con 65 pruebas y 0 fallos; las cuatro comprobaciones de `AGENTS.md` (la 3 solo lista `MobilityNetwork.java`); `runServer` llegó a `Done (` en las Tareas 4 a 8 (en la 8: `Done (4.402s)!`, sin "invalid dist" ni `NoClassDefFoundError`) y se detuvo por PID.
+**Leído, sin comprobar:** todo lo que ocurre en el juego: doble salto, dash, control aéreo, invulnerabilidad, estamina, el aspecto y la posición de la barra, la interacción con Epic Fight.
+**Falló o quedó raro:**
+- El servidor de desarrollo de NeoForge no pidió el EULA y no creó `run/eula.txt`; el paso 11 de la Tarea 1 no hizo falta en este entorno.
+- El manejador de red del cliente se conecta con una lambda y no con una referencia a método, para que un servidor dedicado nunca cargue la clase de cliente.
+- La barra de estamina se colocó por aritmética, sin verla: está unos 55 px sobre el borde inferior (sobre la fila de armadura), porque los corazones y la comida de Minecraft cubren el ancho de una barra centrada. Puede necesitar ajuste.
+- Se omitió el segundo cliente de prueba (paso 3 de la Tarea 8, opcional): se juega en solitario (D-024). `build.gradle` no cambió.
+**Sigue:** el dueño prueba en el juego (`./gradlew runClient`, supervivencia con trucos, salvo donde se diga). En este orden:
+1. **Recarga de estamina en modo normal (D-013), primero porque puede cambiar una decisión.** `/doomforge debug drain 10`, esperar 5 s, `/doomforge debug status`: la estamina volvió a 15. Si no se recarga, detenerse: elegir entre recarga propia o `requireBattleMode = true` por defecto.
+2. Tarea 1, paso 13: `runClient`; "DoomForge" y "Epic Fight" aparecen en la pantalla de mods; entrar a un mundo.
+3. Tarea 4, paso 7: `status` cambia `battleMode` con R. En modo batalla `drain 5` da `consumed=true` y la barra de Epic Fight baja y se recupera; `drain 100` da `consumed=false`. Fuera del modo batalla la barra de Epic Fight no se ve. Anotar en `epicfight-integration.md`.
+4. Tarea 5, paso 10: tras un salto corto, `status` muestra `lastLanding` reciente. En el suelo, `/doomforge debug move double_jump` da `ON_GROUND`. Tras `/tp @s ~ ~150 ~`, `move double_jump` en la caída: `accepted`, barra -2 y partículas; el segundo: `NO_CHARGES`. Sin daño de caída si se hace justo antes de tocar el suelo. Con `doubleJumpCost = 20`: `NO_STAMINA` (devolver a 2.0). Usar `/effect give @s minecraft:resistance 60 4` para no morir.
+5. Tarea 6, paso 5: Espacio en el aire da el segundo salto con sonido; el tercero no hace nada; mantener Espacio desde el suelo no dispara; escaleras sin dobles saltos accidentales; 20 saltos seguidos con doble salto, todos funcionan; mantener Espacio durante un ataque aéreo no dispara uno al terminar; élitros, creativo, agua, escalera de mano, montura y espectador se comportan como siempre; caer 30 bloques y doble salto cerca del suelo: sin daño.
+6. Tarea 7, paso 7 (cámara de Epic Fight en `ALWAYS`): V en el aire da un impulso de unos 6 bloques y en modo batalla cuesta 3; A/S/D cambian la dirección; un segundo dash en el vuelo no hace nada; salto, doble salto y dash en cadena; doble salto durante el dash no hace nada; dash cerca del suelo tras caer 20 bloques: sin daño; control aéreo (A/D giran, S frena, W no acelera de más); dash sin dirección sale hacia donde apunta la cámara; un ataque durante el dash lo corta; V no hace nada en agua, escalera, montura, élitros, vuelo creativo ni espectador.
+7. Tarea 8, paso 5, matriz: doble salto, dash y la cadena en primera y tercera persona, en modo normal, modo batalla y modo batalla con objetivo fijado (G). Casos sueltos: morir en el aire y reaparecer con cargas; cruzar un portal del Nether con cargas; armadura de netherita completa cuesta más de 2 el doble salto; con Phantom Ascent en modo batalla, Espacio en el aire dispara un solo salto; la barra pequeña aparece al gastar estamina fuera del modo batalla, desaparece al llenarse y se oculta con F1. Comprobar también su posición y que no tape nada.
+8. Tarea 8, paso 6: poner `dashIFrameTicks = 20` en `run/config/doomforge-server.toml`, reingresar y pasar en dash junto a un zombi o vindicador: los golpes durante el dash no hacen daño y uno un segundo después sí; devolver a 6. Hacer dash contra paredes y esquinas y anotar si el servidor te devuelve atrás. Servidor dedicado: poner `online-mode=false` en `run/server.properties`, arrancar el servidor, conectar con `runClient` a `localhost` y comprobar doble salto y dash.
+
+---
+
+
+
 ## 2026-12-20 · Tarea 5: configuración, red y autoridad del servidor
 
 **Quién:** Claude (subagente)

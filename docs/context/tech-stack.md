@@ -156,6 +156,4 @@ Las filas desde "Daño entrante" las leyó un revisor en el código de NeoForge 
 - **2026-12-20, plugin ModDevGradle:** la plantilla traía `2.0.151`; se fijó `2.0.150`.
 - **2026-12-20, `./gradlew runServer` (sin EULA):** arrancó con `DoomForge 0.1.0` y Epic Fight cargados, sin `Missing or unsupported mandatory dependencies` ni clases faltantes de `architectury`, `creativecore`, `playerrevive` o `simplyswords`, y llegó a `Done (4.850s)!` (**comprobado**). En este entorno no se creó `run/eula.txt` (ningún agente lo tocó): el servidor de desarrollo de NeoForge no lo exigió. El EULA sigue pendiente para el dueño si el archivo aparece. Cómo se detuvo: `runServer` no termina solo y `stop` no llega por la entrada estándar; se lanzó con `nohup ./gradlew runServer > log &`, se esperó `Done (` en `run/logs/latest.log`, y se terminó por su PID el proceso `java` (JDK 21) hijo del daemon de Gradle cuya línea de comandos contiene `-Dfml.modFolders=doomforge`, y después `./gradlew --stop`. El cierre forzado hace que Gradle informe `BUILD FAILED`; es esperado.
 
-Anotar aquí, con fecha: la primera compilación, la versión de Java con que corrió Gradle, la versión que declara el jar de Epic Fight, y el comando exacto con que un agente arrancó y detuvo `runServer`.
-
 Cuando algo de este archivo se confirme compilando o ejecutando, anótalo aquí con la fecha.

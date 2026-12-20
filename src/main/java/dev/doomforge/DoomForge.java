@@ -3,6 +3,7 @@ package dev.doomforge;
 import com.mojang.logging.LogUtils;
 import dev.doomforge.command.DebugCommand;
 import dev.doomforge.compat.epicfight.EpicFightBridge;
+import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityTicker;
@@ -27,6 +28,7 @@ public class DoomForge {
 
     public DoomForge(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         MobilityAttachments.REGISTRY.register(modBus);
         modBus.addListener(MobilityNetwork::register);
 
