@@ -2,18 +2,25 @@ package dev.doomforge.mobility.client;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.compat.epicfight.EpicFightBridge;
+import dev.doomforge.compat.epicfight.client.EpicFightClientBridge;
 import dev.doomforge.mobility.FactsReader;
 import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.mobility.core.AirControl;
+import dev.doomforge.mobility.core.DashMath;
+import dev.doomforge.mobility.core.DashRun;
 import dev.doomforge.mobility.core.Decision;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.MobilityRules;
 import dev.doomforge.mobility.core.MobilityState;
+import dev.doomforge.mobility.core.MobilityFacts;
 import dev.doomforge.mobility.core.MobilityTuning;
 import dev.doomforge.mobility.core.Side;
 import dev.doomforge.mobility.net.MobilityRejectedPayload;
 import dev.doomforge.mobility.net.MobilityRequestPayload;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.Vec3;
@@ -32,6 +39,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public final class ClientMobility {
     /** Jump key state at the previous input event, for rising-edge detection. */
     private static boolean jumpWasDown;
+    /** The running air dash of the local player (there is only one). */
+    private static final DashRun DASH = new DashRun();
 
     private ClientMobility() {
     }
@@ -51,6 +60,48 @@ public final class ClientMobility {
         if (risingEdge) {
             tryMove(player, MobilityMove.DOUBLE_JUMP, Dir.ZERO);
         }
+
+        MobilityTuning tuning = ServerConfig.tuning();
+        Input input = event.getInput();
+        float yaw = EpicFightClientBridge.forwardYaw(player);
+
+        // 1. Dash trigger.
+        while (MobilityKeys.AIR_DASH.consumeClick()) {
+            Dir dir = DashMath.direction(yaw, input.forwardImpulse, input.leftImpulse);
+            if (tryMove(player, MobilityMove.AIR_DASH, dir)) {
+                DASH.start(dir, tuning.dashTicks());
+            }
+        }
+
+        // 2. Sustained push. An Epic Fight action (an attack) cuts the dash.
+        if (EpicFightBridge.isMovementLocked(player)) {
+            DASH.stop();
+        }
+        Vec3 v = player.getDeltaMovement();
+        switch (DASH.step()) {
+            case PUSH -> {
+                Dir d = DASH.dir();
+                player.setDeltaMovement(d.x() * tuning.dashSpeed(), 0, d.z() * tuning.dashSpeed());
+            }
+            case EXIT -> {
+                Dir c = DashMath.clampHorizontal(v.x, v.z, tuning.dashExitSpeed());
+                player.setDeltaMovement(c.x(), v.y, c.z());
+            }
+            case IDLE -> {
+            }
+        }
+
+        // 3. Air control.
+        boolean hasInput = input.forwardImpulse != 0F || input.leftImpulse != 0F;
+        MobilityFacts facts = FactsReader.read(player);
+        if (AirControl.allowed(facts, tuning, DASH.active(), hasInput)) {
+            Dir a = DashMath.direction(yaw, input.forwardImpulse, input.leftImpulse);
+            Vec3 cur = player.getDeltaMovement();
+            Dir w = AirControl.steer(cur.x, cur.z,
+                    a.x() * tuning.airControlBoost(), a.z() * tuning.airControlBoost(),
+                    tuning.airControlMaxSpeed());
+            player.setDeltaMovement(w.x(), cur.y, w.z());
+        }
     }
 
     /** Network handler for a refused move. Runs on the main thread, on a client only. */
@@ -64,7 +115,9 @@ public final class ClientMobility {
         }
         MobilityState state = MobilityAttachments.state(player);
         boolean applied = state.applyRejection(payload.flight(), payload.airJumpsUsed(), payload.airDashesUsed());
-        // Task 7: if (applied && payload.move() == MobilityMove.AIR_DASH) dashRun.stop();
+        if (applied && payload.move() == MobilityMove.AIR_DASH) {
+            DASH.stop();
+        }
     }
 
     static boolean tryMove(LocalPlayer player, MobilityMove move, Dir dir) {
@@ -78,6 +131,9 @@ public final class ClientMobility {
             Vec3 v = player.getDeltaMovement();
             player.setDeltaMovement(v.x, tuning.doubleJumpVelocity(), v.z);
             player.playSound(SoundEvents.PHANTOM_FLAP, 0.4F, 1.5F);
+        } else if (move == MobilityMove.AIR_DASH) {
+            // The DashRun moves the player; only the sound is played here.
+            player.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F, 1.4F);
         }
         state.record(move, player.level().getGameTime(), tuning);
         player.resetFallDistance();
