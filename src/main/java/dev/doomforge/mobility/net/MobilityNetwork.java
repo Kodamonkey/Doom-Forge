@@ -1,6 +1,7 @@
 package dev.doomforge.mobility.net;
 
 import dev.doomforge.mobility.core.Dir;
+import dev.doomforge.mobility.client.ClientMobility;
 import dev.doomforge.mobility.server.ServerMobility;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -20,9 +21,9 @@ public final class MobilityNetwork {
                                 new Dir(payload.dirX(), payload.dirZ()), payload.flight());
                     }
                 });
-        // Placeholder: Task 6 replaces this with the client handler (ClientMobility::onRejected).
+        // A lambda, not ClientMobility::onRejected: a method reference would link the client class
+        // during register(), which also runs on a dedicated server. The lambda loads it only when called.
         registrar.playToClient(MobilityRejectedPayload.TYPE, MobilityRejectedPayload.STREAM_CODEC,
-                (payload, context) -> {
-                });
+                (payload, context) -> ClientMobility.onRejected(payload, context));
     }
 }

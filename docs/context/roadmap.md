@@ -29,7 +29,7 @@ Nada bloquea la Etapa 1. Resuelto el 2026-12-20: diseño y plan aprobados, nombr
 | 3 | Matemática de dash, control aéreo e invulnerabilidad | Hecha (2026-12-20) |
 | 4 | Puente con Epic Fight y comando de depuración | Hecha (2026-12-20); falta la prueba del dueño (paso 7) |
 | 5 | Configuración, red y autoridad del servidor | Hecha (2026-12-20); falta la prueba del dueño (paso 10) |
-| 6 | Doble salto en el cliente | Pendiente |
+| 6 | Doble salto en el cliente | Hecha (2026-12-20); falta la prueba del dueño (paso 5) |
 | 7 | Dash aéreo y control aéreo en el cliente | Pendiente |
 | 8 | Barra de estamina, matriz de pruebas y cierre | Pendiente |
 
