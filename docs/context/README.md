@@ -1,0 +1,55 @@
+# Contexto del proyecto
+
+Esta carpeta es la memoria compartida del proyecto. La leen y la escriben personas y agentes de IA. Las reglas de mantenimiento están en `AGENTS.md`, sección "Trazabilidad".
+
+## Mapa
+
+| Archivo | Qué contiene | Cambia |
+|---|---|---|
+| `project-brief.md` | Qué es el mod, para quién, pilares, glosario | Poco |
+| `roadmap.md` | Etapas, su estado y qué plan cubre cada una | Al terminar cada tarea o etapa |
+| `decisions.md` | Registro de decisiones con fecha, razón y autor | Con cada decisión |
+| `tech-stack.md` | Versiones fijadas y coordenadas verificadas | Al cambiar una versión |
+| `epicfight-integration.md` | Lo que hay que saber para programar contra Epic Fight: API, trampas, cómo leer su código | Cada vez que se confirma o corrige un dato |
+| `worklog.md` | Bitácora de sesiones, la más reciente primero | Al final de cada sesión |
+| `research/` | Investigación completa del 2026-12-19, con fuentes y veredictos | No se edita; es un registro |
+
+Fuera de esta carpeta:
+
+| Archivo | Qué contiene |
+|---|---|
+| `AGENTS.md` | Reglas e instrucciones para agentes |
+| `CLAUDE.md` | Importa `AGENTS.md` y añade notas de Claude Code |
+| `docs/superpowers/specs/` | Documentos de diseño |
+| `docs/superpowers/plans/` | Planes de implementación |
+
+## Orden de lectura para un agente nuevo
+
+1. `AGENTS.md`
+2. `project-brief.md`
+3. `roadmap.md` y la primera entrada de `worklog.md`
+4. `decisions.md`: qué está decidido y qué sigue abierto
+5. El plan vigente y su documento de diseño
+6. `epicfight-integration.md`, si vas a tocar código
+
+## La carpeta `research/`
+
+Seis archivos generados a partir de una investigación con verificación adversarial: un investigador y un verificador independiente por tema. Cada hecho lleva su fuente y un estado.
+
+| Archivo | Tema |
+|---|---|
+| `2026-12-19-neoforge-setup.md` | Armado del proyecto, dependencias, mixins, APIs de NeoForge 1.21.1, pruebas |
+| `2026-12-19-epicfight-core.md` | Estamina, habilidades, eventos, animaciones, licencia |
+| `2026-12-19-epicfight-mobs.md` | Parches de mobs, comportamientos de combate, defensa de mobs |
+| `2026-12-19-mobility.md` | Salto y movimiento en Minecraft, validación del servidor, mods de referencia |
+| `2026-12-19-first-person.md` | Cómo dibuja Epic Fight la primera persona y qué complementos existen |
+| `2026-12-19-shroud.md` | Niebla, temporizador, altar, aparición de mobs, botín, mods de referencia |
+
+Cómo usarlos:
+
+- **Son grandes** (50 a 77 KB cada uno). Busca por nombre de clase o palabra clave; no los leas enteros.
+- **Lee primero "Correcciones del verificador"** de cada archivo. Ahí están los datos que el investigador dio mal.
+- **La etiqueta `[?]` de cada hecho no es confiable.** Los veredictos del verificador no se enlazaron a cada hecho: casi todos dicen `[?]`, incluso algunos que el verificador refutó. Lo que vale es el conteo del encabezado y las secciones "Evaluación del verificador" y "Correcciones del verificador". Cuando una búsqueda caiga en "Hechos", busca la misma palabra en "Correcciones" de ese archivo antes de usar el dato.
+- **Nada se compiló ni se ejecutó.** Son lecturas de código fuente y documentación. Un dato pasa a ser "comprobado" cuando alguien lo confirma en el workspace y lo anota en `epicfight-integration.md` o en `tech-stack.md`.
+- Los archivos están en inglés salvo el de primera persona, que está en español.
+- Si un dato de `research/` contradice a `epicfight-integration.md`, vale `epicfight-integration.md`: es el que se mantiene.

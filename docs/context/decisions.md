@@ -1,0 +1,238 @@
+# Registro de decisiones
+
+Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran entradas: si una decisión cambia, se marca como reemplazada y se enlaza la nueva.
+
+**Quién:** "Dueño" es el dueño del proyecto. "Asistente" es una decisión que tomó un agente de IA y que el dueño todavía puede corregir.
+
+**Estados:** Vigente · Por confirmar · Abierta · Reemplazada por D-xxx
+
+| ID | Fecha | Decisión | Quién | Estado |
+|---|---|---|---|---|
+| D-001 | 2026-12-19 | Construir sobre mods existentes en vez de desde cero | Dueño | Vigente |
+| D-002 | 2026-12-19 | Epic Fight como base | Dueño, con recomendación del asistente | Vigente |
+| D-003 | 2026-12-19 | NeoForge y Minecraft 1.21.1 | Asistente | Vigente |
+| D-004 | 2026-12-19 | Peleas jugables en primera y tercera persona | Dueño | Vigente |
+| D-005 | 2026-12-19 | Una sola idea: niebla + enemigos + movilidad + dos cámaras | Dueño | Vigente |
+| D-006 | 2026-12-19 | Orden de etapas: movilidad, enemigos, Bruma, primera persona | Asistente | Vigente |
+| D-007 | 2026-12-19 | Movilidad como sistema propio con un puente a Epic Fight | Asistente | Vigente |
+| D-008 | 2026-12-20 | Nombre DoomForge, identificador `doomforge`, paquete `dev.doomforge` (reemplaza al provisional `murkfall`) | Dueño | Vigente |
+| D-009 | 2026-12-19 | Licencia del código GPL-3.0-or-later | Asistente; confirmada por el dueño (2026-12-20) | Vigente |
+| D-010 | 2026-12-19 | Nombres propios: "la Bruma", "Farol de guarda", "duelista" | Asistente | Vigente |
+| D-011 | 2026-12-19 | La Bruma es propia; el mod de niebla existente solo se lee como referencia | Asistente, delegada por el dueño (2026-12-20) | Vigente |
+| D-012 | 2026-12-19 | Ventanas de parry y esquive iguales en ambas cámaras | Asistente | Vigente |
+| D-013 | 2026-12-19 | La movilidad funciona fuera del modo batalla | Asistente | Vigente |
+| D-014 | 2026-12-19 | No se cancelan ataques con dash, ni se ataca con invulnerabilidad de dash | Asistente | Vigente |
+| D-015 | 2026-12-19 | Sin animaciones en la Etapa 1 | Asistente | Vigente |
+| D-016 | 2026-12-19 | Pruebas unitarias solo sobre el núcleo puro en la Etapa 1 | Asistente | Vigente |
+| D-017 | 2026-12-19 | Documentación en español; código y commits en inglés | Asistente | Vigente |
+| D-018 | 2026-12-19 | Un plan por etapa | Asistente | Vigente |
+| D-019 | 2026-12-19 | Tecla de dash por defecto: V | Asistente | Vigente |
+| D-020 | 2026-12-19 | La Bruma es el centro del mundo; el progreso es por habilidad y por equipo | Asistente | Vigente |
+| D-021 | 2026-12-19 | El doble salto exige 3 ticks en el aire | Asistente | Vigente |
+| D-022 | 2026-12-19 | El control aéreo no aumenta la velocidad | Asistente | Vigente |
+| D-023 | 2026-12-19 | Invulnerabilidad del dash igual al esquive de Epic Fight | Asistente | Vigente |
+| D-024 | 2026-12-20 | Se juega en solitario: el ajuste se hace para un jugador | Dueño | Vigente |
+| D-025 | 2026-12-19 | El servidor valida con tolerancia y el rechazo corrige en vez de devolver | Asistente | Vigente |
+| D-026 | 2026-12-20 | Hechicería tecnológica (magia con ciencia) al backlog, con poderes y nombres propios | Dueño (idea), asistente (alcance) | Backlog |
+| D-027 | 2026-12-20 | El plan de la Etapa 1 se ejecuta con un agente por tarea y revisión entre tareas | Dueño | Vigente |
+
+---
+
+## D-001 · Construir sobre mods existentes
+
+El dueño lo propuso al conocer Epic Fight y Better Combat: "quizás lo mejor sea construir sobre esos mods, dejando claro qué cosas aún no han explorado para ver dónde podríamos entrar nosotros".
+
+## D-002 · Epic Fight como base
+
+Ya trae estamina, guardia, parry, esquive, animaciones y un sistema de daño que permite a un mob devolver "bloqueado" o "fallado". Better Combat no trae parry ni estamina (esto salió de la conversación; la investigación verificada no cubrió Better Combat).
+
+**Costo aceptado:** Epic Fight no tiene API estable, y su línea 1.21.1 no publica desde el 2026-05-31.
+
+## D-003 · NeoForge y Minecraft 1.21.1
+
+Es la única combinación de NeoForge donde Epic Fight está publicado. Existe una rama `26.2` en su repositorio, sin versión publicada a la fecha.
+
+**Consecuencia:** Java 21. Un port a 26.x es probable más adelante.
+
+## D-004 · Dos cámaras
+
+El dueño: "Las peleas en tercera y primera, que existan ambas opciones".
+
+Epic Fight ya dibuja primera persona en modo batalla, así que el requisito se cumple desde el primer día a nivel básico. La mejora visual es la Etapa 4.
+
+## D-005 · Una sola idea
+
+El dueño pidió combinar todo en una idea: movilidad, combate, enemigos a la altura, elementos de niebla y las dos cámaras. Se resume en `project-brief.md`.
+
+## D-006 · Orden de etapas
+
+El combate depende de cómo se mueve el jugador, y los enemigos se diseñan contra ambos. La primera persona va al final porque es la pieza más cara y menos segura.
+
+## D-007 · Movilidad como sistema propio
+
+Alternativas descartadas y motivos en la sección 5 del diseño. En resumen:
+
+- Como habilidades de Epic Fight en las ranuras de movimiento o esquive: la tecla de movimiento comparte Espacio con el salto, y Epic Fight convierte el toque en "mantener presionado". Compite además con su doble salto.
+- Como habilidades pasivas: solo funcionan en modo batalla y ocupan 3 ranuras compartidas.
+
+El sistema propio funciona siempre, se prueba sin abrir el juego y toca Epic Fight en un solo archivo.
+
+## D-008 · Nombre del mod: DoomForge
+
+**Decisión (2026-12-20):** el dueño eligió **DoomForge**. Identificador `doomforge`, paquete Java `dev.doomforge`, clase principal `DoomForge`. Una búsqueda web del 2026-12-20 no encontró mods con ese nombre en Modrinth ni CurseForge. Se reemplazó `murkfall` en todos los documentos salvo `research/` y las entradas antiguas de `worklog.md`. El archivo de diseño pasó a llamarse `2026-12-19-doomforge-design.md`. No cambiar el identificador una vez que exista código (regla de `AGENTS.md`).
+
+Historia:
+
+Hacía falta un identificador para crear el proyecto. `murkfall` es original y describe la niebla.
+
+**Por qué importa confirmarlo pronto:** el identificador queda grabado en los mundos guardados, la configuración y los mensajes de red. Cambiarlo después rompe los mundos existentes.
+
+**2026-12-20, el dueño propuso "Doom".** El asistente lo dejó en espera y le planteó tres problemas:
+
+- "DOOM" es el nombre de una saga de videojuegos. La regla 8 de `AGENTS.md` pide no usar nombres de juegos existentes.
+- Ya existe un mod muy conocido, MCDoom, que trae esa saga a Minecraft y tiene versión NeoForge 1.21.1. Si su identificador fuera `doom`, los dos mods no podrían instalarse juntos. Su identificador no se confirmó (leído en Modrinth y CurseForge).
+- Junto con los poderes de D-026, el nombre ataría el mod a un personaje de Marvel.
+
+Alternativas propuestas, sin coincidencias en Modrinth ni CurseForge en una búsqueda del 2026-12-20: Doomforge, Doomwake, Hexforge. Antes de confirmar cualquier nombre, revisar las dos tiendas otra vez y que el identificador no esté en uso.
+
+**2026-12-20, segunda vuelta.** El dueño pidió algo con "Doom" que transmita magia y ciencia ("Doom Wizard", "The Doom"). Una búsqueda web no encontró mods llamados Doom Wizard, Doomwright, Doomcaster, Doomsmith, Doom Arcana ni Doomcraft. Sí existe "Doom-Like Spells", un complemento de Iron's Spells 'n Spellbooks que añade una escuela de magia DOOM: tema cercano, nombre distinto. Un compuesto como `doomwizard` no choca con el identificador de MCDoom y se aleja de la marca. "The Doom" se desaconseja: es genérico, difícil de encontrar en las tiendas y su identificador natural sería `doom`.
+
+## D-009 · Licencia GPL-3.0-or-later
+
+Epic Fight es GPL-3.0 en su código. En la Etapa 2 extenderemos sus clases. Su README permite complementos que lo usen como dependencia, pero copiar o adaptar su código obliga a GPL-3.0. Elegir GPL desde el principio evita el problema.
+
+Los recursos de Epic Fight son "todos los derechos reservados": no se incluyen en el mod y un complemento que los use no se puede vender.
+
+Esto es la lectura de un agente, no asesoría legal.
+
+**Confirmada por el dueño el 2026-12-20.** La Tarea 1 crea el archivo `LICENSE` y fija `mod_license`.
+
+## D-010 · Nombres propios
+
+El mod no usa nombres, arte ni contenido de juegos existentes. La zona de niebla se llama "la Bruma" (`murk`), el bloque de zona segura "Farol de guarda" (`WardLantern`) y los enemigos "duelistas" (`duelist`).
+
+## D-011 · El mod de niebla que ya existe (abierta)
+
+La investigación encontró `Gustavaopere/Enshrouded`: código abierto (BSD-2-Clause), NeoForge 1.21.1, con niebla, altar y compatibilidad opcional con Epic Fight 21.17.3.1. No se evaluó su calidad ni su popularidad.
+
+Opciones para la Etapa 3:
+
+1. **Hacerla propia**, usando ese mod como referencia de lectura. Más trabajo, control total.
+2. **Ser compatible** con él: nuestros enemigos y botín funcionan en sus zonas.
+3. **Depender de él.** Menos trabajo, pero atados a un tercero.
+
+Dato técnico de la investigación: su índice de altares vive solo en memoria y pierde la protección cuando el chunk del altar se descarga.
+
+**Decisión (2026-12-20): opción 1, la Bruma es propia.** El dueño delegó la elección. Razones:
+
+- Nuestros enemigos, botín y movilidad son el centro de la Bruma; depender de otro mod la ataría a decisiones ajenas.
+- Juego en solitario (D-024): no hace falta interoperar con servidores que ya usen ese mod.
+- Ese mod lleva el nombre de un juego existente; depender de él o anunciarse compatible choca con la regla 8 de `AGENTS.md`.
+- Su índice de altares pierde la protección al descargarse el chunk; el nuestro debe ser persistente desde el inicio.
+
+Ese mod se puede leer como referencia. Si algún día se adapta código suyo, su licencia BSD-2-Clause exige conservar su aviso de copyright.
+
+## D-012 · Ventanas iguales en ambas cámaras
+
+La cámara es un dato del cliente. El servidor no la conoce; enviarla sería explotable en multijugador. La primera persona se compensa con avisos por sonido y por HUD.
+
+## D-013 · Movilidad fuera del modo batalla
+
+El pedido original era mejorar el movimiento en general, no solo en combate. Es una opción de configuración (`requireBattleMode`, apagada por defecto).
+
+**Consecuencia:** fuera del modo batalla hace falta una barra de estamina propia. Epic Fight dibuja la suya desplazada 60 píxeles hacia abajo en modo normal, fuera de la pantalla (leído en `BattleModeGui` y `LocalPlayerPatch.toVanillaMode` el 2026-12-19).
+
+**Sin confirmar:** que la estamina se recargue en modo normal. La Tarea 4 del plan lo prueba. Si no se recarga, el dueño elige entre una recarga propia o `requireBattleMode = true` por defecto.
+
+## D-014 · No se cancelan ataques con dash
+
+Mientras Epic Fight tiene el movimiento bloqueado (en medio de un ataque, aturdido, derribado), el doble salto y el dash se rechazan. Al revés tampoco: si el jugador empieza un ataque durante un dash, el dash termina y la invulnerabilidad se cierra. Poder cancelar ataques, o atacar invulnerable, cambiaría el balance del combate de Epic Fight.
+
+## D-015 · Sin animaciones en la Etapa 1
+
+El doble salto y el dash usan sonido y partículas.
+
+- Las animaciones de Epic Fight se pueden referenciar, pero traen bloqueos de movimiento y de habilidades que hay que desarmar una por una.
+- Crear animaciones propias requiere Blender y su exportador.
+
+Se retoma después de jugar la Etapa 1.
+
+## D-016 · Pruebas unitarias solo sobre el núcleo puro
+
+El entorno de pruebas con Minecraft cargado (`unitTest` de ModDevGradle) no está verificado con Epic Fight como dependencia obligatoria. Las reglas viven en clases sin dependencias y se prueban con JUnit normal. Lo demás se cubre con el arranque del servidor y pruebas manuales.
+
+## D-017 · Idiomas
+
+Documentación en español, porque el dueño lee español. Código, identificadores, comentarios y commits en inglés, porque el ecosistema de modding y los ejemplos de NeoForge y Epic Fight están en inglés.
+
+## D-018 · Un plan por etapa
+
+Las cuatro etapas son subsistemas independientes. Un solo plan sería demasiado largo, y los de las etapas 2 a 4 quedarían obsoletos con lo que se aprenda en la 1.
+
+## D-019 · Tecla de dash: V
+
+Alt izquierdo era la opción natural ("esquivar" con una sola tecla en el suelo y en el aire), y NeoForge sí activa todos los mapeos de una misma tecla. Pero en modo batalla, una pulsación de Alt en el aire hace que Epic Fight guarde su esquive 8 ticks y lo lance al aterrizar, cobrando estamina otra vez (leído en `ControlEngine` el 2026-12-19). Con V no pasa. El jugador puede reasignarla.
+
+## D-020 · La Bruma en el centro
+
+Lectura del asistente de lo conversado: el mundo de afuera es para prepararse, la Bruma es donde está el desafío y el botín. El progreso viene de la habilidad del jugador y del equipo. Se revisa al diseñar la Etapa 3.
+
+## D-021 · Tiempo mínimo en el aire para el doble salto
+
+Sin esto, presionar Espacio al bajar escaleras o al caer de un borde gasta el doble salto y estamina. Lo mide solo el cliente (`minAirTicks`, 3 por defecto, configurable; 0 lo desactiva).
+
+## D-022 · El control aéreo no da velocidad
+
+Con los valores iniciales, una aceleración extra sin límite real llevaba la velocidad en el aire a unos 7,7 m/s, más que correr. El control aéreo solo gira y frena: nunca deja la velocidad horizontal por encima de la que tenía.
+
+## D-023 · Invulnerabilidad igual al esquive de Epic Fight
+
+Solo bloquea daño con entidad causante que no sea explosión, magia, ni ignore armadura, invulnerabilidad o esquive (`epicfight:bypass_dodge`). Así los ataques inesquivables de la Etapa 2 funcionan también contra el dash. No se copia que el esquive de Epic Fight deje pasar todos los proyectiles: un proyectil sin dueño sí golpea durante el dash.
+
+## D-024 · Se juega en solitario
+
+El dueño jugará en solitario (2026-12-20). Consecuencias:
+
+- **Ajuste:** las ventanas de parry y esquive de la Etapa 2 pueden ser estrechas; la latencia local es casi cero.
+- **Sigue valiendo:** el mod debe funcionar en un servidor dedicado (regla 3 de `AGENTS.md`). En solitario Minecraft también corre un servidor interno, en otro hilo, así que la tolerancia de D-025 sigue haciendo falta.
+- **Pruebas:** la prueba con dos clientes de la Etapa 1 pasa a ser opcional. La invulnerabilidad se prueba contra un mob.
+
+## D-025 · Servidor tolerante y rechazo que corrige
+
+El servidor solo conoce el estado del jugador por los paquetes del cliente, que llegan con retraso variable. Sin tolerancia, rechaza a clientes honestos. Por eso:
+
+- Descuenta `serverTimingSlack` ticks (2) en el intervalo mínimo.
+- Recupera las cargas también con `LivingFallEvent`, que se dispara con el paquete que aterriza.
+- Al rechazar, manda sus contadores. El cliente los copia si sigue en el mismo vuelo. Devolver la carga, como decía la primera versión, regalaba movimientos.
+
+Una revisión independiente del 2026-12-19 encontró el problema.
+
+## D-026 · Hechicería tecnológica (backlog)
+
+El dueño, tras ver una película de superhéroes, pidió poderes de "magia con ciencia" como los de un villano de Marvel. Se acepta el **género**, no el personaje: la regla 8 de `AGENTS.md` y la política de contenido impiden copiar su nombre, su aspecto, su armadura o sus poderes concretos.
+
+Qué es, a nivel de idea (detalle en `roadmap.md`):
+
+- Un equipo propio que mezcla circuitos y runas: un guantelete como foco y una armadura con un núcleo de energía que se mejora.
+- Poderes que encajan con lo ya diseñado: un disparo de energía, un escudo de fuerza que desvía proyectiles, un salto corto de teletransporte y constructos invocados.
+
+Se diseña con su propia sesión de diseño, después de jugar la Etapa 2. Preguntas abiertas: si usa la estamina de Epic Fight o una energía propia, y cómo se consigue el equipo.
+
+## D-027 · Ejecución con un agente por tarea
+
+El dueño aprobó el 2026-12-20 ejecutar el plan con `superpowers:subagent-driven-development`: un agente nuevo implementa cada tarea y otro la revisa antes de la siguiente. Las 8 tareas comparten nombres y firmas, y un error en la red o en el puente con Epic Fight cuesta caro de rastrear si se detecta al final.
+
+---
+
+## Plantilla para decisiones nuevas
+
+```markdown
+## D-0NN · Título corto
+
+Qué se decidió, en una o dos frases.
+
+**Por qué:** la razón, y qué alternativas se descartaron.
+**Consecuencia:** qué cambia para quien escribe código.
+```
+
+Y una fila en la tabla del principio.
