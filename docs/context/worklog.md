@@ -56,6 +56,15 @@ Decisiones nuevas: D-028 (lambda en vez de referencia a método), D-029 (Etapa 1
 
 **Comprobado tras las correcciones:** `./gradlew build` en verde con 69 pruebas y 0 fallos; las cuatro comprobaciones de `AGENTS.md` (la 3 solo lista `MobilityNetwork.java`); `runServer` llegó a `Done (4.223s)!` y se detuvo por PID. Una segunda revisión de las correcciones (código y documentos) no encontró problemas importantes.
 
+**Deuda menor conocida (se dejó a propósito; ninguna bloquea):**
+- `DASH` y `jumpWasDown` se reinician al salir del mundo, pero no al reaparecer ni al cambiar de dimensión. Como mucho quedan los ticks de empuje que faltaban, y con D-031 el dash ya termina al aterrizar.
+- La barra de estamina está a 55 px del borde inferior, sin haberla visto en el juego. Si tapa algo, mover `BAR_BOTTOM_OFFSET` en `StaminaHud`.
+- `ClientMobility` lee `ServerConfig.tuning()` dos veces por evento. Tiene el orden de imports desordenado, y el sonido local suena antes de `record` (sin efecto en la conducta).
+- En los paquetes de red, el decodificador de ordinales está duplicado y `LandingMark` tiene un campo público mutable. Las partículas usan números sueltos en lugar de constantes.
+- `MobilityFacts` guarda el `Set` que recibe sin copiarlo. `DashMath.direction` deja pasar NaN; las rutas de red usan `sanitize`. Falta documentar `DashRun.start` con un dash en curso, y `AirControlTest` cubre 2 de 8 condiciones.
+- Hay comentarios de la plantilla del MDK en `build.gradle` y en `neoforge.mods.toml`.
+- Que la regla de juego `WEIGHT_PENALTY` se sincronice con el cliente está sin confirmar (ver `epicfight-integration.md`).
+
 ---
 
 ## 2026-12-20 · Tarea 5: configuración, red y autoridad del servidor
