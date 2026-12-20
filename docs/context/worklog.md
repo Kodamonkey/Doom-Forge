@@ -46,7 +46,6 @@ Plantilla:
 7. Tarea 8, paso 5, matriz: doble salto, dash y la cadena en primera y tercera persona, en modo normal, modo batalla y modo batalla con objetivo fijado (G). Casos sueltos: morir en el aire y reaparecer con cargas; cruzar un portal del Nether con cargas; armadura de netherita completa cuesta más de 2 el doble salto; con Phantom Ascent en modo batalla, Espacio en el aire dispara un solo salto; la barra pequeña aparece al gastar estamina fuera del modo batalla, desaparece al llenarse y se oculta con F1. Comprobar también su posición y que no tape nada: en concreto, que la barra no se superponga al nombre del objeto seleccionado (se muestra unos 2 s tras cambiar de objeto) ni a una segunda fila de corazones (manzana dorada o absorción).
 8. Tarea 8, paso 6: poner `dashIFrameTicks = 20` en `run/config/doomforge-server.toml`, reingresar y pasar en dash junto a un zombi o vindicador: los golpes durante el dash no hacen daño y uno un segundo después sí; devolver a 6. Hacer dash contra paredes y esquinas y anotar si el servidor te devuelve atrás. Servidor dedicado: poner `online-mode=false` en `run/server.properties`, arrancar el servidor, conectar con `runClient` a `localhost` y comprobar doble salto y dash.
 
-
 **Revisión final y correcciones:** la revisión de toda la rama encontró cinco problemas, ya corregidos:
 1. Un rechazo ya no devuelve cargas: `applyRejection` mezcla con el máximo (D-030), con pruebas nuevas.
 2. El estado estático del cliente (dash y tecla de salto) se reinicia al salir de un mundo (`LoggingOut`; `DashRun.reset()`).
@@ -54,6 +53,8 @@ Plantilla:
 4. `onFall` recibe el evento aunque otro mod lo cancele (`receiveCanceled = true`).
 5. El ticker ya no lee todos los datos de Epic Fight cada tick: usa `FactsReader.groundedForTick`, solo con llamadas de Minecraft.
 Decisiones nuevas: D-028 (lambda en vez de referencia a método), D-029 (Etapa 1 cierra como "Código terminado"), D-030 y D-031.
+
+**Comprobado tras las correcciones:** `./gradlew build` en verde con 69 pruebas y 0 fallos; las cuatro comprobaciones de `AGENTS.md` (la 3 solo lista `MobilityNetwork.java`); `runServer` llegó a `Done (4.223s)!` y se detuvo por PID. Una segunda revisión de las correcciones (código y documentos) no encontró problemas importantes.
 
 ---
 

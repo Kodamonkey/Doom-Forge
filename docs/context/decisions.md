@@ -4,7 +4,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 
 **Quién:** "Dueño" es el dueño del proyecto. "Asistente" es una decisión que tomó un agente de IA y que el dueño todavía puede corregir.
 
-**Estados:** Vigente · Por confirmar · Abierta · Reemplazada por D-xxx
+**Estados:** Vigente · Por confirmar · Abierta · Modificada por D-xxx (sigue vigente con el cambio que indica) · Reemplazada por D-xxx
 
 | ID | Fecha | Decisión | Quién | Estado |
 |---|---|---|---|---|
@@ -35,10 +35,10 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-025 | 2026-12-19 | El servidor valida con tolerancia y el rechazo corrige en vez de devolver | Asistente | Modificada por D-030 |
 | D-026 | 2026-12-20 | Hechicería tecnológica (magia con ciencia) al backlog, con poderes y nombres propios | Dueño (idea), asistente (alcance) | Backlog |
 | D-027 | 2026-12-20 | El plan de la Etapa 1 se ejecuta con un agente por tarea y revisión entre tareas | Dueño | Vigente |
-| D-028 | 2026-12-20 | El manejador de red del cliente se registra como lambda, no como referencia a método | Agente controlador (por revisar por el dueño) | Vigente |
-| D-029 | 2026-12-20 | La Etapa 1 cierra como "Código terminado" hasta que pasen las pruebas del dueño en el juego | Agente controlador (por revisar por el dueño) | Vigente |
-| D-030 | 2026-12-20 | Un rechazo mezcla las cargas con el máximo y nunca devuelve un movimiento (modifica D-025) | Agente controlador (por revisar por el dueño) | Vigente |
-| D-031 | 2026-12-20 | El dash termina antes al aterrizar o al entrar en un fluido | Agente controlador (por revisar por el dueño) | Vigente |
+| D-028 | 2026-12-20 | El manejador de red del cliente se registra como lambda, no como referencia a método | Asistente | Vigente |
+| D-029 | 2026-12-20 | La Etapa 1 cierra como "Código terminado" hasta que pasen las pruebas del dueño en el juego | Asistente | Vigente |
+| D-030 | 2026-12-20 | Un rechazo mezcla las cargas con el máximo y nunca devuelve un movimiento (modifica D-025) | Asistente | Vigente |
+| D-031 | 2026-12-20 | El dash termina antes al aterrizar o al entrar en un fluido | Asistente | Vigente |
 
 ---
 

@@ -222,12 +222,15 @@ Trampas:
 - 2026-12-20 · `resetActionTick` pone `staminaRegenAwaitTicks = 30` · coincide con el jar (javap -c) · Claude
 - 2026-12-20 · La recarga de estamina corre en `PlayerPatch.preTickServer` sin comprobar el modo batalla · **leído** (no confirmado en el juego); baja el riesgo de D-013 · Claude
 
+Formato de cada entrada:
+
+```markdown
+- 2026-MM-DD · `Clase#miembro` · <leído | coincide con el sources.jar | coincide con el jar (javap -c) | comprobado> · <coincide | difiere: cómo es en realidad> · <quién>
+```
+
+"Coincide con el jar (javap -c)": comparado con el bytecode del jar binario de la versión fijada, porque no hay sources.jar en caché. Vale lo mismo que "coincide con el sources.jar".
+
 ### Preguntas abiertas
 
 - ¿La regla de juego `WEIGHT_PENALTY` se sincroniza con el cliente? Si no se sincroniza y alguien la cambia, los multiplicadores de coste del cliente y del servidor serían distintos.
 
-Formato de cada entrada:
-
-```markdown
-- 2026-MM-DD · `Clase#miembro` · <leído | coincide con el sources.jar | comprobado> · <coincide | difiere: cómo es en realidad> · <quién>
-```
