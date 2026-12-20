@@ -1,12 +1,16 @@
 package dev.doomforge.compat.epicfight;
 
+import java.util.function.BiPredicate;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
+import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageTypeTags;
 
 /**
  * The single place that talks to Epic Fight from common (client and server) code.
@@ -71,5 +75,24 @@ public final class EpicFightBridge {
         }
         SkillContainer mover = patch.getSkill(SkillSlots.MOVER);
         return mover != null && mover.hasSkill(EpicFightSkills.PHANTOM_ASCENT.get());
+    }
+
+    /** True when the damage type carries Epic Fight's {@code epicfight:bypass_dodge} tag. */
+    public static boolean bypassesDodge(DamageSource source) {
+        return source.is(EpicFightDamageTypeTags.BYPASS_DODGE);
+    }
+
+    /**
+     * Cancels incoming damage to a server player when {@code blocks} says so. Priority 2 runs before
+     * Epic Fight's guard (priority 1), and cancelling here makes the attacker register a miss.
+     * This hook receives all damage, so the predicate must filter by source itself.
+     */
+    public static void registerDodgeWindow(BiPredicate<ServerPlayer, DamageSource> blocks) {
+        EpicFightEventHooks.Entity.TAKE_DAMAGE_INCOME.registerEvent(event -> {
+            if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player
+                    && blocks.test(player, event.getDamageSource())) {
+                event.cancel();
+            }
+        }, "doomforge:dash_iframes", 2);
     }
 }

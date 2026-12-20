@@ -1,0 +1,28 @@
+package dev.doomforge.mobility.net;
+
+import dev.doomforge.mobility.core.Dir;
+import dev.doomforge.mobility.server.ServerMobility;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/** Registers the mobility payloads. Handlers run on the main thread (the default). */
+public final class MobilityNetwork {
+    private MobilityNetwork() {
+    }
+
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1");
+        registrar.playToServer(MobilityRequestPayload.TYPE, MobilityRequestPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (payload.move() != null && context.player() instanceof ServerPlayer player) {
+                        ServerMobility.request(player, payload.move(),
+                                new Dir(payload.dirX(), payload.dirZ()), payload.flight());
+                    }
+                });
+        // Placeholder: Task 6 replaces this with the client handler (ClientMobility::onRejected).
+        registrar.playToClient(MobilityRejectedPayload.TYPE, MobilityRejectedPayload.STREAM_CODEC,
+                (payload, context) -> {
+                });
+    }
+}

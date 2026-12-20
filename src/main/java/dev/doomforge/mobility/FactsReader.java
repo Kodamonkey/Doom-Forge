@@ -1,0 +1,33 @@
+package dev.doomforge.mobility;
+
+import dev.doomforge.compat.epicfight.EpicFightBridge;
+import dev.doomforge.mobility.core.Flag;
+import dev.doomforge.mobility.core.MobilityFacts;
+import java.util.EnumSet;
+import java.util.Set;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+
+/** Reads the facts the mobility rules need from a player. Common code: runs on both sides. */
+public final class FactsReader {
+    private FactsReader() {
+    }
+
+    public static MobilityFacts read(Player player) {
+        Set<Flag> flags = EnumSet.noneOf(Flag.class);
+        if (player.onGround()) flags.add(Flag.GROUNDED);
+        if (player.isInWater() || player.isInLava()) flags.add(Flag.IN_FLUID);
+        if (player.onClimbable()) flags.add(Flag.CLIMBING);
+        if (player.isPassenger()) flags.add(Flag.RIDING);
+        if (player.getAbilities().flying) flags.add(Flag.FLYING);
+        if (player.mayFly()) flags.add(Flag.MAY_FLY);
+        if (player.isFallFlying()) flags.add(Flag.GLIDING);
+        if (player.isSpectator()) flags.add(Flag.SPECTATOR);
+        if (player.getItemBySlot(EquipmentSlot.CHEST).canElytraFly(player)) flags.add(Flag.ELYTRA_EQUIPPED);
+        if (EpicFightBridge.isBattleMode(player)) flags.add(Flag.BATTLE_MODE);
+        if (EpicFightBridge.isMovementLocked(player)) flags.add(Flag.MOVEMENT_LOCKED);
+        if (EpicFightBridge.hasNativeAirJump(player)) flags.add(Flag.NATIVE_AIR_JUMP);
+        return new MobilityFacts(flags, EpicFightBridge.stamina(player), EpicFightBridge.costMultiplier(player),
+                player.level().getGameTime());
+    }
+}

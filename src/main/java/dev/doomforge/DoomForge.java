@@ -2,6 +2,18 @@ package dev.doomforge;
 
 import com.mojang.logging.LogUtils;
 import dev.doomforge.command.DebugCommand;
+import dev.doomforge.compat.epicfight.EpicFightBridge;
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.mobility.MobilityTicker;
+import dev.doomforge.mobility.net.MobilityNetwork;
+import dev.doomforge.mobility.server.DashInvulnerability;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerFlyableFallEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -14,6 +26,15 @@ public class DoomForge {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public DoomForge(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
+        MobilityAttachments.REGISTRY.register(modBus);
+        modBus.addListener(MobilityNetwork::register);
+
         NeoForge.EVENT_BUS.addListener(DebugCommand::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(MobilityTicker::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(MobilityTicker::onFall);
+        NeoForge.EVENT_BUS.addListener(MobilityTicker::onFlyableFall);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DashInvulnerability::onIncomingDamage);
+        EpicFightBridge.registerDodgeWindow(DashInvulnerability::blocks);
     }
 }

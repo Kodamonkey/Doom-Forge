@@ -17,6 +17,15 @@ Plantilla:
 
 ---
 
+## 2026-12-20 · Tarea 5: configuración, red y autoridad del servidor
+
+**Quién:** Claude (subagente)
+**Qué se hizo:** `ServerConfig`, `MobilityAttachments` (estado y último aterrizaje, sin serializar), `FactsReader`, `MobilityTicker`, las dos cargas de red y `MobilityNetwork` (el manejador de cliente es un vacío provisional), `ServerMobility.request`, `DashInvulnerability` (gancho de Epic Fight con prioridad 2 y respaldo `LOWEST`), `EpicFightBridge.bypassesDodge` y `registerDodgeWindow`, y `/doomforge debug move <double_jump|air_dash>` con `lastLanding`/`now` en `status`.
+**Comprobado** (compilado o visto correr): firmas de Epic Fight con javap (ver `epicfight-integration.md`); `./gradlew build` en verde con 65 pruebas; comprobaciones de reglas 1 a 4 sin salida; `runServer` llegó a `Done (4.382s)!`, escribió `run/config/doomforge-server.toml` y se detuvo por PID.
+**Leído, sin comprobar:** comportamiento en el juego; que `LivingFallEvent` se dispare tras un salto corto.
+**Falló o quedó raro:** nada. Una carga con valor de enum fuera de rango se decodifica con `move`/`reason` nulos y se ignora; la Tarea 6 debe ignorar un `MobilityRejectedPayload` con nulos.
+**Sigue:** paso 10 [Persona] de la Tarea 5; después Tarea 6 (cliente).
+
 ## 2026-12-20 · Tarea 4: puente con Epic Fight y comando de depuración
 
 **Quién:** Claude (subagente)
