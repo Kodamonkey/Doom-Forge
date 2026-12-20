@@ -27,7 +27,7 @@ Nada bloquea la Etapa 1. Resuelto el 2026-12-20: diseño y plan aprobados, nombr
 | 1 | Proyecto que compila y carga con Epic Fight | Compila; faltan el EULA y la prueba del dueño (pasos 11-13) |
 | 2 | Reglas de movilidad (núcleo puro) | Hecha (2026-12-20) |
 | 3 | Matemática de dash, control aéreo e invulnerabilidad | Hecha (2026-12-20) |
-| 4 | Puente con Epic Fight y comando de depuración | Pendiente |
+| 4 | Puente con Epic Fight y comando de depuración | Hecha (2026-12-20); falta la prueba del dueño (paso 7) |
 | 5 | Configuración, red y autoridad del servidor | Pendiente |
 | 6 | Doble salto en el cliente | Pendiente |
 | 7 | Dash aéreo y control aéreo en el cliente | Pendiente |

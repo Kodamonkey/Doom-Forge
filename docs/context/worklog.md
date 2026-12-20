@@ -17,6 +17,15 @@ Plantilla:
 
 ---
 
+## 2026-12-20 · Tarea 4: puente con Epic Fight y comando de depuración
+
+**Quién:** Claude (subagente)
+**Qué se hizo:** `EpicFightBridge`, `EpicFightClientBridge`, `DebugCommand` (`/doomforge debug status|drain`), registro del oyente en `DoomForge`.
+**Comprobado** (compilado o visto correr): firmas contra el jar binario con javap (ver `epicfight-integration.md`); `./gradlew build` en verde con 65 pruebas; comprobaciones de reglas 1 a 3 sin salida; `runServer` llegó a `Done (4.141s)!` y se detuvo por PID.
+**Leído, sin comprobar:** comportamiento en el juego.
+**Falló o quedó raro:** `getEntityState()` está en `LivingEntityPatch`, no en `PlayerPatch`.
+**Sigue:** paso 7 [Persona] de la Tarea 4; después Tarea 5.
+
 ## 2026-12-20 · Aprobación y nombre DoomForge
 
 **Quién:** Claude Code, con el dueño del proyecto.

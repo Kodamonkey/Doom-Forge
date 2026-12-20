@@ -197,7 +197,16 @@ Trampas:
 
 ## Verificado en el workspace
 
-*(vacío: todavía no se ha compilado nada)*
+- 2026-12-20 · `EpicFightCapabilities.getPlayerPatch(Player)` · comprobado (compilado; firma confirmada con javap en 21.17.3.1) · coincide (estático, devuelve `PlayerPatch<?>`, anulable) · Claude
+- 2026-12-20 · `PlayerPatch#getStamina`, `getMaxStamina`, `setStamina(float)`, `getModifiedStaminaConsume(float)`, `resetActionTick()`, `isEpicFightMode()`, `getSkill(SkillSlot)` · comprobado (compilado; javap en 21.17.3.1) · coincide. `getSkill` tiene también sobrecargas `(Skill)` y `(int)`; `SkillSlots.MOVER` resuelve la de `SkillSlot` · Claude
+- 2026-12-20 · `getEntityState()` · comprobado · difiere de la tabla: no está en `PlayerPatch` sino heredado de `LivingEntityPatch` (público, devuelve `EntityState`); se llama igual desde un `PlayerPatch` · Claude
+- 2026-12-20 · `SkillContainer#hasSkill(Skill)` · comprobado · coincide (también existe `hasSkill()` sin argumentos) · Claude
+- 2026-12-20 · `EntityState#movementLocked()` · comprobado · coincide · Claude
+- 2026-12-20 · `SkillSlots.MOVER` · comprobado · coincide (enum que implementa `SkillSlot`) · Claude
+- 2026-12-20 · `EpicFightSkills.PHANTOM_ASCENT` · comprobado · coincide: `DeferredHolder<Skill, PhantomAscentSkill>`; `.get()` se pasa a `hasSkill` · Claude
+- 2026-12-20 · `EpicFightCameraAPI.getInstance()`, `isTPSMode()`, `getForwardYRot()` · comprobado · coincide. **`isTPSMode()` depende de** que la cámara de Minecraft sea `THIRD_PERSON_BACK`, de que `ClientConfig.getTpsActivationType().shouldSwitch(...)` sea verdadero (opción de cliente `TPSActivationType`) y de que ningún oyente cancele el evento `ACTIVATE_TPS_CAMERA`. **No depende del modo batalla** directamente. `getForwardYRot()` ya devuelve `cameraYRot` si `isTPSMode()` y el yaw del jugador si no; `forwardYaw` repite esa lógica a propósito, como pide el diseño · Claude
+- 2026-12-20 · Servidor dedicado con `EpicFightBridge` y `DebugCommand` · comprobado · `runServer` llegó a `Done (4.141s)!`; el código común no carga clases de cliente · Claude
+- **Pendiente (paso 7, [Persona]):** probar `/doomforge debug status` y `drain` en el juego (valor de `battleMode` con R, recarga en modo normal para D-013, `drain 5` y `drain 100`).
 
 Formato de cada entrada:
 
