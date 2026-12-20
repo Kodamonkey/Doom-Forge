@@ -151,7 +151,10 @@ Las filas desde "Daño entrante" las leyó un revisor en el código de NeoForge 
 
 ## Comprobado en el workspace
 
-*(vacío: todavía no se ha compilado nada)*
+- **2026-12-20, primera compilación:** `./gradlew build` terminó con `BUILD SUCCESSFUL in 2m 57s` (**comprobado**). Gradle corrió con el JDK 25 por defecto (Launcher JVM 25.0.5.1); el toolchain compiló con el JDK 21 (daemon hijo). No hizo falta `JAVA_HOME` apuntando al 21, y la ruta con espacio (`mod minecraft`) no dio problemas.
+- **2026-12-20, versión de Epic Fight:** el jar `epic-fight-21.17.3.1-mc1.21.1-neoforge.jar` declara `version = "21.17.3.1"` en su `META-INF/neoforge.mods.toml` (**comprobado**). El rango `[21.17.3.1,21.18)` queda como está. Epic Fight declara NeoForge `[21.1.219,)` y Minecraft `[1.21.1]`.
+- **2026-12-20, plugin ModDevGradle:** la plantilla traía `2.0.151`; se fijó `2.0.150`.
+- **2026-12-20, `./gradlew runServer` (sin EULA):** arrancó con `DoomForge 0.1.0` y Epic Fight cargados, sin `Missing or unsupported mandatory dependencies` ni clases faltantes de `architectury`, `creativecore`, `playerrevive` o `simplyswords`, y llegó a `Done (4.850s)!` (**comprobado**). En este entorno no se creó `run/eula.txt` (ningún agente lo tocó): el servidor de desarrollo de NeoForge no lo exigió. El EULA sigue pendiente para el dueño si el archivo aparece. Cómo se detuvo: `runServer` no termina solo y `stop` no llega por la entrada estándar; se lanzó con `nohup ./gradlew runServer > log &`, se esperó `Done (` en `run/logs/latest.log`, y se terminó por su PID el proceso `java` (JDK 21) hijo del daemon de Gradle cuya línea de comandos contiene `-Dfml.modFolders=doomforge`, y después `./gradlew --stop`. El cierre forzado hace que Gradle informe `BUILD FAILED`; es esperado.
 
 Anotar aquí, con fecha: la primera compilación, la versión de Java con que corrió Gradle, la versión que declara el jar de Epic Fight, y el comando exacto con que un agente arrancó y detuvo `runServer`.
 
