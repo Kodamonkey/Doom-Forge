@@ -8,8 +8,8 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 
 | ID | Fecha | Decisión | Quién | Estado |
 |---|---|---|---|---|
-| D-001 | 2026-12-19 | Construir sobre mods existentes en vez de desde cero | Dueño | Vigente |
-| D-002 | 2026-12-19 | Epic Fight como base | Dueño, con recomendación del asistente | Vigente |
+| D-001 | 2026-12-19 | Construir sobre mods existentes en vez de desde cero | Dueño | Reemplazada por D-045 |
+| D-002 | 2026-12-19 | Epic Fight como base | Dueño, con recomendación del asistente | Reemplazada por D-045 (sigue vigente hasta que cada pieza tenga su versión propia) |
 | D-003 | 2026-12-19 | NeoForge y Minecraft 1.21.1 | Asistente | Vigente |
 | D-004 | 2026-12-19 | Peleas jugables en primera y tercera persona | Dueño | Vigente |
 | D-005 | 2026-12-19 | Una sola idea: niebla + enemigos + movilidad + dos cámaras | Dueño | Vigente |
@@ -21,7 +21,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-011 | 2026-12-19 | La Bruma es propia; el mod de niebla existente solo se lee como referencia | Asistente, delegada por el dueño (2026-12-20) | Vigente |
 | D-012 | 2026-12-19 | Ventanas de parry y esquive iguales en ambas cámaras | Asistente | Vigente |
 | D-013 | 2026-12-19 | La movilidad funciona fuera del modo batalla | Asistente | Vigente |
-| D-014 | 2026-12-19 | No se cancelan ataques con dash, ni se ataca con invulnerabilidad de dash | Asistente | Vigente |
+| D-014 | 2026-12-19 | No se cancelan ataques con dash, ni se ataca con invulnerabilidad de dash | Asistente | Vigente; la reemplaza el diseño del combate propio (sección 7.3) cuando el dueño lo apruebe (D-046) |
 | D-015 | 2026-12-19 | Sin animaciones en la Etapa 1 | Asistente | Vigente |
 | D-016 | 2026-12-19 | Pruebas unitarias solo sobre el núcleo puro en la Etapa 1 | Asistente | Vigente |
 | D-017 | 2026-12-19 | Documentación en español; código y commits en inglés | Asistente | Vigente |
@@ -52,14 +52,20 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-042 | 2026-12-21 | Las pruebas [Persona] de las Tareas 3 a 7 de la Parte 2a se entregan juntas al dueño después de la revisión final | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
 | D-043 | 2026-12-21 | La Égida mide la dirección entre los centros de los cuerpos; el origen es el proyectil o, si no lo hay, quien causa el daño | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
 | D-044 | 2026-12-21 | Proyectiles desviados por la Égida: flechas y tridentes conservan su regla de recogida; anzuelos y perlas no se desvían; pociones, escupitajo de llama y balas de shulker se destruyen | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
+| D-045 | 2026-12-21 | DoomForge deja de depender de Epic Fight: reemplazo gradual por código y arte propios; imprescindibles los combos y moverse mientras pegas | Dueño | Vigente |
+| D-046 | 2026-12-21 | Combate propio: Epic Fight callado mientras se reemplaza, sin modo batalla, combo con clic izquierdo, guardia y parry con el derecho, crítico ganado con racha, cámara detrás del hombro; Epic Fight se quita antes de la guardia y el parry; el ensayo del gesto se descarta | Dueño | Vigente; el diseño `2026-12-21-combate-propio-design.md` espera su aprobación |
 
 ---
 
 ## D-001 · Construir sobre mods existentes
 
+**Reemplazada por D-045 (2026-12-21).**
+
 El dueño lo propuso al conocer Epic Fight y Better Combat: "quizás lo mejor sea construir sobre esos mods, dejando claro qué cosas aún no han explorado para ver dónde podríamos entrar nosotros".
 
 ## D-002 · Epic Fight como base
+
+**Reemplazada por D-045 (2026-12-21).**
 
 Ya trae estamina, guardia, parry, esquive, animaciones y un sistema de daño que permite a un mob devolver "bloqueado" o "fallado". Better Combat no trae parry ni estamina (esto salió de la conversación; la investigación verificada no cubrió Better Combat).
 
@@ -391,6 +397,42 @@ Las flechas y los tridentes desviados pasan a ser del jugador, pero conservan su
 
 **Por qué:** en vanilla, poner un dueño jugador a una flecha que no se podía recoger la vuelve recogible; sin esto la Égida regalaría tridentes. En un anzuelo o una perla, el dueño decide quién recoge el sedal o quién se teletransporta, así que cambiarlo secuestraría esos objetos. Una poción devuelta, ya del jugador, caía lo bastante cerca como para alcanzarlo, y ese daño cuenta como propio, que la Égida nunca bloquea; el diseño lista las pociones de bruja entre lo que se bloquea, no entre lo que vuelve. El escupitajo de llama frena solo y las balas de shulker vuelven a perseguir al jugador. Contradice en parte la sección 7.3 ("pasan a ser del jugador"), que ahora enlaza esta decisión. Tomada por el asistente (coordinador), pendiente de ver por el dueño, el 2026-12-21 (reglas R7 y R9 de la ejecución).
 **Consecuencia:** `AegisDeflection` salta `FishingHook` y `ThrownEnderpearl`, descarta `LlamaSpit`, `ShulkerBullet` y `ThrownPotion`, y guarda y repone `AbstractArrow.pickup` alrededor de `deflect`. Quien reutilice la Égida para el Arcanista (Parte 2d) debe mantener estas excepciones.
+
+---
+
+## D-045 · Combate propio: dejar de depender de Epic Fight, de a poco
+
+DoomForge deja de ser un complemento de Epic Fight. Epic Fight queda como inspiración: todo lo que se construya de aquí en adelante es código y arte propios. El cambio es gradual: Epic Fight sigue instalado y en uso hasta que cada pieza (estamina, estado de combate, animaciones, combos de espada, cámara) tenga su versión propia; al final se quita la dependencia.
+
+**Por qué:** el dueño, el 2026-12-21: "ya me aburrí de que dependamos de todo eso, dejémoslo de inspiración, pero cuando hagamos algo, que sea nuestro propio". Lo que no puede faltar en el combate propio: **los combos y moverse mientras pegas**. Eligió el reemplazo gradual (el juego sigue jugable en cada paso) frente a quitar Epic Fight de golpe (la espada volvería a la de Minecraft hasta tener la propia). La licencia lo permite: el código de Epic Fight es GPL-3.0, como el nuestro, y leerlo para inspirarse está bien; sus animaciones, modelos y texturas siguen sin poder copiarse.
+**Consecuencia:** reemplaza D-001 y D-002. Nada nuevo se construye encima de Epic Fight; el puente `compat.epicfight` solo se achica. Los diseños de la Etapa 2 que se apoyan en Epic Fight (Partes 2b a 2e) quedan por rediseñar sobre el sistema propio. La prueba desechable del gesto de la Descarga (rama `spike/gesto-descarga`, sobre el animador de Epic Fight) no se continúa. El orden de reemplazo y el diseño del combate propio están en D-046.
+
+## D-046 · Cómo es el combate propio y en qué orden se construye
+
+Lo que el dueño eligió el 2026-12-21, en la conversación de diseño del combate propio (detalle en `docs/superpowers/specs/2026-12-21-combate-propio-design.md`):
+
+- **Cómo se hace el cambio:** se construye lo propio con Epic Fight todavía instalado pero callado. DoomForge apaga su modo batalla, su dibujo del jugador, su toma de clics y su cámara con los interruptores del propio Epic Fight. Se descartó sacar Epic Fight primero, porque dejaba un tiempo sin combos.
+- **Sin modo batalla:** con un arma en la mano, el clic izquierdo siempre hace combos. Para picar se cambia a una herramienta.
+- **Clic derecho:** guardia manteniendo y parry con el tiempo justo ("onda timear y parrear al mob", palabras del dueño).
+- **Golpe fuerte:** un crítico que se gana encadenando golpes y se suelta manteniendo el clic izquierdo.
+- **El dash corta un ataque, con invulnerabilidad.** Reemplaza a D-014 cuando el diseño se apruebe.
+- **Cámara en tercera persona:** detrás del hombro, con el cuerpo siempre mirando hacia la mira. Se descartó la cámara libre con fijar objetivo.
+- **Orden:**
+  1. combo de espada;
+  2. estamina propia;
+  3. quitar Epic Fight;
+  4. guardia, parry y crítico;
+  5. cámara;
+  6. gestos de los hechizos;
+  7. rediseño de los enemigos.
+
+  El dueño eligió quitar Epic Fight **antes** de la guardia y el parry. Así el aturdido del parry funciona sobre mobs normales, sin parches temporales sobre Epic Fight.
+- **El ensayo del gesto de la Descarga** (rama `spike/gesto-descarga`, sin commits propios) se borró. Los documentos pasaron a la rama `combate-propio`, creada desde `etapa-2a-hechiceria`. El paso 1 no espera las pruebas de la Parte 2a.
+
+**Por qué:** pedidos del dueño, más dos preguntas que salieron de la revisión del diseño por tres lectores-constructores.
+**Consecuencia:**
+- El resto de los números y reglas del diseño son propuestas del asistente, marcadas en el documento. Valen cuando el dueño apruebe el diseño.
+- El primer plan es solo el paso 1.
 
 ---
 

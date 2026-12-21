@@ -17,6 +17,26 @@ Plantilla:
 
 ---
 
+## 2026-12-21 · Combate propio: decisión de dejar Epic Fight, investigación y diseño
+
+**Quién:** Claude (asistente), en conversación con el dueño
+**Qué se hizo:**
+- Investigación sobre animaciones de hechizos y sobre moverse mientras se ataca con Epic Fight: `research/2026-12-21-animaciones-y-combate-fluido.md`.
+- Un ensayo desechable del gesto de la Descarga sobre el animador de Epic Fight. Compiló y `runServer` llegó a `Done (`, pero nunca se vio en el juego.
+- El dueño decidió dejar de depender de Epic Fight, de a poco (D-045).
+- Investigación técnica del combate propio, con verificadores adversarios: `research/2026-12-21-combate-propio-base-tecnica.md`. Todo es posible sin mixins, con dos líneas de *access transformer*.
+- Diseño del combate propio, revisado por tres lectores-constructores: `docs/superpowers/specs/2026-12-21-combate-propio-design.md`.
+- Las decisiones del dueño quedaron en D-046. Una es quitar Epic Fight antes de la guardia y el parry.
+- El ensayo se borró a pedido del dueño. La rama `spike/gesto-descarga` no tenía commits propios y también se borró. Los documentos están en la rama nueva `combate-propio`, creada desde `etapa-2a-hechiceria`.
+**Comprobado:** el ensayo compiló (`./gradlew build`) y el servidor dedicado arrancó con él. Después de borrarlo, el código vuelve a ser el de `etapa-2a-hechiceria` (52e2802).
+**Leído, sin comprobar:** todo lo de la investigación del combate propio. Se leyó en las fuentes de NeoForge 21.1.268 y con javap sobre Epic Fight; nada corrió todavía.
+**Falló o quedó raro:** nada.
+**Sigue:**
+- Que el dueño apruebe el diseño del combate propio. Después, el plan del paso 1 (combo de espada).
+- Siguen pendientes de la Parte 2a: las pruebas del dueño (`pruebas-etapa-2a.md`), su revisión de D-041 a D-044, y qué hacer con la rama `etapa-2a-hechiceria`.
+
+---
+
 ## 2026-12-21 · Parte 2a (hechicería): código de las Tareas 1 a 6 y revisión final
 
 **Quién:** Claude (asistente): un coordinador y un agente por tarea, con una revisión de código por tarea y una revisión final de toda la rama `etapa-2a-hechiceria`
