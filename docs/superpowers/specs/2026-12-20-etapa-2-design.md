@@ -1,7 +1,7 @@
 # DoomForge: Etapa 2, hechicería y duelistas — documento de diseño
 
 - **Fecha:** 2026-12-20
-- **Estado:** borrador para el dueño. Revisado por un lector-constructor el 2026-12-20; sus preguntas se resolvieron como decisiones del asistente (marcadas en el texto)
+- **Estado:** aprobado por el dueño el 2026-12-20. Revisado por un lector-constructor el 2026-12-20; sus preguntas se resolvieron como decisiones del asistente (marcadas en el texto)
 - **Reemplaza:** la sección 8 ("Etapa 2: enemigos duelistas") del diseño general `2026-12-19-doomforge-design.md`, que estaba a nivel de enfoque.
 - **Incluye:** el diseño de hechicería ya aprobado, `2026-12-20-hechiceria-design.md`, como Parte 2a. Ese documento sigue valiendo tal cual, salvo lo que cambia la sección 6 de este.
 

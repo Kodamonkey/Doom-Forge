@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | 0. Preparación | Herramientas instaladas, investigación, diseño, plan | **Hecha** (2026-12-19) | | |
 | 1. Movilidad | Doble salto, dash (en el aire y en el suelo) con invulnerabilidad, control aéreo, movimiento ágil en el suelo, estamina | **Hecha** (2026-12-20); el dueño la probó en el juego | Sección 7 del diseño | `docs/superpowers/plans/2026-12-19-etapa-1-movilidad.md` |
-| 2. Hechicería y duelistas | Hechicería (2a), Filo arcano (2b), Caballero rúnico y sistema de duelo (2c), Arcanista renegado (2d), esquive en mobs de Minecraft (2e) (D-037) | Diseño escrito (2026-12-20); falta que el dueño lo apruebe | `docs/superpowers/specs/2026-12-20-etapa-2-design.md` (incluye `2026-12-20-hechiceria-design.md`, aprobado) | Uno por parte (D-040); por escribir |
+| 2. Hechicería y duelistas | Hechicería (2a), Filo arcano (2b), Caballero rúnico y sistema de duelo (2c), Arcanista renegado (2d), esquive en mobs de Minecraft (2e) (D-037) | Diseño aprobado (2026-12-20); plan de la Parte 2a escrito (2026-12-21) | `docs/superpowers/specs/2026-12-20-etapa-2-design.md` (incluye `2026-12-20-hechiceria-design.md`, aprobado) | Uno por parte (D-040). 2a: `docs/superpowers/plans/2026-12-21-etapa-2a-hechiceria.md` |
 | 3. La Bruma | Zonas de niebla, temporizador, Farol de guarda, aparición de mobs, botín | Sin empezar | Sección 9 (a nivel de enfoque) | Por escribir |
 | 4. Primera persona | Indicadores de borde, archivos de punto de vista, opciones de comodidad | Sin empezar | Sección 10 (a nivel de enfoque) | Por escribir |
 
@@ -20,7 +20,8 @@ Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
 
 La Etapa 1 está cerrada (2026-12-20). El dueño eligió seguir con la Etapa 2, ahora "hechicería y duelistas" (D-037).
 
-- **Bloquea el plan de la Parte 2a:** que el dueño apruebe `docs/superpowers/specs/2026-12-20-etapa-2-design.md`. La hechicería en sí ya está aprobada (D-038).
+- El dueño aprobó el diseño de la Etapa 2 el 2026-12-20 (`docs/superpowers/specs/2026-12-20-etapa-2-design.md`).
+- **Bloquea el código de la Parte 2a:** que el dueño revise su plan y elija cómo ejecutarlo.
 
 ## Etapa 1: tareas
 

@@ -44,9 +44,9 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-034 | 2026-12-20 | Dash más largo: `dashTicks` 6 y `dashIFrameTicks` 8 | Asistente | Vigente |
 | D-035 | 2026-12-20 | Movimiento ágil en el suelo: arranque y frenado instantáneos a la velocidad máxima de Minecraft | Dueño | Vigente |
 | D-036 | 2026-12-20 | Control aéreo más rápido, hasta la velocidad de caminar o correr (`airResponsiveness` 0.5) | Dueño pide; asistente define los números | Vigente |
-| D-037 | 2026-12-20 | La Etapa 2 pasa a ser "hechicería y duelistas": hechicería (2a), Filo arcano (2b), Caballero rúnico con el sistema de duelo (2c), Arcanista renegado (2d) y esquive en mobs de Minecraft (2e) (modifica D-026 y la sección 8 del diseño) | Dueño (alcance), asistente (partes y números) | Vigente; diseño por aprobar |
+| D-037 | 2026-12-20 | La Etapa 2 pasa a ser "hechicería y duelistas": hechicería (2a), Filo arcano (2b), Caballero rúnico con el sistema de duelo (2c), Arcanista renegado (2d) y esquive en mobs de Minecraft (2e) (modifica D-026 y la sección 8 del diseño) | Dueño (alcance), asistente (partes y números) | Vigente; diseño aprobado el 2026-12-20 |
 | D-038 | 2026-12-20 | Diseño de hechicería aprobado: magia que sale del jugador, sistema propio (no habilidades de Epic Fight), esencia propia, teclas V, B y N, flechas devueltas por la Égida pasan a ser del jugador | Dueño | Vigente |
-| D-039 | 2026-12-20 | Los duelistas aparecen en todo el Overworld, de día y de noche, raros, nunca con luz de bloques ni en aldeas (antes: sobre todo en la Bruma) | Dueño (pedido), asistente (reglas) | Vigente; diseño por aprobar |
+| D-039 | 2026-12-20 | Los duelistas aparecen en todo el Overworld, de día y de noche, raros, nunca con luz de bloques ni en aldeas (antes: sobre todo en la Bruma) | Dueño (pedido), asistente (reglas) | Vigente; diseño aprobado el 2026-12-20 |
 | D-040 | 2026-12-20 | Cada parte de la Etapa 2 tiene su propio plan, escrito justo antes de construirla | Asistente | Vigente |
 
 ---
