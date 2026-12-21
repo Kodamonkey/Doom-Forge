@@ -108,16 +108,16 @@ Ninguna choca con Minecraft ni con Epic Fight (comprobado contra sus teclas por 
 - **Daño:** 5 sin cargar, hasta 12 con carga completa (interpolación lineal con los ticks de carga). Un empujón pequeño.
 - **Costo:** 15 de esencia sin cargar, hasta 35 con carga completa (lineal). Se cobra al disparar.
 - **Recarga:** 0,5 s (10 ticks) entre disparos.
-- **Tipo de daño:** uno propio, `doomforge:arcane`, que cuenta como mágico y como proyectil. No ignora armadura.
+- **Tipo de daño:** uno propio, `doomforge:arcane`, que cuenta como mágico y como proyectil. No ignora armadura. *(Nota del 2026-12-21: el de la Descarga es `doomforge:arcane_bolt` (ver sección 6 del diseño de la Etapa 2); `doomforge:arcane` es el de la Repulsión.)*
 
 ### 7.3 Égida
 
 - **Al apretar:** aparece frente al jugador un escudo de glifos y circuitos verdes durante 1 s (20 ticks).
 - **Frente:** la dirección de la cámara en el momento de activarla. El cono **no gira** durante el segundo que dura: queda fijo donde apuntaste (decisión del asistente: así funciona igual en primera y tercera persona y con el objetivo fijado de Epic Fight, y el cliente manda la dirección una sola vez). El cliente envía la dirección; el servidor la acepta solo si está a menos de 60° de la mirada que él conoce del jugador y, si no, usa la suya.
-- **Qué bloquea:** todo daño cuyo origen esté en un cono de 120° frente a esa dirección, incluido el daño mágico con origen (pociones de bruja, colmillos de invocador, rayo de guardián). El origen es la posición de quien causa el daño o, si es un proyectil, la del proyectil.
+- **Qué bloquea:** todo daño cuyo origen esté en un cono de 120° frente a esa dirección, incluido el daño mágico con origen (pociones de bruja, colmillos de invocador, rayo de guardián). El origen es la posición de quien causa el daño o, si es un proyectil, la del proyectil. La dirección se mide entre los centros de los cuerpos, y los colmillos de invocador cuentan desde el invocador (ver D-043).
 - **Qué no bloquea** (decisión del asistente, para cuidar la anti-meta "intocable"): daño sin origen (caída, fuego, veneno, ahogo, vacío), explosiones, y el daño marcado como imbloqueable: las etiquetas `minecraft:bypasses_shield` (salvo `minecraft:magic` e `minecraft:indirect_magic`, que entran en esa etiqueta por `bypasses_armor`; ver D-041) y `minecraft:bypasses_invulnerability`, y el tipo `epicfight:bypass_dodge` que usarán los ataques imbloqueables de la Etapa 2.
 - **No es la invulnerabilidad del dash.** Tiene su propia regla en el núcleo. A diferencia del dash (D-014), la Égida **sigue activa mientras atacas** con animaciones de Epic Fight: está pensada para pelear detrás de ella.
-- **Proyectiles:** los que lleguen por el frente se desvían: rebotan en sentido contrario con la mitad de velocidad y **pasan a ser del jugador** (decisión del dueño, 2026-12-20). Una flecha devuelta puede herir o matar al esqueleto que la disparó, y esa muerte cuenta como del jugador. Al jugador no le hacen daño.
+- **Proyectiles:** los que lleguen por el frente se desvían: rebotan en sentido contrario con la mitad de velocidad y **pasan a ser del jugador** (decisión del dueño, 2026-12-20). Una flecha devuelta puede herir o matar al esqueleto que la disparó, y esa muerte cuenta como del jugador. Al jugador no le hacen daño. Excepciones (ver D-044): las flechas y tridentes devueltos conservan su regla de recogida; los anzuelos y las perlas de ender no se desvían; las pociones arrojadizas, el escupitajo de llama y las balas de shulker se destruyen en vez de volver.
 - **Costo:** 25 de esencia al activarla.
 - **Recarga:** 4 s (80 ticks) desde que se activa.
 - **Mientras está activa:** el jugador se puede mover y atacar; no hay ralentización.

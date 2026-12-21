@@ -17,6 +17,24 @@ Plantilla:
 
 ---
 
+## 2026-12-21 · Parte 2a (hechicería): código de las Tareas 1 a 6 y revisión final
+
+**Quién:** Claude (asistente): un coordinador y un agente por tarea, con una revisión de código por tarea y una revisión final de toda la rama `etapa-2a-hechiceria`
+**Qué se hizo:**
+- Tareas 1 a 6 del plan `docs/superpowers/plans/2026-12-21-etapa-2a-hechiceria.md`: núcleo de esencia, reglas y Descarga; núcleo de puntería, Égida, Repulsión y barra; la esencia en el juego (guardado, sincronización y barra verde); lanzar hechizos por el servidor con la Repulsión; la Descarga arcana con carga; la Égida con desvío de proyectiles. Un commit por tarea.
+- Correcciones que pidieron las revisiones de cada tarea: la Égida mide la dirección entre los centros de los cuerpos (R5); bloquea la magia de vanilla con origen aunque esté en `bypasses_shield` (R6, D-041); las flechas y tridentes desviados conservan su regla de recogida, y los anzuelos y perlas no se desvían (R7).
+- Correcciones de la revisión final: la Descarga a quemarropa ya no atraviesa al mob que está pegado (se traza desde los ojos y, si hay algo, se golpea al momento); los colmillos de invocador cuentan desde el invocador (R8); las pociones arrojadizas se destruyen en vez de volver (R9); la Descarga golpea al dragón del End a través de sus partes; la Repulsión no toca la montura del jugador; la carga de la Descarga deja de crecer en la mayor carga que paga la esencia (R10, `BoltMath.maxAffordableCharge`, con pruebas); las barras de esencia y de estamina se dibujan encima de todas las filas de vanilla y del nombre del objeto elegido (la de estamina sube 5 píxeles respecto de la Etapa 1); `boltSpeed` mínimo 0,1 y `aegisTicks` mínimo 1, y la Descarga desaparece sola tras `ceil(boltRange / boltSpeed) + 20` ticks, aunque se guarde y se cargue (R11); el reloj de hechicería no avanza en el cliente el estado de otros jugadores.
+- Documentos: D-042 a D-044 en `decisions.md`; notas en las secciones 7.2 y 7.3 del diseño de hechicería; etiqueta de certeza corregida en la investigación de la Etapa 2; nuevo bloqueo y preguntas abiertas en `roadmap.md`.
+
+**Comprobado** (compilado o visto correr):
+- `./gradlew build` en verde, con 144 pruebas unitarias (eran 136 antes de la revisión final).
+- Las cuatro búsquedas de las reglas 1 a 3 de `AGENTS.md`: limpias; la tercera solo lista `MobilityNetwork.java` y `SorceryNetwork.java`.
+- `./gradlew runServer` llegó a `Done (`.
+
+**Leído, sin comprobar:** todo lo que se ve o se siente en el juego (golpes, desvíos, sonidos, barras, carga). Lo comprueba el dueño.
+**Falló o quedó raro:** en el registro del servidor sigue el aviso de Epic Fight `Error while deserializing datapack for minecraft:wooden_sword` (no viene de DoomForge). Ninguna prueba falló.
+**Sigue:** las pruebas del dueño en el juego de las Tareas 3 a 7, juntas (D-042), y que revise D-041 a D-044 y las preguntas abiertas de `roadmap.md`. Después, los documentos de la Tarea 7 y el cierre de la Parte 2a. Luego, el plan de la Parte 2b (Filo arcano).
+
 ## 2026-12-20 · Diseño de la Etapa 2: hechicería y duelistas
 
 **Quién:** Claude (asistente), con el dueño

@@ -49,6 +49,9 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-039 | 2026-12-20 | Los duelistas aparecen en todo el Overworld, de día y de noche, raros, nunca con luz de bloques ni en aldeas (antes: sobre todo en la Bruma) | Dueño (pedido), asistente (reglas) | Vigente; diseño aprobado el 2026-12-20 |
 | D-040 | 2026-12-20 | Cada parte de la Etapa 2 tiene su propio plan, escrito justo antes de construirla | Asistente | Vigente |
 | D-041 | 2026-12-21 | La Égida bloquea la magia de vanilla (`magic`, `indirect_magic`) que tiene origen, aunque esté en `bypasses_shield` | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
+| D-042 | 2026-12-21 | Las pruebas [Persona] de las Tareas 3 a 7 de la Parte 2a se entregan juntas al dueño después de la revisión final | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
+| D-043 | 2026-12-21 | La Égida mide la dirección entre los centros de los cuerpos; el origen es el proyectil o, si no lo hay, quien causa el daño | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
+| D-044 | 2026-12-21 | Proyectiles desviados por la Égida: flechas y tridentes conservan su regla de recogida; anzuelos y perlas no se desvían; pociones, escupitajo de llama y balas de shulker se destruyen | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
 
 ---
 
@@ -367,6 +370,27 @@ Para la Égida, el daño es imbloqueable si tiene la etiqueta `minecraft:bypasse
 
 **Por qué:** en vanilla, `bypasses_shield` incluye `#bypasses_armor`, que contiene `magic` e `indirect_magic`. Leída tal cual, la regla de la Tarea 6 nunca bloqueaba esa magia, y el diseño de hechicería (sección 7.3) dice que la Égida la para. Manda la lista explícita del diseño. Tomada por el asistente (coordinador), pendiente de ver por el dueño, el 2026-12-21.
 **Consecuencia:** `AegisDefense.unblockable` excluye esos dos tipos de la comprobación de `bypasses_shield`. El diseño, en la sección 7.3, enlaza esta decisión.
+
+## D-042 · Las pruebas del dueño de la Parte 2a, juntas al final
+
+Los pasos [Persona] de las Tareas 3 a 7 del plan de la Parte 2a no detienen la ejecución tarea por tarea. Cada agente copia en su informe la lista de pruebas de su tarea, sin cambios, y después de la revisión final de la rama se le entregan todas juntas al dueño. La Tarea 7 es la matriz completa.
+
+**Por qué:** la ejecución usa un agente por tarea (como D-027) y no se detiene entre tareas; a cambio, cada tarea tuvo su propia revisión de código. La Etapa 1 cerró igual (D-029: el código queda hecho y luego van las pruebas del dueño). Se aparta de lo que dicen `AGENTS.md` ("Detente y pide al dueño") y la cabecera del plan. Tomada por el asistente (coordinador), pendiente de ver por el dueño, el 2026-12-21.
+**Consecuencia:** un defecto que solo se ve en el juego aparece en la prueba final y no justo después de su tarea. La Parte 2a no se da por cerrada hasta que el dueño haga esas pruebas (`roadmap.md`).
+
+## D-043 · Dirección y origen del golpe para la Égida
+
+La Égida mide la dirección desde el centro de la caja del jugador hasta un punto de referencia del golpe, no desde los ojos. El punto de referencia es, en este orden: el centro de la caja de la entidad directa si es un proyectil; si no, el centro de la caja de quien causa el daño (`DamageSource.getEntity()`); si no hay ninguno, la posición del origen del daño. Lo mismo vale para desviar proyectiles (centro del proyectil menos centro del jugador).
+
+**Por qué:** desde los ojos hasta los pies, un atacante cuerpo a cuerpo pegado al jugador queda más de 60° por debajo de una mirada horizontal, fuera del cono de 120°, y los golpes de frente pasaban. Y los colmillos de invocador no son proyectiles: la entidad directa es el colmillo bajo los pies del jugador, así que con la entidad directa casi nunca se bloqueaban; el diseño (sección 7.3) dice que el origen es quien causa el daño o el proyectil, que en ese caso es el invocador. En cuerpo a cuerpo la entidad directa y la que causa el daño son la misma, así que no cambia nada. Tomada por el asistente (coordinador), pendiente de ver por el dueño, el 2026-12-21 (reglas R5 y R8 de la ejecución).
+**Consecuencia:** `AegisGeometry.damageOrigin` elige el punto y `AegisGeometry.fromBodyCentre` mide la dirección; los usan `AegisDefense` y `AegisDeflection`. El plan todavía describe "posición del origen menos los ojos": manda esta decisión. Un efecto de área sin proyectil cuyo causante está lejos se juzga por la dirección del causante.
+
+## D-044 · Qué pasa con cada proyectil que desvía la Égida
+
+Las flechas y los tridentes desviados pasan a ser del jugador, pero conservan su regla de recogida (una flecha de esqueleto o un tridente de ahogado siguen sin poder recogerse). Los anzuelos de pesca y las perlas de ender no se desvían: la Égida no los toca y siguen la regla de vanilla. Las pociones arrojadizas (todas), el escupitajo de llama y las balas de shulker se destruyen, con la señal de bloqueo, en vez de volver.
+
+**Por qué:** en vanilla, poner un dueño jugador a una flecha que no se podía recoger la vuelve recogible; sin esto la Égida regalaría tridentes. En un anzuelo o una perla, el dueño decide quién recoge el sedal o quién se teletransporta, así que cambiarlo secuestraría esos objetos. Una poción devuelta, ya del jugador, caía lo bastante cerca como para alcanzarlo, y ese daño cuenta como propio, que la Égida nunca bloquea; el diseño lista las pociones de bruja entre lo que se bloquea, no entre lo que vuelve. El escupitajo de llama frena solo y las balas de shulker vuelven a perseguir al jugador. Contradice en parte la sección 7.3 ("pasan a ser del jugador"), que ahora enlaza esta decisión. Tomada por el asistente (coordinador), pendiente de ver por el dueño, el 2026-12-21 (reglas R7 y R9 de la ejecución).
+**Consecuencia:** `AegisDeflection` salta `FishingHook` y `ThrownEnderpearl`, descarta `LlamaSpit`, `ShulkerBullet` y `ThrownPotion`, y guarda y repone `AbstractArrow.pickup` alrededor de `deflect`. Quien reutilice la Égida para el Arcanista (Parte 2d) debe mantener estas excepciones.
 
 ---
 
