@@ -7,7 +7,9 @@
   "key.categories.doomforge.sorcery": "DoomForge: hechicería",
   "death.attack.doomforge.arcane": "La fuerza arcana de %2$s destrozó a %1$s",
   "death.attack.doomforge.arcane.player": "Una fuerza arcana destrozó a %1$s mientras luchaba contra %2$s",
+  "death.attack.doomforge.arcane.item": "La fuerza arcana de %2$s, con %3$s en la mano, destrozó a %1$s",
   "death.attack.doomforge.arcane_bolt": "Una descarga arcana de %2$s abatió a %1$s",
   "death.attack.doomforge.arcane_bolt.player": "Una descarga arcana abatió a %1$s mientras luchaba contra %2$s",
+  "death.attack.doomforge.arcane_bolt.item": "Una descarga arcana de %2$s, con %3$s en la mano, abatió a %1$s",
   "entity.doomforge.arcane_bolt": "Descarga arcana"
 }

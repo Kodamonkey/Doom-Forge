@@ -42,6 +42,7 @@ public final class ClientSorcery {
 
     /** Key states at the previous tick, for rising-edge detection. */
     private static boolean repulsionWasDown;
+    private static boolean aegisWasDown;
     private static boolean boltWasDown;
     /** True between an accepted bolt key press and its release or cancel. */
     private static boolean charging;
@@ -61,6 +62,7 @@ public final class ClientSorcery {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         repulsionWasDown = false;
+        aegisWasDown = false;
         boltWasDown = false;
         charging = false;
         heldTicks = 0;
@@ -85,6 +87,14 @@ public final class ClientSorcery {
         boolean edge = clicked && !repulsionWasDown;
         repulsionWasDown = down;
 
+        boolean aegisDown = SorceryKeys.AEGIS.isDown();
+        boolean aegisClicked = false;
+        while (SorceryKeys.AEGIS.consumeClick()) {
+            aegisClicked = true;
+        }
+        boolean aegisEdge = aegisClicked && !aegisWasDown;
+        aegisWasDown = aegisDown;
+
         boolean boltDown = SorceryKeys.BOLT.isDown();
         boolean boltClicked = false;
         while (SorceryKeys.BOLT.consumeClick()) {
@@ -100,9 +110,11 @@ public final class ClientSorcery {
             }
             return;
         }
-        // The aegis (B) is wired in Task 6.
         if (edge) {
             tryCast(player, Spell.REPULSION);
+        }
+        if (aegisEdge) {
+            tryCast(player, Spell.AEGIS);
         }
         if (charging) {
             heldTicks++;
@@ -131,9 +143,12 @@ public final class ClientSorcery {
         if (player != null) {
             fizzle(player);
         }
-        // The server disagrees with this client: drop a charge in progress too (the fizzle above is enough).
-        charging = false;
-        heldTicks = 0;
+        // The server refused the bolt: drop a charge in progress too (the fizzle above is enough). A
+        // refused aegis or repulsion must not cut short a bolt charge started after it.
+        if (payload.spell() == Spell.BOLT) {
+            charging = false;
+            heldTicks = 0;
+        }
     }
 
     /** Key down: check that a bolt could be cast at all, then tell the server the charge started. */
@@ -204,9 +219,8 @@ public final class ClientSorcery {
                     SorcerySounds.REPULSION_PITCH);
             case BOLT -> player.playSound(SorcerySounds.BOLT_CAST, SorcerySounds.BOLT_CAST_VOLUME,
                     SorcerySounds.BOLT_CAST_PITCH);
-            case AEGIS -> {
-                // Task 6.
-            }
+            case AEGIS -> player.playSound(SorcerySounds.AEGIS_RAISE, SorcerySounds.AEGIS_RAISE_VOLUME,
+                    SorcerySounds.AEGIS_RAISE_PITCH);
         }
         ticksSinceCast = 0;
         Vector3f aim = Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector();

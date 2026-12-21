@@ -56,9 +56,8 @@ public final class DebugCommand {
                                 .then(Commands.argument("amount", FloatArgumentType.floatArg(0.0F))
                                         .executes(DebugCommand::essenceSet))))
                 .then(Commands.literal("cast")
-                        // Controller ruling R1: the aegis arrives in Task 6.
                         .then(Commands.literal("bolt").executes(context -> cast(context, Spell.BOLT)))
-                        .then(Commands.literal("aegis").executes(DebugCommand::notImplemented))
+                        .then(Commands.literal("aegis").executes(context -> cast(context, Spell.AEGIS)))
                         .then(Commands.literal("repulsion")
                                 .executes(context -> cast(context, Spell.REPULSION))));
         dispatcher.register(Commands.literal("doomforge").then(debug));
@@ -106,11 +105,6 @@ public final class DebugCommand {
         String text = decision.accepted() ? "accepted" : decision.reason().name();
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return decision.accepted() ? 1 : 0;
-    }
-
-    private static int notImplemented(CommandContext<CommandSourceStack> context) {
-        context.getSource().sendFailure(Component.literal("not implemented yet"));
-        return 0;
     }
 
     private static int essenceStatus(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

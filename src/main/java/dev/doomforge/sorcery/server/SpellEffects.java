@@ -10,6 +10,7 @@ import dev.doomforge.sorcery.core.Vec;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
@@ -29,6 +30,11 @@ import net.minecraft.world.phys.Vec3;
 public final class SpellEffects {
     private static final int RING_POINTS = 32;
     private static final double RING_RADIUS = 1.5;
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+    /** Points across the aegis arc, and its rows relative to the eyes (it covers the body). */
+    private static final int ARC_COLUMNS = 7;
+    private static final double[] ARC_ROWS = {-0.6, -0.2, 0.2};
+    private static final double ARC_RADIUS = 1.0;
 
     private SpellEffects() {
     }
@@ -104,6 +110,68 @@ public final class SpellEffects {
         Player except = caster instanceof Player player ? player : null;
         level.playSound(except, origin.x, origin.y, origin.z, SorcerySounds.REPULSION,
                 caster.getSoundSource(), SorcerySounds.REPULSION_VOLUME, SorcerySounds.REPULSION_PITCH);
+    }
+
+    /**
+     * The visible and audible part of raising the aegis: a low metallic hum and the first green arc.
+     * The blocking window itself lives in the caster's state; for a player {@code ServerSorcery} starts
+     * it with {@code SorceryState.startAegis}, and {@code SorceryTicker} keeps drawing the arc.
+     */
+    public static void raiseAegis(LivingEntity caster, Vec facing, SorceryTuning t) {
+        if (!(caster.level() instanceof ServerLevel level)) {
+            return;
+        }
+        aegisArc(level, caster, facing, t.aegisConeDegrees());
+        Vec3 eye = caster.getEyePosition();
+        // A player caster already heard it from its own client: playSound(player, ...) excludes them.
+        Player except = caster instanceof Player player ? player : null;
+        level.playSound(except, eye.x, eye.y, eye.z, SorcerySounds.AEGIS_RAISE, caster.getSoundSource(),
+                SorcerySounds.AEGIS_RAISE_VOLUME, SorcerySounds.AEGIS_RAISE_PITCH);
+    }
+
+    /**
+     * An arc of green dust and a few enchanting glyphs one block in front of the caster's eyes,
+     * spanning {@code coneDegrees} around {@code facing}. A zero facing falls back to the caster's look.
+     */
+    public static void aegisArc(ServerLevel level, LivingEntity caster, Vec facing, double coneDegrees) {
+        Vec dir = facing.normalized();
+        if (dir.equals(Vec.ZERO)) {
+            Vec3 look = caster.getViewVector(1.0F);
+            dir = new Vec(look.x, look.y, look.z).normalized();
+        }
+        Vec3 forward = new Vec3(dir.x(), dir.y(), dir.z());
+        Vec3 side = forward.cross(UP);
+        if (side.lengthSqr() < 1.0E-6) {
+            // Facing straight up or down: take the side from the head's yaw.
+            float yaw = caster.getYHeadRot() * Mth.DEG_TO_RAD;
+            side = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
+        } else {
+            side = side.normalize();
+        }
+        Vec3 up = side.cross(forward).normalize();
+        Vec3 eye = caster.getEyePosition();
+        double half = Math.toRadians(Mth.clamp(coneDegrees, 0.0, 360.0) / 2.0);
+        for (int i = 0; i < ARC_COLUMNS; i++) {
+            double angle = -half + 2 * half * i / (ARC_COLUMNS - 1);
+            Vec3 out = forward.scale(Math.cos(angle)).add(side.scale(Math.sin(angle))).scale(ARC_RADIUS);
+            for (double row : ARC_ROWS) {
+                Vec3 point = eye.add(out).add(up.scale(row));
+                level.sendParticles(SorceryParticles.ARCANE_DUST_SMALL, point.x, point.y, point.z, 1, 0, 0, 0, 0);
+            }
+        }
+        Vec3 center = eye.add(forward.scale(ARC_RADIUS));
+        level.sendParticles(ParticleTypes.ENCHANT, center.x, center.y, center.z, 2, 0.4, 0.4, 0.4, 0.3);
+    }
+
+    /** Server only: the aegis stopped something at {@code at}. A sharp shield clang and green sparks. */
+    public static void aegisBlockSignal(LivingEntity defender, Vec3 at) {
+        if (!(defender.level() instanceof ServerLevel level)) {
+            return;
+        }
+        level.sendParticles(SorceryParticles.ARCANE_DUST, at.x, at.y, at.z, 10, 0.15, 0.15, 0.15, 0);
+        level.sendParticles(ParticleTypes.ENCHANT, at.x, at.y, at.z, 6, 0.1, 0.1, 0.1, 0.6);
+        level.playSound(null, at.x, at.y, at.z, SorcerySounds.AEGIS_BLOCK, defender.getSoundSource(),
+                SorcerySounds.AEGIS_BLOCK_VOLUME, SorcerySounds.AEGIS_BLOCK_PITCH);
     }
 
     /** Not the caster, spectators, armor stands, the caster's pets, villagers or iron golems. */

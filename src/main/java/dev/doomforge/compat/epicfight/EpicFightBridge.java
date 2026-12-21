@@ -83,16 +83,33 @@ public final class EpicFightBridge {
     }
 
     /**
-     * Cancels incoming damage to a server player when {@code blocks} says so. Priority 2 runs before
-     * Epic Fight's guard (priority 1), and cancelling here makes the attacker register a miss.
-     * This hook receives all damage, so the predicate must filter by source itself.
+     * True when the damage type carries Epic Fight's {@code epicfight:unblockable} tag (constant spelled
+     * {@code UNBLOCKALBE} in Epic Fight) or {@code epicfight:guard_puncture}: damage its guard cannot stop.
+     */
+    public static boolean isUnblockable(DamageSource source) {
+        return source.is(EpicFightDamageTypeTags.UNBLOCKALBE) || source.is(EpicFightDamageTypeTags.GUARD_PUNCTURE);
+    }
+
+    /**
+     * The dash's i-frames: {@link #registerIncomingFilter} as {@code "doomforge:dash_iframes"}, priority 2,
+     * which runs before Epic Fight's guard (priority 1).
      */
     public static void registerDodgeWindow(BiPredicate<ServerPlayer, DamageSource> blocks) {
+        registerIncomingFilter("doomforge:dash_iframes", 2, blocks);
+    }
+
+    /**
+     * Cancels incoming damage to a server player when {@code blocks} says so. A higher priority runs
+     * first (Epic Fight's guard is 1), and once one filter cancels, the later ones are skipped.
+     * Cancelling here makes the attacker register a miss. This hook receives all damage, so the
+     * predicate must filter by source itself.
+     */
+    public static void registerIncomingFilter(String id, int priority, BiPredicate<ServerPlayer, DamageSource> blocks) {
         EpicFightEventHooks.Entity.TAKE_DAMAGE_INCOME.registerEvent(event -> {
             if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player
                     && blocks.test(player, event.getDamageSource())) {
                 event.cancel();
             }
-        }, "doomforge:dash_iframes", 2);
+        }, id, priority);
     }
 }

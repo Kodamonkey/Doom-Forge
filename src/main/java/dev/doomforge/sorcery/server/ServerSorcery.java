@@ -39,13 +39,8 @@ public final class ServerSorcery {
                     SorceryAttachments.charge(player).start = player.level().getGameTime();
                 }
             }
-            case CAST -> {
-                // Temporary guard (controller ruling R1): the aegis arrives in Task 6, which removes it.
-                if (spell == Spell.AEGIS) {
-                    return;
-                }
-                cast(player, spell, payload.chargeTicks(), new Vec(payload.aimX(), payload.aimY(), payload.aimZ()));
-            }
+            case CAST -> cast(player, spell, payload.chargeTicks(),
+                    new Vec(payload.aimX(), payload.aimY(), payload.aimZ()));
         }
     }
 
@@ -77,7 +72,9 @@ public final class ServerSorcery {
             case BOLT -> SpellEffects.fireBolt(player, facing, BoltMath.damage(charge, tuning), tuning);
             case REPULSION -> SpellEffects.repulse(player, facing, tuning);
             case AEGIS -> {
-                // Task 6: SpellEffects.raiseAegis.
+                // The cone stays fixed along the resolved aim for the whole window.
+                state.startAegis(facing, tuning);
+                SpellEffects.raiseAegis(player, facing, tuning);
             }
         }
         player.syncData(SorceryAttachments.STATE);

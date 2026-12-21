@@ -3,6 +3,8 @@ package dev.doomforge.sorcery;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.SorceryTuning;
+import dev.doomforge.sorcery.server.SpellEffects;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -14,6 +16,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class SorceryTicker {
     /** Ticks between periodic syncs while regenerating or while the aegis is up. */
     private static final int SYNC_INTERVAL_TICKS = 20;
+    /** Ticks between redraws of the aegis arc, sent by the server to everyone nearby. */
+    private static final int AEGIS_ARC_INTERVAL_TICKS = 2;
 
     private SorceryTicker() {
     }
@@ -27,6 +31,10 @@ public final class SorceryTicker {
         state.tick(tuning);
         if (player.level().isClientSide()) {
             return;
+        }
+        if (state.aegisActive() && player.tickCount % AEGIS_ARC_INTERVAL_TICKS == 0
+                && player.level() instanceof ServerLevel level) {
+            SpellEffects.aegisArc(level, player, state.aegisFacing(), tuning.aegisConeDegrees());
         }
         boolean full = state.essence() >= tuning.maxEssence();
         boolean periodic = player.tickCount % SYNC_INTERVAL_TICKS == 0 && (!full || state.aegisActive());
