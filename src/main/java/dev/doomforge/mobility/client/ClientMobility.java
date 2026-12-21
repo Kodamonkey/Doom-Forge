@@ -88,17 +88,18 @@ public final class ClientMobility {
         }
 
         // 1. Dash trigger: on the ground or in the air, once per press.
-        // Key auto-repeat calls KeyMapping.click again while the key is held, so counting clicks
-        // would dash over and over. The rising edge of isDown() fires once per press, like the
-        // jump key above. The click queue is still drained every event so clicks never pile up,
-        // and a click consumed while the key was up at the previous event also counts as an
-        // edge: a press and release inside one tick leaves isDown() false but must still dash.
+        // A dash needs a real key press: a click while the key was up at the previous event.
+        // Key auto-repeat clicks again while the key is held; dashWasDown ignores those, so
+        // holding the key dashes once. isDown() alone is not used as an edge, because closing a
+        // screen, respawning or joining a world re-syncs held keys (KeyMapping.setAll) without a
+        // click, which would fire a dash nobody pressed. A press and release inside one tick
+        // still clicks, so it still dashes. The queue is drained every event so it never piles up.
         boolean dashDown = MobilityKeys.DASH.isDown();
         boolean dashClicked = false;
         while (MobilityKeys.DASH.consumeClick()) {
             dashClicked = true;
         }
-        boolean dashEdge = !dashWasDown && (dashDown || dashClicked);
+        boolean dashEdge = dashClicked && !dashWasDown;
         dashWasDown = dashDown;
         if (dashEdge) {
             Dir dir = DashMath.direction(yaw, input.forwardImpulse, input.leftImpulse);
