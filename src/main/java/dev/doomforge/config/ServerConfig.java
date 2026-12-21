@@ -1,6 +1,7 @@
 package dev.doomforge.config;
 
 import dev.doomforge.mobility.core.MobilityTuning;
+import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.SorceryTuning;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -115,14 +116,14 @@ public final class ServerConfig {
                 .defineInRange("boltCancelTicks", s.boltCancelTicks(), 0, 4 * s.boltCancelTicks());
         BOLT_COOLDOWN_TICKS = b.comment("Ticks before the arcane bolt can be cast again.")
                 .defineInRange("boltCooldownTicks", s.boltCooldownTicks(), 0, 4 * s.boltCooldownTicks());
-        BOLT_SPEED = b.comment("Arcane bolt speed in blocks per tick.")
-                .defineInRange("boltSpeed", s.boltSpeed(), 0.0, 4.0 * s.boltSpeed());
+        BOLT_SPEED = b.comment("Arcane bolt speed in blocks per tick. At least 0.1: a still bolt would never fade.")
+                .defineInRange("boltSpeed", s.boltSpeed(), BoltMath.MIN_SPEED, 4.0 * s.boltSpeed());
         BOLT_RANGE = b.comment("Distance in blocks after which the arcane bolt fades.")
                 .defineInRange("boltRange", s.boltRange(), 0.0, 4.0 * s.boltRange());
         AEGIS_COST = b.comment("Essence cost of the aegis.")
                 .defineInRange("aegisCost", (double) s.aegisCost(), 0.0, 4.0 * s.aegisCost());
-        AEGIS_TICKS = b.comment("Ticks the aegis stays up.")
-                .defineInRange("aegisTicks", s.aegisTicks(), 0, 4 * s.aegisTicks());
+        AEGIS_TICKS = b.comment("Ticks the aegis stays up. At least 1, so a paid aegis is always raised.")
+                .defineInRange("aegisTicks", s.aegisTicks(), 1, 4 * s.aegisTicks());
         AEGIS_COOLDOWN_TICKS = b.comment("Ticks before the aegis can be cast again.")
                 .defineInRange("aegisCooldownTicks", s.aegisCooldownTicks(), 0, 4 * s.aegisCooldownTicks());
         AEGIS_CONE_DEGREES = b.comment("Full width in degrees of the cone the aegis protects, centered on the facing.")

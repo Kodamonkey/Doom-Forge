@@ -8,12 +8,10 @@ import dev.doomforge.sorcery.core.AegisHit;
 import dev.doomforge.sorcery.core.AegisRule;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.Vec;
-import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -34,7 +32,7 @@ public final class AegisDefense {
         if (!state.aegisActive()) {
             return false;
         }
-        Vec toSource = AegisGeometry.fromBodyCentre(player, reference(source));
+        Vec toSource = AegisGeometry.fromBodyCentre(player, AegisGeometry.damageOrigin(source));
         AegisHit hit = new AegisHit(
                 source.getEntity() == player,
                 toSource,
@@ -55,13 +53,6 @@ public final class AegisDefense {
         if (event.getEntity() instanceof ServerPlayer player && tryBlock(player, event.getSource())) {
             event.setCanceled(true);
         }
-    }
-
-    /** The direct entity's bounding-box centre when there is one, else the source position (may be null). */
-    @Nullable
-    private static Vec3 reference(DamageSource source) {
-        Entity direct = source.getDirectEntity();
-        return direct != null ? direct.getBoundingBox().getCenter() : source.getSourcePosition();
     }
 
     /**

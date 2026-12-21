@@ -166,10 +166,22 @@ public final class ClientSorcery {
 
     /** Key up: re-check with the reached charge and fire along the camera's look. */
     private static void releaseBolt(LocalPlayer player) {
-        int charge = Math.min(heldTicks, ServerConfig.sorcery().boltChargeTicks());
+        int charge = reachedCharge(player);
         charging = false;
         heldTicks = 0;
         tryCast(player, Spell.BOLT, charge);
+    }
+
+    /**
+     * The charge the bolt has reached: the ticks held, but never past the full charge or past the
+     * largest charge the synced essence can pay, so a long hold with little essence still fires. When
+     * not even an uncharged bolt is affordable this is 0 and the release check fizzles. The cancel
+     * after holding too long still counts the real ticks held.
+     */
+    private static int reachedCharge(LocalPlayer player) {
+        SorceryTuning tuning = ServerConfig.sorcery();
+        int affordable = BoltMath.maxAffordableCharge(SorceryAttachments.state(player).essence(), tuning);
+        return Math.max(0, Math.min(Math.min(heldTicks, tuning.boltChargeTicks()), affordable));
     }
 
     /** Held too long, a screen opened or the player left: no cast, nothing sent, nothing spent. */
@@ -191,7 +203,7 @@ public final class ClientSorcery {
         side = side.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : side.normalize();
         Vec3 up = side.cross(forward).normalize();
         double radius = CIRCLE_MIN_RADIUS
-                + (CIRCLE_MAX_RADIUS - CIRCLE_MIN_RADIUS) * BoltMath.chargeFraction(heldTicks, tuning);
+                + (CIRCLE_MAX_RADIUS - CIRCLE_MIN_RADIUS) * BoltMath.chargeFraction(reachedCharge(player), tuning);
         for (int i = 0; i < CIRCLE_POINTS_PER_TICK; i++) {
             double angle = 2 * Math.PI * (heldTicks * 0.13 + (double) i / CIRCLE_POINTS_PER_TICK);
             Vec3 point = hand.add(side.scale(Math.cos(angle) * radius)).add(up.scale(Math.sin(angle) * radius));

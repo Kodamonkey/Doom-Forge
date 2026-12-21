@@ -18,8 +18,10 @@ import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -42,6 +44,13 @@ public final class SpellEffects {
     /**
      * Fires an arcane bolt from the caster's right hand along {@code aim}, at the tuned speed and
      * range, owned by the caster. Returns the bolt, or null when not on a server level.
+     *
+     * <p>A target in melee range can overlap the hand point, and a bolt whose first move starts inside
+     * a target's box never hits it (box clipping only counts entry faces). So the path from the eyes
+     * to the end of the first move is traced first with the shooter overload of
+     * {@code ProjectileUtil.getEntityHitResult}, which also catches a start inside a box. If it finds
+     * something the bolt may hit, the bolt starts at the eyes and strikes it at once through its own
+     * hit path ({@link ArcaneBolt#strikeNow}).
      */
     @Nullable
     public static ArcaneBolt fireBolt(LivingEntity caster, Vec aim, float damage, SorceryTuning t) {
@@ -64,12 +73,36 @@ public final class SpellEffects {
         Vec velocity = dir.scale(t.boltSpeed());
         ArcaneBolt bolt = ArcaneBolt.create(level, caster, new Vec(hand.x, hand.y, hand.z), velocity, damage,
                 t.boltRange());
+        EntityHitResult pointBlank = pointBlankTarget(level, caster, bolt, eye, hand.add(forward.scale(t.boltSpeed())));
+        if (pointBlank != null) {
+            bolt.setPos(eye);
+        }
         level.addFreshEntity(bolt);
+        if (pointBlank != null) {
+            bolt.strikeNow(pointBlank);
+        }
         // A player caster already heard it from its own client: playSound(player, ...) excludes them.
         Player except = caster instanceof Player player ? player : null;
         level.playSound(except, hand.x, hand.y, hand.z, SorcerySounds.BOLT_CAST, caster.getSoundSource(),
                 SorcerySounds.BOLT_CAST_VOLUME, SorcerySounds.BOLT_CAST_PITCH);
         return bolt;
+    }
+
+    /**
+     * The nearest thing the bolt may hit on the way from the eyes to {@code end} (cut short by a
+     * block), including one whose box already holds the eyes; null if there is none.
+     */
+    @Nullable
+    private static EntityHitResult pointBlankTarget(ServerLevel level, LivingEntity caster, ArcaneBolt bolt, Vec3 eye,
+            Vec3 end) {
+        HitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        if (block.getType() != HitResult.Type.MISS) {
+            end = block.getLocation();
+        }
+        AABB search = new AABB(eye, end).inflate(1.0);
+        // The filter is the bolt's own test: living things and their parts, never the caster, never
+        // spectators (they are not pickable).
+        return ProjectileUtil.getEntityHitResult(caster, eye, end, search, bolt::mayHit, eye.distanceToSqr(end) + 1.0);
     }
 
     /**
@@ -174,9 +207,16 @@ public final class SpellEffects {
                 SorcerySounds.AEGIS_BLOCK_VOLUME, SorcerySounds.AEGIS_BLOCK_PITCH);
     }
 
-    /** Not the caster, spectators, armor stands, the caster's pets, villagers or iron golems. */
+    /**
+     * Not the caster, spectators, armor stands, the caster's pets, villagers or iron golems, nor the
+     * caster's mount or anything riding along with the caster.
+     */
     private static boolean canRepulse(LivingEntity caster, LivingEntity target) {
         if (target == caster || !target.isAlive() || target.isSpectator()) {
+            return false;
+        }
+        if (target == caster.getVehicle() || target.hasPassenger(caster)
+                || target.getRootVehicle() == caster.getRootVehicle()) {
             return false;
         }
         if (target instanceof ArmorStand || target instanceof AbstractVillager || target instanceof IronGolem) {

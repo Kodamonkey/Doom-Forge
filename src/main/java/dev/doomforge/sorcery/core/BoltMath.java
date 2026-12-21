@@ -2,6 +2,11 @@ package dev.doomforge.sorcery.core;
 
 /** Charge, cost and damage math of the arcane bolt. */
 public final class BoltMath {
+    /** Slowest bolt speed the config allows, in blocks per tick; slower or bad speeds count as this. */
+    public static final double MIN_SPEED = 0.1;
+    /** Extra ticks a bolt lives past the time its range needs. */
+    public static final int LIFETIME_SLACK_TICKS = 20;
+
     private BoltMath() {}
 
     /** 0..1 progress of the charge. */
@@ -28,6 +33,28 @@ public final class BoltMath {
         long real = now - chargeStart + t.chargeSlackTicks();
         long trusted = Math.min(claimed, real);
         return (int) Math.max(0, Math.min(trusted, t.boltChargeTicks()));
+    }
+
+    /**
+     * The largest charge in {@code 0..boltChargeTicks} whose {@link #cost} the given essence can pay,
+     * or -1 when not even an uncharged bolt is affordable. The client stops the charge growing here.
+     */
+    public static int maxAffordableCharge(float essence, SorceryTuning t) {
+        for (int charge = Math.max(0, t.boltChargeTicks()); charge >= 0; charge--) {
+            if (cost(charge, t) <= essence) return charge;
+        }
+        return -1;
+    }
+
+    /**
+     * Ticks a bolt may live whatever happens to its range: the time to fly {@code range} at
+     * {@code speed}, plus {@link #LIFETIME_SLACK_TICKS}. Bad numbers give a short, finite life.
+     */
+    public static int lifetimeTicks(double range, double speed) {
+        double r = Double.isNaN(range) ? 0.0 : Math.max(0.0, range);
+        double v = speed >= MIN_SPEED && Double.isFinite(speed) ? speed : MIN_SPEED;
+        double flight = Math.ceil(r / v);
+        return (int) Math.min(flight, Integer.MAX_VALUE - LIFETIME_SLACK_TICKS) + LIFETIME_SLACK_TICKS;
     }
 
     /** Holding the charge too long cancels the cast. */

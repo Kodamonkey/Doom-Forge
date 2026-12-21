@@ -24,6 +24,11 @@ public final class SorceryTicker {
 
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
+        // On a client only the local player's state is synced; other players' copies are never read.
+        // Player.isLocalPlayer is common code (LocalPlayer overrides it), so no client class loads here.
+        if (player.level().isClientSide() && !player.isLocalPlayer()) {
+            return;
+        }
         SorceryTuning tuning = ServerConfig.sorcery();
         SorceryState state = SorceryAttachments.state(player);
         boolean wasFull = state.essence() >= tuning.maxEssence();

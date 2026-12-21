@@ -1,5 +1,6 @@
 package dev.doomforge.sorcery;
 
+import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.Vec;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -16,11 +17,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.entity.PartEntity;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
  * The arcane bolt: a straight projectile with no gravity and no drag. It hits the first living thing
- * or block on its path, never breaks blocks, and vanishes after its range. Damage and discarding
+ * or block on its path, never breaks blocks, and vanishes after its range (or, whatever its speed, after
+ * the time that range needs plus a second). Damage and discarding
  * happen on the server only; the client draws the trail. It has no model: its renderer draws nothing.
  *
  * <p>The tick follows {@code ThrowableProjectile}: the motion is read after the impact event, so a
@@ -29,6 +32,7 @@ import net.neoforged.neoforge.event.EventHooks;
 public class ArcaneBolt extends Projectile {
     private static final String DAMAGE_KEY = "Damage";
     private static final String RANGE_KEY = "RemainingRange";
+    private static final String LIFE_KEY = "RemainingLife";
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** Dust points per tick, spread along the tick's path so a fast bolt leaves no gaps. */
     private static final int TRAIL_POINTS = 4;
@@ -36,6 +40,11 @@ public class ArcaneBolt extends Projectile {
     private float damage;
     /** Blocks left to fly; server only (the client never discards the bolt on its own). */
     private double remainingRange;
+    /**
+     * Ticks left before the bolt is discarded whatever its range says; server only, saved with it. A
+     * slow bolt spends its range slowly, so this keeps it from lingering (and piling up in saves).
+     */
+    private int remainingLife;
 
     public ArcaneBolt(EntityType<? extends ArcaneBolt> type, Level level) {
         super(type, level);
@@ -50,6 +59,7 @@ public class ArcaneBolt extends Projectile {
         bolt.setDeltaMovement(velocity.x(), velocity.y(), velocity.z());
         bolt.damage = sanitizeDamage(damage);
         bolt.remainingRange = sanitizeRange(range);
+        bolt.remainingLife = BoltMath.lifetimeTicks(bolt.remainingRange, velocity.length());
         return bolt;
     }
 
@@ -93,20 +103,45 @@ public class ArcaneBolt extends Projectile {
         setPos(getX() + motion.x, getY() + motion.y, getZ() + motion.z);
         if (!level().isClientSide) {
             remainingRange -= motion.length();
-            if (remainingRange <= 0) {
+            remainingLife--;
+            if (remainingRange <= 0 || remainingLife <= 0) {
                 discard();
             }
         }
     }
 
     /**
-     * Living things only. The vanilla check keeps the bolt off its owner (and the owner's mount)
-     * until it has left them, which covers a point-blank first tick; {@code ownedBy} keeps it off its
-     * owner for good, even after a deflection hands it to someone else and back.
+     * Server only: hits {@code hit} now, through the same path as a hit found while flying (the impact
+     * event, so the aegis can still deflect it, then damage or deflection). Used for a target so close
+     * that the bolt's own first move would start inside it and miss.
+     */
+    public void strikeNow(EntityHitResult hit) {
+        if (level().isClientSide || isRemoved()) {
+            return;
+        }
+        if (!EventHooks.onProjectileImpact(this, hit)) {
+            hitTargetOrDeflectSelf(hit);
+        }
+    }
+
+    /** Whether this bolt may hit {@code target}; the same test its flight uses. */
+    public boolean mayHit(Entity target) {
+        return canHitEntity(target);
+    }
+
+    /**
+     * Living things only, plus the parts of a multi-part living thing (the ender dragon's body is not
+     * pickable; its parts are, and hurting a part hurts the dragon). The vanilla check keeps the bolt
+     * off its owner (and the owner's mount) until it has left them, which covers a point-blank first
+     * tick; {@code ownedBy} keeps it off its owner for good, even after a deflection hands it to
+     * someone else and back.
      */
     @Override
     protected boolean canHitEntity(Entity target) {
-        return target instanceof LivingEntity && super.canHitEntity(target) && !ownedBy(target);
+        boolean living = target instanceof LivingEntity
+                || target instanceof PartEntity<?> part && part.getParent() instanceof LivingEntity parent
+                        && !ownedBy(parent);
+        return living && super.canHitEntity(target) && !ownedBy(target);
     }
 
     @Override
@@ -118,7 +153,9 @@ public class ArcaneBolt extends Projectile {
         Entity target = result.getEntity();
         target.hurt(SorceryDamage.bolt(level(), this, getOwner()), damage);
         Vec3 from = position();
-        Vec3 at = target.getBoundingBox().inflate(0.3).clip(from, from.add(getDeltaMovement())).orElse(from);
+        // From inside the box (a point-blank strike) clipping finds nothing: use where the hit was found.
+        Vec3 at = target.getBoundingBox().inflate(0.3).clip(from, from.add(getDeltaMovement()))
+                .orElse(result.getLocation());
         impact(at);
     }
 
@@ -161,6 +198,7 @@ public class ArcaneBolt extends Projectile {
         super.addAdditionalSaveData(tag);
         tag.putFloat(DAMAGE_KEY, damage);
         tag.putDouble(RANGE_KEY, remainingRange);
+        tag.putInt(LIFE_KEY, remainingLife);
     }
 
     /** Missing or bad values read as 0: a harmless bolt that vanishes on its next server tick. */
@@ -169,6 +207,7 @@ public class ArcaneBolt extends Projectile {
         super.readAdditionalSaveData(tag);
         damage = sanitizeDamage(tag.getFloat(DAMAGE_KEY));
         remainingRange = sanitizeRange(tag.getDouble(RANGE_KEY));
+        remainingLife = tag.getInt(LIFE_KEY);
     }
 
     private static float sanitizeDamage(float value) {

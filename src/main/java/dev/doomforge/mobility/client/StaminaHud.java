@@ -22,10 +22,6 @@ public final class StaminaHud {
 
     private static final int BAR_WIDTH = 81;
     private static final int BAR_HEIGHT = 5;
-    // Vanilla XP bar top is at screenHeight - 29 and the hearts/food row sits at screenHeight - 39,
-    // both wider than this bar, so it goes above the armor row (screenHeight - 49) instead.
-    // Positioned by arithmetic, not seen in game.
-    private static final int BAR_BOTTOM_OFFSET = 55;
 
     private static final int COLOR_BORDER = 0xFF000000;
     private static final int COLOR_BACKGROUND = 0xFF3A3A3A;
@@ -35,7 +31,9 @@ public final class StaminaHud {
 
     @SubscribeEvent
     public static void register(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.EXPERIENCE_BAR, LAYER_ID, StaminaHud::render);
+        // After health, armor, food, vehicle health and air: by then the GUI's left and right heights
+        // say how far up the vanilla rows reach this frame (StaminaBar.bottomOffset).
+        event.registerAbove(VanillaGuiLayers.AIR_LEVEL, LAYER_ID, StaminaHud::render);
     }
 
     private static void render(GuiGraphics graphics, DeltaTracker delta) {
@@ -51,7 +49,8 @@ public final class StaminaHud {
             return;
         }
         int x = graphics.guiWidth() / 2 - BAR_WIDTH / 2;
-        int y = graphics.guiHeight() - BAR_BOTTOM_OFFSET - BAR_HEIGHT;
+        int vanillaHeight = Math.max(mc.gui.leftHeight, mc.gui.rightHeight);
+        int y = graphics.guiHeight() - StaminaBar.bottomOffset(vanillaHeight) - BAR_HEIGHT;
         int filled = Math.round((BAR_WIDTH - 2) * Math.max(0f, Math.min(1f, stamina / max)));
         graphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, COLOR_BORDER);
         graphics.fill(x + 1, y + 1, x + BAR_WIDTH - 1, y + BAR_HEIGHT - 1, COLOR_BACKGROUND);

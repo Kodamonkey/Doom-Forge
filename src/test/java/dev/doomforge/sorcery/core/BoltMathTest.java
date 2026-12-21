@@ -25,8 +25,47 @@ class BoltMathTest {
         assertEquals(20, BoltMath.effectiveCharge(1000, 0L, 1000L, T));
     }
 
+    @Test void maxAffordableChargeStopsAtTheEssenceOnHand() {
+        assertEquals(20, BoltMath.maxAffordableCharge(100f, T));  // full essence: full charge
+        assertEquals(10, BoltMath.maxAffordableCharge(25f, T));   // cost(10) = 25, cost(11) = 26
+        assertEquals(0, BoltMath.maxAffordableCharge(15f, T));    // only the uncharged bolt
+        assertEquals(-1, BoltMath.maxAffordableCharge(14f, T));   // not even an uncharged bolt
+    }
+
+    @Test void maxAffordableChargeWithNoChargeTime() {
+        // boltChargeTicks 0: the only charge is 0, and it already costs the full price (fraction 1).
+        SorceryTuning instant = withChargeTicks(0);
+        assertEquals(0, BoltMath.maxAffordableCharge(35f, instant));
+        assertEquals(-1, BoltMath.maxAffordableCharge(34f, instant));
+        assertEquals(0, BoltMath.maxAffordableCharge(100f, withChargeTicks(-3)));
+    }
+
+    @Test void lifetimeCoversTheRangePlusASecond() {
+        assertEquals(36, BoltMath.lifetimeTicks(40, 2.5));   // ceil(16) + 20
+        assertEquals(37, BoltMath.lifetimeTicks(41, 2.5));   // ceil(16.4) + 20
+        assertEquals(420, BoltMath.lifetimeTicks(40, 0.1));
+        assertEquals(20, BoltMath.lifetimeTicks(0, 2.5));
+    }
+
+    @Test void lifetimeIsFiniteForBadNumbers() {
+        assertEquals(420, BoltMath.lifetimeTicks(40, 0));                     // slowest speed the config allows
+        assertEquals(420, BoltMath.lifetimeTicks(40, Double.NaN));
+        assertEquals(20, BoltMath.lifetimeTicks(Double.NaN, 2.5));
+        assertEquals(20, BoltMath.lifetimeTicks(-5, 2.5));
+        assertTrue(BoltMath.lifetimeTicks(Double.POSITIVE_INFINITY, 2.5) > 0);
+    }
+
     @Test void holdingPastThreeSecondsCancels() {
         assertFalse(BoltMath.cancelled(60, T));
         assertTrue(BoltMath.cancelled(61, T));
+    }
+
+    private static SorceryTuning withChargeTicks(int ticks) {
+        return new SorceryTuning(T.enabled(), T.maxEssence(), T.regenPerSecond(), T.regenDelayTicks(),
+                T.boltMinCost(), T.boltMaxCost(), T.boltMinDamage(), T.boltMaxDamage(), ticks,
+                T.boltCancelTicks(), T.boltCooldownTicks(), T.boltSpeed(), T.boltRange(), T.aegisCost(),
+                T.aegisTicks(), T.aegisCooldownTicks(), T.aegisConeDegrees(), T.repulsionCost(),
+                T.repulsionCooldownTicks(), T.repulsionRadius(), T.repulsionHorizontal(), T.repulsionVertical(),
+                T.repulsionDamage(), T.aimToleranceDegrees(), T.chargeSlackTicks());
     }
 }

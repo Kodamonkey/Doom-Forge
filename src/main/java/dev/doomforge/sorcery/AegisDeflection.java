@@ -14,6 +14,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.entity.projectile.ShulkerBullet;
 import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
@@ -54,9 +55,12 @@ public final class AegisDeflection {
             return;
         }
         Vec3 at = projectile.position();
-        if (projectile instanceof LlamaSpit || projectile instanceof ShulkerBullet) {
+        if (projectile instanceof LlamaSpit || projectile instanceof ShulkerBullet
+                || projectile instanceof ThrownPotion) {
             // As the plan specifies: llama spit only damps its own velocity each tick and shulker
-            // bullets home back in, so these two are removed instead of turned back.
+            // bullets home back in, so these two are removed instead of turned back. Thrown potions
+            // too: the design lists witch potions as blocked, not returned, and a returned splash
+            // owned by the defender would land close enough to hit them as self-inflicted damage.
             projectile.discard();
         } else {
             // Half speed straight back, and the projectile now belongs to the defender. Setting a
