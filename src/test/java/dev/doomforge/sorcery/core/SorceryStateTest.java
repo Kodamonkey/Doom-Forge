@@ -1,0 +1,68 @@
+package dev.doomforge.sorcery.core;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.EnumSet;
+import org.junit.jupiter.api.Test;
+
+class SorceryStateTest {
+    static final SorceryTuning T = SorceryTuning.defaults();
+
+    @Test void fullStartsAtMax() { assertEquals(100f, SorceryState.full(T).essence()); }
+
+    @Test void recordChargesAndStartsCooldown() {
+        SorceryState s = SorceryState.full(T);
+        s.record(Spell.BOLT, 15f, T);
+        assertEquals(85f, s.essence(), 1e-4);
+        assertEquals(30, s.regenDelay());
+        assertEquals(10, s.cooldown(Spell.BOLT));
+        assertEquals(0, s.cooldown(Spell.AEGIS));
+    }
+
+    @Test void regenWaitsForDelayThenAddsPerTick() {
+        SorceryState s = SorceryState.full(T);
+        s.record(Spell.BOLT, 15f, T);
+        for (int i = 0; i < 30; i++) s.tick(T);
+        assertEquals(85f, s.essence(), 1e-4);
+        assertEquals(0, s.cooldown(Spell.BOLT));
+        s.tick(T);
+        assertEquals(85.2f, s.essence(), 1e-4);
+    }
+
+    @Test void regenStopsAtMax() {
+        SorceryState s = new SorceryState(99.9f, 0, new int[3], 0, Vec.ZERO);
+        s.tick(T);
+        assertEquals(100f, s.essence(), 1e-4);
+    }
+
+    @Test void recordNeverGoesNegative() {
+        SorceryState s = new SorceryState(10f, 0, new int[3], 0, Vec.ZERO);
+        s.record(Spell.REPULSION, 30f, T);
+        assertEquals(0f, s.essence());
+    }
+
+    @Test void aegisLastsItsTicks() {
+        SorceryState s = SorceryState.full(T);
+        s.startAegis(new Vec(0, 0, 2), T);
+        assertTrue(s.aegisActive());
+        assertEquals(new Vec(0, 0, 1), s.aegisFacing());
+        for (int i = 0; i < 20; i++) s.tick(T);
+        assertFalse(s.aegisActive());
+    }
+
+    @Test void constructorSanitizes() {
+        SorceryState s = new SorceryState(Float.NaN, -3, new int[] {5, -2}, -1, new Vec(Double.NaN, 0, 0));
+        assertEquals(0f, s.essence());
+        assertEquals(0, s.regenDelay());
+        assertArrayEquals(new int[] {5, 0, 0}, s.cooldownsCopy());
+        assertEquals(0, s.aegisTicks());
+        assertEquals(Vec.ZERO, s.aegisFacing());
+        assertEquals(3, new SorceryState(1f, 0, new int[] {1, 2, 3, 4, 5}, 0, Vec.ZERO).cooldownsCopy().length);
+    }
+
+    @Test void clampToLowersEssence() {
+        SorceryState s = SorceryState.full(T);
+        s.clampTo(T.withMaxEssence(50f));
+        assertEquals(50f, s.essence());
+    }
+}

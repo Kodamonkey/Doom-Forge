@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Última actualización: 2026-12-20.
+Última actualización: 2026-12-21.
 
 ## Estado general
 
@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | 0. Preparación | Herramientas instaladas, investigación, diseño, plan | **Hecha** (2026-12-19) | | |
 | 1. Movilidad | Doble salto, dash (en el aire y en el suelo) con invulnerabilidad, control aéreo, movimiento ágil en el suelo, estamina | **Hecha** (2026-12-20); el dueño la probó en el juego | Sección 7 del diseño | `docs/superpowers/plans/2026-12-19-etapa-1-movilidad.md` |
-| 2. Hechicería y duelistas | Hechicería (2a), Filo arcano (2b), Caballero rúnico y sistema de duelo (2c), Arcanista renegado (2d), esquive en mobs de Minecraft (2e) (D-037) | Diseño aprobado (2026-12-20); plan de la Parte 2a escrito (2026-12-21) | `docs/superpowers/specs/2026-12-20-etapa-2-design.md` (incluye `2026-12-20-hechiceria-design.md`, aprobado) | Uno por parte (D-040). 2a: `docs/superpowers/plans/2026-12-21-etapa-2a-hechiceria.md` |
+| 2. Hechicería y duelistas | Hechicería (2a), Filo arcano (2b), Caballero rúnico y sistema de duelo (2c), Arcanista renegado (2d), esquive en mobs de Minecraft (2e) (D-037) | En curso (Parte 2a) | `docs/superpowers/specs/2026-12-20-etapa-2-design.md` (incluye `2026-12-20-hechiceria-design.md`, aprobado) | Uno por parte (D-040). 2a: `docs/superpowers/plans/2026-12-21-etapa-2a-hechiceria.md` |
 | 3. La Bruma | Zonas de niebla, temporizador, Farol de guarda, aparición de mobs, botín | Sin empezar | Sección 9 (a nivel de enfoque) | Por escribir |
 | 4. Primera persona | Indicadores de borde, archivos de punto de vista, opciones de comodidad | Sin empezar | Sección 10 (a nivel de enfoque) | Por escribir |
 
@@ -22,6 +22,18 @@ La Etapa 1 está cerrada (2026-12-20). El dueño eligió seguir con la Etapa 2, 
 
 - El dueño aprobó el diseño de la Etapa 2 el 2026-12-20 (`docs/superpowers/specs/2026-12-20-etapa-2-design.md`).
 - **Bloquea el código de la Parte 2a:** que el dueño revise su plan y elija cómo ejecutarlo.
+
+## Etapa 2a: tareas
+
+| # | Tarea | Estado |
+|---|---|---|
+| 1 | Núcleo de esencia, reglas y Descarga | Hecha (2026-12-21) |
+| 2 | Núcleo de puntería, Égida, Repulsión y barra | Pendiente |
+| 3 | La esencia en el juego | Pendiente |
+| 4 | Lanzar hechizos, con la Repulsión | Pendiente |
+| 5 | Descarga arcana | Pendiente |
+| 6 | Égida | Pendiente |
+| 7 | Matriz de pruebas y cierre de la Parte 2a | Pendiente |
 
 ## Etapa 1: tareas
 

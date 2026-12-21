@@ -1,0 +1,34 @@
+package dev.doomforge.sorcery.core;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.EnumSet;
+import org.junit.jupiter.api.Test;
+
+class CastRulesTest {
+    static final SorceryTuning T = SorceryTuning.defaults();
+
+    @Test void checksInOrder() {
+        SorceryState s = SorceryState.full(T);
+        assertEquals(CastReject.DISABLED, CastRules.decide(Spell.BOLT, 0, s, EnumSet.of(CastFlag.BAD_STATE), T.withEnabled(false)).reason());
+        assertEquals(CastReject.BAD_STATE, CastRules.decide(Spell.BOLT, 0, s, EnumSet.of(CastFlag.BAD_STATE, CastFlag.LOCKED), T).reason());
+        assertEquals(CastReject.BUSY, CastRules.decide(Spell.BOLT, 0, s, EnumSet.of(CastFlag.LOCKED), T).reason());
+        assertEquals(CastReject.BUSY, CastRules.decide(Spell.AEGIS, 0, s, EnumSet.of(CastFlag.USING_ITEM), T).reason());
+    }
+
+    @Test void rejectsOnCooldown() {
+        SorceryState s = SorceryState.full(T);
+        s.record(Spell.AEGIS, 25f, T);
+        assertEquals(CastReject.COOLDOWN, CastRules.decide(Spell.AEGIS, 0, s, EnumSet.noneOf(CastFlag.class), T).reason());
+        assertTrue(CastRules.decide(Spell.BOLT, 0, s, EnumSet.noneOf(CastFlag.class), T).accepted());
+    }
+
+    @Test void essenceEqualToCostIsEnough() {
+        SorceryState low = new SorceryState(14f, 0, new int[3], 0, Vec.ZERO);
+        assertEquals(CastReject.NO_ESSENCE, CastRules.decide(Spell.BOLT, 0, low, EnumSet.noneOf(CastFlag.class), T).reason());
+        SorceryState exact = new SorceryState(15f, 0, new int[3], 0, Vec.ZERO);
+        CastDecision d = CastRules.decide(Spell.BOLT, 0, exact, EnumSet.noneOf(CastFlag.class), T);
+        assertTrue(d.accepted());
+        assertEquals(15f, d.cost(), 1e-4);
+    }
+}
