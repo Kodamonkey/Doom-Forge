@@ -214,7 +214,7 @@ public record MobilityTuning(boolean requireBattleMode, int maxAirJumps, int max
         int minTicksBetweenMoves, int minAirTicks, int serverTimingSlack,
         float doubleJumpCost, float airDashCost, double doubleJumpVelocity,
         double dashSpeed, int dashTicks, double dashExitSpeed, int dashIFrameTicks,
-        double airControlBoost, double airControlMaxSpeed) {
+        double airControlBoost, double airControlMaxSpeed) {   // reemplazados por airResponsiveness (D-036)
     public static MobilityTuning defaults();   // false,1,1,4,3,2,2.0f,3.0f,0.42,0.8,4,0.25,6,0.015,0.35
     public MobilityTuning withRequireBattleMode(boolean value);
     public MobilityTuning withCharges(int maxAirJumps, int maxAirDashes);
@@ -859,7 +859,7 @@ public final class MobilityKeys {
   - `IDLE`: nada.
   - En `onRejected`, si el movimiento rechazado es `AIR_DASH` y `applyRejection` devolvió `true`, llamar a `dashRun.stop()`.
 
-- [ ] **Paso 5: control aéreo.** Si `AirControl.allowed(facts, tuning, dashRun.active(), hayEntrada)`:
+- [ ] **Paso 5: control aéreo.** (Reemplazado por D-036 el 2026-12-20: `airControlBoost` y `airControlMaxSpeed` ya no existen; ver diseño 7.8.) Si `AirControl.allowed(facts, tuning, dashRun.active(), hayEntrada)`:
   - `Dir a = DashMath.direction(forwardYaw, input.forwardImpulse, input.leftImpulse)` escalado por `airControlBoost`.
   - `Dir w = AirControl.steer(v.x, v.z, a.x(), a.z(), airControlMaxSpeed)` y `player.setDeltaMovement(w.x(), v.y, w.z())`.
 

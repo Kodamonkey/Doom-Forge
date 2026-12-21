@@ -221,7 +221,7 @@ Trampas:
 - 2026-12-20 · `setStamina` limita el valor y escribe en `ExpandedSyncedData`, así que el valor se sincroniza con el cliente · coincide con el jar (javap -c) · Claude
 - 2026-12-20 · `resetActionTick` pone `staminaRegenAwaitTicks = 30` · coincide con el jar (javap -c) · Claude
 - 2026-12-20 · La recarga de estamina corre en `PlayerPatch.preTickServer` sin comprobar el modo batalla · **leído** (no confirmado en el juego); baja el riesgo de D-013 · Claude
-- 2026-12-20 · `ControlEngine#epicfight$moveInputEvent`: se registra con `IEventBus.addListener(Consumer)`, sin prioridad (queda `NORMAL`); llama a `inputTick(Input)`, que puede reescribir la entrada (`PlayerInputState.copyWith`, `InputManager.setInputState`), y después publica su propio `MappedMovementInputUpdateEvent`. Por eso el movimiento ágil (D-035, D-036) escucha `MovementInputUpdateEvent` con prioridad `LOWEST`: ve la entrada ya modificada · coincide con el jar (javap -c) · Claude
+- 2026-12-20 · `ControlEngine#epicfight$moveInputEvent`: se registra con `IEventBus.addListener(Consumer)`, sin prioridad (queda `NORMAL`); llama a `inputTick(Input)`, que puede reescribir la entrada (`PlayerInputState.copyWith`, `InputManager.setInputState`), y después publica su propio `MappedMovementInputUpdateEvent`. Por eso el movimiento ágil (D-035, D-036) escucha `MovementInputUpdateEvent` con prioridad `LOWEST`: ve la entrada ya modificada · leído (bytecode de las clases compiladas de Epic Fight con `javap -c`, no el `-sources.jar`) · Claude
 
 Formato de cada entrada:
 

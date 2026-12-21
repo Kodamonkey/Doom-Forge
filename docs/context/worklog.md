@@ -17,6 +17,23 @@ Plantilla:
 
 ---
 
+## 2026-12-20 · Correcciones de la revisión del movimiento ágil
+
+**Quién:** Claude (un agente), tras la revisión de código y de documentos del commit anterior
+**Qué se hizo:**
+- Aire, frenar con S (hallazgo importante): `AirControl.steer`, por encima de `T`, giraba la dirección mezclando dos vectores unitarios; con la entrada casi opuesta esa mezcla era casi perpendicular, así que con S y la cámara unos grados desviada el jugador salía de lado a casi la misma rapidez en vez de frenar. Ahora, con la entrada en contra, el giro se mezcla con el acercamiento directo a `T` en la dirección de la entrada, con peso `-cos` del ángulo: con S frena a lo largo del movimiento, a 90° es solo el giro (sin salto) y nunca suma velocidad. Con la entrada exactamente opuesta frena más que antes (de 0,4 a 0,1 en un tick, en vez de a 0,3). D-036 y diseño 7.8 actualizados.
+- Suelo: no actúa si la velocidad vertical apunta hacia arriba (`GroundMotion.respond` con `vy`), para no borrar la parte horizontal de una carga de viento o explosión que lanza sobre todo hacia arriba. D-035 y 7.8.
+- Documentado como costo aceptado (D-035, 7.8): en suelo normal se pierden los empujones pequeños de mobs y entidades.
+- Documentos: etiqueta de certeza de la entrada de `ControlEngine` en `epicfight-integration.md` (ahora "leído", con `javap`); en la entrada anterior de esta bitácora, el orden de pasos de Minecraft pasa a "Leído, sin comprobar"; nota de los valores de cliente bajo la tabla 7.3; el plan de la Etapa 1 apunta a D-036 donde nombra `airControlBoost` y `airControlMaxSpeed`.
+**Comprobado** (compilado o visto correr): `./gradlew build` en verde con 102 pruebas y 0 fallos (eran 98: 3 nuevas en `AirControlTest` para frenar con la entrada unos grados desviada, varios ticks seguidos con el paso aéreo de Minecraft y la continuidad a 90°; 1 nueva en `GroundMotionTest` para el lanzamiento hacia arriba). Las cuatro comprobaciones de `AGENTS.md` limpias (la 3 solo lista `MobilityNetwork.java`). `runServer` llegó a `Done (6.422s)!`, sin "invalid dist", `NoClassDefFoundError` ni excepciones en `run/logs/latest.log`, y se detuvo por PID.
+**Leído, sin comprobar:** todo lo que se siente en el juego.
+**Falló o quedó raro:** no se cambió, y sigue como en la entrada anterior: el tick de deslizamiento al aterrizar (bajar el umbral a la velocidad máxima dejaría que el paso de suelo borre la salida del dash, 0,25) y la inercia durante 10 ticks tras cualquier daño (`hurtTime`); los juzga el dueño en el juego.
+**Sigue:** la lista de pruebas de la entrada anterior, con dos cambios:
+- 9. En el aire, apretar S con la cámara un poco girada: frena y luego retrocede, sin tirar de lado.
+- 13. (nuevo) Quedarse quieto junto a un mob en suelo normal: ya no lo empuja (costo aceptado de D-035). Si molesta, apagar `responsiveGroundMovement` lo devuelve.
+
+---
+
 ## 2026-12-20 · Movimiento ágil en el suelo y control aéreo más rápido
 
 **Quién:** Claude (un agente), a pedido del dueño
@@ -27,8 +44,8 @@ Plantilla:
 - `ClientMobility`: un segundo oyente de `MovementInputUpdateEvent` con prioridad `LOWEST` (después del dash y de Epic Fight) reemplaza el bloque "3. Air control". Reproduce lo que Minecraft hará después del evento: x0,2 al usar un objeto, x0,98, `getInputVector` con la tabla de senos de `Mth` y el giro del cuerpo, `getSpeed()` (ya incluye correr, pociones y Epic Fight).
 - `FactsReader`: `groundFriction`, `groundSpeedFactor` y `stuckInBlock`. Este último lee `Entity.stuckSpeedMultiplier` gracias a un *access transformer* nuevo, `src/main/resources/META-INF/accesstransformer.cfg` (NeoForge lo detecta solo; `build.gradle` no cambió).
 - Documentos: D-035, D-036 y D-022 marcada; diseño 7.1, 7.3, 7.6, 7.7, 7.8 (nueva) y la fila de D-022 en la 13; hoja de ruta; una entrada en `epicfight-integration.md` (prioridad del oyente de Epic Fight).
-**Comprobado** (compilado o visto correr): `./gradlew build` en verde con 98 pruebas y 0 fallos (eran 84; `GroundMotionTest` nueva con 10; `AirControlTest` pasa de 5 a 9: `neverStartsMotion` ya no vale y se reemplazó por `risesTowardTarget`; las demás se reescribieron con la firma nueva). Las cuatro comprobaciones de `AGENTS.md` limpias (la 3 solo lista `MobilityNetwork.java`). `runServer` llegó a `Done (3.274s)!`, sin "invalid dist", `NoClassDefFoundError` ni excepciones en `run/logs/latest.log`, y se detuvo por PID. `run/config/doomforge-server.toml` quedó con `airResponsiveness = 0.5` y sin las claves viejas. El orden de los pasos de Minecraft se leyó en el `-sources.jar` de NeoForge 21.1.268 (`LocalPlayer.aiStep`, `LivingEntity.aiStep` y `travel`, `Entity.moveRelative`, `Player.aiStep`).
-**Leído, sin comprobar:** todo lo que se siente en el juego. Que el giro del cuerpo no cambie entre el evento y el movimiento con la cámara de tercera persona de Epic Fight.
+**Comprobado** (compilado o visto correr): `./gradlew build` en verde con 98 pruebas y 0 fallos (eran 84; `GroundMotionTest` nueva con 10; `AirControlTest` pasa de 5 a 9: `neverStartsMotion` ya no vale y se reemplazó por `risesTowardTarget`; las demás se reescribieron con la firma nueva). Las cuatro comprobaciones de `AGENTS.md` limpias (la 3 solo lista `MobilityNetwork.java`). `runServer` llegó a `Done (3.274s)!`, sin "invalid dist", `NoClassDefFoundError` ni excepciones en `run/logs/latest.log`, y se detuvo por PID. `run/config/doomforge-server.toml` quedó con `airResponsiveness = 0.5` y sin las claves viejas.
+**Leído, sin comprobar:** el orden de los pasos de Minecraft coincide con el `-sources.jar` de NeoForge 21.1.268 (`LocalPlayer.aiStep`, `LivingEntity.aiStep` y `travel`, `Entity.moveRelative`, `Player.aiStep`). todo lo que se siente en el juego. Que el giro del cuerpo no cambie entre el evento y el movimiento con la cámara de tercera persona de Epic Fight.
 **Falló o quedó raro:**
 - Desviación del pedido: la velocidad objetivo en el aire resta la aceleración que Minecraft ya suma en el aire ese tick (0,02, o 0,026 corriendo). Sin eso, la distancia por tick en el aire quedaba un 9 % por encima de la del suelo.
 - Desviación del pedido: el control aéreo tampoco actúa con `hurtTime > 0`; si no, girar con S anulaba el retroceso de un golpe en el aire.

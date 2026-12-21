@@ -75,6 +75,17 @@ public final class GroundMotion {
     }
 
     /**
+     * Same as {@link #respond(double, double, Dir, float)}, but also empty when the vertical velocity is
+     * positive. On the ground it is normally about -0.078 at this point (gravity after the last move),
+     * and the player's own jump runs later in the tick, so an upward velocity here always comes from
+     * outside (a wind charge, an explosion, a bed bounce): its horizontal part must be kept.
+     */
+    public static Optional<Dir> respond(double vx, double vy, double vz, Dir accel, float speed) {
+        if (vy > 0) return Optional.empty();
+        return respond(vx, vz, accel, speed);
+    }
+
+    /**
      * Horizontal velocity to set before vanilla's travel on a plain block: the steady state for this
      * input, or zero without input. Empty when the current speed is above
      * {@link #EXTERNAL_SPEED_FACTOR} times the full-input steady state at this movement speed

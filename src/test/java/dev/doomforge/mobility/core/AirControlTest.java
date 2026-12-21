@@ -29,6 +29,7 @@ class AirControlTest {
         double[][] cases = {
             {0, 0, 1, 0, 0.2}, {0.1, 0, 0, 1, 0.2}, {-0.15, 0.05, 1, 0, 0.2},
             {0.19, 0, 0, -1, 0.2}, {0.3, 0.1, -0.6, 0.8, 0.2}, {0.05, 0.05, 0.6, 0.8, 0.28},
+            {0.26, 0.005, -1, 0, 0.196}, {0.3, 0.1, -0.8, -0.6, 0.2}, {0.4, 0, -0.5, 0.1, 0.2},
         };
         for (double[] c : cases) {
             for (double r : new double[] {0.1, 0.5, 1.0}) {
@@ -53,10 +54,49 @@ class AirControlTest {
     }
 
     @Test void brakingWithOppositeInput() {
-        // Above the target: speed falls toward it, direction kept.
-        assertDir(0, 0.3, AirControl.steer(0, 0.4, 0, -1, 0.2, R));
+        // Above the target: blends toward T * dir, so the speed along the motion falls, never rises.
+        assertDir(0, 0.1, AirControl.steer(0, 0.4, 0, -1, 0.2, R));
         // Below the target: slows and then reverses.
         assertDir(0, -0.05, AirControl.steer(0, 0.1, 0, -1, 0.2, R));
+    }
+
+    @Test void brakingSlightlyOffOppositeDoesNotSwingSideways() {
+        // Sprint-jump momentum a few degrees off the look axis, holding S: it must brake, not turn 90 degrees.
+        double t = 0.196;
+        for (double deg : new double[] {1, 3, 10, -3}) {
+            double a = Math.toRadians(deg);
+            double vx = 0.26 * Math.sin(a);
+            double vz = 0.26 * Math.cos(a);
+            Dir w = AirControl.steer(vx, vz, 0, -1, t, R);
+            assertTrue(Math.abs(w.x()) <= Math.abs(vx) + t * R * 0.2, "sideways kick at " + deg + " deg: " + w);
+            assertTrue(w.z() < vz * 0.5, "no braking at " + deg + " deg: " + w);
+            assertTrue(len(w) <= Math.hypot(vx, vz) + 1e-12);
+        }
+    }
+
+    @Test void brakingOverSeveralTicksStaysOnAxis() {
+        // Same case with vanilla's air step in between, (v + a) * 0.91: the motion reverses along the
+        // input instead of circling round at almost the same speed.
+        double t = 0.196;
+        double a = Math.toRadians(1);
+        double vx = 0.26 * Math.sin(a);
+        double vz = 0.26 * Math.cos(a);
+        for (int tick = 0; tick < 5; tick++) {
+            Dir w = AirControl.steer(vx, vz, 0, -1, t, R);
+            assertTrue(Math.abs(w.x()) < 0.01, "tick " + tick + ": " + w);
+            vx = w.x() * 0.91;
+            vz = (w.z() - 0.0196) * 0.91;
+        }
+        assertTrue(vz < 0);
+    }
+
+    @Test void noJumpAtRightAngle() {
+        // Just past 90 degrees the braking weight is near zero, so the result matches the pure turn.
+        double eps = 1e-4;
+        Dir before = AirControl.steer(0, 0.4, 1, eps, 0.2, R);
+        Dir after = AirControl.steer(0, 0.4, 1, -eps, 0.2, R);
+        assertEquals(before.x(), after.x(), 1e-3);
+        assertEquals(before.z(), after.z(), 1e-3);
     }
 
     @Test void responsivenessZeroGivesNoChange() {

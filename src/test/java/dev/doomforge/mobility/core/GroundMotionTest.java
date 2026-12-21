@@ -44,6 +44,15 @@ class GroundMotionTest {
         assertEquals(0.2806, Math.hypot(v.x() + a.x(), v.z() + a.z()), 1e-4);
     }
 
+    @Test void upwardLaunchIsLeftAlone() {
+        // A mostly vertical wind charge with a small horizontal push, while still on the ground.
+        assertTrue(GroundMotion.respond(0.05, 0.6, 0.02, forward(WALK), WALK).isEmpty());
+        assertTrue(GroundMotion.respond(0.05, 0.6, 0.02, Dir.ZERO, WALK).isEmpty());
+        // Ordinary ground contact (gravity after the last move) still responds.
+        assertTrue(GroundMotion.respond(0, -0.0784, 0, forward(WALK), WALK).isPresent());
+        assertTrue(GroundMotion.respond(0.1, -0.0784, 0, Dir.ZERO, WALK).orElseThrow().isZero());
+    }
+
     @Test void instantStop() {
         Dir v = GroundMotion.respond(0.11, -0.05, Dir.ZERO, WALK).orElseThrow();
         assertTrue(v.isZero());

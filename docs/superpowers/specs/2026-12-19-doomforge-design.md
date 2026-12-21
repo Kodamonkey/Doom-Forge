@@ -190,6 +190,8 @@ Todos configurables en la configuración de servidor, que se sincroniza a los cl
 | `airResponsiveness` | 0.5 | 0–1.0 | Fracción del camino hacia la velocidad objetivo que el control aéreo recorre cada tick: con 0.5, unas tres cuartas partes en 2 ticks. 0 lo desactiva. Reemplaza a `airControlBoost` (0.015) y `airControlMaxSpeed` (0.35) (D-036, 7.8) |
 | `groundDashCooldownTicks` | 15 | 0–40 | Mínimo entre dos dashes empezados en el suelo, contado desde el último dash de cualquier tipo, unos 0,75 s. Era 10: con 8 ticks de invulnerabilidad el jugador quedaba invulnerable casi todo el tiempo (D-033) |
 
+Valores de cliente (`doomforge-client.toml`, sección `movement`, preferencias del jugador, no ajustes de servidor): `responsiveGroundMovement` y `responsiveAirMovement`, las dos `true` por defecto (D-035, D-036, 7.8).
+
 ### 7.4 Cómo fluye un movimiento
 
 1. El cliente detecta la pulsación y evalúa las reglas con su copia del estado.
@@ -252,14 +254,17 @@ No se aplica, y queda el comportamiento de Minecraft:
 - en un bloque con fricción distinta de 0,6 (hielo, slime) o factor de velocidad distinto de 1 (arena de almas, miel), o atascado en un bloque (telaraña, arbusto de bayas, nieve polvo);
 - con retroceso de un golpe (`hurtTime > 0`);
 - si la velocidad horizontal supera 1,5 veces la de régimen con entrada completa: cargas de viento, explosiones, la salida de un dash;
+- si la velocidad vertical apunta hacia arriba (en el suelo vale unos -0,078; el salto propio llega después): una carga de viento o una explosión que lanza sobre todo hacia arriba conserva su parte horizontal;
 - durante un dash de DoomForge o con el movimiento bloqueado por Epic Fight (un ataque);
 - en fluido, trepando, montado, volando, planeando o en espectador.
+
+Costo aceptado: en suelo normal se pierden los empujones pequeños de mobs y otras entidades (el paso siguiente los reemplaza por `v*` o por 0). Ver D-035.
 
 **Aire (D-036, modifica D-022).** Con entrada y las mismas condiciones de siempre (en el aire, sin dash, sin bloqueos, puerta del modo batalla), y sin retroceso de un golpe:
 
 - Velocidad objetivo `T`: la dirección de la entrada por la velocidad máxima que tendría en suelo normal con esa entrada (caminar o correr), menos la aceleración que Minecraft ya suma en el aire ese tick, para que la distancia por tick en el aire sea la del suelo.
 - Si la velocidad horizontal no pasa de `T`: se acerca a `T` en la fracción `airResponsiveness` (0,5) cada tick.
-- Si la pasa (impulso de saltar corriendo, salida de un dash): nunca suma velocidad. Gira la dirección hacia la entrada en la misma fracción, conservando la rapidez; si la entrada apunta en contra (S), además baja la rapidez hacia `T` en esa fracción.
+- Si la pasa (impulso de saltar corriendo, salida de un dash): nunca suma velocidad. Con la entrada a 90° o menos del movimiento, gira la dirección hacia la entrada en la misma fracción, conservando la rapidez. Si la entrada apunta en contra (S, S+A, S+D), mezcla ese giro con el acercamiento directo a `T` en la dirección de la entrada (el mismo de la línea anterior), con peso `-cos` del ángulo entre la entrada y el movimiento: con S frena a lo largo del movimiento aunque la entrada no sea exactamente opuesta, y a 90° no hay salto.
 - Sin entrada: Minecraft (inercia y rozamiento del aire), como antes.
 
 ## 8. Etapa 2: enemigos duelistas

@@ -27,9 +27,16 @@ public final class AirControl {
 
     /**
      * New horizontal velocity, steering toward the unit input direction (dx, dz) with target speed T.
-     * At or below T: blend toward T * dir by the responsiveness. Above T (momentum): never add speed;
-     * turn the direction toward the input keeping the speed, and when the input points against the
-     * motion also bring the speed down toward T. Responsiveness 0 or no direction: no change.
+     * At or below T: blend toward T * dir by the responsiveness. Above T (momentum) it never adds speed:
+     * <ul>
+     *   <li>input at most 90 degrees away: turn the direction toward the input, keeping the speed;</li>
+     *   <li>input pointing against the motion (S, S+A, S+D): mix that turn with the plain blend
+     *       toward T * dir, weighted by how much the input opposes the motion ({@code -dot}). Near
+     *       180 degrees this is the plain blend, which brakes along the motion instead of swinging the
+     *       velocity sideways; at 90 degrees it is the pure turn, so there is no jump in between.</li>
+     * </ul>
+     * Both parts are no longer than |v| (the blend is a convex mix of |v| and T &lt; |v|), so neither
+     * is their mix. Responsiveness 0 or no direction: no change.
      */
     public static Dir steer(double vx, double vz, double dx, double dz, double target, double responsiveness) {
         double r = Math.max(0.0, Math.min(1.0, responsiveness));
@@ -39,24 +46,23 @@ public final class AirControl {
         dz /= dlen;
         double t = Math.max(0.0, target);
         double speed = Math.hypot(vx, vz);
+        double blendX = vx + (dx * t - vx) * r;
+        double blendZ = vz + (dz * t - vz) * r;
         if (speed <= t) {
-            return new Dir(vx + (dx * t - vx) * r, vz + (dz * t - vz) * r);
+            return new Dir(blendX, blendZ);
         }
         double ux = vx / speed;
         double uz = vz / speed;
-        double newSpeed = speed;
-        if (ux * dx + uz * dz < 0) {
-            newSpeed = speed + (t - speed) * r;
-        }
         double bx = ux + (dx - ux) * r;
         double bz = uz + (dz - uz) * r;
         double blen = Math.hypot(bx, bz);
-        if (blen < DashMath.EPSILON) {
-            // Input exactly opposite with the halfway blend: brake only.
-            bx = ux;
-            bz = uz;
-            blen = 1.0;
+        double turnX = blen < DashMath.EPSILON ? vx : bx / blen * speed;
+        double turnZ = blen < DashMath.EPSILON ? vz : bz / blen * speed;
+        double dot = ux * dx + uz * dz;
+        if (dot >= 0) {
+            return new Dir(turnX, turnZ);
         }
-        return new Dir(bx / blen * newSpeed, bz / blen * newSpeed);
+        double k = -dot;
+        return new Dir(turnX + (blendX - turnX) * k, turnZ + (blendZ - turnZ) * k);
     }
 }

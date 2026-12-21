@@ -187,7 +187,7 @@ public final class ClientMobility {
             }
             Dir a = GroundMotion.inputVector(strafe, up, forward,
                     GroundMotion.acceleration(speed, friction), sin, cos);
-            GroundMotion.respond(v.x, v.z, a, speed)
+            GroundMotion.respond(v.x, v.y, v.z, a, speed)
                     .ifPresent(w -> player.setDeltaMovement(w.x(), v.y, w.z()));
             return;
         }
