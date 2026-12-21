@@ -2,18 +2,23 @@ package dev.doomforge.sorcery.client;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.sorcery.ArcaneBolt;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryFacts;
+import dev.doomforge.sorcery.SorceryParticles;
+import dev.doomforge.sorcery.SorcerySounds;
+import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.CastDecision;
 import dev.doomforge.sorcery.core.CastRules;
+import dev.doomforge.sorcery.core.SorceryTuning;
 import dev.doomforge.sorcery.core.Spell;
 import dev.doomforge.sorcery.net.SorceryAction;
 import dev.doomforge.sorcery.net.SorceryRejectedPayload;
 import dev.doomforge.sorcery.net.SorceryRequestPayload;
-import dev.doomforge.sorcery.server.SpellEffects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -30,9 +35,18 @@ import org.joml.Vector3f;
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class ClientSorcery {
     private static final float FIZZLE_VOLUME = 0.3F;
+    /** Dust points of the charge circle added each tick; they rotate so the ring fills in. */
+    private static final int CIRCLE_POINTS_PER_TICK = 3;
+    private static final double CIRCLE_MIN_RADIUS = 0.05;
+    private static final double CIRCLE_MAX_RADIUS = 0.3;
 
-    /** Repulsion key state at the previous tick, for rising-edge detection. */
+    /** Key states at the previous tick, for rising-edge detection. */
     private static boolean repulsionWasDown;
+    private static boolean boltWasDown;
+    /** True between an accepted bolt key press and its release or cancel. */
+    private static boolean charging;
+    /** Ticks since the bolt charge started. */
+    private static int heldTicks;
     /** Client ticks since the last accepted local cast; drives the essence bar's visibility. */
     private static int ticksSinceCast = Integer.MAX_VALUE;
 
@@ -47,6 +61,9 @@ public final class ClientSorcery {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         repulsionWasDown = false;
+        boltWasDown = false;
+        charging = false;
+        heldTicks = 0;
         ticksSinceCast = Integer.MAX_VALUE;
     }
 
@@ -67,12 +84,41 @@ public final class ClientSorcery {
         }
         boolean edge = clicked && !repulsionWasDown;
         repulsionWasDown = down;
+
+        boolean boltDown = SorceryKeys.BOLT.isDown();
+        boolean boltClicked = false;
+        while (SorceryKeys.BOLT.consumeClick()) {
+            boltClicked = true;
+        }
+        boolean boltEdge = boltClicked && !boltWasDown;
+        boltWasDown = boltDown;
+
         if (player == null || mc.screen != null) {
+            // Opening a screen cancels a charge; so does leaving the world (silently).
+            if (charging) {
+                cancelCharge(player);
+            }
             return;
         }
-        // The bolt (V) and the aegis (B) are wired in Tasks 5 and 6.
+        // The aegis (B) is wired in Task 6.
         if (edge) {
             tryCast(player, Spell.REPULSION);
+        }
+        if (charging) {
+            heldTicks++;
+            if (!boltDown) {
+                releaseBolt(player);
+            } else if (BoltMath.cancelled(heldTicks, ServerConfig.sorcery())) {
+                cancelCharge(player);
+            } else {
+                drawChargeCircle(player);
+            }
+        } else if (boltEdge) {
+            startCharge(player);
+            if (charging && !boltDown) {
+                // Pressed and released within one tick: a quick tap fires with no charge.
+                releaseBolt(player);
+            }
         }
     }
 
@@ -85,22 +131,87 @@ public final class ClientSorcery {
         if (player != null) {
             fizzle(player);
         }
+        // The server disagrees with this client: drop a charge in progress too (the fizzle above is enough).
+        charging = false;
+        heldTicks = 0;
     }
 
-    private static void tryCast(LocalPlayer player, Spell spell) {
-        CastDecision decision = CastRules.decide(spell, 0, SorceryAttachments.state(player),
+    /** Key down: check that a bolt could be cast at all, then tell the server the charge started. */
+    private static void startCharge(LocalPlayer player) {
+        CastDecision decision = CastRules.decide(Spell.BOLT, 0, SorceryAttachments.state(player),
                 SorceryFacts.read(player), ServerConfig.sorcery());
         if (!decision.accepted()) {
             fizzle(player);
             return;
         }
-        if (spell == Spell.REPULSION) {
-            player.playSound(SpellEffects.REPULSION_SOUND, SpellEffects.REPULSION_VOLUME, SpellEffects.REPULSION_PITCH);
+        charging = true;
+        heldTicks = 0;
+        PacketDistributor.sendToServer(new SorceryRequestPayload(SorceryAction.START_CHARGE, Spell.BOLT, 0, 0, 0, 0));
+    }
+
+    /** Key up: re-check with the reached charge and fire along the camera's look. */
+    private static void releaseBolt(LocalPlayer player) {
+        int charge = Math.min(heldTicks, ServerConfig.sorcery().boltChargeTicks());
+        charging = false;
+        heldTicks = 0;
+        tryCast(player, Spell.BOLT, charge);
+    }
+
+    /** Held too long, a screen opened or the player left: no cast, nothing sent, nothing spent. */
+    private static void cancelCharge(LocalPlayer player) {
+        charging = false;
+        heldTicks = 0;
+        if (player != null) {
+            fizzle(player);
+        }
+    }
+
+    /** A ring of green dust in the hand, facing the camera's look, that grows until the charge is full. */
+    private static void drawChargeCircle(LocalPlayer player) {
+        SorceryTuning tuning = ServerConfig.sorcery();
+        Vec3 forward = cameraLook();
+        Vec3 hand = ArcaneBolt.handPosition(player, forward);
+        // Two unit vectors across the look direction span the ring's plane.
+        Vec3 side = forward.cross(new Vec3(0, 1, 0));
+        side = side.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : side.normalize();
+        Vec3 up = side.cross(forward).normalize();
+        double radius = CIRCLE_MIN_RADIUS
+                + (CIRCLE_MAX_RADIUS - CIRCLE_MIN_RADIUS) * BoltMath.chargeFraction(heldTicks, tuning);
+        for (int i = 0; i < CIRCLE_POINTS_PER_TICK; i++) {
+            double angle = 2 * Math.PI * (heldTicks * 0.13 + (double) i / CIRCLE_POINTS_PER_TICK);
+            Vec3 point = hand.add(side.scale(Math.cos(angle) * radius)).add(up.scale(Math.sin(angle) * radius));
+            player.level().addParticle(SorceryParticles.ARCANE_DUST_SMALL, point.x, point.y, point.z, 0, 0, 0);
+        }
+    }
+
+    private static Vec3 cameraLook() {
+        return new Vec3(Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector()).normalize();
+    }
+
+    private static void tryCast(LocalPlayer player, Spell spell) {
+        tryCast(player, spell, 0);
+    }
+
+    private static void tryCast(LocalPlayer player, Spell spell, int chargeTicks) {
+        CastDecision decision = CastRules.decide(spell, chargeTicks, SorceryAttachments.state(player),
+                SorceryFacts.read(player), ServerConfig.sorcery());
+        if (!decision.accepted()) {
+            fizzle(player);
+            return;
+        }
+        switch (spell) {
+            case REPULSION -> player.playSound(SorcerySounds.REPULSION, SorcerySounds.REPULSION_VOLUME,
+                    SorcerySounds.REPULSION_PITCH);
+            case BOLT -> player.playSound(SorcerySounds.BOLT_CAST, SorcerySounds.BOLT_CAST_VOLUME,
+                    SorcerySounds.BOLT_CAST_PITCH);
+            case AEGIS -> {
+                // Task 6.
+            }
         }
         ticksSinceCast = 0;
         Vector3f aim = Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector();
         PacketDistributor.sendToServer(
-                new SorceryRequestPayload(SorceryAction.CAST, spell, 0, aim.x(), aim.y(), aim.z()));
+                new SorceryRequestPayload(SorceryAction.CAST, spell, chargeTicks, aim.x(), aim.y(), aim.z()));
     }
 
     /** A short local fizzle; only this player hears it. */

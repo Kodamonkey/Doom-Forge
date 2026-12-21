@@ -10,6 +10,7 @@ import dev.doomforge.mobility.MobilityTicker;
 import dev.doomforge.mobility.net.MobilityNetwork;
 import dev.doomforge.mobility.server.DashInvulnerability;
 import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.SorceryEntities;
 import dev.doomforge.sorcery.SorceryTicker;
 import dev.doomforge.sorcery.net.SorceryNetwork;
 import net.neoforged.bus.api.EventPriority;
@@ -34,6 +35,7 @@ public class DoomForge {
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         MobilityAttachments.REGISTRY.register(modBus);
         SorceryAttachments.REGISTRY.register(modBus);
+        SorceryEntities.REGISTRY.register(modBus);
         modBus.addListener(MobilityNetwork::register);
         modBus.addListener(SorceryNetwork::register);
 

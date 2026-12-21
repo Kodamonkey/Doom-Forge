@@ -56,8 +56,8 @@ public final class DebugCommand {
                                 .then(Commands.argument("amount", FloatArgumentType.floatArg(0.0F))
                                         .executes(DebugCommand::essenceSet))))
                 .then(Commands.literal("cast")
-                        // Controller ruling R1: the bolt and the aegis arrive in Tasks 5 and 6.
-                        .then(Commands.literal("bolt").executes(DebugCommand::notImplemented))
+                        // Controller ruling R1: the aegis arrives in Task 6.
+                        .then(Commands.literal("bolt").executes(context -> cast(context, Spell.BOLT)))
                         .then(Commands.literal("aegis").executes(DebugCommand::notImplemented))
                         .then(Commands.literal("repulsion")
                                 .executes(context -> cast(context, Spell.REPULSION))));

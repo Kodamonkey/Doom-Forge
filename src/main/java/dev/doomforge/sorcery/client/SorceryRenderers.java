@@ -1,0 +1,21 @@
+package dev.doomforge.sorcery.client;
+
+import dev.doomforge.DoomForge;
+import dev.doomforge.sorcery.SorceryEntities;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
+/** Renderers of the sorcery entities. The bolt has no model: its particles are the whole look. */
+@EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
+public final class SorceryRenderers {
+    private SorceryRenderers() {
+    }
+
+    @SubscribeEvent
+    public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(SorceryEntities.ARCANE_BOLT.get(), NoopRenderer::new);
+    }
+}

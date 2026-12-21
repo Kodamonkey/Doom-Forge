@@ -8,5 +8,6 @@
   "death.attack.doomforge.arcane": "%1$s was torn apart by the arcane force of %2$s",
   "death.attack.doomforge.arcane.player": "%1$s was torn apart by arcane force while fighting %2$s",
   "death.attack.doomforge.arcane_bolt": "%1$s was struck down by an arcane bolt from %2$s",
-  "death.attack.doomforge.arcane_bolt.player": "%1$s was struck down by an arcane bolt while fighting %2$s"
+  "death.attack.doomforge.arcane_bolt.player": "%1$s was struck down by an arcane bolt while fighting %2$s",
+  "entity.doomforge.arcane_bolt": "Arcane Bolt"
 }

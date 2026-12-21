@@ -32,15 +32,16 @@ public final class ServerSorcery {
         }
         switch (action) {
             case START_CHARGE -> {
-                // Only the bolt charges. The mark is read and cleared by the bolt's CAST (Task 5).
+                // Only the bolt charges. The mark is read and cleared by the bolt's CAST. A cancelled
+                // charge sends nothing, so its stale mark stays until the next START_CHARGE overwrites
+                // it here; a CAST without a fresh START_CHARGE is still capped by the real elapsed time.
                 if (spell == Spell.BOLT) {
                     SorceryAttachments.charge(player).start = player.level().getGameTime();
                 }
             }
             case CAST -> {
-                // Temporary guard (controller ruling R1): only Repulsion exists yet. Tasks 5 and 6
-                // remove this line when the bolt and the aegis arrive.
-                if (spell != Spell.REPULSION) {
+                // Temporary guard (controller ruling R1): the aegis arrives in Task 6, which removes it.
+                if (spell == Spell.AEGIS) {
                     return;
                 }
                 cast(player, spell, payload.chargeTicks(), new Vec(payload.aimX(), payload.aimY(), payload.aimZ()));
@@ -73,9 +74,10 @@ public final class ServerSorcery {
             return decision;
         }
         switch (spell) {
+            case BOLT -> SpellEffects.fireBolt(player, facing, BoltMath.damage(charge, tuning), tuning);
             case REPULSION -> SpellEffects.repulse(player, facing, tuning);
-            case BOLT, AEGIS -> {
-                // Tasks 5 and 6: SpellEffects.fireBolt and SpellEffects.raiseAegis.
+            case AEGIS -> {
+                // Task 6: SpellEffects.raiseAegis.
             }
         }
         player.syncData(SorceryAttachments.STATE);
