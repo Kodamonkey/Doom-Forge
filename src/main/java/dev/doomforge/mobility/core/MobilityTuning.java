@@ -8,7 +8,7 @@ public record MobilityTuning(boolean requireBattleMode, int maxAirJumps, int max
         double airControlBoost, double airControlMaxSpeed, int groundDashCooldownTicks) {
 
     public static MobilityTuning defaults() {
-        return new MobilityTuning(false, 1, 1, 4, 3, 2, 2.0f, 3.0f, 0.42, 0.8, 6, 0.25, 8, 0.015, 0.35, 10);
+        return new MobilityTuning(false, 1, 1, 4, 3, 2, 2.0f, 3.0f, 0.42, 0.8, 6, 0.25, 8, 0.015, 0.35, 15);
     }
 
     public MobilityTuning withRequireBattleMode(boolean value) {

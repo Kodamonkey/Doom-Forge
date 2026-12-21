@@ -1,6 +1,6 @@
 package dev.doomforge.mobility.core;
 
-/** Direction math for the air dash. */
+/** Direction math for the dash. */
 public final class DashMath {
     /** Vectors shorter than this count as "no direction". */
     static final double EPSILON = 1.0e-6;

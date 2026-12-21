@@ -41,6 +41,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public final class ClientMobility {
     /** Jump key state at the previous input event, for rising-edge detection. */
     private static boolean jumpWasDown;
+    /** Dash key state at the previous input event, for rising-edge detection. */
+    private static boolean dashWasDown;
     /** The running dash of the local player (there is only one). */
     private static final DashRun DASH = new DashRun();
     /** Whether the running dash started on the ground: it keeps gravity and survives landing (D-033). */
@@ -55,6 +57,7 @@ public final class ClientMobility {
         DASH.reset();
         dashFromGround = false;
         jumpWasDown = false;
+        dashWasDown = false;
     }
 
     @SubscribeEvent
@@ -84,8 +87,20 @@ public final class ClientMobility {
             DASH.stop();
         }
 
-        // 1. Dash trigger: on the ground or in the air.
+        // 1. Dash trigger: on the ground or in the air, once per press.
+        // Key auto-repeat calls KeyMapping.click again while the key is held, so counting clicks
+        // would dash over and over. The rising edge of isDown() fires once per press, like the
+        // jump key above. The click queue is still drained every event so clicks never pile up,
+        // and a click consumed while the key was up at the previous event also counts as an
+        // edge: a press and release inside one tick leaves isDown() false but must still dash.
+        boolean dashDown = MobilityKeys.DASH.isDown();
+        boolean dashClicked = false;
         while (MobilityKeys.DASH.consumeClick()) {
+            dashClicked = true;
+        }
+        boolean dashEdge = !dashWasDown && (dashDown || dashClicked);
+        dashWasDown = dashDown;
+        if (dashEdge) {
             Dir dir = DashMath.direction(yaw, input.forwardImpulse, input.leftImpulse);
             if (tryMove(player, MobilityMove.DASH, dir, facts)) {
                 dashFromGround = facts.has(Flag.GROUNDED);
@@ -137,7 +152,9 @@ public final class ClientMobility {
         }
         MobilityState state = MobilityAttachments.state(player);
         boolean applied = state.applyRejection(payload.flight(), payload.airJumpsUsed(), payload.airDashesUsed());
-        if (applied && payload.move() == MobilityMove.DASH) {
+        // A refused dash stops. The merge only applies within the same flight, and a jump during
+        // a ground dash starts a new flight, so a running ground dash stops regardless (D-033).
+        if (payload.move() == MobilityMove.DASH && (applied || dashFromGround)) {
             DASH.stop();
         }
     }

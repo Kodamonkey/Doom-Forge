@@ -79,7 +79,7 @@ class MobilityStateTest {
         var s = new MobilityState();
         assertFalse(s.groundDashTooSoon(0, T, 0));
         s.record(DASH, 100, T, false); s.record(DOUBLE_JUMP, 106, T, false);
-        assertTrue(s.groundDashTooSoon(109, T, 0)); assertFalse(s.groundDashTooSoon(110, T, 0));
-        assertTrue(s.groundDashTooSoon(107, T, 2)); assertFalse(s.groundDashTooSoon(108, T, 2));
+        assertTrue(s.groundDashTooSoon(114, T, 0)); assertFalse(s.groundDashTooSoon(115, T, 0));
+        assertTrue(s.groundDashTooSoon(112, T, 2)); assertFalse(s.groundDashTooSoon(113, T, 2));
     }
 }

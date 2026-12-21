@@ -21,7 +21,7 @@ Plantilla:
 
 **Quién:** Claude (un agente), a pedido del dueño
 **Qué se hizo:**
-- El dash también funciona en el suelo, de pie o corriendo (D-033). En el núcleo: `MobilityMove.AIR_DASH` pasa a `DASH` (mismo ordinal); la regla 4 ya no rechaza un dash en el suelo (el doble salto sigue con `ON_GROUND`); un dash en el suelo no gasta la carga aérea (la regla 7 no se aplica y `MobilityState.record(move, gameTime, tuning, grounded)` no cuenta la carga) y tiene una recarga nueva, `groundDashCooldownTicks` = 10, contada desde el último dash de cualquier tipo (`MobilityState.groundDashTooSoon`; el servidor descuenta `serverTimingSlack`). Abre la misma invulnerabilidad y cuesta lo mismo.
+- El dash también funciona en el suelo, de pie o corriendo (D-033). En el núcleo: `MobilityMove.AIR_DASH` pasa a `DASH` (mismo ordinal); la regla 4 ya no rechaza un dash en el suelo (el doble salto sigue con `ON_GROUND`); un dash en el suelo no gasta la carga aérea (la regla 7 no se aplica y `MobilityState.record(move, gameTime, tuning, grounded)` no cuenta la carga) y tiene una recarga nueva, `groundDashCooldownTicks` = 15 (unos 0,75 s; primero fue 10, ver abajo), contada desde el último dash de cualquier tipo (`MobilityState.groundDashTooSoon`; el servidor descuenta `serverTimingSlack`). Abre la misma invulnerabilidad y cuesta lo mismo.
 - Dash más largo (D-034): `dashTicks` 6 (era 4) y `dashIFrameTicks` 8 (era 6).
 - Tecla de dash: Ctrl izquierdo, `key.doomforge.dash`, "Dash" en inglés y en español (D-032, reemplaza D-019).
 - `ClientMobility`: recuerda si el dash empezó en el suelo. Un dash en el suelo conserva la velocidad vertical (se puede saltar y caer de un borde) y no termina al tocar el suelo; el dash aéreo sigue igual, y los dos terminan al entrar en un fluido (D-031 modificada por D-033). Las reglas del cliente y `record` usan la misma lectura de datos del tick.
@@ -37,12 +37,21 @@ Plantilla:
 1. De pie, sin tocar dirección, Ctrl: dash por el suelo hacia donde mira la cámara. En modo batalla la barra baja 3.
 2. Corriendo (doble toque de W) y Ctrl: dash por el suelo en la dirección de la carrera; con A, S o D sale hacia esa dirección.
 3. Dash en el suelo, luego saltar, luego Ctrl en el aire: el dash aéreo funciona (el del suelo no gastó la carga).
-4. Dos Ctrl seguidos en el suelo: el segundo solo funciona pasado medio segundo (10 ticks) desde el primero.
+4. Dos Ctrl seguidos en el suelo: el segundo solo funciona pasados unos 0,75 s (15 ticks) desde el primero.
 5. Saltar durante un dash en el suelo: el salto funciona y el dash sigue.
 6. Dash en el suelo hacia un borde: al pasar el borde, cae (no flota).
 7. Ctrl también activa "Correr" de Minecraft si se mantiene W. Si molesta, desasignar "Correr" en Opciones > Controles > Teclas (Movimiento); la pantalla marca el choque en rojo.
 8. Distancias: unos 7,5 bloques en el aire y unos 5 en el suelo. Si se sienten cortas o largas, ajustar `dashTicks` (y `dashIFrameTicks` para que cubra el dash).
 9. `/doomforge debug move dash` en el suelo da `accepted`; repetido al instante da `TOO_SOON`.
+10. Mantener Ctrl apretado da un solo dash.
+11. Bajar escaleras corriendo y apretar Ctrl: si el dash sale flotando como aéreo, avisar. Es una limitación conocida: el tipo de dash se decide según si el jugador toca el suelo en el tick en que aprieta la tecla.
+
+**Correcciones tras la revisión** (mismo día, commit aparte):
+- La recarga del dash en el suelo pasa de 10 a 15 ticks (unos 0,75 s, D-033). Con 10 ticks y 8 de invulnerabilidad, encadenar dashes dejaba al jugador invulnerable el 90 % del tiempo y el servidor, con su holgura de 2, los aceptaba sin ningún tick vulnerable entre ellos. El `run/config/doomforge-server.toml` del dueño conserva `groundDashCooldownTicks = 10`: hay que poner 15 a mano o borrar el archivo.
+- Mantener Ctrl apretado ya no repite el dash. La repetición de teclas del sistema volvía a llamar a `KeyMapping.click`; ahora `ClientMobility` dispara el dash con el flanco de subida de `isDown()`, como el salto, y vacía la cola de clics en cada evento (un toque que entra y sale dentro de un mismo tick sigue contando).
+- Un dash en el suelo que el servidor rechaza se detiene aunque el jugador haya saltado durante él. Antes solo se detenía si la respuesta era del mismo vuelo, y saltar empieza un vuelo nuevo. La fusión de contadores no cambió.
+- Pruebas nuevas: `groundDashesLeaveVulnerableGap` (entre dos dashes en el suelo aceptados lo antes posible por el servidor queda al menos un tick vulnerable) y `rejectsGroundDashInBadState` (la regla 1 rechaza el dash en el suelo en fluido, escalera, montura, vuelo, planeo y espectador, en cliente y servidor). Se ajustaron a 15 `groundDashCooldown`, `serverGroundCooldownHasSlack` y `dashCooldownTracksLastDashOfEitherKind`.
+- **Comprobado:** `./gradlew build` en verde con 84 pruebas y 0 fallos (eran 77); las cuatro comprobaciones de `AGENTS.md` limpias (la 3 solo lista `MobilityNetwork.java`); `runServer` llegó a `Done (3.614s)!`, sin "invalid dist", `NoClassDefFoundError` ni excepciones en `run/logs/latest.log`, y se detuvo por PID. Lo de las teclas y el rechazo solo se puede comprobar en el juego.
 
 ---
 

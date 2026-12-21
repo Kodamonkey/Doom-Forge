@@ -40,7 +40,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-030 | 2026-12-20 | Un rechazo mezcla las cargas con el máximo y nunca devuelve un movimiento (modifica D-025) | Asistente | Vigente |
 | D-031 | 2026-12-20 | El dash termina antes al aterrizar o al entrar en un fluido | Asistente | Modificada por D-033 |
 | D-032 | 2026-12-20 | Tecla de dash por defecto: Ctrl izquierdo (reemplaza D-019) | Dueño | Vigente |
-| D-033 | 2026-12-20 | El dash también funciona en el suelo, quieto o corriendo, sin carga aérea y con recarga de 10 ticks | Dueño (pedido), asistente (números) | Vigente |
+| D-033 | 2026-12-20 | El dash también funciona en el suelo, quieto o corriendo, sin carga aérea y con recarga de 15 ticks (era 10) | Dueño (pedido), asistente (números) | Vigente |
 | D-034 | 2026-12-20 | Dash más largo: `dashTicks` 6 y `dashIFrameTicks` 8 | Asistente | Vigente |
 
 ---
@@ -287,13 +287,14 @@ La tecla de dash por defecto es Ctrl izquierdo (`key.doomforge.dash`, "Dash").
 El dash funciona en el suelo, quieto o corriendo, además de en el aire. Un dash en el suelo:
 
 - No gasta la carga aérea (`maxAirDashes`): tras un dash en el suelo, se puede saltar y hacer un dash en el aire.
-- Tiene una recarga propia, `groundDashCooldownTicks` (10 ticks, medio segundo), contada desde el último dash de cualquier tipo. El servidor descuenta `serverTimingSlack`, como en la regla 6. El intervalo de la regla 6 sigue valiendo para todos los movimientos.
+- Tiene una recarga propia, `groundDashCooldownTicks` (15 ticks, unos 0,75 s; al principio eran 10), contada desde el último dash de cualquier tipo. El servidor descuenta `serverTimingSlack`, como en la regla 6. El intervalo de la regla 6 sigue valiendo para todos los movimientos.
 - Cuesta la misma estamina (`airDashCost`) y abre la misma ventana de invulnerabilidad que un dash aéreo.
 - Mantiene la gravedad: conserva la velocidad vertical, así que se puede saltar durante el dash y se cae al pasar un borde. No termina al tocar el suelo (D-031 solo vale para el dash aéreo); sí termina al entrar en un fluido.
 
 El doble salto sigue rechazado en el suelo (`ON_GROUND`).
 
-**Por qué:** el dueño lo pidió así. Sin recarga, un dash en el suelo sin cargas se podría encadenar sin pausa mientras quede estamina. 10 ticks es el menor valor que deja ver el final de un dash (6 ticks de empuje y 1 de salida) antes del siguiente.
+**Por qué:** el dueño lo pidió así. Sin recarga, un dash en el suelo sin cargas se podría encadenar sin pausa mientras quede estamina. Al principio se eligieron 10 ticks, el menor valor que deja ver el final de un dash (6 ticks de empuje y 1 de salida) antes del siguiente.
+**Cambio del 2026-12-20, tras la revisión del código (asistente):** la recarga pasa de 10 a 15 ticks. Con 10 ticks y 8 de invulnerabilidad (la ventana cubre 9 ticks, contando los dos extremos), encadenar dashes en el suelo dejaba al jugador invulnerable el 90 % del tiempo, y el servidor, que descuenta 2 ticks de holgura, aceptaba un dash cada 8 ticks sin ningún tick vulnerable entre ellos. Con 15, el servidor acepta como pronto a los 13 ticks y quedan 4 ticks vulnerables entre dos dashes. La prueba `groundDashesLeaveVulnerableGap` lo comprueba. El rango de la configuración sigue siendo 0 a 40.
 **Consecuencia:** `MobilityMove.AIR_DASH` pasa a llamarse `DASH` (mismo ordinal); `MobilityState.record` recibe `grounded`; nueva clave de configuración `groundDashCooldownTicks` (0 a 40); el subcomando de depuración pasa a ser `/doomforge debug move dash`. Las claves de configuración existentes (`maxAirDashes`, `airDashCost`) no cambian de nombre.
 
 ## D-034 · Dash más largo

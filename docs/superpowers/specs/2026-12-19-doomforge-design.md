@@ -131,8 +131,8 @@ Reglas de arquitectura:
 ### 7.1 Lo que el jugador experimenta
 
 - **Doble salto.** En el aire, presiona saltar otra vez. Sube como en un salto normal. Tiene 1 por cada vez que deja el suelo. Solo cuenta si lleva al menos 3 ticks en el aire, para que bajar escaleras o caer de un borde no lo gaste por accidente.
-- **Dash aéreo.** En el aire, presiona la tecla de dash (por defecto **Ctrl izquierdo**, D-032; antes **V**). Sale disparado horizontalmente unos 6 bloques en la dirección en que se mueve, o hacia donde mira si no toca ninguna dirección. Durante el dash no cae. Tiene 1 por cada vez que deja el suelo, y un instante de invulnerabilidad contra ataques.
-- **Dash en el suelo** (D-033). De pie o corriendo, la misma tecla da un dash por el suelo, hacia donde se mueve o, sin dirección, hacia donde mira la cámara. No gasta la carga aérea, tiene una recarga de 10 ticks y la misma invulnerabilidad. Mantiene la gravedad: se puede saltar durante el dash y se cae al pasar un borde.
+- **Dash aéreo.** En el aire, presiona la tecla de dash (por defecto **Ctrl izquierdo**, D-032; antes **V**). Sale disparado horizontalmente unos 7,5 bloques (D-034) en la dirección en que se mueve, o hacia donde mira si no toca ninguna dirección. Durante el dash no cae. Tiene 1 por cada vez que deja el suelo, y un instante de invulnerabilidad contra ataques.
+- **Dash en el suelo** (D-033). De pie o corriendo, la misma tecla da un dash por el suelo, hacia donde se mueve o, sin dirección, hacia donde mira la cámara. No gasta la carga aérea, tiene una recarga de 15 ticks (unos 0,75 s) y la misma invulnerabilidad. Mantiene la gravedad: se puede saltar durante el dash y se cae al pasar un borde.
 - **Control aéreo.** En el aire gira y frena con más fuerza que en Minecraft normal. **No lo hace más rápido:** la ayuda nunca sube la velocidad horizontal por encima de la que tenía.
 - **Caída.** Un doble salto o un dash aceptado reinicia la distancia de caída. Usarlos justo antes de tocar el suelo evita el daño.
 - **Estamina.** El doble salto y el dash gastan la barra de estamina de Epic Fight. Sin estamina no hay movimiento. Gastar estamina retrasa su recarga, igual que las acciones de Epic Fight.
@@ -188,7 +188,7 @@ Todos configurables en la configuración de servidor, que se sincroniza a los cl
 | `dashIFrameTicks` | 8 | 0–20 | 0,4 segundos. Era 6 (D-034) |
 | `airControlBoost` | 0.015 | 0–0.05 | Aceleración extra hacia donde apunta la entrada. Minecraft normal acelera 0.02 en el aire |
 | `airControlMaxSpeed` | 0.35 bloques/tick | 0.1–1.0 | Tope de seguridad. La regla real es que la ayuda no sube la velocidad (7.1) |
-| `groundDashCooldownTicks` | 10 | 0–40 | Mínimo entre dos dashes empezados en el suelo, contado desde el último dash de cualquier tipo (D-033) |
+| `groundDashCooldownTicks` | 15 | 0–40 | Mínimo entre dos dashes empezados en el suelo, contado desde el último dash de cualquier tipo, unos 0,75 s. Era 10: con 8 ticks de invulnerabilidad el jugador quedaba invulnerable casi todo el tiempo (D-033) |
 
 ### 7.4 Cómo fluye un movimiento
 

@@ -32,6 +32,12 @@ class MobilityRulesTest {
         for (MobilityMove m : MobilityMove.values())
             assertEquals(BAD_STATE, MobilityRules.decide(m, airborne(5), facts(15f, 100, flag), T, CLIENT).reason());
     }
+    @ParameterizedTest @EnumSource(value = Flag.class,
+        names = {"IN_FLUID","CLIMBING","RIDING","FLYING","GLIDING","SPECTATOR"})
+    void rejectsGroundDashInBadState(Flag flag) {
+        for (Side side : Side.values())
+            assertEquals(BAD_STATE, MobilityRules.decide(DASH, new MobilityState(), facts(15f, 100, GROUNDED, flag), T, side).reason());
+    }
     @ParameterizedTest @EnumSource(value = Flag.class, names = {"ELYTRA_EQUIPPED","MAY_FLY","NATIVE_AIR_JUMP"})
     void doubleJumpYieldsToOtherAirJumpSources(Flag flag) {
         assertEquals(BAD_STATE, MobilityRules.decide(DOUBLE_JUMP, airborne(5), facts(15f, 100, flag), T, CLIENT).reason());
@@ -60,21 +66,34 @@ class MobilityRulesTest {
     }
     @Test void groundDashCooldown() {
         var s = new MobilityState(); s.record(DASH, 100, T, true);
-        assertEquals(TOO_SOON, MobilityRules.decide(DASH, s, facts(15f, 109, GROUNDED), T, CLIENT).reason());
-        assertTrue(MobilityRules.decide(DASH, s, facts(15f, 110, GROUNDED), T, CLIENT).accepted());
+        assertEquals(TOO_SOON, MobilityRules.decide(DASH, s, facts(15f, 114, GROUNDED), T, CLIENT).reason());
+        assertTrue(MobilityRules.decide(DASH, s, facts(15f, 115, GROUNDED), T, CLIENT).accepted());
         // An air dash also counts: landing right after it does not allow an instant ground dash.
         var a = airborne(5); a.record(DASH, 100, T, false); a.land();
-        assertEquals(TOO_SOON, MobilityRules.decide(DASH, a, facts(15f, 109, GROUNDED), T, CLIENT).reason());
-        assertTrue(MobilityRules.decide(DASH, a, facts(15f, 110, GROUNDED), T, CLIENT).accepted());
+        assertEquals(TOO_SOON, MobilityRules.decide(DASH, a, facts(15f, 114, GROUNDED), T, CLIENT).reason());
+        assertTrue(MobilityRules.decide(DASH, a, facts(15f, 115, GROUNDED), T, CLIENT).accepted());
     }
     @Test void serverGroundCooldownHasSlack() {
         var s = new MobilityState(); s.record(DASH, 100, T, true);
-        assertEquals(TOO_SOON, MobilityRules.decide(DASH, s, facts(15f, 107, GROUNDED), T, SERVER).reason());
-        assertTrue(MobilityRules.decide(DASH, s, facts(15f, 108, GROUNDED), T, SERVER).accepted());
+        assertEquals(TOO_SOON, MobilityRules.decide(DASH, s, facts(15f, 112, GROUNDED), T, SERVER).reason());
+        assertTrue(MobilityRules.decide(DASH, s, facts(15f, 113, GROUNDED), T, SERVER).accepted());
         // Slack larger than the cooldown: never below 0, so the next tick is fine.
         var tight = new MobilityTuning(false, 1, 1, 0, 3, 5, 2.0f, 3.0f, 0.42, 0.8, 1, 0.25, 8, 0.015, 0.35, 3);
         var t = new MobilityState(); t.record(DASH, 100, tight, true);
         assertTrue(MobilityRules.decide(DASH, t, facts(15f, 101, GROUNDED), tight, SERVER).accepted());
+    }
+    @Test void groundDashesLeaveVulnerableGap() {
+        // Two ground dashes as close as the server allows (with its slack) must not chain
+        // their i-frame windows: at least one tick in between is not invulnerable.
+        var s = new MobilityState();
+        long first = 100;
+        assertTrue(MobilityRules.decide(DASH, s, facts(15f, first, GROUNDED), T, SERVER).accepted());
+        s.record(DASH, first, T, true);
+        long second = first + 1;
+        while (!MobilityRules.decide(DASH, s, facts(15f, second, GROUNDED), T, SERVER).accepted()) second++;
+        int vulnerable = 0;
+        for (long t = first; t < second; t++) if (!s.invulnerableAt(t)) vulnerable++;
+        assertTrue(vulnerable >= 1, "no vulnerable tick between dashes at " + first + " and " + second);
     }
     @Test void doubleJumpNeedsAirTimeOnClientOnly() {
         assertEquals(ON_GROUND, MobilityRules.decide(DOUBLE_JUMP, airborne(2), facts(15f, 100), T, CLIENT).reason());
