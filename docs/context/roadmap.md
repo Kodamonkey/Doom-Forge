@@ -35,6 +35,8 @@ Nada bloquea el código, pero la Etapa 1 no está cerrada: todo lo que se ve o s
 
 Añadido el 2026-12-20 a pedido del dueño, después del cierre del código: dash en el suelo (de pie o corriendo), tecla de dash en Ctrl izquierdo y dash más largo (D-032, D-033, D-034). Las pruebas en el juego de ese cambio están en el worklog, entrada "2026-12-20 · Dash en el suelo, tecla Ctrl y dash más largo".
 
+El 2026-12-20 el dueño probó en el juego el dash y el movimiento ágil y le gustaron. Faltan las demás pruebas de la lista, en especial la recarga de estamina fuera del modo batalla (D-013).
+
 Añadido el 2026-12-20 a pedido del dueño: movimiento ágil. En el suelo el personaje arranca y se detiene al instante, a la velocidad máxima de Minecraft (D-035); en el aire el control es más rápido y llega a la velocidad de caminar o correr (D-036, modifica D-022). Diseño en la sección 7.8. Las pruebas en el juego están en el worklog, entrada "2026-12-20 · Movimiento ágil en el suelo y control aéreo más rápido".
 
 ## Después de la Etapa 1, antes de la 2
