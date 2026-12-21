@@ -20,8 +20,7 @@ public final class ServerConfig {
     private static final ModConfigSpec.IntValue DASH_TICKS;
     private static final ModConfigSpec.DoubleValue DASH_EXIT_SPEED;
     private static final ModConfigSpec.IntValue DASH_I_FRAME_TICKS;
-    private static final ModConfigSpec.DoubleValue AIR_CONTROL_BOOST;
-    private static final ModConfigSpec.DoubleValue AIR_CONTROL_MAX_SPEED;
+    private static final ModConfigSpec.DoubleValue AIR_RESPONSIVENESS;
     private static final ModConfigSpec.IntValue GROUND_DASH_COOLDOWN_TICKS;
 
     static {
@@ -54,10 +53,9 @@ public final class ServerConfig {
                 .defineInRange("dashExitSpeed", d.dashExitSpeed(), 0.0, 1.0);
         DASH_I_FRAME_TICKS = b.comment("Ticks of invulnerability after an accepted dash.")
                 .defineInRange("dashIFrameTicks", d.dashIFrameTicks(), 0, 20);
-        AIR_CONTROL_BOOST = b.comment("Extra air acceleration toward the input direction.")
-                .defineInRange("airControlBoost", d.airControlBoost(), 0.0, 0.05);
-        AIR_CONTROL_MAX_SPEED = b.comment("Safety cap on horizontal speed for air control, in blocks per tick.")
-                .defineInRange("airControlMaxSpeed", d.airControlMaxSpeed(), 0.1, 1.0);
+        AIR_RESPONSIVENESS = b.comment("How fast air control steers toward the input each tick (0 = none, 1 = at once).",
+                        "It reaches walking or sprinting speed in the air but never adds speed above it.")
+                .defineInRange("airResponsiveness", d.airResponsiveness(), 0.0, 1.0);
         GROUND_DASH_COOLDOWN_TICKS = b.comment("Minimum ticks between two dashes started on the ground.")
                 .defineInRange("groundDashCooldownTicks", d.groundDashCooldownTicks(), 0, 40);
         b.pop();
@@ -77,7 +75,7 @@ public final class ServerConfig {
                 MIN_TICKS_BETWEEN_MOVES.get(), MIN_AIR_TICKS.get(), SERVER_TIMING_SLACK.get(),
                 DOUBLE_JUMP_COST.get().floatValue(), DASH_COST.get().floatValue(),
                 DOUBLE_JUMP_VELOCITY.get(), DASH_SPEED.get(), DASH_TICKS.get(), DASH_EXIT_SPEED.get(),
-                DASH_I_FRAME_TICKS.get(), AIR_CONTROL_BOOST.get(), AIR_CONTROL_MAX_SPEED.get(),
+                DASH_I_FRAME_TICKS.get(), AIR_RESPONSIVENESS.get(),
                 GROUND_DASH_COOLDOWN_TICKS.get());
     }
 }

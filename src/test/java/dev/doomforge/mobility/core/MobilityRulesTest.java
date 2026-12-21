@@ -78,7 +78,7 @@ class MobilityRulesTest {
         assertEquals(TOO_SOON, MobilityRules.decide(DASH, s, facts(15f, 112, GROUNDED), T, SERVER).reason());
         assertTrue(MobilityRules.decide(DASH, s, facts(15f, 113, GROUNDED), T, SERVER).accepted());
         // Slack larger than the cooldown: never below 0, so the next tick is fine.
-        var tight = new MobilityTuning(false, 1, 1, 0, 3, 5, 2.0f, 3.0f, 0.42, 0.8, 1, 0.25, 8, 0.015, 0.35, 3);
+        var tight = new MobilityTuning(false, 1, 1, 0, 3, 5, 2.0f, 3.0f, 0.42, 0.8, 1, 0.25, 8, 0.5, 3);
         var t = new MobilityState(); t.record(DASH, 100, tight, true);
         assertTrue(MobilityRules.decide(DASH, t, facts(15f, 101, GROUNDED), tight, SERVER).accepted());
     }

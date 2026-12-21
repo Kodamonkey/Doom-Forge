@@ -17,6 +17,41 @@ Plantilla:
 
 ---
 
+## 2026-12-20 · Movimiento ágil en el suelo y control aéreo más rápido
+
+**Quién:** Claude (un agente), a pedido del dueño
+**Qué se hizo:**
+- Suelo (D-035): en un bloque normal (fricción 0,6 y factor de velocidad 1), el cliente pone la velocidad horizontal, antes de que Minecraft mueva al jugador, en la velocidad de régimen de Minecraft para esa entrada (`v* = a * f / (1 - f)`, `f = 0,54600006`), o en 0 sin entrada. Arranca y se detiene al instante; la velocidad máxima sigue siendo la de Minecraft (caminar 0,2158 bloques/tick, correr 0,2806). No actúa en hielo, slime, arena de almas, miel, telaraña, con retroceso, con velocidad externa (más de 1,5 veces la de régimen), durante un dash, con el movimiento bloqueado por Epic Fight, en fluido, trepando, montado, volando, planeando o en espectador. Núcleo nuevo `GroundMotion`.
+- Aire (D-036, modifica D-022): `AirControl.steer` se rehízo. Con entrada se acerca en la fracción `airResponsiveness` (0,5) a la velocidad de caminar o correr en la dirección de la entrada; por encima de ella nunca suma velocidad, solo gira, y con S frena. Sin entrada, Minecraft. No actúa con retroceso.
+- Configuración: la clave de servidor `airResponsiveness` (0 a 1) reemplaza a `airControlBoost` y `airControlMaxSpeed`. Cliente, sección nueva `movement`: `responsiveGroundMovement` y `responsiveAirMovement` (activas por defecto); apagadas, el suelo es el de Minecraft y el aire no tiene control aéreo de ningún tipo.
+- `ClientMobility`: un segundo oyente de `MovementInputUpdateEvent` con prioridad `LOWEST` (después del dash y de Epic Fight) reemplaza el bloque "3. Air control". Reproduce lo que Minecraft hará después del evento: x0,2 al usar un objeto, x0,98, `getInputVector` con la tabla de senos de `Mth` y el giro del cuerpo, `getSpeed()` (ya incluye correr, pociones y Epic Fight).
+- `FactsReader`: `groundFriction`, `groundSpeedFactor` y `stuckInBlock`. Este último lee `Entity.stuckSpeedMultiplier` gracias a un *access transformer* nuevo, `src/main/resources/META-INF/accesstransformer.cfg` (NeoForge lo detecta solo; `build.gradle` no cambió).
+- Documentos: D-035, D-036 y D-022 marcada; diseño 7.1, 7.3, 7.6, 7.7, 7.8 (nueva) y la fila de D-022 en la 13; hoja de ruta; una entrada en `epicfight-integration.md` (prioridad del oyente de Epic Fight).
+**Comprobado** (compilado o visto correr): `./gradlew build` en verde con 98 pruebas y 0 fallos (eran 84; `GroundMotionTest` nueva con 10; `AirControlTest` pasa de 5 a 9: `neverStartsMotion` ya no vale y se reemplazó por `risesTowardTarget`; las demás se reescribieron con la firma nueva). Las cuatro comprobaciones de `AGENTS.md` limpias (la 3 solo lista `MobilityNetwork.java`). `runServer` llegó a `Done (3.274s)!`, sin "invalid dist", `NoClassDefFoundError` ni excepciones en `run/logs/latest.log`, y se detuvo por PID. `run/config/doomforge-server.toml` quedó con `airResponsiveness = 0.5` y sin las claves viejas. El orden de los pasos de Minecraft se leyó en el `-sources.jar` de NeoForge 21.1.268 (`LocalPlayer.aiStep`, `LivingEntity.aiStep` y `travel`, `Entity.moveRelative`, `Player.aiStep`).
+**Leído, sin comprobar:** todo lo que se siente en el juego. Que el giro del cuerpo no cambie entre el evento y el movimiento con la cámara de tercera persona de Epic Fight.
+**Falló o quedó raro:**
+- Desviación del pedido: la velocidad objetivo en el aire resta la aceleración que Minecraft ya suma en el aire ese tick (0,02, o 0,026 corriendo). Sin eso, la distancia por tick en el aire quedaba un 9 % por encima de la del suelo.
+- Desviación del pedido: el control aéreo tampoco actúa con `hurtTime > 0`; si no, girar con S anulaba el retroceso de un golpe en el aire.
+- Al aterrizar desde un salto, la velocidad suele superar 1,5 veces la de régimen durante 1 tick, así que ese tick lo resuelve Minecraft (un pequeño deslizamiento).
+- Mientras el jugador recibe daño seguido (fuego, veneno), `hurtTime` vuelve a 10 a cada golpe: en esos ticks vuelve la inercia de Minecraft.
+- Si el jugador empieza a correr con doble toque de W, ese tick todavía usa la velocidad de caminar (Minecraft la actualiza al final del tick); el siguiente ya corre.
+**Sigue:** el dueño prueba en el juego (`./gradlew runClient`). En este orden:
+1. Caminar y correr (doble toque de W): arranca y se detiene al instante, sin resbalar. La velocidad máxima se siente igual que antes.
+2. Agacharse: camina lento, y al llegar a un borde agachado no se cae.
+3. Caminar con el arco tensado o comiendo: sigue frenando.
+4. Hielo: sigue resbalando. Arena de almas y telaraña: siguen frenando.
+5. Dejarse pegar por un zombi: el golpe sigue empujando.
+6. Una carga de viento o una explosión: siguen lanzando.
+7. Saltar corriendo: llega igual de lejos que antes.
+8. En el aire, girar con A o D: el giro es rápido.
+9. En el aire, apretar S: frena.
+10. Dash (Ctrl) en el suelo y en el aire, y doble salto: funcionan como antes.
+11. Opciones de cliente en `run/config/doomforge-client.toml`, sección `[movement]`: `responsiveGroundMovement = false` vuelve al suelo de Minecraft; `responsiveAirMovement = false` deja el aire de Minecraft sin control aéreo. Cada una apaga solo su parte.
+12. En modo batalla de Epic Fight, un ataque sigue deteniendo el movimiento.
+Si `airResponsiveness` (servidor, 0,5) se siente muy brusco o muy suave, ajustarlo entre 0 y 1.
+
+---
+
 ## 2026-12-20 · Dash en el suelo, tecla Ctrl y dash más largo
 
 **Quién:** Claude (un agente), a pedido del dueño

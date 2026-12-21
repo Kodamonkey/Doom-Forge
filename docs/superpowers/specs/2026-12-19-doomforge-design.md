@@ -133,7 +133,8 @@ Reglas de arquitectura:
 - **Doble salto.** En el aire, presiona saltar otra vez. Sube como en un salto normal. Tiene 1 por cada vez que deja el suelo. Solo cuenta si lleva al menos 3 ticks en el aire, para que bajar escaleras o caer de un borde no lo gaste por accidente.
 - **Dash aéreo.** En el aire, presiona la tecla de dash (por defecto **Ctrl izquierdo**, D-032; antes **V**). Sale disparado horizontalmente unos 7,5 bloques (D-034) en la dirección en que se mueve, o hacia donde mira si no toca ninguna dirección. Durante el dash no cae. Tiene 1 por cada vez que deja el suelo, y un instante de invulnerabilidad contra ataques.
 - **Dash en el suelo** (D-033). De pie o corriendo, la misma tecla da un dash por el suelo, hacia donde se mueve o, sin dirección, hacia donde mira la cámara. No gasta la carga aérea, tiene una recarga de 15 ticks (unos 0,75 s) y la misma invulnerabilidad. Mantiene la gravedad: se puede saltar durante el dash y se cae al pasar un borde.
-- **Control aéreo.** En el aire gira y frena con más fuerza que en Minecraft normal. **No lo hace más rápido:** la ayuda nunca sube la velocidad horizontal por encima de la que tenía.
+- **Control aéreo.** En el aire gira y frena con más fuerza que en Minecraft normal. ~~**No lo hace más rápido:** la ayuda nunca sube la velocidad horizontal por encima de la que tenía.~~ Desde el 2026-12-20 (D-036, modifica D-022) responde rápido y llega en el aire a la velocidad de caminar o correr, nunca a más; detalle en 7.8.
+- **Movimiento ágil en el suelo** (D-035). Al apretar WASD el personaje arranca a su velocidad máxima de inmediato y se detiene al soltar, sin la inercia de Minecraft. La velocidad máxima es la de Minecraft; detalle en 7.8.
 - **Caída.** Un doble salto o un dash aceptado reinicia la distancia de caída. Usarlos justo antes de tocar el suelo evita el daño.
 - **Estamina.** El doble salto y el dash gastan la barra de estamina de Epic Fight. Sin estamina no hay movimiento. Gastar estamina retrasa su recarga, igual que las acciones de Epic Fight.
 - **Funciona en modo batalla y en modo normal.** Fuera del modo batalla Epic Fight esconde su barra (la desliza fuera de la pantalla; leído en su código), así que el mod muestra una barra pequeña propia mientras la estamina no esté llena.
@@ -186,8 +187,7 @@ Todos configurables en la configuración de servidor, que se sincroniza a los cl
 | `dashTicks` | 6 | 1–10 | Duración del impulso sostenido. Era 4 (D-034) |
 | `dashExitSpeed` | 0.25 bloques/tick | 0–1.0 | Velocidad horizontal máxima al terminar |
 | `dashIFrameTicks` | 8 | 0–20 | 0,4 segundos. Era 6 (D-034) |
-| `airControlBoost` | 0.015 | 0–0.05 | Aceleración extra hacia donde apunta la entrada. Minecraft normal acelera 0.02 en el aire |
-| `airControlMaxSpeed` | 0.35 bloques/tick | 0.1–1.0 | Tope de seguridad. La regla real es que la ayuda no sube la velocidad (7.1) |
+| `airResponsiveness` | 0.5 | 0–1.0 | Fracción del camino hacia la velocidad objetivo que el control aéreo recorre cada tick: con 0.5, unas tres cuartas partes en 2 ticks. 0 lo desactiva. Reemplaza a `airControlBoost` (0.015) y `airControlMaxSpeed` (0.35) (D-036, 7.8) |
 | `groundDashCooldownTicks` | 15 | 0–40 | Mínimo entre dos dashes empezados en el suelo, contado desde el último dash de cualquier tipo, unos 0,75 s. Era 10: con 8 ticks de invulnerabilidad el jugador quedaba invulnerable casi todo el tiempo (D-033) |
 
 ### 7.4 Cómo fluye un movimiento
@@ -225,13 +225,42 @@ Usa el mismo filtro de daño que el esquive de Epic Fight (el validador `DODGEAB
 - Sale hacia la dirección de movimiento presionada, relativa a la cámara.
 - Sin dirección presionada, sale hacia el frente.
 - Con la cámara de tercera persona de Epic Fight activa, "el frente" es el de la cámara, no el del cuerpo. Esa cámara depende de una opción de cliente de Epic Fight (`camera_mode`), no del modo batalla.
+- El control aéreo y el movimiento ágil en el suelo (7.8, D-035, D-036) no usan esta dirección: usan la misma que Minecraft usará ese tick (el giro del cuerpo y la entrada ya modificada por Epic Fight), para no empujar hacia un lado distinto del que Minecraft mueve.
 
 ### 7.7 Lo que la Etapa 1 no incluye
 
 - Animaciones de doble salto y dash. Se usan sonido y partículas. Motivo: reutilizar las de Epic Fight trae bloqueos de movimiento y desplazamientos que hay que desarmar, y crear las propias requiere Blender.
 - ~~Dash en el suelo. Epic Fight ya tiene su esquive terrestre.~~ Incluido desde el 2026-12-20 a pedido del dueño (D-033).
-- Cambios al movimiento en el suelo (aceleración, frenado).
+- ~~Cambios al movimiento en el suelo (aceleración, frenado).~~ Incluido desde el 2026-12-20 a pedido del dueño (D-035, 7.8).
 - Cancelar ataques con dash.
+
+### 7.8 Movimiento ágil
+
+Pedido por el dueño el 2026-12-20 (D-035, D-036): al apretar WASD el personaje tardaba en arrancar y resbalaba al soltar. Es la inercia de Minecraft: en el suelo, cada tick la velocidad se multiplica por unos 0,546 y la entrada suma una aceleración pequeña, así que tarda 4 o 5 ticks en llegar a la velocidad máxima.
+
+Todo ocurre en el cliente, como el movimiento normal de Minecraft. El servidor no cambia. Las velocidades no superan las de Minecraft, así que no salta su aviso de "moved too quickly". Dos opciones de cliente (`doomforge-client.toml`, sección `movement`) lo apagan: `responsiveGroundMovement` y `responsiveAirMovement`, las dos activas por defecto.
+
+**Suelo (D-035).** Minecraft hace cada tick `v' = (v + a) * f`, con `f = fricción del bloque * 0.91` y `a` la aceleración de la entrada (`moveRelative`). La velocidad converge a `v* = a * f / (1 - f)`. Antes de que Minecraft mueva al jugador, el mod pone la velocidad horizontal:
+
+- con entrada, en `v*`: ese mismo tick avanza a la velocidad máxima de Minecraft (`|a| / (1 - f)`) y, tras el rozamiento, la velocidad sigue en `v*`;
+- sin entrada, en 0: se detiene en el acto.
+
+`a` se calcula igual que Minecraft ese tick: incluye agacharse, usar un objeto (arco, comida: x0,2), correr, pociones y atributos de Epic Fight. La velocidad vertical nunca se toca, así que el salto (y el impulso de saltar corriendo) es el de Minecraft.
+
+No se aplica, y queda el comportamiento de Minecraft:
+
+- en un bloque con fricción distinta de 0,6 (hielo, slime) o factor de velocidad distinto de 1 (arena de almas, miel), o atascado en un bloque (telaraña, arbusto de bayas, nieve polvo);
+- con retroceso de un golpe (`hurtTime > 0`);
+- si la velocidad horizontal supera 1,5 veces la de régimen con entrada completa: cargas de viento, explosiones, la salida de un dash;
+- durante un dash de DoomForge o con el movimiento bloqueado por Epic Fight (un ataque);
+- en fluido, trepando, montado, volando, planeando o en espectador.
+
+**Aire (D-036, modifica D-022).** Con entrada y las mismas condiciones de siempre (en el aire, sin dash, sin bloqueos, puerta del modo batalla), y sin retroceso de un golpe:
+
+- Velocidad objetivo `T`: la dirección de la entrada por la velocidad máxima que tendría en suelo normal con esa entrada (caminar o correr), menos la aceleración que Minecraft ya suma en el aire ese tick, para que la distancia por tick en el aire sea la del suelo.
+- Si la velocidad horizontal no pasa de `T`: se acerca a `T` en la fracción `airResponsiveness` (0,5) cada tick.
+- Si la pasa (impulso de saltar corriendo, salida de un dash): nunca suma velocidad. Gira la dirección hacia la entrada en la misma fracción, conservando la rapidez; si la entrada apunta en contra (S), además baja la rapidez hacia `T` en esa fracción.
+- Sin entrada: Minecraft (inercia y rozamiento del aire), como antes.
 
 ## 8. Etapa 2: enemigos duelistas
 
@@ -352,7 +381,7 @@ El dueño del proyecto pidió el plan sin responder las últimas preguntas. Esta
 | D-010 | Nombres propios: "la Bruma", "Farol de guarda", "duelista" | Evita usar nombres de un juego existente | Bajo |
 | D-019 | Tecla de dash por defecto: V. **Reemplazada por D-032** (Ctrl izquierdo, decisión del dueño) | Alt izquierdo provoca un esquive terrestre extra al aterrizar en modo batalla (7.1) | Bajo |
 | D-021 | El doble salto exige 3 ticks en el aire | Evita gastarlo al bajar escaleras o caer de un borde | Bajo (configurable) |
-| D-022 | El control aéreo no aumenta la velocidad | El dueño pidió agilidad, no velocidad; más velocidad gratis rompe distancias de combate | Bajo |
+| D-022 | El control aéreo no aumenta la velocidad. **Modificada por D-036** (llega a la velocidad de caminar o correr, nunca a más; pedido del dueño) | El dueño pidió agilidad, no velocidad; más velocidad gratis rompe distancias de combate | Bajo |
 | D-023 | Invulnerabilidad del dash igual al esquive de Epic Fight | El diseño lo pedía y deja libres los ataques inesquivables de la Etapa 2 | Bajo |
 
 **Respondidas por el dueño el 2026-12-20:**

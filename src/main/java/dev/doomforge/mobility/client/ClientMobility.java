@@ -1,6 +1,7 @@
 package dev.doomforge.mobility.client;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.compat.epicfight.client.EpicFightClientBridge;
@@ -12,6 +13,7 @@ import dev.doomforge.mobility.core.DashRun;
 import dev.doomforge.mobility.core.Decision;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.Flag;
+import dev.doomforge.mobility.core.GroundMotion;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.MobilityRules;
 import dev.doomforge.mobility.core.MobilityState;
@@ -24,8 +26,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -130,16 +134,82 @@ public final class ClientMobility {
             }
         }
 
-        // 3. Air control.
-        boolean hasInput = input.forwardImpulse != 0F || input.leftImpulse != 0F;
-        if (AirControl.allowed(facts, tuning, DASH.active(), hasInput)) {
-            Dir a = DashMath.direction(yaw, input.forwardImpulse, input.leftImpulse);
-            Vec3 cur = player.getDeltaMovement();
-            Dir w = AirControl.steer(cur.x, cur.z,
-                    a.x() * tuning.airControlBoost(), a.z() * tuning.airControlBoost(),
-                    tuning.airControlMaxSpeed());
-            player.setDeltaMovement(w.x(), cur.y, w.z());
+        // 3. Ground and air movement: see onMovementInputLate.
+    }
+
+    /**
+     * 3. Responsive ground movement (D-035) and air control (D-036).
+     *
+     * <p>A second listener at the lowest priority, so it runs after onMovementInput (after the dash
+     * step) and after Epic Fight's own listener on this event, which can zero or rewrite the input.
+     * It has to run inside this event: LocalPlayer.aiStep fires it, then scales the impulses by 0.2
+     * for item use, and then LivingEntity.aiStep jumps and travels. No later client hook comes before
+     * travel, so the velocity is set here and the remaining vanilla steps are reproduced exactly.
+     * getSpeed() already holds the value travel will use: Player.aiStep sets it after travel, for
+     * the next tick.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onMovementInputLate(MovementInputUpdateEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || event.getEntity() != player || mc.getCameraEntity() != player
+                || player.isDeadOrDying() || player.isSleeping()) {
+            return;
         }
+        boolean groundOn = ClientConfig.responsiveGroundMovement();
+        boolean airOn = ClientConfig.responsiveAirMovement();
+        if (!groundOn && !airOn) {
+            return;
+        }
+        MobilityFacts facts = FactsReader.read(player);
+        Input input = event.getInput();
+        // The impulses exactly as travel will see them: x0.2 while using an item (LocalPlayer.aiStep,
+        // after this event), then x0.98 (LivingEntity.aiStep). Sneaking is already in the impulses.
+        float itemScale = player.isUsingItem() && !player.isPassenger() ? 0.2F : 1.0F;
+        float strafe = input.leftImpulse * itemScale * 0.98F;
+        float forward = input.forwardImpulse * itemScale * 0.98F;
+        float up = player.yya * 0.98F;
+        // Entity.getInputVector rotates by the body yaw with Mth's sine table.
+        float yawRad = player.getYRot() * (float) (Math.PI / 180.0);
+        double sin = Mth.sin(yawRad);
+        double cos = Mth.cos(yawRad);
+        float speed = player.getSpeed();
+        Vec3 v = player.getDeltaMovement();
+
+        if (facts.has(Flag.GROUNDED)) {
+            if (!groundOn) {
+                return;
+            }
+            float friction = FactsReader.groundFriction(player);
+            if (!GroundMotion.allowed(facts, DASH.active(), player.hurtTime > 0, FactsReader.stuckInBlock(player),
+                    player.shouldDiscardFriction(), friction, FactsReader.groundSpeedFactor(player))) {
+                return;
+            }
+            Dir a = GroundMotion.inputVector(strafe, up, forward,
+                    GroundMotion.acceleration(speed, friction), sin, cos);
+            GroundMotion.respond(v.x, v.z, a, speed)
+                    .ifPresent(w -> player.setDeltaMovement(w.x(), v.y, w.z()));
+            return;
+        }
+
+        if (!airOn) {
+            return;
+        }
+        boolean hasInput = strafe * strafe + up * up + forward * forward >= 1.0E-7F;
+        // Knockback is left alone in the air too, so a hit still pushes.
+        if (player.hurtTime > 0 || !AirControl.allowed(facts, ServerConfig.tuning(), DASH.active(), hasInput)) {
+            return;
+        }
+        Dir groundAccel = GroundMotion.inputVector(strafe, up, forward,
+                GroundMotion.acceleration(speed, GroundMotion.DEFAULT_FRICTION), sin, cos);
+        // Player.getFlyingSpeed when not flying; sprinting ends later this tick without forward input.
+        float flyingSpeed = player.isSprinting() && forward > 1.0E-5F ? 0.025999999F : 0.02F;
+        Dir airAccel = GroundMotion.inputVector(strafe, up, forward, flyingSpeed, sin, cos);
+        double target = AirControl.targetSpeed(Math.hypot(groundAccel.x(), groundAccel.z()),
+                Math.hypot(airAccel.x(), airAccel.z()));
+        Dir w = AirControl.steer(v.x, v.z, groundAccel.x(), groundAccel.z(), target,
+                ServerConfig.tuning().airResponsiveness());
+        player.setDeltaMovement(w.x(), v.y, w.z());
     }
 
     /** Network handler for a refused move. Runs on the main thread, on a client only. */

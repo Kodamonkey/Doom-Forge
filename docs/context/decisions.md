@@ -29,7 +29,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-019 | 2026-12-19 | Tecla de dash por defecto: V | Asistente | Reemplazada por D-032 |
 | D-020 | 2026-12-19 | La Bruma es el centro del mundo; el progreso es por habilidad y por equipo | Asistente | Vigente |
 | D-021 | 2026-12-19 | El doble salto exige 3 ticks en el aire | Asistente | Vigente |
-| D-022 | 2026-12-19 | El control aéreo no aumenta la velocidad | Asistente | Vigente |
+| D-022 | 2026-12-19 | El control aéreo no aumenta la velocidad | Asistente | Modificada por D-036 |
 | D-023 | 2026-12-19 | Invulnerabilidad del dash igual al esquive de Epic Fight | Asistente | Vigente |
 | D-024 | 2026-12-20 | Se juega en solitario: el ajuste se hace para un jugador | Dueño | Vigente |
 | D-025 | 2026-12-19 | El servidor valida con tolerancia y el rechazo corrige en vez de devolver | Asistente | Modificada por D-030 |
@@ -42,6 +42,8 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-032 | 2026-12-20 | Tecla de dash por defecto: Ctrl izquierdo (reemplaza D-019) | Dueño | Vigente |
 | D-033 | 2026-12-20 | El dash también funciona en el suelo, quieto o corriendo, sin carga aérea y con recarga de 15 ticks (era 10) | Dueño (pedido), asistente (números) | Vigente |
 | D-034 | 2026-12-20 | Dash más largo: `dashTicks` 6 y `dashIFrameTicks` 8 | Asistente | Vigente |
+| D-035 | 2026-12-20 | Movimiento ágil en el suelo: arranque y frenado instantáneos a la velocidad máxima de Minecraft | Dueño | Vigente |
+| D-036 | 2026-12-20 | Control aéreo más rápido, hasta la velocidad de caminar o correr (`airResponsiveness` 0.5) | Dueño pide; asistente define los números | Vigente |
 
 ---
 
@@ -192,6 +194,8 @@ Sin esto, presionar Espacio al bajar escaleras o al caer de un borde gasta el do
 
 ## D-022 · El control aéreo no da velocidad
 
+**Modificada por D-036 (2026-12-20):** el control aéreo ahora sí acelera hasta la velocidad de caminar o correr, nunca por encima. Lo que sigue es el texto original.
+
 Con los valores iniciales, una aceleración extra sin límite real llevaba la velocidad en el aire a unos 7,7 m/s, más que correr. El control aéreo solo gira y frena: nunca deja la velocidad horizontal por encima de la que tenía.
 
 ## D-023 · Invulnerabilidad igual al esquive de Epic Fight
@@ -305,6 +309,24 @@ El doble salto sigue rechazado en el suelo (`ON_GROUND`).
 
 **Por qué:** alargar el empuje conserva la sensación de velocidad. La invulnerabilidad crece en la misma medida para seguir cubriendo el dash completo. Son unos 7,5 bloques en el aire y unos 5 en el suelo (el rozamiento del suelo frena más), estimados sin medir.
 **Consecuencia:** el intervalo de la regla 6 tras un dash pasa a 6 ticks (`max(minTicksBetweenMoves, dashTicks)`). Ambos valores caben en los rangos de la configuración (1 a 10 y 0 a 20). Un archivo `doomforge-server.toml` ya creado conserva los valores viejos: hay que borrarlo o editarlo para ver los nuevos.
+
+## D-035 · Movimiento ágil en el suelo
+
+**Pedido por el dueño el 2026-12-20** ("cuando apreto awsd mi personaje se mueve con un cierto tiempo de retardo"); aprobado por el dueño el mismo día.
+
+En el suelo normal (fricción 0,6 y factor de velocidad 1), el cliente pone la velocidad horizontal, antes de que Minecraft mueva al jugador, en la velocidad de régimen que Minecraft alcanzaría con esa entrada (`v* = a * f / (1 - f)`, con `f = 0,6 * 0,91`). Sin entrada la pone en 0. El jugador arranca y se detiene al instante, a la velocidad máxima de Minecraft. No actúa en hielo, slime, arena de almas, miel ni atascado en un bloque; tampoco con retroceso (`hurtTime > 0`), con una velocidad mayor que 1,5 veces la de régimen (cargas de viento, explosiones, salida del dash), durante un dash, con el movimiento bloqueado por Epic Fight, en fluido, trepando, montado, volando, planeando o en espectador. Opción de cliente `movement.responsiveGroundMovement` (activa por defecto). Diseño, 7.8.
+
+**Por qué:** el retraso es la inercia de Minecraft: cada tick la velocidad se multiplica por unos 0,546 y la entrada suma poco, así que se tarda 4 o 5 ticks en llegar a la velocidad máxima y se resbala al soltar. Saltar directo al punto fijo de la fórmula de Minecraft da respuesta inmediata sin cambiar la velocidad máxima, así que las distancias de combate y el control de "moved too quickly" del servidor no cambian. Se descartó subir la aceleración (cambia la sensación pero sigue habiendo inercia) y tocar el servidor (el movimiento del jugador lo decide el cliente, como en Minecraft).
+**Consecuencia:** núcleo nuevo `GroundMotion` con pruebas; el cliente lo aplica en un segundo oyente de `MovementInputUpdateEvent` con prioridad `LOWEST` (después del dash y de Epic Fight). Para saber si el jugador está atascado se lee `Entity.stuckSpeedMultiplier`, que un *access transformer* (`src/main/resources/META-INF/accesstransformer.cfg`) hace público; NeoForge lo detecta solo, en la compilación y al cargar el mod. `FactsReader` lee la fricción, el factor de velocidad y ese campo. El servidor no cambia.
+
+## D-036 · Control aéreo más rápido, hasta la velocidad de correr
+
+**Pedido por el dueño el 2026-12-20** ("mejorar el movimiento aéreo, para que también sea más permisivo y rápido"). Los números son del asistente. Modifica D-022.
+
+Con entrada en el aire, la velocidad horizontal se acerca cada tick, en la fracción `airResponsiveness` (0,5), a una velocidad objetivo `T`: la dirección de la entrada por la velocidad máxima en suelo normal con esa entrada (caminar o correr), menos la aceleración que Minecraft ya suma en el aire ese tick. Por encima de `T` (saltar corriendo, salida de un dash) nunca suma velocidad: solo gira hacia la entrada conservando la rapidez y, si la entrada apunta en contra, frena hacia `T`. Sin entrada, Minecraft. No actúa con retroceso (`hurtTime > 0`), para que un golpe siga empujando. Opción de cliente `movement.responsiveAirMovement` (activa por defecto; apagada no hay control aéreo de ningún tipo). Diseño, 7.8.
+
+**Por qué:** el control aéreo de D-022 solo giraba y frenaba con una aceleración pequeña (0,015); el dueño lo quiere rápido y permisivo. Llegar a la velocidad de correr y no más conserva lo que D-022 cuidaba: el aire no da velocidad gratis por encima de lo que da el suelo. Con 0,5 se recorre un 75 % del camino en 2 ticks. Se resta la aceleración aérea de Minecraft para que la distancia por tick en el aire sea la del suelo y no un 9 % más.
+**Consecuencia:** las claves de servidor `airControlBoost` y `airControlMaxSpeed` se reemplazan por `airResponsiveness` (0 a 1); NeoForge quita las viejas de los archivos existentes (visto en `run/config/doomforge-server.toml` al arrancar el servidor). `AirControl.steer` cambia de firma; `AirControl.targetSpeed` es nuevo. La dirección es la que usa Minecraft (el giro del cuerpo y la entrada ya modificada por Epic Fight), no la de la cámara de Epic Fight que usa el dash.
 
 ---
 
