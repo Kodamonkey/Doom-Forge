@@ -28,7 +28,7 @@ La Etapa 1 está cerrada (2026-12-20). El dueño eligió seguir con la Etapa 2, 
 | # | Tarea | Estado |
 |---|---|---|
 | 1 | Núcleo de esencia, reglas y Descarga | Hecha (2026-12-21) |
-| 2 | Núcleo de puntería, Égida, Repulsión y barra | Pendiente |
+| 2 | Núcleo de puntería, Égida, Repulsión y barra | Hecha (2026-12-21) |
 | 3 | La esencia en el juego | Pendiente |
 | 4 | Lanzar hechizos, con la Repulsión | Pendiente |
 | 5 | Descarga arcana | Pendiente |
