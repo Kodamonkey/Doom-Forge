@@ -8,9 +8,11 @@ import dev.doomforge.sorcery.core.AegisHit;
 import dev.doomforge.sorcery.core.AegisRule;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.Vec;
+import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -19,7 +21,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
  * shield keeps working while the player attacks (D-038).
  */
 public final class AegisDefense {
-    /** How far in front of the eyes, at most, the block signal appears. */
+    /** How far from the body centre, at most, the block signal appears. */
     private static final double SIGNAL_DISTANCE = 0.8;
 
     private AegisDefense() {
@@ -31,7 +33,7 @@ public final class AegisDefense {
         if (!state.aegisActive()) {
             return false;
         }
-        Vec toSource = AegisDeflection.fromEyes(player, source.getSourcePosition());
+        Vec toSource = AegisDeflection.fromBodyCentre(player, reference(source));
         AegisHit hit = new AegisHit(
                 source.getEntity() == player,
                 toSource,
@@ -40,7 +42,7 @@ public final class AegisDefense {
         if (!AegisRule.blocks(true, state.aegisFacing(), hit, ServerConfig.sorcery().aegisConeDegrees())) {
             return false;
         }
-        SpellEffects.aegisBlockSignal(player, signalPoint(player.getEyePosition(), toSource));
+        SpellEffects.aegisBlockSignal(player, signalPoint(player.getBoundingBox().getCenter(), toSource));
         return true;
     }
 
@@ -54,6 +56,13 @@ public final class AegisDefense {
         }
     }
 
+    /** The direct entity's bounding-box centre when there is one, else the source position (may be null). */
+    @Nullable
+    private static Vec3 reference(DamageSource source) {
+        Entity direct = source.getDirectEntity();
+        return direct != null ? direct.getBoundingBox().getCenter() : source.getSourcePosition();
+    }
+
     private static boolean unblockable(DamageSource source) {
         return source.is(DamageTypeTags.BYPASSES_SHIELD)
                 || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
@@ -61,13 +70,13 @@ public final class AegisDefense {
                 || EpicFightBridge.isUnblockable(source);
     }
 
-    /** Between the eyes and the source, no farther than {@link #SIGNAL_DISTANCE}. */
-    private static Vec3 signalPoint(Vec3 eye, Vec toSource) {
+    /** Between the body centre and the source, no farther than {@link #SIGNAL_DISTANCE}. */
+    private static Vec3 signalPoint(Vec3 centre, Vec toSource) {
         double length = toSource.length();
         if (length < 1.0E-6) {
-            return eye;
+            return centre;
         }
         double k = Math.min(length, SIGNAL_DISTANCE) / length;
-        return eye.add(toSource.x() * k, toSource.y() * k, toSource.z() * k);
+        return centre.add(toSource.x() * k, toSource.y() * k, toSource.z() * k);
     }
 }

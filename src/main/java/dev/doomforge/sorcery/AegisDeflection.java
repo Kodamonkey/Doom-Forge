@@ -40,7 +40,7 @@ public final class AegisDeflection {
         if (ownedBy(projectile, player)) {
             return;
         }
-        Vec toProjectile = fromEyes(player, projectile.position());
+        Vec toProjectile = fromBodyCentre(player, projectile.getBoundingBox().getCenter());
         if (toProjectile == null
                 || !AegisRule.inCone(state.aegisFacing(), toProjectile, ServerConfig.sorcery().aegisConeDegrees())) {
             return;
@@ -61,16 +61,20 @@ public final class AegisDeflection {
     }
 
     /**
-     * Direction from the entity's eyes to {@code point}, or null when there is no point or the result
-     * is not finite. A null direction means "no origin" to the aegis, which never blocks it.
+     * Direction from the defender's bounding-box centre to {@code point}, or null when there is no
+     * point or the result is not finite. A null direction means "no origin" to the aegis, which never
+     * blocks it. Shared by the damage block and the deflection.
+     *
+     * <p>Measured between body centres on purpose: from the eyes to an attacker's feet, an adjacent
+     * melee attacker falls more than 60 degrees below a level look, outside the 120-degree cone.
      */
     @Nullable
-    public static Vec fromEyes(LivingEntity entity, @Nullable Vec3 point) {
+    public static Vec fromBodyCentre(LivingEntity defender, @Nullable Vec3 point) {
         if (point == null) {
             return null;
         }
-        Vec3 eye = entity.getEyePosition();
-        Vec direction = new Vec(point.x - eye.x, point.y - eye.y, point.z - eye.z);
+        Vec3 centre = defender.getBoundingBox().getCenter();
+        Vec direction = new Vec(point.x - centre.x, point.y - centre.y, point.z - centre.z);
         return direction.isFinite() ? direction : null;
     }
 
