@@ -31,10 +31,6 @@ public final class EssenceHud {
     private static final int COLOR_BACKGROUND = 0xFF3A3A3A;
     private static final int COLOR_FILL = 0xFF3DDC84;
 
-    // Until casting exists (Task 4 replaces this with ClientSorcery's ticks since the last cast),
-    // the bar never counts as "just cast" and shows only while essence is not full.
-    private static final int TICKS_SINCE_CAST = Integer.MAX_VALUE;
-
     private EssenceHud() {}
 
     @SubscribeEvent
@@ -52,7 +48,7 @@ public final class EssenceHud {
         SorceryState state = SorceryAttachments.state(player);
         float essence = state.essence();
         float max = ServerConfig.sorcery().maxEssence();
-        if (!EssenceBar.visible(ClientConfig.showEssenceBar(), essence, max, TICKS_SINCE_CAST)) {
+        if (!EssenceBar.visible(ClientConfig.showEssenceBar(), essence, max, ClientSorcery.ticksSinceCast())) {
             return;
         }
         boolean staminaVisible = StaminaBar.visible(ClientConfig.showStaminaOutsideBattleMode(),

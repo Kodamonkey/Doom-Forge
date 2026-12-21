@@ -1,4 +1,12 @@
 {
   "key.doomforge.dash": "Dash",
-  "key.categories.doomforge": "DoomForge"
+  "key.categories.doomforge": "DoomForge",
+  "key.doomforge.arcane_bolt": "Arcane Bolt",
+  "key.doomforge.aegis": "Aegis",
+  "key.doomforge.repulsion": "Repulsion",
+  "key.categories.doomforge.sorcery": "DoomForge: Sorcery",
+  "death.attack.doomforge.arcane": "%1$s was torn apart by the arcane force of %2$s",
+  "death.attack.doomforge.arcane.player": "%1$s was torn apart by arcane force while fighting %2$s",
+  "death.attack.doomforge.arcane_bolt": "%1$s was struck down by an arcane bolt from %2$s",
+  "death.attack.doomforge.arcane_bolt.player": "%1$s was struck down by an arcane bolt while fighting %2$s"
 }

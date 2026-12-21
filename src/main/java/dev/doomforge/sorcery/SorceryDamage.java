@@ -1,0 +1,41 @@
+package dev.doomforge.sorcery;
+
+import dev.doomforge.DoomForge;
+import javax.annotation.Nullable;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+
+/**
+ * The two arcane damage types. Both are datapack entries ({@code data/doomforge/damage_type}).
+ * Neither is {@code minecraft:magic}, so Epic Fight's dodge and the DoomForge dash avoid them.
+ */
+public final class SorceryDamage {
+    /** Repulsion and other area spells. */
+    public static final ResourceKey<DamageType> ARCANE = key("arcane");
+    /** The arcane bolt; tagged {@code minecraft:is_projectile}. */
+    public static final ResourceKey<DamageType> ARCANE_BOLT = key("arcane_bolt");
+
+    private SorceryDamage() {
+    }
+
+    private static ResourceKey<DamageType> key(String path) {
+        return ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, path));
+    }
+
+    /** Damage dealt directly by a caster. */
+    public static DamageSource arcane(Level level, Entity caster) {
+        return level.damageSources().source(ARCANE, caster);
+    }
+
+    /** Damage dealt by a bolt, credited to its owner when there is one. */
+    public static DamageSource bolt(Level level, Entity projectile, @Nullable Entity owner) {
+        // DamageSources.source(key, a, b) builds new DamageSource(holder, direct = a, causing = b),
+        // whatever its parameter names say; vanilla arrows pass (arrow, shooter) the same way.
+        return level.damageSources().source(ARCANE_BOLT, projectile, owner);
+    }
+}

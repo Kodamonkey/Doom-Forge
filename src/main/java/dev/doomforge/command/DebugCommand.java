@@ -14,14 +14,19 @@ import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.server.ServerMobility;
 import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.core.CastDecision;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.SorceryTuning;
+import dev.doomforge.sorcery.core.Spell;
+import dev.doomforge.sorcery.core.Vec;
+import dev.doomforge.sorcery.server.ServerSorcery;
 import java.util.Arrays;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /** {@code /doomforge debug ...}: developer commands, permission level 2, players only. */
@@ -49,7 +54,13 @@ public final class DebugCommand {
                         .then(Commands.literal("status").executes(DebugCommand::essenceStatus))
                         .then(Commands.literal("set")
                                 .then(Commands.argument("amount", FloatArgumentType.floatArg(0.0F))
-                                        .executes(DebugCommand::essenceSet))));
+                                        .executes(DebugCommand::essenceSet))))
+                .then(Commands.literal("cast")
+                        // Controller ruling R1: the bolt and the aegis arrive in Tasks 5 and 6.
+                        .then(Commands.literal("bolt").executes(DebugCommand::notImplemented))
+                        .then(Commands.literal("aegis").executes(DebugCommand::notImplemented))
+                        .then(Commands.literal("repulsion")
+                                .executes(context -> cast(context, Spell.REPULSION))));
         dispatcher.register(Commands.literal("doomforge").then(debug));
     }
 
@@ -85,6 +96,21 @@ public final class DebugCommand {
         String text = decision.accepted() ? "accepted" : decision.reason().name();
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return decision.accepted() ? 1 : 0;
+    }
+
+    /** Casts with the player's own look and no charge, through the same path as the network. */
+    private static int cast(CommandContext<CommandSourceStack> context, Spell spell) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        Vec3 look = player.getViewVector(1.0F);
+        CastDecision decision = ServerSorcery.cast(player, spell, 0, new Vec(look.x, look.y, look.z));
+        String text = decision.accepted() ? "accepted" : decision.reason().name();
+        context.getSource().sendSuccess(() -> Component.literal(text), false);
+        return decision.accepted() ? 1 : 0;
+    }
+
+    private static int notImplemented(CommandContext<CommandSourceStack> context) {
+        context.getSource().sendFailure(Component.literal("not implemented yet"));
+        return 0;
     }
 
     private static int essenceStatus(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

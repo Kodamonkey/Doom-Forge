@@ -30,7 +30,7 @@ La Etapa 1 está cerrada (2026-12-20). El dueño eligió seguir con la Etapa 2, 
 | 1 | Núcleo de esencia, reglas y Descarga | Hecha (2026-12-21) |
 | 2 | Núcleo de puntería, Égida, Repulsión y barra | Hecha (2026-12-21) |
 | 3 | La esencia en el juego | Código hecho (2026-12-21); falta la prueba del dueño |
-| 4 | Lanzar hechizos, con la Repulsión | Pendiente |
+| 4 | Lanzar hechizos, con la Repulsión | Código hecho (2026-12-21); falta la prueba del dueño |
 | 5 | Descarga arcana | Pendiente |
 | 6 | Égida | Pendiente |
 | 7 | Matriz de pruebas y cierre de la Parte 2a | Pendiente |
