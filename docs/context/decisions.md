@@ -48,6 +48,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-038 | 2026-12-20 | Diseño de hechicería aprobado: magia que sale del jugador, sistema propio (no habilidades de Epic Fight), esencia propia, teclas V, B y N, flechas devueltas por la Égida pasan a ser del jugador | Dueño | Vigente |
 | D-039 | 2026-12-20 | Los duelistas aparecen en todo el Overworld, de día y de noche, raros, nunca con luz de bloques ni en aldeas (antes: sobre todo en la Bruma) | Dueño (pedido), asistente (reglas) | Vigente; diseño aprobado el 2026-12-20 |
 | D-040 | 2026-12-20 | Cada parte de la Etapa 2 tiene su propio plan, escrito justo antes de construirla | Asistente | Vigente |
+| D-041 | 2026-12-21 | La Égida bloquea la magia de vanilla (`magic`, `indirect_magic`) que tiene origen, aunque esté en `bypasses_shield` | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
 
 ---
 
@@ -359,6 +360,13 @@ La Etapa 2 tiene un solo diseño y un plan por parte (2a a 2e), escrito justo an
 
 **Por qué:** la etapa es más del doble que la Etapa 1. Un plan único sería enorme y no aprovecharía lo aprendido en cada parte (por ejemplo, la prueba corta del Caballero ajusta los números del Arcanista). Cumple la regla 9 de `AGENTS.md`: nada se programa sin diseño aprobado y plan escrito.
 **Consecuencia:** los planes van en `docs/superpowers/plans/` con nombres `2026-12-XX-etapa-2a-hechiceria.md` y similares.
+
+## D-041 · La Égida bloquea la magia de vanilla con origen
+
+Para la Égida, el daño es imbloqueable si tiene la etiqueta `minecraft:bypasses_shield` y su tipo no es `minecraft:magic` ni `minecraft:indirect_magic`; o si tiene `minecraft:bypasses_invulnerability`, `epicfight:bypass_dodge`, `epicfight:unblockable` o `epicfight:guard_puncture`. Así, una poción de daño de bruja, los colmillos del evocador o el rayo del guardián se bloquean si vienen de frente. El estallido sónico del Warden (`sonic_boom`) sigue siendo imbloqueable. La magia sin origen (el efecto de una poción) sigue entrando, porque no tiene dirección.
+
+**Por qué:** en vanilla, `bypasses_shield` incluye `#bypasses_armor`, que contiene `magic` e `indirect_magic`. Leída tal cual, la regla de la Tarea 6 nunca bloqueaba esa magia, y el diseño de hechicería (sección 7.3) dice que la Égida la para. Manda la lista explícita del diseño. Tomada por el asistente (coordinador), pendiente de ver por el dueño, el 2026-12-21.
+**Consecuencia:** `AegisDefense.unblockable` excluye esos dos tipos de la comprobación de `bypasses_shield`. El diseño, en la sección 7.3, enlaza esta decisión.
 
 ---
 

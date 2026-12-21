@@ -2,7 +2,7 @@ package dev.doomforge.sorcery.server;
 
 import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.config.ServerConfig;
-import dev.doomforge.sorcery.AegisDeflection;
+import dev.doomforge.sorcery.AegisGeometry;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.core.AegisHit;
 import dev.doomforge.sorcery.core.AegisRule;
@@ -12,6 +12,7 @@ import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -33,7 +34,7 @@ public final class AegisDefense {
         if (!state.aegisActive()) {
             return false;
         }
-        Vec toSource = AegisDeflection.fromBodyCentre(player, reference(source));
+        Vec toSource = AegisGeometry.fromBodyCentre(player, reference(source));
         AegisHit hit = new AegisHit(
                 source.getEntity() == player,
                 toSource,
@@ -63,8 +64,15 @@ public final class AegisDefense {
         return direct != null ? direct.getBoundingBox().getCenter() : source.getSourcePosition();
     }
 
+    /**
+     * Vanilla's {@code bypasses_shield} includes {@code bypasses_armor}, which holds {@code magic} and
+     * {@code indirect_magic}; the design lists those as blocked when they have an origin (witch potions,
+     * evoker fangs, the guardian beam), so they are let back in here (D-041). Magic with no origin, such
+     * as a potion effect ticking, still passes because it has no direction.
+     */
     private static boolean unblockable(DamageSource source) {
-        return source.is(DamageTypeTags.BYPASSES_SHIELD)
+        boolean vanillaMagic = source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC);
+        return (source.is(DamageTypeTags.BYPASSES_SHIELD) && !vanillaMagic)
                 || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || EpicFightBridge.bypassesDodge(source)
                 || EpicFightBridge.isUnblockable(source);
