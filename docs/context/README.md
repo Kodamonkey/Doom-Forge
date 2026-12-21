@@ -12,6 +12,7 @@ Esta carpeta es la memoria compartida del proyecto. La leen y la escriben person
 | `tech-stack.md` | Versiones fijadas y coordenadas verificadas | Al cambiar una versión |
 | `epicfight-integration.md` | Lo que hay que saber para programar contra Epic Fight: API, trampas, cómo leer su código | Cada vez que se confirma o corrige un dato |
 | `worklog.md` | Bitácora de sesiones, la más reciente primero | Al final de cada sesión |
+| `pruebas-etapa-2a.md` | Lista de pruebas en el juego de la Parte 2a para el dueño | Al probar; se marca y se cierra con la Parte 2a |
 | `research/` | Investigación completa del 2026-12-19, con fuentes y veredictos | No se edita; es un registro |
 
 Fuera de esta carpeta:
