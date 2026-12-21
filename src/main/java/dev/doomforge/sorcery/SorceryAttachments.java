@@ -1,0 +1,108 @@
+package dev.doomforge.sorcery;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.doomforge.DoomForge;
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.sorcery.core.SorceryState;
+import dev.doomforge.sorcery.core.Vec;
+import io.netty.handler.codec.DecoderException;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+/**
+ * Per-player sorcery data. {@link #STATE} is saved and synced to its owner only. It is not copied
+ * on death, so a respawned player starts with full essence and no cooldowns; leaving the End keeps
+ * it (NeoForge copies every serialized attachment on a non-death clone).
+ *
+ * <p>Sync replaces the client's object on every packet: client code must never keep a
+ * {@link SorceryState} between ticks and always re-read it through {@link #state(Player)}.
+ */
+public final class SorceryAttachments {
+    public static final DeferredRegister<AttachmentType<?>> REGISTRY =
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, DoomForge.MOD_ID);
+
+    /**
+     * Disk format. Every field is lenient and optional with a default, and the state constructor
+     * sanitizes the values, so decoding never fails: the End-exit copy does not catch codec errors.
+     */
+    public static final Codec<SorceryState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.FLOAT.lenientOptionalFieldOf("essence", 0f).forGetter(SorceryState::essence),
+            Codec.INT.lenientOptionalFieldOf("regen_delay", 0).forGetter(SorceryState::regenDelay),
+            Codec.INT.listOf().lenientOptionalFieldOf("cooldowns", List.of())
+                    .forGetter(s -> Arrays.stream(s.cooldownsCopy()).boxed().toList()),
+            Codec.INT.lenientOptionalFieldOf("aegis_ticks", 0).forGetter(SorceryState::aegisTicks),
+            Codec.DOUBLE.lenientOptionalFieldOf("aegis_x", 0.0).forGetter(s -> s.aegisFacing().x()),
+            Codec.DOUBLE.lenientOptionalFieldOf("aegis_y", 0.0).forGetter(s -> s.aegisFacing().y()),
+            Codec.DOUBLE.lenientOptionalFieldOf("aegis_z", 0.0).forGetter(s -> s.aegisFacing().z())
+    ).apply(instance, (essence, regenDelay, cooldowns, aegisTicks, x, y, z) -> new SorceryState(
+            essence, regenDelay, cooldowns.stream().mapToInt(Integer::intValue).toArray(), aegisTicks,
+            new Vec(x, y, z))));
+
+    /** Upper bound on the cooldown list length read from the wire, so a bad packet cannot allocate much. */
+    private static final int MAX_WIRE_COOLDOWNS = 64;
+
+    /** Network format, same field order as {@link #CODEC}. The constructor sanitizes what it reads. */
+    public static final StreamCodec<RegistryFriendlyByteBuf, SorceryState> STREAM_CODEC = StreamCodec.of(
+            (buf, s) -> {
+                buf.writeFloat(s.essence());
+                buf.writeVarInt(s.regenDelay());
+                int[] cooldowns = s.cooldownsCopy();
+                buf.writeVarInt(cooldowns.length);
+                for (int cooldown : cooldowns) {
+                    buf.writeVarInt(cooldown);
+                }
+                buf.writeVarInt(s.aegisTicks());
+                buf.writeDouble(s.aegisFacing().x());
+                buf.writeDouble(s.aegisFacing().y());
+                buf.writeDouble(s.aegisFacing().z());
+            },
+            buf -> {
+                float essence = buf.readFloat();
+                int regenDelay = buf.readVarInt();
+                int count = buf.readVarInt();
+                if (count < 0 || count > MAX_WIRE_COOLDOWNS) {
+                    throw new DecoderException("Bad sorcery cooldown count: " + count);
+                }
+                int[] cooldowns = new int[count];
+                for (int i = 0; i < cooldowns.length; i++) {
+                    cooldowns[i] = buf.readVarInt();
+                }
+                int aegisTicks = buf.readVarInt();
+                Vec facing = new Vec(buf.readDouble(), buf.readDouble(), buf.readDouble());
+                return new SorceryState(essence, regenDelay, cooldowns, aegisTicks, facing);
+            });
+
+    public static final Supplier<AttachmentType<SorceryState>> STATE = REGISTRY.register("sorcery_state",
+            () -> AttachmentType.builder(() -> SorceryState.full(ServerConfig.sorcery()))
+                    .serialize(CODEC)
+                    .sync((holder, to) -> holder == to, STREAM_CODEC)
+                    .build());
+
+    /** Server only, not saved: game time the bolt charge started, -1 when not charging. */
+    public static final Supplier<AttachmentType<ChargeMark>> CHARGE =
+            REGISTRY.register("bolt_charge", () -> AttachmentType.builder(() -> new ChargeMark()).build());
+
+    private SorceryAttachments() {
+    }
+
+    public static SorceryState state(Player player) {
+        return player.getData(STATE);
+    }
+
+    public static ChargeMark charge(Player player) {
+        return player.getData(CHARGE);
+    }
+
+    /** Small mutable holder for the start of a bolt charge. */
+    public static final class ChargeMark {
+        public long start = -1L;
+    }
+}

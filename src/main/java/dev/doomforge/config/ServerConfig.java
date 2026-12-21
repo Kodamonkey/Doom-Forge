@@ -1,9 +1,14 @@
 package dev.doomforge.config;
 
 import dev.doomforge.mobility.core.MobilityTuning;
+import dev.doomforge.sorcery.core.SorceryTuning;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** Server config (section {@code mobility}); one key per {@link MobilityTuning} component. */
+/**
+ * Server config (sections {@code mobility} and {@code sorcery}); one key per {@link MobilityTuning}
+ * and {@link SorceryTuning} component. NeoForge syncs server configs to clients, so client
+ * prediction reads the same values.
+ */
 public final class ServerConfig {
     public static final ModConfigSpec SPEC;
 
@@ -22,6 +27,32 @@ public final class ServerConfig {
     private static final ModConfigSpec.IntValue DASH_I_FRAME_TICKS;
     private static final ModConfigSpec.DoubleValue AIR_RESPONSIVENESS;
     private static final ModConfigSpec.IntValue GROUND_DASH_COOLDOWN_TICKS;
+
+    private static final ModConfigSpec.BooleanValue SORCERY_ENABLED;
+    private static final ModConfigSpec.DoubleValue MAX_ESSENCE;
+    private static final ModConfigSpec.DoubleValue REGEN_PER_SECOND;
+    private static final ModConfigSpec.IntValue REGEN_DELAY_TICKS;
+    private static final ModConfigSpec.DoubleValue BOLT_MIN_COST;
+    private static final ModConfigSpec.DoubleValue BOLT_MAX_COST;
+    private static final ModConfigSpec.DoubleValue BOLT_MIN_DAMAGE;
+    private static final ModConfigSpec.DoubleValue BOLT_MAX_DAMAGE;
+    private static final ModConfigSpec.IntValue BOLT_CHARGE_TICKS;
+    private static final ModConfigSpec.IntValue BOLT_CANCEL_TICKS;
+    private static final ModConfigSpec.IntValue BOLT_COOLDOWN_TICKS;
+    private static final ModConfigSpec.DoubleValue BOLT_SPEED;
+    private static final ModConfigSpec.DoubleValue BOLT_RANGE;
+    private static final ModConfigSpec.DoubleValue AEGIS_COST;
+    private static final ModConfigSpec.IntValue AEGIS_TICKS;
+    private static final ModConfigSpec.IntValue AEGIS_COOLDOWN_TICKS;
+    private static final ModConfigSpec.DoubleValue AEGIS_CONE_DEGREES;
+    private static final ModConfigSpec.DoubleValue REPULSION_COST;
+    private static final ModConfigSpec.IntValue REPULSION_COOLDOWN_TICKS;
+    private static final ModConfigSpec.DoubleValue REPULSION_RADIUS;
+    private static final ModConfigSpec.DoubleValue REPULSION_HORIZONTAL;
+    private static final ModConfigSpec.DoubleValue REPULSION_VERTICAL;
+    private static final ModConfigSpec.DoubleValue REPULSION_DAMAGE;
+    private static final ModConfigSpec.DoubleValue AIM_TOLERANCE_DEGREES;
+    private static final ModConfigSpec.IntValue CHARGE_SLACK_TICKS;
 
     static {
         MobilityTuning d = MobilityTuning.defaults();
@@ -59,6 +90,60 @@ public final class ServerConfig {
         GROUND_DASH_COOLDOWN_TICKS = b.comment("Minimum ticks between two dashes started on the ground.")
                 .defineInRange("groundDashCooldownTicks", d.groundDashCooldownTicks(), 0, 40);
         b.pop();
+
+        SorceryTuning s = SorceryTuning.defaults();
+        b.push("sorcery");
+        SORCERY_ENABLED = b.comment("Allow players to cast spells.")
+                .define("sorceryEnabled", s.enabled());
+        MAX_ESSENCE = b.comment("Maximum arcane essence.")
+                .defineInRange("maxEssence", (double) s.maxEssence(), 10.0, 1000.0);
+        REGEN_PER_SECOND = b.comment("Essence regained per second.")
+                .defineInRange("regenPerSecond", (double) s.regenPerSecond(), 0.0, 100.0);
+        REGEN_DELAY_TICKS = b.comment("Ticks after a cast before essence starts to regenerate.")
+                .defineInRange("regenDelayTicks", s.regenDelayTicks(), 0, 200);
+        BOLT_MIN_COST = b.comment("Essence cost of an uncharged arcane bolt.")
+                .defineInRange("boltMinCost", (double) s.boltMinCost(), 0.0, 4.0 * s.boltMinCost());
+        BOLT_MAX_COST = b.comment("Essence cost of a fully charged arcane bolt.")
+                .defineInRange("boltMaxCost", (double) s.boltMaxCost(), 0.0, 4.0 * s.boltMaxCost());
+        BOLT_MIN_DAMAGE = b.comment("Damage of an uncharged arcane bolt.")
+                .defineInRange("boltMinDamage", (double) s.boltMinDamage(), 0.0, 4.0 * s.boltMinDamage());
+        BOLT_MAX_DAMAGE = b.comment("Damage of a fully charged arcane bolt.")
+                .defineInRange("boltMaxDamage", (double) s.boltMaxDamage(), 0.0, 4.0 * s.boltMaxDamage());
+        BOLT_CHARGE_TICKS = b.comment("Ticks to fully charge the arcane bolt.")
+                .defineInRange("boltChargeTicks", s.boltChargeTicks(), 0, 4 * s.boltChargeTicks());
+        BOLT_CANCEL_TICKS = b.comment("Holding the bolt charge longer than this many ticks cancels it.")
+                .defineInRange("boltCancelTicks", s.boltCancelTicks(), 0, 4 * s.boltCancelTicks());
+        BOLT_COOLDOWN_TICKS = b.comment("Ticks before the arcane bolt can be cast again.")
+                .defineInRange("boltCooldownTicks", s.boltCooldownTicks(), 0, 4 * s.boltCooldownTicks());
+        BOLT_SPEED = b.comment("Arcane bolt speed in blocks per tick.")
+                .defineInRange("boltSpeed", s.boltSpeed(), 0.0, 4.0 * s.boltSpeed());
+        BOLT_RANGE = b.comment("Distance in blocks after which the arcane bolt fades.")
+                .defineInRange("boltRange", s.boltRange(), 0.0, 4.0 * s.boltRange());
+        AEGIS_COST = b.comment("Essence cost of the aegis.")
+                .defineInRange("aegisCost", (double) s.aegisCost(), 0.0, 4.0 * s.aegisCost());
+        AEGIS_TICKS = b.comment("Ticks the aegis stays up.")
+                .defineInRange("aegisTicks", s.aegisTicks(), 0, 4 * s.aegisTicks());
+        AEGIS_COOLDOWN_TICKS = b.comment("Ticks before the aegis can be cast again.")
+                .defineInRange("aegisCooldownTicks", s.aegisCooldownTicks(), 0, 4 * s.aegisCooldownTicks());
+        AEGIS_CONE_DEGREES = b.comment("Full width in degrees of the cone the aegis protects, centered on the facing.")
+                .defineInRange("aegisConeDegrees", s.aegisConeDegrees(), 0.0, 360.0);
+        REPULSION_COST = b.comment("Essence cost of the repulsion.")
+                .defineInRange("repulsionCost", (double) s.repulsionCost(), 0.0, 4.0 * s.repulsionCost());
+        REPULSION_COOLDOWN_TICKS = b.comment("Ticks before the repulsion can be cast again.")
+                .defineInRange("repulsionCooldownTicks", s.repulsionCooldownTicks(), 0, 4 * s.repulsionCooldownTicks());
+        REPULSION_RADIUS = b.comment("Radius in blocks of the repulsion.")
+                .defineInRange("repulsionRadius", s.repulsionRadius(), 0.0, 4.0 * s.repulsionRadius());
+        REPULSION_HORIZONTAL = b.comment("Horizontal push of the repulsion, in blocks per tick.")
+                .defineInRange("repulsionHorizontal", s.repulsionHorizontal(), 0.0, 4.0 * s.repulsionHorizontal());
+        REPULSION_VERTICAL = b.comment("Upward push of the repulsion, in blocks per tick.")
+                .defineInRange("repulsionVertical", s.repulsionVertical(), 0.0, 4.0 * s.repulsionVertical());
+        REPULSION_DAMAGE = b.comment("Damage of the repulsion.")
+                .defineInRange("repulsionDamage", (double) s.repulsionDamage(), 0.0, 4.0 * s.repulsionDamage());
+        AIM_TOLERANCE_DEGREES = b.comment("Largest angle in degrees between the client's aim and the server's look that is accepted.")
+                .defineInRange("aimToleranceDegrees", s.aimToleranceDegrees(), 0.0, 180.0);
+        CHARGE_SLACK_TICKS = b.comment("Ticks of tolerance the server grants on the bolt charge time the client reports.")
+                .defineInRange("chargeSlackTicks", s.chargeSlackTicks(), 0, 20);
+        b.pop();
         SPEC = b.build();
     }
 
@@ -77,5 +162,24 @@ public final class ServerConfig {
                 DOUBLE_JUMP_VELOCITY.get(), DASH_SPEED.get(), DASH_TICKS.get(), DASH_EXIT_SPEED.get(),
                 DASH_I_FRAME_TICKS.get(), AIR_RESPONSIVENESS.get(),
                 GROUND_DASH_COOLDOWN_TICKS.get());
+    }
+
+    /** The current sorcery tuning; the built-in defaults until the config file has been loaded. */
+    public static SorceryTuning sorcery() {
+        if (!SPEC.isLoaded()) {
+            return SorceryTuning.defaults();
+        }
+        return new SorceryTuning(
+                SORCERY_ENABLED.get(), MAX_ESSENCE.get().floatValue(), REGEN_PER_SECOND.get().floatValue(),
+                REGEN_DELAY_TICKS.get(),
+                BOLT_MIN_COST.get().floatValue(), BOLT_MAX_COST.get().floatValue(),
+                BOLT_MIN_DAMAGE.get().floatValue(), BOLT_MAX_DAMAGE.get().floatValue(),
+                BOLT_CHARGE_TICKS.get(), BOLT_CANCEL_TICKS.get(), BOLT_COOLDOWN_TICKS.get(),
+                BOLT_SPEED.get(), BOLT_RANGE.get(),
+                AEGIS_COST.get().floatValue(), AEGIS_TICKS.get(), AEGIS_COOLDOWN_TICKS.get(),
+                AEGIS_CONE_DEGREES.get(),
+                REPULSION_COST.get().floatValue(), REPULSION_COOLDOWN_TICKS.get(), REPULSION_RADIUS.get(),
+                REPULSION_HORIZONTAL.get(), REPULSION_VERTICAL.get(), REPULSION_DAMAGE.get().floatValue(),
+                AIM_TOLERANCE_DEGREES.get(), CHARGE_SLACK_TICKS.get());
     }
 }

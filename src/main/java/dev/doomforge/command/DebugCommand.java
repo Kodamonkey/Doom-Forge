@@ -6,12 +6,17 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.doomforge.compat.epicfight.EpicFightBridge;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityTicker;
 import dev.doomforge.mobility.core.Decision;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.server.ServerMobility;
+import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.core.SorceryState;
+import dev.doomforge.sorcery.core.SorceryTuning;
+import java.util.Arrays;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -39,7 +44,12 @@ public final class DebugCommand {
                         .then(Commands.literal("double_jump")
                                 .executes(context -> move(context, MobilityMove.DOUBLE_JUMP)))
                         .then(Commands.literal("dash")
-                                .executes(context -> move(context, MobilityMove.DASH))));
+                                .executes(context -> move(context, MobilityMove.DASH))))
+                .then(Commands.literal("essence")
+                        .then(Commands.literal("status").executes(DebugCommand::essenceStatus))
+                        .then(Commands.literal("set")
+                                .then(Commands.argument("amount", FloatArgumentType.floatArg(0.0F))
+                                        .executes(DebugCommand::essenceSet))));
         dispatcher.register(Commands.literal("doomforge").then(debug));
     }
 
@@ -75,5 +85,27 @@ public final class DebugCommand {
         String text = decision.accepted() ? "accepted" : decision.reason().name();
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return decision.accepted() ? 1 : 0;
+    }
+
+    private static int essenceStatus(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        SorceryState state = SorceryAttachments.state(player);
+        String text = String.format(Locale.ROOT, "essence=%.2f/%.2f regenDelay=%d cooldowns=%s aegisTicks=%d",
+                state.essence(), ServerConfig.sorcery().maxEssence(), state.regenDelay(),
+                Arrays.toString(state.cooldownsCopy()), state.aegisTicks());
+        context.getSource().sendSuccess(() -> Component.literal(text), false);
+        return 1;
+    }
+
+    private static int essenceSet(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        SorceryTuning tuning = ServerConfig.sorcery();
+        SorceryState state = SorceryAttachments.state(player);
+        state.setEssence(FloatArgumentType.getFloat(context, "amount"));
+        state.clampTo(tuning);
+        player.syncData(SorceryAttachments.STATE);
+        String text = String.format(Locale.ROOT, "essence=%.2f/%.2f", state.essence(), tuning.maxEssence());
+        context.getSource().sendSuccess(() -> Component.literal(text), false);
+        return 1;
     }
 }

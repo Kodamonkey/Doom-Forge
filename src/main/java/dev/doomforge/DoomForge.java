@@ -9,6 +9,8 @@ import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityTicker;
 import dev.doomforge.mobility.net.MobilityNetwork;
 import dev.doomforge.mobility.server.DashInvulnerability;
+import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.SorceryTicker;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
@@ -30,10 +32,12 @@ public class DoomForge {
         container.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         MobilityAttachments.REGISTRY.register(modBus);
+        SorceryAttachments.REGISTRY.register(modBus);
         modBus.addListener(MobilityNetwork::register);
 
         NeoForge.EVENT_BUS.addListener(DebugCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(SorceryTicker::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, MobilityTicker::onFall);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onFlyableFall);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DashInvulnerability::onIncomingDamage);
