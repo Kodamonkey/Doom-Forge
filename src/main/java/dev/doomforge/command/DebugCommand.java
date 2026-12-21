@@ -38,8 +38,8 @@ public final class DebugCommand {
                 .then(Commands.literal("move")
                         .then(Commands.literal("double_jump")
                                 .executes(context -> move(context, MobilityMove.DOUBLE_JUMP)))
-                        .then(Commands.literal("air_dash")
-                                .executes(context -> move(context, MobilityMove.AIR_DASH))));
+                        .then(Commands.literal("dash")
+                                .executes(context -> move(context, MobilityMove.DASH))));
         dispatcher.register(Commands.literal("doomforge").then(debug));
     }
 

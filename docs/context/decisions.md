@@ -26,7 +26,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-016 | 2026-12-19 | Pruebas unitarias solo sobre el núcleo puro en la Etapa 1 | Asistente | Vigente |
 | D-017 | 2026-12-19 | Documentación en español; código y commits en inglés | Asistente | Vigente |
 | D-018 | 2026-12-19 | Un plan por etapa | Asistente | Vigente |
-| D-019 | 2026-12-19 | Tecla de dash por defecto: V | Asistente | Vigente |
+| D-019 | 2026-12-19 | Tecla de dash por defecto: V | Asistente | Reemplazada por D-032 |
 | D-020 | 2026-12-19 | La Bruma es el centro del mundo; el progreso es por habilidad y por equipo | Asistente | Vigente |
 | D-021 | 2026-12-19 | El doble salto exige 3 ticks en el aire | Asistente | Vigente |
 | D-022 | 2026-12-19 | El control aéreo no aumenta la velocidad | Asistente | Vigente |
@@ -38,7 +38,10 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-028 | 2026-12-20 | El manejador de red del cliente se registra como lambda, no como referencia a método | Asistente | Vigente |
 | D-029 | 2026-12-20 | La Etapa 1 cierra como "Código terminado" hasta que pasen las pruebas del dueño en el juego | Asistente | Vigente |
 | D-030 | 2026-12-20 | Un rechazo mezcla las cargas con el máximo y nunca devuelve un movimiento (modifica D-025) | Asistente | Vigente |
-| D-031 | 2026-12-20 | El dash termina antes al aterrizar o al entrar en un fluido | Asistente | Vigente |
+| D-031 | 2026-12-20 | El dash termina antes al aterrizar o al entrar en un fluido | Asistente | Modificada por D-033 |
+| D-032 | 2026-12-20 | Tecla de dash por defecto: Ctrl izquierdo (reemplaza D-019) | Dueño | Vigente |
+| D-033 | 2026-12-20 | El dash también funciona en el suelo, quieto o corriendo, sin carga aérea y con recarga de 10 ticks | Dueño (pedido), asistente (números) | Vigente |
+| D-034 | 2026-12-20 | Dash más largo: `dashTicks` 6 y `dashIFrameTicks` 8 | Asistente | Vigente |
 
 ---
 
@@ -175,6 +178,8 @@ Las cuatro etapas son subsistemas independientes. Un solo plan sería demasiado 
 
 ## D-019 · Tecla de dash: V
 
+**Estado: reemplazada por D-032** (la tecla por defecto pasa a ser Ctrl izquierdo). El texto original se conserva abajo.
+
 Alt izquierdo era la opción natural ("esquivar" con una sola tecla en el suelo y en el aire), y NeoForge sí activa todos los mapeos de una misma tecla. Pero en modo batalla, una pulsación de Alt en el aire hace que Epic Fight guarde su esquive 8 ticks y lo lance al aterrizar, cobrando estamina otra vez (leído en `ControlEngine` el 2026-12-19). Con V no pasa. El jugador puede reasignarla.
 
 ## D-020 · La Bruma en el centro
@@ -257,12 +262,48 @@ Al rechazar, el cliente mezcla sus cargas con las del servidor usando el máximo
 
 ## D-031 · El dash termina al aterrizar o al entrar en un fluido
 
+**Estado: modificada por D-033** (el corte al aterrizar solo vale para un dash que empezó en el aire; el corte al entrar en un fluido vale para los dos). El texto original se conserva abajo.
+
 **Decidido el 2026-12-20 por el agente controlador durante la ejecución; pendiente de revisión del dueño.**
 
 Si el dash está activo y el jugador queda en el suelo o dentro de un fluido, `ClientMobility` llama a `DASH.stop()` y el dash termina con el recorte normal de salida (EXIT).
 
 **Por qué:** seguir empujando a velocidad de dash por el suelo o el agua no es lo que se diseñó, y es el mismo camino que ya usa el bloqueo de movimiento.
 **Consecuencia:** hay que comprobarlo en el juego (dash corto cerca del suelo, dash hacia el agua).
+
+## D-032 · Tecla de dash: Ctrl izquierdo
+
+**Pedido por el dueño el 2026-12-20.** Reemplaza D-019.
+
+La tecla de dash por defecto es Ctrl izquierdo (`key.doomforge.dash`, "Dash").
+
+**Por qué:** el dueño corre con doble toque de W, así que no usa Ctrl para correr, y quiere el dash en esa tecla. Se mantiene lo que D-019 cuidaba: no es Alt izquierdo, el esquive de Epic Fight.
+**Consecuencia:** Ctrl izquierdo también es la tecla de "Correr" de Minecraft. NeoForge activa todos los mapeos de una misma tecla (leído en `KeyMappingLookup` del `-sources.jar` de NeoForge 21.1.268), así que pulsar Ctrl hace el dash y además activa la carrera de Minecraft si hay dirección hacia delante. El dueño puede desasignar "Correr" en Controles. La pantalla de Controles marcará el choque en rojo.
+
+## D-033 · El dash también funciona en el suelo
+
+**Pedido por el dueño el 2026-12-20** ("cuando esté de pie, quiero el dash"). Los números son del asistente. Modifica D-031 y la sección 7 del diseño (7.2, regla 4 y regla 7; 7.7 ya no excluye el dash en el suelo).
+
+El dash funciona en el suelo, quieto o corriendo, además de en el aire. Un dash en el suelo:
+
+- No gasta la carga aérea (`maxAirDashes`): tras un dash en el suelo, se puede saltar y hacer un dash en el aire.
+- Tiene una recarga propia, `groundDashCooldownTicks` (10 ticks, medio segundo), contada desde el último dash de cualquier tipo. El servidor descuenta `serverTimingSlack`, como en la regla 6. El intervalo de la regla 6 sigue valiendo para todos los movimientos.
+- Cuesta la misma estamina (`airDashCost`) y abre la misma ventana de invulnerabilidad que un dash aéreo.
+- Mantiene la gravedad: conserva la velocidad vertical, así que se puede saltar durante el dash y se cae al pasar un borde. No termina al tocar el suelo (D-031 solo vale para el dash aéreo); sí termina al entrar en un fluido.
+
+El doble salto sigue rechazado en el suelo (`ON_GROUND`).
+
+**Por qué:** el dueño lo pidió así. Sin recarga, un dash en el suelo sin cargas se podría encadenar sin pausa mientras quede estamina. 10 ticks es el menor valor que deja ver el final de un dash (6 ticks de empuje y 1 de salida) antes del siguiente.
+**Consecuencia:** `MobilityMove.AIR_DASH` pasa a llamarse `DASH` (mismo ordinal); `MobilityState.record` recibe `grounded`; nueva clave de configuración `groundDashCooldownTicks` (0 a 40); el subcomando de depuración pasa a ser `/doomforge debug move dash`. Las claves de configuración existentes (`maxAirDashes`, `airDashCost`) no cambian de nombre.
+
+## D-034 · Dash más largo
+
+**Decidido por el asistente el 2026-12-20**, a pedido del dueño ("el dash un poco más largo"); el dueño puede corregir los números.
+
+`dashTicks` pasa de 4 a 6 y `dashIFrameTicks` de 6 a 8. La velocidad (`dashSpeed`, 0.8) no cambia.
+
+**Por qué:** alargar el empuje conserva la sensación de velocidad. La invulnerabilidad crece en la misma medida para seguir cubriendo el dash completo. Son unos 7,5 bloques en el aire y unos 5 en el suelo (el rozamiento del suelo frena más), estimados sin medir.
+**Consecuencia:** el intervalo de la regla 6 tras un dash pasa a 6 ticks (`max(minTicksBetweenMoves, dashTicks)`). Ambos valores caben en los rangos de la configuración (1 a 10 y 0 a 20). Un archivo `doomforge-server.toml` ya creado conserva los valores viejos: hay que borrarlo o editarlo para ver los nuevos.
 
 ---
 

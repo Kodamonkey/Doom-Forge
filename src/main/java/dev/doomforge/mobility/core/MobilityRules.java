@@ -7,6 +7,9 @@ public final class MobilityRules {
     public static Decision decide(MobilityMove move, MobilityState state, MobilityFacts facts,
                                   MobilityTuning tuning, Side side) {
         boolean doubleJump = move == MobilityMove.DOUBLE_JUMP;
+        boolean grounded = facts.has(Flag.GROUNDED);
+        // A dash started on the ground: no air charge, its own cooldown (D-033).
+        boolean groundDash = !doubleJump && grounded;
 
         // 1
         if (facts.has(Flag.SPECTATOR) || facts.has(Flag.FLYING) || facts.has(Flag.GLIDING)
@@ -22,9 +25,9 @@ public final class MobilityRules {
         if (tuning.requireBattleMode() && !facts.has(Flag.BATTLE_MODE)) {
             return Decision.reject(RejectReason.WRONG_MODE);
         }
-        // 4
-        if (facts.has(Flag.GROUNDED)
-                || (doubleJump && side == Side.CLIENT && state.airTicks() < tuning.minAirTicks())) {
+        // 4 (only the double jump needs the air; the dash also works on the ground)
+        if (doubleJump && (grounded
+                || (side == Side.CLIENT && state.airTicks() < tuning.minAirTicks()))) {
             return Decision.reject(RejectReason.ON_GROUND);
         }
         // 5
@@ -33,12 +36,13 @@ public final class MobilityRules {
         }
         // 6
         int slack = side == Side.SERVER ? tuning.serverTimingSlack() : 0;
-        if (state.tooSoon(facts.gameTime(), tuning, slack)) {
+        if (state.tooSoon(facts.gameTime(), tuning, slack)
+                || (groundDash && state.groundDashTooSoon(facts.gameTime(), tuning, slack))) {
             return Decision.reject(RejectReason.TOO_SOON);
         }
-        // 7
+        // 7 (a ground dash uses no air charge)
         int used = doubleJump ? state.airJumpsUsed() : state.airDashesUsed();
-        if (used >= tuning.maxCharges(move)) {
+        if (!groundDash && used >= tuning.maxCharges(move)) {
             return Decision.reject(RejectReason.NO_CHARGES);
         }
         // 8

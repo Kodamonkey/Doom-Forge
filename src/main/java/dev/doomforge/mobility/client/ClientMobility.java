@@ -41,8 +41,10 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public final class ClientMobility {
     /** Jump key state at the previous input event, for rising-edge detection. */
     private static boolean jumpWasDown;
-    /** The running air dash of the local player (there is only one). */
+    /** The running dash of the local player (there is only one). */
     private static final DashRun DASH = new DashRun();
+    /** Whether the running dash started on the ground: it keeps gravity and survives landing (D-033). */
+    private static boolean dashFromGround;
 
     private ClientMobility() {
     }
@@ -51,6 +53,7 @@ public final class ClientMobility {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         DASH.reset();
+        dashFromGround = false;
         jumpWasDown = false;
     }
 
@@ -66,24 +69,26 @@ public final class ClientMobility {
         boolean down = mc.options.keyJump.isDown();
         boolean risingEdge = down && !jumpWasDown;
         jumpWasDown = down;
+        MobilityFacts facts = FactsReader.read(player);
         if (risingEdge) {
-            tryMove(player, MobilityMove.DOUBLE_JUMP, Dir.ZERO);
+            tryMove(player, MobilityMove.DOUBLE_JUMP, Dir.ZERO, facts);
         }
 
         MobilityTuning tuning = ServerConfig.tuning();
         Input input = event.getInput();
         float yaw = EpicFightClientBridge.forwardYaw(player);
 
-        MobilityFacts facts = FactsReader.read(player);
-        // A dash ends on landing or on entering a fluid (normal EXIT clamp).
-        if (DASH.active() && (facts.has(Flag.GROUNDED) || facts.has(Flag.IN_FLUID))) {
+        // A dash ends on entering a fluid, and an air dash also on landing (D-031, D-033).
+        // Both end with the normal EXIT clamp.
+        if (DASH.active() && (facts.has(Flag.IN_FLUID) || (!dashFromGround && facts.has(Flag.GROUNDED)))) {
             DASH.stop();
         }
 
-        // 1. Dash trigger.
-        while (MobilityKeys.AIR_DASH.consumeClick()) {
+        // 1. Dash trigger: on the ground or in the air.
+        while (MobilityKeys.DASH.consumeClick()) {
             Dir dir = DashMath.direction(yaw, input.forwardImpulse, input.leftImpulse);
-            if (tryMove(player, MobilityMove.AIR_DASH, dir)) {
+            if (tryMove(player, MobilityMove.DASH, dir, facts)) {
+                dashFromGround = facts.has(Flag.GROUNDED);
                 DASH.start(dir, tuning.dashTicks());
             }
         }
@@ -96,7 +101,10 @@ public final class ClientMobility {
         switch (DASH.step()) {
             case PUSH -> {
                 Dir d = DASH.dir();
-                player.setDeltaMovement(d.x() * tuning.dashSpeed(), 0, d.z() * tuning.dashSpeed());
+                // An air dash flies flat. A ground dash keeps gravity, so the player can jump
+                // during it and falls off ledges.
+                double y = dashFromGround ? v.y : 0;
+                player.setDeltaMovement(d.x() * tuning.dashSpeed(), y, d.z() * tuning.dashSpeed());
             }
             case EXIT -> {
                 Dir c = DashMath.clampHorizontal(v.x, v.z, tuning.dashExitSpeed());
@@ -129,15 +137,15 @@ public final class ClientMobility {
         }
         MobilityState state = MobilityAttachments.state(player);
         boolean applied = state.applyRejection(payload.flight(), payload.airJumpsUsed(), payload.airDashesUsed());
-        if (applied && payload.move() == MobilityMove.AIR_DASH) {
+        if (applied && payload.move() == MobilityMove.DASH) {
             DASH.stop();
         }
     }
 
-    static boolean tryMove(LocalPlayer player, MobilityMove move, Dir dir) {
+    static boolean tryMove(LocalPlayer player, MobilityMove move, Dir dir, MobilityFacts facts) {
         MobilityTuning tuning = ServerConfig.tuning();
         MobilityState state = MobilityAttachments.state(player);
-        Decision decision = MobilityRules.decide(move, state, FactsReader.read(player), tuning, Side.CLIENT);
+        Decision decision = MobilityRules.decide(move, state, facts, tuning, Side.CLIENT);
         if (!decision.accepted()) {
             return false;
         }
@@ -145,11 +153,11 @@ public final class ClientMobility {
             Vec3 v = player.getDeltaMovement();
             player.setDeltaMovement(v.x, tuning.doubleJumpVelocity(), v.z);
             player.playSound(SoundEvents.PHANTOM_FLAP, 0.4F, 1.5F);
-        } else if (move == MobilityMove.AIR_DASH) {
+        } else if (move == MobilityMove.DASH) {
             // The DashRun moves the player; only the sound is played here.
             player.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F, 1.4F);
         }
-        state.record(move, player.level().getGameTime(), tuning);
+        state.record(move, player.level().getGameTime(), tuning, facts.has(Flag.GROUNDED));
         player.resetFallDistance();
         PacketDistributor.sendToServer(
                 new MobilityRequestPayload(move, (float) dir.x(), (float) dir.z(), state.flight()));

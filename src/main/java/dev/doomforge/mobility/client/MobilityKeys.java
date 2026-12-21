@@ -12,14 +12,15 @@ import org.lwjgl.glfw.GLFW;
 /** Key bindings of the mobility module. */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class MobilityKeys {
-    public static final KeyMapping AIR_DASH = new KeyMapping(
-            "key.doomforge.air_dash", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.doomforge");
+    /** Left Ctrl by default (D-032); it shares the key with vanilla sprint unless that is unbound. */
+    public static final KeyMapping DASH = new KeyMapping(
+            "key.doomforge.dash", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_CONTROL, "key.categories.doomforge");
 
     private MobilityKeys() {
     }
 
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
-        event.register(AIR_DASH);
+        event.register(DASH);
     }
 }

@@ -27,11 +27,17 @@ public final class MobilityState {
 
     public MobilityMove lastMove() { return lastMove; }
 
-    public void record(MobilityMove move, long gameTime, MobilityTuning tuning) {
+    /**
+     * Books an accepted move. A dash started on the ground ({@code grounded}) uses no air charge;
+     * like an air dash, it becomes the last move and opens the i-frame window.
+     */
+    public void record(MobilityMove move, long gameTime, MobilityTuning tuning, boolean grounded) {
         if (move == MobilityMove.DOUBLE_JUMP) {
             airJumpsUsed++;
         } else {
-            airDashesUsed++;
+            if (!grounded) {
+                airDashesUsed++;
+            }
             hasDash = true;
             dashStart = gameTime;
             dashIFrames = tuning.dashIFrameTicks();
@@ -63,6 +69,15 @@ public final class MobilityState {
     public boolean tooSoon(long gameTime, MobilityTuning tuning, int slack) {
         if (lastMove == null) return false;
         return gameTime - lastMoveTime < Math.max(0, tuning.minGapAfter(lastMove) - slack);
+    }
+
+    /**
+     * True if a dash started on the ground now would come less than groundDashCooldownTicks
+     * (minus slack, never below 0) after the last dash of either kind.
+     */
+    public boolean groundDashTooSoon(long gameTime, MobilityTuning tuning, int slack) {
+        if (!hasDash) return false;
+        return gameTime - dashStart < Math.max(0, tuning.groundDashCooldownTicks() - slack);
     }
 
     public boolean invulnerableAt(long gameTime) {

@@ -14,7 +14,7 @@ public final class ServerConfig {
     private static final ModConfigSpec.IntValue MIN_AIR_TICKS;
     private static final ModConfigSpec.IntValue SERVER_TIMING_SLACK;
     private static final ModConfigSpec.DoubleValue DOUBLE_JUMP_COST;
-    private static final ModConfigSpec.DoubleValue AIR_DASH_COST;
+    private static final ModConfigSpec.DoubleValue DASH_COST;
     private static final ModConfigSpec.DoubleValue DOUBLE_JUMP_VELOCITY;
     private static final ModConfigSpec.DoubleValue DASH_SPEED;
     private static final ModConfigSpec.IntValue DASH_TICKS;
@@ -22,16 +22,17 @@ public final class ServerConfig {
     private static final ModConfigSpec.IntValue DASH_I_FRAME_TICKS;
     private static final ModConfigSpec.DoubleValue AIR_CONTROL_BOOST;
     private static final ModConfigSpec.DoubleValue AIR_CONTROL_MAX_SPEED;
+    private static final ModConfigSpec.IntValue GROUND_DASH_COOLDOWN_TICKS;
 
     static {
         MobilityTuning d = MobilityTuning.defaults();
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.push("mobility");
-        REQUIRE_BATTLE_MODE = b.comment("Only allow double jump and air dash in Epic Fight battle mode.")
+        REQUIRE_BATTLE_MODE = b.comment("Only allow double jump and dash in Epic Fight battle mode.")
                 .define("requireBattleMode", d.requireBattleMode());
         MAX_AIR_JUMPS = b.comment("Double jumps per flight. 0 disables the double jump.")
                 .defineInRange("maxAirJumps", d.maxAirJumps(), 0, 3);
-        MAX_AIR_DASHES = b.comment("Air dashes per flight. 0 disables the dash.")
+        MAX_AIR_DASHES = b.comment("Dashes per flight started in the air. 0 disables the air dash; the ground dash is not limited by charges.")
                 .defineInRange("maxAirDashes", d.maxAirDashes(), 0, 3);
         MIN_TICKS_BETWEEN_MOVES = b.comment("Minimum ticks between two mobility moves.")
                 .defineInRange("minTicksBetweenMoves", d.minTicksBetweenMoves(), 0, 40);
@@ -41,7 +42,7 @@ public final class ServerConfig {
                 .defineInRange("serverTimingSlack", d.serverTimingSlack(), 0, 10);
         DOUBLE_JUMP_COST = b.comment("Stamina cost of a double jump (Epic Fight's default maximum is 15).")
                 .defineInRange("doubleJumpCost", (double) d.doubleJumpCost(), 0.0, 100.0);
-        AIR_DASH_COST = b.comment("Stamina cost of an air dash.")
+        DASH_COST = b.comment("Stamina cost of a dash, on the ground or in the air.")
                 .defineInRange("airDashCost", (double) d.airDashCost(), 0.0, 100.0);
         DOUBLE_JUMP_VELOCITY = b.comment("Upward velocity of a double jump (a normal jump is 0.42).")
                 .defineInRange("doubleJumpVelocity", d.doubleJumpVelocity(), 0.2, 1.0);
@@ -57,6 +58,8 @@ public final class ServerConfig {
                 .defineInRange("airControlBoost", d.airControlBoost(), 0.0, 0.05);
         AIR_CONTROL_MAX_SPEED = b.comment("Safety cap on horizontal speed for air control, in blocks per tick.")
                 .defineInRange("airControlMaxSpeed", d.airControlMaxSpeed(), 0.1, 1.0);
+        GROUND_DASH_COOLDOWN_TICKS = b.comment("Minimum ticks between two dashes started on the ground.")
+                .defineInRange("groundDashCooldownTicks", d.groundDashCooldownTicks(), 0, 40);
         b.pop();
         SPEC = b.build();
     }
@@ -72,8 +75,9 @@ public final class ServerConfig {
         return new MobilityTuning(
                 REQUIRE_BATTLE_MODE.get(), MAX_AIR_JUMPS.get(), MAX_AIR_DASHES.get(),
                 MIN_TICKS_BETWEEN_MOVES.get(), MIN_AIR_TICKS.get(), SERVER_TIMING_SLACK.get(),
-                DOUBLE_JUMP_COST.get().floatValue(), AIR_DASH_COST.get().floatValue(),
+                DOUBLE_JUMP_COST.get().floatValue(), DASH_COST.get().floatValue(),
                 DOUBLE_JUMP_VELOCITY.get(), DASH_SPEED.get(), DASH_TICKS.get(), DASH_EXIT_SPEED.get(),
-                DASH_I_FRAME_TICKS.get(), AIR_CONTROL_BOOST.get(), AIR_CONTROL_MAX_SPEED.get());
+                DASH_I_FRAME_TICKS.get(), AIR_CONTROL_BOOST.get(), AIR_CONTROL_MAX_SPEED.get(),
+                GROUND_DASH_COOLDOWN_TICKS.get());
     }
 }

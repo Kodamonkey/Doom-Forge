@@ -1,4 +1,7 @@
 package dev.doomforge.mobility.core;
 
-/** A mid-air move the player can request. */
-public enum MobilityMove { DOUBLE_JUMP, AIR_DASH }
+/**
+ * A move the player can request. The double jump is mid-air only; the dash works in the air and on
+ * the ground. Payloads encode this enum by ordinal: never reorder it.
+ */
+public enum MobilityMove { DOUBLE_JUMP, DASH }

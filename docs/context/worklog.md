@@ -17,6 +17,35 @@ Plantilla:
 
 ---
 
+## 2026-12-20 · Dash en el suelo, tecla Ctrl y dash más largo
+
+**Quién:** Claude (un agente), a pedido del dueño
+**Qué se hizo:**
+- El dash también funciona en el suelo, de pie o corriendo (D-033). En el núcleo: `MobilityMove.AIR_DASH` pasa a `DASH` (mismo ordinal); la regla 4 ya no rechaza un dash en el suelo (el doble salto sigue con `ON_GROUND`); un dash en el suelo no gasta la carga aérea (la regla 7 no se aplica y `MobilityState.record(move, gameTime, tuning, grounded)` no cuenta la carga) y tiene una recarga nueva, `groundDashCooldownTicks` = 10, contada desde el último dash de cualquier tipo (`MobilityState.groundDashTooSoon`; el servidor descuenta `serverTimingSlack`). Abre la misma invulnerabilidad y cuesta lo mismo.
+- Dash más largo (D-034): `dashTicks` 6 (era 4) y `dashIFrameTicks` 8 (era 6).
+- Tecla de dash: Ctrl izquierdo, `key.doomforge.dash`, "Dash" en inglés y en español (D-032, reemplaza D-019).
+- `ClientMobility`: recuerda si el dash empezó en el suelo. Un dash en el suelo conserva la velocidad vertical (se puede saltar y caer de un borde) y no termina al tocar el suelo; el dash aéreo sigue igual, y los dos terminan al entrar en un fluido (D-031 modificada por D-033). Las reglas del cliente y `record` usan la misma lectura de datos del tick.
+- `ServerConfig`: clave nueva `groundDashCooldownTicks` (0 a 40) y comentarios que ya no hablan solo de "air dash"; las claves existentes no cambian de nombre. `/doomforge debug move dash` reemplaza a `air_dash`.
+- Documentos: D-032 a D-034, D-019 y D-031 marcadas; diseño, sección 7 (7.1, 7.2, 7.3, 7.7) y la fila de D-019 en la 13; nota al principio del plan de la Etapa 1 y tecla Ctrl en sus pasos [Persona]; hoja de ruta.
+**Comprobado** (compilado o visto correr): `./gradlew build` en verde con 77 pruebas y 0 fallos (eran 69; nuevas: `groundDashAllowed`, `groundDashIgnoresAirCharges`, `groundDashCooldown`, `serverGroundCooldownHasSlack`, `groundDashUsesNoCharge`, `groundDashOpensIFrames`, `groundFlagDoesNotChangeDoubleJumpBookkeeping`, `dashCooldownTracksLastDashOfEitherKind`; `rejectsOnGround` pasó a `doubleJumpStillRejectedOnGround`); las cuatro comprobaciones de `AGENTS.md` (la 3 solo lista `MobilityNetwork.java`); `runServer` llegó a `Done (4.301s)!`, sin "invalid dist", `NoClassDefFoundError` ni excepciones en `run/logs/latest.log`, y se detuvo por PID.
+**Leído, sin comprobar:** que NeoForge activa los dos mapeos de Ctrl izquierdo, el dash y "Correr" (leído en `KeyMappingLookup.getAll` del `-sources.jar` de NeoForge 21.1.268: sin otro modificador pulsado, devuelve todos los mapeos sin modificador de esa tecla). Todo lo que se ve o se siente en el juego. Las distancias (unos 7,5 bloques en el aire y unos 5 en el suelo) son estimaciones, no medidas.
+**Falló o quedó raro:**
+- `run/config/doomforge-server.toml` ya existía y conserva `dashTicks = 4` y `dashIFrameTicks = 6`: NeoForge solo añadió la clave nueva (`groundDashCooldownTicks = 10`). No se tocó porque es un archivo local del dueño. Para ver el dash más largo hay que poner 6 y 8 a mano, o borrar el archivo para que se cree con los valores nuevos.
+- `maxAirDashes = 0` ya no desactiva todo el dash, solo el aéreo. Para desactivar el dash en el suelo no hay opción propia.
+- Si el cliente y el servidor no coinciden en si el jugador está en el suelo (un tick justo al aterrizar o al despegar), el servidor puede tratar el dash como del otro tipo: rechazarlo con `NO_CHARGES` o `TOO_SOON`. El dash ya empezado no se deshace (7.4).
+**Sigue:** el dueño prueba en el juego (`./gradlew runClient`). Antes, en `run/config/doomforge-server.toml`, poner `dashTicks = 6` y `dashIFrameTicks = 8` (o borrar el archivo). En este orden:
+1. De pie, sin tocar dirección, Ctrl: dash por el suelo hacia donde mira la cámara. En modo batalla la barra baja 3.
+2. Corriendo (doble toque de W) y Ctrl: dash por el suelo en la dirección de la carrera; con A, S o D sale hacia esa dirección.
+3. Dash en el suelo, luego saltar, luego Ctrl en el aire: el dash aéreo funciona (el del suelo no gastó la carga).
+4. Dos Ctrl seguidos en el suelo: el segundo solo funciona pasado medio segundo (10 ticks) desde el primero.
+5. Saltar durante un dash en el suelo: el salto funciona y el dash sigue.
+6. Dash en el suelo hacia un borde: al pasar el borde, cae (no flota).
+7. Ctrl también activa "Correr" de Minecraft si se mantiene W. Si molesta, desasignar "Correr" en Opciones > Controles > Teclas (Movimiento); la pantalla marca el choque en rojo.
+8. Distancias: unos 7,5 bloques en el aire y unos 5 en el suelo. Si se sienten cortas o largas, ajustar `dashTicks` (y `dashIFrameTicks` para que cubra el dash).
+9. `/doomforge debug move dash` en el suelo da `accepted`; repetido al instante da `TOO_SOON`.
+
+---
+
 ## 2026-12-20 · Etapa 1: código completo (Tareas 1-8)
 
 **Quién:** Claude (un subagente por tarea, D-027)
@@ -42,7 +71,7 @@ Plantilla:
 3. Tarea 4, paso 7: `status` cambia `battleMode` con R. En modo batalla `drain 5` da `consumed=true` y la barra de Epic Fight baja y se recupera; `drain 100` da `consumed=false`. Fuera del modo batalla la barra de Epic Fight no se ve. Anotar en `epicfight-integration.md`.
 4. Tarea 5, paso 10: tras un salto corto, `status` muestra `lastLanding` reciente. En el suelo, `/doomforge debug move double_jump` da `ON_GROUND`. Tras `/tp @s ~ ~150 ~`, `move double_jump` en la caída: `accepted`, barra -2 y partículas; el segundo: `NO_CHARGES`. Sin daño de caída si se hace justo antes de tocar el suelo. Con `doubleJumpCost = 20`: `NO_STAMINA` (devolver a 2.0). Usar `/effect give @s minecraft:resistance 60 4` para no morir.
 5. Tarea 6, paso 5: Espacio en el aire da el segundo salto con sonido; el tercero no hace nada; mantener Espacio desde el suelo no dispara; escaleras sin dobles saltos accidentales; 20 saltos seguidos con doble salto, todos funcionan; mantener Espacio durante un ataque aéreo no dispara uno al terminar; élitros, creativo, agua, escalera de mano, montura y espectador se comportan como siempre; caer 30 bloques y doble salto cerca del suelo: sin daño.
-6. Tarea 7, paso 7 (cámara de Epic Fight en `ALWAYS`): V en el aire da un impulso de unos 6 bloques y en modo batalla cuesta 3; A/S/D cambian la dirección; un segundo dash en el vuelo no hace nada; salto, doble salto y dash en cadena; doble salto durante el dash no hace nada; dash cerca del suelo tras caer 20 bloques: sin daño; control aéreo (A/D giran, S frena, W no acelera de más); dash sin dirección sale hacia donde apunta la cámara; un ataque durante el dash lo corta; V no hace nada en agua, escalera, montura, élitros, vuelo creativo ni espectador.
+6. Tarea 7, paso 7 (cámara de Epic Fight en `ALWAYS`): Ctrl en el aire da un impulso de unos 6 bloques (unos 7,5 desde D-034) y en modo batalla cuesta 3; A/S/D cambian la dirección; un segundo dash en el vuelo no hace nada; salto, doble salto y dash en cadena; doble salto durante el dash no hace nada; dash cerca del suelo tras caer 20 bloques: sin daño; control aéreo (A/D giran, S frena, W no acelera de más); dash sin dirección sale hacia donde apunta la cámara; un ataque durante el dash lo corta; Ctrl no hace nada en agua, escalera, montura, élitros, vuelo creativo ni espectador.
 7. Tarea 8, paso 5, matriz: doble salto, dash y la cadena en primera y tercera persona, en modo normal, modo batalla y modo batalla con objetivo fijado (G). Casos sueltos: morir en el aire y reaparecer con cargas; cruzar un portal del Nether con cargas; armadura de netherita completa cuesta más de 2 el doble salto; con Phantom Ascent en modo batalla, Espacio en el aire dispara un solo salto; la barra pequeña aparece al gastar estamina fuera del modo batalla, desaparece al llenarse y se oculta con F1. Comprobar también su posición y que no tape nada: en concreto, que la barra no se superponga al nombre del objeto seleccionado (se muestra unos 2 s tras cambiar de objeto) ni a una segunda fila de corazones (manzana dorada o absorción).
 8. Tarea 8, paso 6: poner `dashIFrameTicks = 20` en `run/config/doomforge-server.toml`, reingresar y pasar en dash junto a un zombi o vindicador: los golpes durante el dash no hacen daño y uno un segundo después sí; devolver a 6. Hacer dash contra paredes y esquinas y anotar si el servidor te devuelve atrás. Servidor dedicado: poner `online-mode=false` en `run/server.properties`, arrancar el servidor, conectar con `runClient` a `localhost` y comprobar doble salto y dash.
 

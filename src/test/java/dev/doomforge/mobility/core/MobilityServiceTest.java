@@ -29,7 +29,17 @@ class MobilityServiceTest {
     }
     @Test void portRefusalBecomesNoStamina() {
         var s = airborne(5);
-        Decision d = MobilityService.request(AIR_DASH, s, facts(15f, 100), T, a -> false);
+        Decision d = MobilityService.request(DASH, s, facts(15f, 100), T, a -> false);
         assertEquals(NO_STAMINA, d.reason()); assertEquals(0, s.airDashesUsed());
+    }
+    @Test void groundDashUsesNoCharge() {
+        var s = new MobilityState(); float[] spent = {0};
+        Decision d = MobilityService.request(DASH, s, facts(15f, 100, GROUNDED), T, a -> { spent[0] += a; return true; });
+        assertTrue(d.accepted()); assertEquals(3.0f, spent[0]);
+        assertEquals(0, s.airDashesUsed()); assertEquals(DASH, s.lastMove());
+        // Jump, then dash in the air: the air charge is still there.
+        for (int i = 0; i < 5; i++) s.tickGround(false);
+        assertTrue(MobilityService.request(DASH, s, facts(15f, 106), T, a -> true).accepted());
+        assertEquals(1, s.airDashesUsed());
     }
 }

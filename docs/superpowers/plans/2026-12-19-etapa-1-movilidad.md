@@ -12,6 +12,8 @@
 
 **Contexto obligatorio antes de empezar:** `AGENTS.md` y `docs/context/epicfight-integration.md`.
 
+> **Cambio posterior (2026-12-20, a pedido del dueño; D-032, D-033, D-034).** El código ya no coincide con este plan en estos puntos, y los fragmentos de código de abajo se dejan como estaban: `MobilityMove.AIR_DASH` se llama `DASH`; `MobilityKeys.AIR_DASH` se llama `DASH`, con la clave `key.doomforge.dash` y la tecla Ctrl izquierdo en vez de V; el subcomando es `/doomforge debug move dash`; `MobilityState.record` recibe además `grounded`; el dash también funciona en el suelo, sin carga y con `groundDashCooldownTicks`; `dashTicks` es 6 y `dashIFrameTicks` 8. En los pasos **[Persona]** de abajo, la tecla ya se cambió a Ctrl.
+
 ## Antes de la Tarea 1
 
 No empezar mientras quede algo en la lista de bloqueos de `docs/context/roadmap.md` ("Lo que bloquea el siguiente paso"). Al registrar las respuestas del dueño:
@@ -864,7 +866,7 @@ public final class MobilityKeys {
 - [ ] **Paso 6: compilar y arrancar el servidor.** `./gradlew build` → todo en verde; servidor → `Done (`.
 
 - [ ] **Paso 7 [Persona]: probar en el juego.** Antes, en las opciones de Epic Fight, poner el modo de cámara en "siempre" (`ALWAYS`) para probar su cámara de tercera persona.
-  - En el aire, V → impulso horizontal de unos 6 bloques, sin caer durante el impulso. En modo batalla la barra baja 3.
+  - En el aire, Ctrl → impulso horizontal de unos 6 bloques (unos 7,5 desde D-034), sin caer durante el impulso. En modo batalla la barra baja 3.
   - Con A, S o D presionada, el dash sale en esa dirección respecto de la cámara.
   - Un segundo dash en el mismo vuelo no hace nada.
   - Salto, doble salto y dash en el mismo vuelo funcionan en cadena. Un doble salto presionado durante el dash no hace nada; presionado otra vez al terminar el dash, funciona.
@@ -872,7 +874,7 @@ public final class MobilityKeys {
   - En el aire, A y D giran y S frena con más fuerza que antes, pero mantener W no te hace más rápido que un salto normal.
   - Con la cámara de Epic Fight, en modo normal y en modo batalla, el dash sin dirección sale hacia donde apunta la cámara.
   - En modo batalla, empezar un ataque durante el dash: el dash se corta.
-  - V en el agua, en una escalera de mano, montado, planeando con élitros, volando en creativo y en espectador: no hace nada.
+  - Ctrl en el agua, en una escalera de mano, montado, planeando con élitros, volando en creativo y en espectador: no hace nada.
 
 - [ ] **Paso 8: commit.** Roadmap: Tarea 7 a "Hecha".
 

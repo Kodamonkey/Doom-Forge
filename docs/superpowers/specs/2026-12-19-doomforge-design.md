@@ -131,13 +131,16 @@ Reglas de arquitectura:
 ### 7.1 Lo que el jugador experimenta
 
 - **Doble salto.** En el aire, presiona saltar otra vez. Sube como en un salto normal. Tiene 1 por cada vez que deja el suelo. Solo cuenta si lleva al menos 3 ticks en el aire, para que bajar escaleras o caer de un borde no lo gaste por accidente.
-- **Dash aéreo.** En el aire, presiona la tecla de dash (por defecto **V**). Sale disparado horizontalmente unos 6 bloques en la dirección en que se mueve, o hacia donde mira si no toca ninguna dirección. Durante el dash no cae. Tiene 1 por cada vez que deja el suelo, y un instante de invulnerabilidad contra ataques.
+- **Dash aéreo.** En el aire, presiona la tecla de dash (por defecto **Ctrl izquierdo**, D-032; antes **V**). Sale disparado horizontalmente unos 6 bloques en la dirección en que se mueve, o hacia donde mira si no toca ninguna dirección. Durante el dash no cae. Tiene 1 por cada vez que deja el suelo, y un instante de invulnerabilidad contra ataques.
+- **Dash en el suelo** (D-033). De pie o corriendo, la misma tecla da un dash por el suelo, hacia donde se mueve o, sin dirección, hacia donde mira la cámara. No gasta la carga aérea, tiene una recarga de 10 ticks y la misma invulnerabilidad. Mantiene la gravedad: se puede saltar durante el dash y se cae al pasar un borde.
 - **Control aéreo.** En el aire gira y frena con más fuerza que en Minecraft normal. **No lo hace más rápido:** la ayuda nunca sube la velocidad horizontal por encima de la que tenía.
 - **Caída.** Un doble salto o un dash aceptado reinicia la distancia de caída. Usarlos justo antes de tocar el suelo evita el daño.
 - **Estamina.** El doble salto y el dash gastan la barra de estamina de Epic Fight. Sin estamina no hay movimiento. Gastar estamina retrasa su recarga, igual que las acciones de Epic Fight.
 - **Funciona en modo batalla y en modo normal.** Fuera del modo batalla Epic Fight esconde su barra (la desliza fuera de la pantalla; leído en su código), así que el mod muestra una barra pequeña propia mientras la estamina no esté llena.
 
-**Por qué V y no Alt izquierdo** (decisión del asistente, D-019): Alt izquierdo es el esquive de Epic Fight. En modo batalla, si se presiona en el aire, Epic Fight guarda la pulsación 8 ticks y lanza su esquive terrestre al aterrizar, cobrando estamina otra vez. Con una tecla propia eso no pasa. El jugador puede reasignarla en Controles.
+> Nota (D-032, D-034): la tecla por defecto es Ctrl izquierdo, a pedido del dueño, que corre con doble toque de W; choca con "Correr" de Minecraft, que se puede desasignar en Controles. El dash dura ahora 6 ticks: unos 7,5 bloques en el aire y unos 5 en el suelo.
+
+**Por qué V y no Alt izquierdo** (decisión del asistente, D-019, reemplazada por D-032): Alt izquierdo es el esquive de Epic Fight. En modo batalla, si se presiona en el aire, Epic Fight guarda la pulsación 8 ticks y lanza su esquive terrestre al aterrizar, cobrando estamina otra vez. Con una tecla propia eso no pasa. El jugador puede reasignarla en Controles.
 
 ### 7.2 Reglas
 
@@ -148,10 +151,10 @@ Una petición de movimiento se evalúa en este orden. La primera regla que falla
 | 1 | Espectador, volando en creativo, planeando con élitros, montado, en agua o lava, trepando | `BAD_STATE` |
 | 2 | **Solo doble salto:** tiene élitros equipados, puede volar (creativo u otro mod que lo permita), o tiene activo el doble salto propio de Epic Fight | `BAD_STATE` |
 | 3 | La configuración exige modo batalla y el jugador no está en él | `WRONG_MODE` |
-| 4 | Está en el suelo. **Solo doble salto:** o lleva menos de `minAirTicks` en el aire | `ON_GROUND` |
+| 4 | **Solo doble salto:** está en el suelo, o lleva menos de `minAirTicks` en el aire. El dash sí se acepta en el suelo (D-033) | `ON_GROUND` |
 | 5 | Epic Fight tiene el movimiento bloqueado (en medio de un ataque, aturdido, derribado) | `LOCKED` |
-| 6 | No pasó el intervalo mínimo desde el último movimiento aceptado (ver abajo) | `TOO_SOON` |
-| 7 | Ya usó sus cargas de ese movimiento en este vuelo | `NO_CHARGES` |
+| 6 | No pasó el intervalo mínimo desde el último movimiento aceptado (ver abajo). **Dash en el suelo:** o pasaron menos de `groundDashCooldownTicks` desde el último dash, de cualquier tipo | `TOO_SOON` |
+| 7 | Ya usó sus cargas de ese movimiento en este vuelo. **No se aplica a un dash en el suelo**, que no gasta carga (D-033) | `NO_CHARGES` |
 | 8 | Estamina menor que el costo | `NO_STAMINA` |
 
 - **Costo efectivo:** costo base multiplicado por el factor de peso de Epic Fight (armadura pesada cuesta más).
@@ -161,6 +164,7 @@ Una petición de movimiento se evalúa en este orden. La primera regla que falla
 - **Regla 2, élitros y vuelo:** con élitros equipados, saltar en el aire empieza a planear. Con permiso de vuelo, la segunda pulsación de Espacio activa el vuelo; Minecraft procesa eso después de que nuestro código lee la tecla. En ambos casos el doble salto se desactiva. El dash sigue disponible.
 - **Regla 2, Phantom Ascent:** si el jugador tiene equipado el doble salto de Epic Fight y está en modo batalla (el único modo donde actúa), el nuestro se desactiva para que una pulsación no dispare dos saltos.
 - **Regla 4, tiempo en el aire:** solo lo mide el cliente. El servidor no puede medirlo con precisión y no lo aplica.
+- **Dash en el suelo (D-033):** un dash es "en el suelo" si el jugador está en el suelo al pedirlo. No gasta carga ni cuenta para `maxAirDashes`, así que después se puede saltar y hacer un dash en el aire. Su recarga (`groundDashCooldownTicks`) se cuenta desde el último dash de cualquier tipo; el servidor descuenta `serverTimingSlack`, sin bajar de 0. Cuesta `airDashCost` y abre la misma ventana de invulnerabilidad.
 - **Regla 5:** no se puede cancelar un ataque con un dash. Es intencional (ver anti-metas). Al revés tampoco: si el jugador empieza una acción de Epic Fight durante un dash, el dash termina y la invulnerabilidad se cierra.
 
 ### 7.3 Valores iniciales
@@ -171,19 +175,20 @@ Todos configurables en la configuración de servidor, que se sincroniza a los cl
 |---|---|---|---|
 | `requireBattleMode` | `false` | | |
 | `maxAirJumps` | 1 | 0–3 | 0 desactiva el doble salto |
-| `maxAirDashes` | 1 | 0–3 | 0 desactiva el dash |
+| `maxAirDashes` | 1 | 0–3 | 0 desactiva el dash en el aire; el dash en el suelo no usa cargas (D-033) |
 | `minTicksBetweenMoves` | 4 | 0–40 | |
 | `minAirTicks` | 3 | 0–10 | Solo doble salto, solo en el cliente. 0 lo desactiva |
 | `serverTimingSlack` | 2 | 0–10 | Ticks de tolerancia del servidor en la regla 6 |
 | `doubleJumpCost` | 2.0 | 0–100 | La estamina máxima por defecto es 15 |
-| `airDashCost` | 3.0 | 0–100 | |
+| `airDashCost` | 3.0 | 0–100 | Costo de todo dash, en el suelo o en el aire (D-033) |
 | `doubleJumpVelocity` | 0.42 | 0.2–1.0 | Igual que un salto normal |
 | `dashSpeed` | 0.8 bloques/tick | 0.2–2.0 | |
-| `dashTicks` | 4 | 1–10 | Duración del impulso sostenido |
+| `dashTicks` | 6 | 1–10 | Duración del impulso sostenido. Era 4 (D-034) |
 | `dashExitSpeed` | 0.25 bloques/tick | 0–1.0 | Velocidad horizontal máxima al terminar |
-| `dashIFrameTicks` | 6 | 0–20 | 0,3 segundos |
+| `dashIFrameTicks` | 8 | 0–20 | 0,4 segundos. Era 6 (D-034) |
 | `airControlBoost` | 0.015 | 0–0.05 | Aceleración extra hacia donde apunta la entrada. Minecraft normal acelera 0.02 en el aire |
 | `airControlMaxSpeed` | 0.35 bloques/tick | 0.1–1.0 | Tope de seguridad. La regla real es que la ayuda no sube la velocidad (7.1) |
+| `groundDashCooldownTicks` | 10 | 0–40 | Mínimo entre dos dashes empezados en el suelo, contado desde el último dash de cualquier tipo (D-033) |
 
 ### 7.4 Cómo fluye un movimiento
 
@@ -224,7 +229,7 @@ Usa el mismo filtro de daño que el esquive de Epic Fight (el validador `DODGEAB
 ### 7.7 Lo que la Etapa 1 no incluye
 
 - Animaciones de doble salto y dash. Se usan sonido y partículas. Motivo: reutilizar las de Epic Fight trae bloqueos de movimiento y desplazamientos que hay que desarmar, y crear las propias requiere Blender.
-- Dash en el suelo. Epic Fight ya tiene su esquive terrestre.
+- ~~Dash en el suelo. Epic Fight ya tiene su esquive terrestre.~~ Incluido desde el 2026-12-20 a pedido del dueño (D-033).
 - Cambios al movimiento en el suelo (aceleración, frenado).
 - Cancelar ataques con dash.
 
@@ -345,7 +350,7 @@ El dueño del proyecto pidió el plan sin responder las últimas preguntas. Esta
 | D-009 | Licencia GPL-3.0-or-later | Extenderemos clases de Epic Fight, que es GPL-3.0. No es asesoría legal | Medio |
 | D-017 | Documentación en español; código, identificadores y commits en inglés | El dueño lee español; el ecosistema de modding es en inglés | Bajo |
 | D-010 | Nombres propios: "la Bruma", "Farol de guarda", "duelista" | Evita usar nombres de un juego existente | Bajo |
-| D-019 | Tecla de dash por defecto: V | Alt izquierdo provoca un esquive terrestre extra al aterrizar en modo batalla (7.1) | Bajo |
+| D-019 | Tecla de dash por defecto: V. **Reemplazada por D-032** (Ctrl izquierdo, decisión del dueño) | Alt izquierdo provoca un esquive terrestre extra al aterrizar en modo batalla (7.1) | Bajo |
 | D-021 | El doble salto exige 3 ticks en el aire | Evita gastarlo al bajar escaleras o caer de un borde | Bajo (configurable) |
 | D-022 | El control aéreo no aumenta la velocidad | El dueño pidió agilidad, no velocidad; más velocidad gratis rompe distancias de combate | Bajo |
 | D-023 | Invulnerabilidad del dash igual al esquive de Epic Fight | El diseño lo pedía y deja libres los ataques inesquivables de la Etapa 2 | Bajo |
