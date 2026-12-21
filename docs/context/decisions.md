@@ -44,6 +44,10 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-034 | 2026-12-20 | Dash más largo: `dashTicks` 6 y `dashIFrameTicks` 8 | Asistente | Vigente |
 | D-035 | 2026-12-20 | Movimiento ágil en el suelo: arranque y frenado instantáneos a la velocidad máxima de Minecraft | Dueño | Vigente |
 | D-036 | 2026-12-20 | Control aéreo más rápido, hasta la velocidad de caminar o correr (`airResponsiveness` 0.5) | Dueño pide; asistente define los números | Vigente |
+| D-037 | 2026-12-20 | La Etapa 2 pasa a ser "hechicería y duelistas": hechicería (2a), Filo arcano (2b), Caballero rúnico con el sistema de duelo (2c), Arcanista renegado (2d) y esquive en mobs de Minecraft (2e) (modifica D-026 y la sección 8 del diseño) | Dueño (alcance), asistente (partes y números) | Vigente; diseño por aprobar |
+| D-038 | 2026-12-20 | Diseño de hechicería aprobado: magia que sale del jugador, sistema propio (no habilidades de Epic Fight), esencia propia, teclas V, B y N, flechas devueltas por la Égida pasan a ser del jugador | Dueño | Vigente |
+| D-039 | 2026-12-20 | Los duelistas aparecen en todo el Overworld, de día y de noche, raros, nunca con luz de bloques ni en aldeas (antes: sobre todo en la Bruma) | Dueño (pedido), asistente (reglas) | Vigente; diseño por aprobar |
+| D-040 | 2026-12-20 | Cada parte de la Etapa 2 tiene su propio plan, escrito justo antes de construirla | Asistente | Vigente |
 
 ---
 
@@ -327,6 +331,34 @@ Con entrada en el aire, la velocidad horizontal se acerca cada tick, en la fracc
 
 **Por qué:** el control aéreo de D-022 solo giraba y frenaba con una aceleración pequeña (0,015); el dueño lo quiere rápido y permisivo. Llegar a la velocidad de correr y no más conserva lo que D-022 cuidaba: el aire no da velocidad gratis por encima de lo que da el suelo. Con 0,5 se recorre un 75 % del camino en 2 ticks. Se resta la aceleración aérea de Minecraft para que la distancia por tick en el aire sea la del suelo y no un 9 % más.
 **Consecuencia:** las claves de servidor `airControlBoost` y `airControlMaxSpeed` se reemplazan por `airResponsiveness` (0 a 1); NeoForge quita las viejas de los archivos existentes (visto en `run/config/doomforge-server.toml` al arrancar el servidor). `AirControl.steer` cambia de firma; `AirControl.targetSpeed` es nuevo. La dirección es la que usa Minecraft (el giro del cuerpo y la entrada ya modificada por Epic Fight), no la de la cámara de Epic Fight que usa el dash.
+
+## D-037 · La Etapa 2 es "hechicería y duelistas"
+
+El dueño aprobó la hechicería y pidió, el mismo día, sumar a la Etapa 2 enemigos mejores, dos enemigos nuevos (uno con espada y otro con magia) y una habilidad que encante la espada; luego dijo "aplícale todo, y hazlo en la etapa 2". La Etapa 2 queda en cinco partes: 2a hechicería (diseño `2026-12-20-hechiceria-design.md`), 2b Filo arcano, 2c Caballero rúnico y el sistema de duelo, 2d Arcanista renegado, 2e esquive ocasional en zombis, vindicadores y esqueletos. La 2e es propuesta del asistente y se puede quitar sola. Diseño: `docs/superpowers/specs/2026-12-20-etapa-2-design.md`. Modifica D-026, que dejaba la hechicería para después de la Etapa 2, y reemplaza la sección 8 del diseño general.
+
+**Por qué:** los enemigos nuevos usan la misma magia y las mismas reglas de defensa que el jugador; hacerlos juntos evita diseñar dos veces. Se eligieron entidades propias con un parche de Epic Fight (no datapacks, no reemplazar los parches de mobs de Minecraft), como recomendó la investigación del 2026-12-19.
+**Consecuencia:** paquetes nuevos `dev.doomforge.sorcery.*` y `dev.doomforge.duel.*`, y `dev.doomforge.compat.epicfight.duel` para lo que toca Epic Fight. Datos técnicos comprobados contra los jars: `research/2026-12-20-etapa-2.md`.
+
+## D-038 · Diseño de hechicería aprobado
+
+El dueño aprobó el 2026-12-20 el diseño de hechicería: la magia sale del jugador sin objeto en la mano; sistema propio con esencia propia, separada de la estamina; Descarga arcana (V), Égida (B) y Repulsión (N); estética verde de runas y circuitos, sin copiar ningún personaje. Eligió que los proyectiles devueltos por la Égida pasen a ser del jugador. El asistente eligió no usar el sistema de habilidades de Epic Fight (solo funciona en modo batalla) y no usar un guantelete como foco (reemplaza esa parte de D-026).
+
+**Por qué:** el dueño quiere que "la magia salga de mí". Ver la sección 5 del diseño de hechicería.
+**Consecuencia:** la regla de la Égida es propia, no la invulnerabilidad del dash; sigue activa mientras se ataca.
+
+## D-039 · Los duelistas aparecen en todo el mapa
+
+Pedido por el dueño: "estarán por el mapa siempre, da igual si es de día o de noche". El Caballero rúnico y el Arcanista aparecen en el Overworld, en suelo firme, también en cuevas, con peso 4 cada uno (la bruja tiene 5), de a uno, nunca donde haya luz de bloques, nunca dentro de una aldea ni a menos de 32 bloques de otro duelista, nunca en Pacífica. Antes el diseño los ponía sobre todo en la Bruma.
+
+**Por qué:** el dueño los quiere siempre presentes. Las reglas de luz y aldea evitan que aparezcan en su casa.
+**Consecuencia:** hay que anular dos reglas de Minecraft que impiden a los monstruos aparecer al sol y los hacen buscar sombra (detalle en el diseño, sección 11, y en la investigación). De día serán casi los únicos monstruos en superficie; el peso se ajusta tras probarlo. La Bruma (Etapa 3) podrá sumar más.
+
+## D-040 · Un plan por parte de la Etapa 2
+
+La Etapa 2 tiene un solo diseño y un plan por parte (2a a 2e), escrito justo antes de construir esa parte. Cada parte se prueba en el juego antes de la siguiente.
+
+**Por qué:** la etapa es más del doble que la Etapa 1. Un plan único sería enorme y no aprovecharía lo aprendido en cada parte (por ejemplo, la prueba corta del Caballero ajusta los números del Arcanista). Cumple la regla 9 de `AGENTS.md`: nada se programa sin diseño aprobado y plan escrito.
+**Consecuencia:** los planes van en `docs/superpowers/plans/` con nombres `2026-12-XX-etapa-2a-hechiceria.md` y similares.
 
 ---
 

@@ -1,7 +1,7 @@
 # DoomForge: hechicería (primera versión) — documento de diseño
 
 - **Fecha:** 2026-12-20
-- **Estado:** borrador para el dueño. Revisado por un lector-constructor el 2026-12-20; sus preguntas están resueltas en las secciones 7.2 y 7.3
+- **Estado:** aprobado por el dueño el 2026-12-20. El mismo día pidió sumar enemigos nuevos, la Etapa 2 y una espada encantada; eso se diseña aparte y se enlaza aquí. Revisado por un lector-constructor el 2026-12-20; sus preguntas están resueltas en las secciones 7.2 y 7.3
 - **Viene de:** backlog "Hechicería tecnológica" (D-026, sección 15 del diseño general `2026-12-19-doomforge-design.md`)
 - **Orden:** el dueño eligió hacerla **antes** de la Etapa 2 (enemigos duelistas). Esto cambia el orden que proponía D-026.
 

@@ -17,6 +17,19 @@ Plantilla:
 
 ---
 
+## 2026-12-20 · Diseño de la Etapa 2: hechicería y duelistas
+
+**Quién:** Claude (asistente), con el dueño
+**Qué se hizo:**
+- El dueño eligió seguir con la magia. Se diseñó y aprobó la hechicería (`docs/superpowers/specs/2026-12-20-hechiceria-design.md`, D-038).
+- El dueño pidió sumar a la Etapa 2 dos enemigos nuevos y una espada encantada. Se escribió `docs/superpowers/specs/2026-12-20-etapa-2-design.md` (D-037, D-039, D-040).
+- Se comprobaron seis piezas técnicas contra los jars fijados, con un investigador y un verificador por tema. Resultado en `research/2026-12-20-etapa-2.md`.
+- Dos lectores-constructores revisaron los diseños. Sus preguntas se resolvieron: una la respondió el dueño (las flechas devueltas pasan a ser suyas); las demás quedaron marcadas en el texto como decisiones del asistente.
+
+**Comprobado:** nada en el juego. Todo es diseño y lectura de bytecode y de fuentes.
+**Falló:** nada.
+**Sigue:** que el dueño apruebe el diseño de la Etapa 2. Después, el plan de la Parte 2a (hechicería).
+
 ## 2026-12-20 · Correcciones de la revisión del movimiento ágil
 
 **Quién:** Claude (un agente), tras la revisión de código y de documentos del commit anterior

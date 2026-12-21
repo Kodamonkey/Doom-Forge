@@ -34,7 +34,7 @@ Fuera de esta carpeta:
 
 ## La carpeta `research/`
 
-Seis archivos generados a partir de una investigación con verificación adversarial: un investigador y un verificador independiente por tema. Cada hecho lleva su fuente y un estado.
+Archivos generados a partir de una investigación con verificación adversarial: un investigador y un verificador independiente por tema. Cada hecho lleva su fuente y un estado.
 
 | Archivo | Tema |
 |---|---|
@@ -44,6 +44,7 @@ Seis archivos generados a partir de una investigación con verificación adversa
 | `2026-12-19-mobility.md` | Salto y movimiento en Minecraft, validación del servidor, mods de referencia |
 | `2026-12-19-first-person.md` | Cómo dibuja Epic Fight la primera persona y qué complementos existen |
 | `2026-12-19-shroud.md` | Niebla, temporizador, altar, aparición de mobs, botín, mods de referencia |
+| `2026-12-20-etapa-2.md` | Etapa 2: mobs propios con Epic Fight, guardia y parry en mobs, ataque especial del arma, aparición de día, rebote de proyectiles, esencia. Formato distinto: cada tema trae sus correcciones del verificador primero |
 
 Cómo usarlos:
 

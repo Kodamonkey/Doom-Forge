@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | 0. Preparación | Herramientas instaladas, investigación, diseño, plan | **Hecha** (2026-12-19) | | |
 | 1. Movilidad | Doble salto, dash (en el aire y en el suelo) con invulnerabilidad, control aéreo, movimiento ágil en el suelo, estamina | **Hecha** (2026-12-20); el dueño la probó en el juego | Sección 7 del diseño | `docs/superpowers/plans/2026-12-19-etapa-1-movilidad.md` |
-| 2. Enemigos duelistas | Mobs que esquivan, guardan, hacen parry, anuncian y castigan | Sin empezar | Sección 8 (a nivel de enfoque) | Por escribir |
+| 2. Hechicería y duelistas | Hechicería (2a), Filo arcano (2b), Caballero rúnico y sistema de duelo (2c), Arcanista renegado (2d), esquive en mobs de Minecraft (2e) (D-037) | Diseño escrito (2026-12-20); falta que el dueño lo apruebe | `docs/superpowers/specs/2026-12-20-etapa-2-design.md` (incluye `2026-12-20-hechiceria-design.md`, aprobado) | Uno por parte (D-040); por escribir |
 | 3. La Bruma | Zonas de niebla, temporizador, Farol de guarda, aparición de mobs, botín | Sin empezar | Sección 9 (a nivel de enfoque) | Por escribir |
 | 4. Primera persona | Indicadores de borde, archivos de punto de vista, opciones de comodidad | Sin empezar | Sección 10 (a nivel de enfoque) | Por escribir |
 
@@ -18,7 +18,9 @@ Diseño: `docs/superpowers/specs/2026-12-19-doomforge-design.md`.
 
 Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
 
-Nada bloquea. La Etapa 1 está cerrada (2026-12-20). El siguiente paso lo elige el dueño: la etapa que siga necesita su sesión de diseño y su plan antes de escribir código (regla 9 de `AGENTS.md`).
+La Etapa 1 está cerrada (2026-12-20). El dueño eligió seguir con la Etapa 2, ahora "hechicería y duelistas" (D-037).
+
+- **Bloquea el plan de la Parte 2a:** que el dueño apruebe `docs/superpowers/specs/2026-12-20-etapa-2-design.md`. La hechicería en sí ya está aprobada (D-038).
 
 ## Etapa 1: tareas
 
@@ -53,13 +55,14 @@ Ideas aceptadas que todavía no tienen etapa. Cada una pasa por su propia sesió
 
 | Idea | Qué es | Cuándo | Detalle |
 |---|---|---|---|
-| Hechicería tecnológica | Poderes de magia con ciencia: guantelete-foco, armadura con núcleo de energía, disparo de energía, escudo de fuerza, paso de fase, constructos. Poderes y nombres propios, sin copiar personajes | Después de la Etapa 2 | D-026; diseño, sección 15 |
+| ~~Hechicería tecnológica~~ | Pasó a la Etapa 2 el 2026-12-20 (D-037, D-038) | | |
+| Hechicería, más adelante | Paso de fase (teletransporte), constructos invocados, armadura con núcleo, guantelete como mejora, y la industria con magia (máquinas que fabrican) que el dueño imagina a largo plazo | Después de la Etapa 2 | D-026, D-037 |
 
 ## Antes de escribir el plan de cada etapa futura
 
 | Etapa | Preguntas que hay que resolver primero |
 |---|---|
-| 2 | ¿Qué enemigos concretos y con qué armas? Hacer primero una prueba corta con un solo mob usando animaciones existentes. Ajustar para un jugador (D-024: solitario) |
+| 2 | Resuelto en el diseño de la Etapa 2 (D-037): Caballero rúnico (espada) y Arcanista renegado (magia). La prueba corta con un solo mob queda al inicio de la Parte 2c |
 | 3 | Bruma propia (D-011, decidido). ¿Qué pasa cuando el temporizador llega a cero? (el diseño propone daño, como provisional) |
 | 4 | ¿Vale la pena el ajuste de punto de vista por datos para los ataques cuerpo a cuerpo? Hacer la prueba de una hora descrita en la investigación |
 
