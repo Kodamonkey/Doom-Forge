@@ -65,4 +65,11 @@ class SorceryStateTest {
         s.clampTo(T.withMaxEssence(50f));
         assertEquals(50f, s.essence());
     }
+
+    @Test void castCountCountsRecords() {
+        SorceryState s = SorceryState.full(T);
+        assertEquals(0, s.castCount());
+        s.record(Spell.BOLT, 15f, T); s.record(Spell.AEGIS, 25f, T);
+        assertEquals(2, s.castCount());
+    }
 }

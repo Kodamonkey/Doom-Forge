@@ -82,4 +82,26 @@ class MobilityStateTest {
         assertTrue(s.groundDashTooSoon(114, T, 0)); assertFalse(s.groundDashTooSoon(115, T, 0));
         assertTrue(s.groundDashTooSoon(112, T, 2)); assertFalse(s.groundDashTooSoon(113, T, 2));
     }
+    @Test void lastDashStartIsMinWithoutDash() { assertEquals(Long.MIN_VALUE, new MobilityState().lastDashStart()); }
+    @Test void dashPushCoversDashTicks() {
+        MobilityState s = new MobilityState(); s.record(MobilityMove.DASH, 100, T, true);
+        assertEquals(100, s.lastDashStart());
+        assertTrue(s.dashPushActive(100, T)); assertTrue(s.dashPushActive(105, T));
+        assertFalse(s.dashPushActive(106, T)); assertFalse(s.dashPushActive(99, T));
+    }
+    @Test void endIFramesClosesTheRestOfTheWindow() {
+        MobilityState s = new MobilityState(); s.record(MobilityMove.DASH, 100, T, true);
+        s.endIFrames(103);
+        assertFalse(s.invulnerableAt(103)); assertFalse(s.invulnerableAt(108));
+    }
+    @Test void endIFramesOnStartTickClosesAll() {
+        MobilityState s = new MobilityState(); s.record(MobilityMove.DASH, 100, T, true);
+        s.endIFrames(100);
+        assertFalse(s.invulnerableAt(100));
+    }
+    @Test void endIFramesKeepsGroundCooldown() {
+        MobilityState s = new MobilityState(); s.record(MobilityMove.DASH, 100, T, true);
+        s.endIFrames(101);
+        assertTrue(s.groundDashTooSoon(105, T, 0));
+    }
 }

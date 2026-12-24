@@ -9,6 +9,7 @@ public final class SorceryState {
     private final int[] cooldowns;
     private int aegisTicks;
     private Vec aegisFacing;
+    private int castCount;
 
     /** Sanitizes anything stored or received: NaN, negatives, wrong list length, non-finite directions. */
     public SorceryState(float essence, int regenDelay, int[] cooldowns, int aegisTicks, Vec aegisFacing) {
@@ -40,6 +41,9 @@ public final class SorceryState {
 
     public Vec aegisFacing() { return aegisFacing; }
 
+    /** Casts booked on this instance. Neither saved nor synced: only good for noticing a new cast. */
+    public int castCount() { return castCount; }
+
     /** One game tick: cooldowns and aegis count down, then regen waits for its pause or adds essence. */
     public void tick(SorceryTuning t) {
         for (int i = 0; i < cooldowns.length; i++) {
@@ -58,6 +62,7 @@ public final class SorceryState {
         essence = Math.max(0f, essence - cost);
         regenDelay = t.regenDelayTicks();
         cooldowns[spell.ordinal()] = t.cooldownTicks(spell);
+        castCount++;
     }
 
     public void startAegis(Vec facing, SorceryTuning t) {

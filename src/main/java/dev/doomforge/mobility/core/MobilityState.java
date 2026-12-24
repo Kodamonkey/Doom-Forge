@@ -84,6 +84,21 @@ public final class MobilityState {
         return hasDash && dashStart <= gameTime && gameTime <= dashStart + dashIFrames;
     }
 
+    /** Game time of the last accepted dash, or {@link Long#MIN_VALUE} if there was none. */
+    public long lastDashStart() { return hasDash ? dashStart : Long.MIN_VALUE; }
+
+    /** True while the push of the last dash is still moving the player. */
+    public boolean dashPushActive(long gameTime, MobilityTuning tuning) {
+        return hasDash && dashStart <= gameTime && gameTime < dashStart + tuning.dashTicks();
+    }
+
+    /** Closes what is left of the i-frame window, from {@code gameTime} on. The dash cooldown stays. */
+    public void endIFrames(long gameTime) {
+        if (invulnerableAt(gameTime)) {
+            dashIFrames = (int) (gameTime - dashStart - 1);
+        }
+    }
+
     /**
      * Merges the server's charge counts into ours if the rejection belongs to the current flight.
      * Uses the maximum, never a plain copy: copying would give a charge back for any rejection

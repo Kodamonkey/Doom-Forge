@@ -1,0 +1,149 @@
+package dev.doomforge.combat.core;
+
+import static dev.doomforge.combat.core.ComboEvent.Type.CANCELLED;
+import static dev.doomforge.combat.core.ComboEvent.Type.IMPACT;
+import static dev.doomforge.combat.core.PressResult.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+class ComboStateTest {
+    static final ComboTuning T = ComboTuning.defaults();
+    static final Set<ComboFlag> OK = EnumSet.noneOf(ComboFlag.class);
+
+    /** Ticks from..to inclusive; each event as "tick TYPE hit". */
+    static List<String> run(ComboState c, long from, long to, Set<ComboFlag> f, boolean server) {
+        List<String> out = new ArrayList<>();
+        for (long t = from; t <= to; t++)
+            for (ComboEvent e : c.tick(t, f, T, server)) out.add(t + " " + e.type() + " " + e.hit());
+        return out;
+    }
+    static List<String> run(ComboState c, long from, long to) { return run(c, from, to, OK, false); }
+
+    @Test void singleHitTimeline() {
+        ComboState c = new ComboState();
+        assertEquals(STARTED, c.press(100, 1, OK, T, false));
+        assertEquals(List.of("100 STARTED 0", "103 IMPACT 0", "108 ENDED 0"), run(c, 100, 130));
+    }
+    @Test void bufferedPressChainsOnEndTick() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 101);
+        assertEquals(BUFFERED, c.press(102, 2, OK, T, false));
+        assertEquals(List.of("103 IMPACT 0", "108 ENDED 0", "108 STARTED 1", "111 IMPACT 1", "116 ENDED 1"),
+                run(c, 102, 130));
+    }
+    @Test void spamBuffersOnlyOne() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 100);
+        List<PressResult> r = new ArrayList<>();
+        for (int t = 101; t <= 106; t++) { r.add(c.press(t, t, OK, T, false)); run(c, t, t); }
+        assertEquals(BUFFERED, r.get(0));
+        assertTrue(r.subList(1, r.size()).stream().allMatch(x -> x == IGNORED));
+        List<String> rest = run(c, 107, 140);
+        assertEquals(1, rest.stream().filter(s -> s.endsWith("STARTED 1")).count());
+        assertTrue(rest.stream().noneMatch(s -> s.endsWith("STARTED 2")));
+    }
+    @Test void pressDuringHitNeverShortensIt() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 104);
+        c.press(105, 2, OK, T, false);
+        List<String> log = run(c, 105, 109);
+        assertTrue(log.contains("108 ENDED 0"));
+        assertTrue(log.contains("108 STARTED 1"));
+    }
+    @Test void thirdHitThenBackToFirst() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 101);
+        c.press(102, 2, OK, T, false); run(c, 102, 109);   // hit 1 starts at 108
+        c.press(110, 3, OK, T, false);                     // buffered, hit 2 starts at 116
+        assertEquals(List.of("111 IMPACT 1", "116 ENDED 1", "116 STARTED 2", "121 IMPACT 2", "128 ENDED 2"),
+                run(c, 110, 130));
+        c.press(131, 4, OK, T, false);
+        assertEquals(0, c.hitIndex());
+    }
+    @Test void chainWindowResetsToFirstHit() {
+        ComboState a = new ComboState();
+        a.press(100, 1, OK, T, false); run(a, 100, 117);
+        a.press(118, 2, OK, T, false);                     // 108 + 10: still chains
+        assertEquals(1, a.hitIndex());
+        ComboState b = new ComboState();
+        b.press(100, 1, OK, T, false); run(b, 100, 118);
+        b.press(119, 2, OK, T, false);
+        assertEquals(0, b.hitIndex());
+    }
+    @Test void serverGetsSlackOnChainWindow() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, true); run(c, 100, 119, OK, true);
+        c.press(120, 2, OK, T, true);                      // 108 + 10 + 2
+        assertEquals(1, c.hitIndex());
+    }
+    @Test void cancelBeforeImpactSkipsImpact() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 101);
+        c.cancel();
+        assertEquals(List.of("102 CANCELLED 0"), run(c, 102, 130));
+        c.press(131, 2, OK, T, false);
+        assertEquals(0, c.hitIndex());
+    }
+    @Test void dashingBuffersUntilPushEnds() {
+        ComboState c = new ComboState();
+        Set<ComboFlag> dash = EnumSet.of(ComboFlag.DASHING);
+        assertEquals(BUFFERED, c.press(100, 1, dash, T, false));
+        assertEquals(List.of(), run(c, 100, 105, dash, false));
+        assertEquals(List.of("106 STARTED 0"), run(c, 106, 106));
+    }
+    @ParameterizedTest
+    @EnumSource(value = ComboFlag.class, names = {"NO_WEAPON", "BAD_STATE", "USING_ITEM", "CHARGING_BOLT", "LOCKED"})
+    void blockedStatesIgnorePress(ComboFlag f) {
+        ComboState c = new ComboState();
+        assertEquals(IGNORED, c.press(100, 1, EnumSet.of(f), T, false));
+        assertFalse(c.active());
+    }
+    @Test void losingWeaponCancelsBeforeImpact() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 101);
+        assertEquals(List.of("102 CANCELLED 0"), run(c, 102, 110, EnumSet.of(ComboFlag.NO_WEAPON), false));
+    }
+    @Test void badStateCancels() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 101);
+        assertEquals(List.of("102 CANCELLED 0"), run(c, 102, 110, EnumSet.of(ComboFlag.BAD_STATE), false));
+    }
+    @Test void disabledIgnoresAndCancels() {
+        ComboState c = new ComboState();
+        assertEquals(IGNORED, c.press(100, 1, OK, T.withEnabled(false), false));
+        c.press(100, 1, OK, T, false); c.tick(100, OK, T, false);
+        assertEquals(CANCELLED, c.tick(101, OK, T.withEnabled(false), false).get(0).type());
+    }
+    @Test void cancelSeqOnlyTouchesThatPress() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 101);
+        c.press(102, 2, OK, T, false);
+        assertFalse(c.cancelSeq(2));           // drops the buffered press only
+        assertTrue(c.active());
+        assertFalse(c.cancelSeq(99));
+        assertEquals(List.of("103 IMPACT 0"), run(c, 102, 107));
+        assertTrue(c.cancelSeq(1));            // the active hit's own seq cancels it
+        assertFalse(c.active());
+        assertEquals(List.of("108 CANCELLED 0"), run(c, 108, 130));
+    }
+    @Test void bufferedPressDroppedWhenItCannotStart() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 101);
+        c.press(102, 2, OK, T, false); run(c, 102, 107);
+        assertEquals(List.of("108 ENDED 0"), run(c, 108, 108, EnumSet.of(ComboFlag.USING_ITEM), false));
+        assertEquals(List.of(), run(c, 109, 130));
+    }
+    @Test void zeroImpactFiresOnStartTick() {
+        ComboTuning t = new ComboTuning(true, List.of(new HitSpec(0, 4, 1f, 0f)), 10, 0, 100, 0.5f, 2);
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, t, false);
+        assertEquals(List.of(ComboEvent.Type.STARTED, IMPACT), c.tick(100, OK, t, false).stream().map(ComboEvent::type).toList());
+    }
+}
