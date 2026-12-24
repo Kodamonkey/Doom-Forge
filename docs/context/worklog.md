@@ -17,6 +17,25 @@ Plantilla:
 
 ---
 
+## 2026-12-24 · Combate propio, paso 1: animaciones, pruebas que se juegan solas y propuesta nueva
+
+**Quién:** Claude (asistente), a pedido del dueño
+**Qué se hizo:**
+- Los pendientes menores de las Tareas 4 y 5, la Tarea 6 (tres tajos en tercera persona) y la Tarea 7 (brazo y espada en primera persona).
+- `./gradlew runPlaytest`: un mod de desarrollo que juega solo 26 escenas de todo el mod, comprueba resultados y guarda láminas de capturas. Es regla del dueño (D-049, `AGENTS.md`).
+- Una revisión independiente de las Tareas 6 y 7: nada crítico, un fallo importante (la espada bajaba fuera de la vista al acertar), ya corregido. Los menores quedan en el plan.
+- Tarea 8: lista corta para el dueño, decisiones D-049 y D-050, documentos al día.
+- Pedidos nuevos del dueño en la hoja de ruta: herramientas, armas y armaduras propias; cuerpo articulado y habilidades animadas; dos hechizos nuevos. Propuesta corta en `docs/superpowers/specs/2026-12-24-cuerpo-y-dos-hechizos-propuesta.md`, sin código.
+**Comprobado** (compilado o visto correr): `./gradlew build` en verde, 248 pruebas unitarias; búsquedas de `AGENTS.md` limpias; `runServer` llega a `Done (`; `runPlaytest` completo, 39 comprobaciones y ninguna falla; láminas miradas.
+**Leído, sin comprobar:** el combo visto en otro jugador (nadie jugó de a dos) y la recarga de animaciones con F3+T.
+**Falló o quedó raro:**
+- La espada que desaparecía al acertar no se veía en las primeras capturas, porque eran tajos al aire. Las escenas de combate deben pegarle a algo.
+- Un clic en el mismo tick en que se cambia a la espada llegaba al servidor antes que el cambio de arma, y se rechazaba. Corregido.
+- Epic Fight pinta un contorno, una flecha y una barra de vida sobre el objetivo; no hay cómo quitarlos desde el mod.
+**Sigue:** que el dueño juegue la lista de `pruebas-combate-paso-1.md` y elija por dónde seguir. Después, `superpowers:brainstorming` con el dueño para el diseño elegido. Nada se subió a GitHub.
+
+---
+
 ## 2026-12-24 · Combate propio, paso 1: Tareas 4 y 5 (golpes con daño)
 
 **Quién:** Claude (asistente), a pedido del dueño

@@ -22,7 +22,8 @@ El dueño lo pidió el 2026-12-24. Cada uno necesita su diseño repasado con el 
 | Pedido | Qué dijo | Estado |
 |---|---|---|
 | Herramientas, armaduras y armas propias | Tienen que estar "sí o sí" | Falta el diseño. El combo ya acepta cualquier arma con la etiqueta `doomforge:combo_weapons` |
-| Dos hechizos nuevos: una barrera que frena lo que se acerca y un disparo violeta que nace de unir dos luces, con gestos de la mano | Inspirados en un personaje de anime y en un video que pasó. Con nombre y arte propios (regla 8) | Falta el diseño |
+| Un cuerpo que se mueva como el de una persona: articular más a Steve y animar las habilidades | "Pensar en el movimiento corporal, la dinámica de una persona". Hoy solo se animan los tres tajos, de la cintura para arriba. Cambia la sección 9 y adelanta el paso 6 del diseño del combate propio | Propuesta en `docs/superpowers/specs/2026-12-24-cuerpo-y-dos-hechizos-propuesta.md`; falta que el dueño elija y el diseño |
+| Dos hechizos nuevos: una barrera que frena lo que se acerca y un disparo violeta que nace de unir dos luces, con gestos de la mano | Inspirados en un personaje de anime y en un video que pasó. Con nombre y arte propios (regla 8) | Propuesta en `docs/superpowers/specs/2026-12-24-cuerpo-y-dos-hechizos-propuesta.md`; falta que el dueño elija y el diseño |
 
 ## Lo que bloquea el siguiente paso
 
@@ -31,7 +32,8 @@ Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
 La Etapa 1 está cerrada (2026-12-20). El dueño eligió seguir con la Etapa 2, ahora "hechicería y duelistas" (D-037).
 
 - **Cambio de rumbo (2026-12-21, D-045, D-046):** DoomForge deja de depender de Epic Fight, de a poco. El diseño del combate propio está escrito y revisado: `docs/superpowers/specs/2026-12-21-combate-propio-design.md`, en la rama `combate-propio`. El dueño lo aprobó el 2026-12-21. **En curso: el paso 1 (combo de espada)**, con el plan `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md`. Orden: combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos, rediseño de enemigos. Las Partes 2b a 2e quedan en pausa hasta el rediseño de enemigos.
-- **Bloquea las Tareas 4 y 5 del paso 1:** la prueba del dueño en el juego, en la lista `docs/context/pruebas-combate-paso-1.md`. Falta también que vea las decisiones D-047 y D-048.
+- **Bloquea el cierre del paso 1:** que el dueño juegue la lista corta de `docs/context/pruebas-combate-paso-1.md` y vea las decisiones D-047 a D-050.
+- **Bloquea lo que sigue:** que el dueño elija qué se diseña primero (tabla de arriba, o el paso 2, estamina propia).
 - El dueño aprobó el diseño de la Etapa 2 el 2026-12-20 (`docs/superpowers/specs/2026-12-20-etapa-2-design.md`).
 - El código de las Tareas 1 a 6 de la Parte 2a está hecho y revisado (2026-12-21), incluida la revisión final de toda la rama y sus correcciones.
 - **Bloquea el cierre de la Parte 2a:** las pruebas del dueño en el juego de las Tareas 3 a 7 (la Tarea 7 es la matriz completa), en la lista `docs/context/pruebas-etapa-2a.md`. Se le entregan juntas, después de la revisión final, y no tarea por tarea (D-042).
@@ -49,11 +51,11 @@ Preguntas abiertas para el dueño (salieron de la revisión; el código no las r
 | 1 | Núcleo del combo | Hecha (2026-12-24) |
 | 2 | Núcleo de objetivos y daño | Hecha (2026-12-24) |
 | 3 | Núcleo de animación | Hecha (2026-12-24) |
-| 4 | Base común y Epic Fight callado | Código hecho (2026-12-24); falta la prueba del dueño |
-| 5 | Golpes del combo (red, servidor y clics), sin animación | Código hecho (2026-12-24); falta la prueba del dueño |
-| 6 | Animación en tercera persona y para los demás | Código hecho y visto en capturas (2026-12-24); falta la prueba del dueño |
-| 7 | Primera persona | Código hecho y visto en capturas (2026-12-24); falta la prueba del dueño |
-| 8 | Matriz de pruebas y cierre del paso 1 | Pendiente |
+| 4 | Base común y Epic Fight callado | Hecha y probada en el juego por un agente (2026-12-24) |
+| 5 | Golpes del combo (red, servidor y clics), sin animación | Hecha y probada en el juego por un agente (2026-12-24); falta que el dueño diga cómo se siente |
+| 6 | Animación en tercera persona y para los demás | Hecha y vista en capturas por un agente (2026-12-24); falta la opinión del dueño. Nadie la vio todavía en otro jugador |
+| 7 | Primera persona | Hecha y vista en capturas por un agente (2026-12-24); falta la opinión del dueño |
+| 8 | Matriz de pruebas y cierre del paso 1 | Documentos y pruebas del agente hechos (2026-12-24); se cierra con la opinión del dueño |
 
 ## Etapa 2a: tareas
 

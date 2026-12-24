@@ -6,6 +6,14 @@ Lista para el dueño. El código de las Tareas 1 a 6 está hecho, revisado y com
 
 **Teclas:** V = Descarga arcana (tocar o mantener), B = Égida, N = Repulsión. Comandos de ayuda: `/doomforge debug essence status`, `/doomforge debug essence set <n>`, `/doomforge debug drain <n>` (estamina).
 
+**Ya comprobado por un agente jugando** (`./gradlew runPlaytest`, 2026-12-24; D-049), no hace falta que lo repitas:
+- la Descarga tocada y cargada, con su daño y su costo;
+- la Repulsión contra dos zombis, sin herir a tu lobo;
+- la Égida contra una flecha de frente, y sin ella una por la espalda;
+- las dos barras juntas, y que al morir la esencia se llena.
+
+Las pruebas que piden modo batalla solo se pueden hacer con `combatEnabled = false`.
+
 ## 1. Esencia y barra verde (Tarea 3)
 
 - [ ] `/doomforge debug essence status` dice `essence=100.00/100.00`. No se ve ninguna barra verde.

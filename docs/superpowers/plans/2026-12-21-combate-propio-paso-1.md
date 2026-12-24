@@ -107,7 +107,7 @@ Los bloques de prueba de las Tareas 1 a 3 quedan como se escribieron; manda el c
   - Tarea 5: `cancelSeq` del golpe en curso también descartaba un clic guardado posterior. **Resuelto** en la Tarea 5.
   - Tarea 6: una animación `chained` salta a peso completo si la anterior ya se estaba desvaneciendo.
   - Tarea 6: `ClipParser.parse` espera un objeto. `ClipLibrary` comprueba antes que la raíz del archivo lo sea, y si no, lo salta con el mismo aviso.
-- **Pendientes menores de la revisión de las Tareas 4 y 5** (2026-12-24), sin corregir:
+- **Pendientes menores de la revisión de las Tareas 4 y 5** (2026-12-24). **Todos resueltos** el mismo día, junto con las Tareas 6 y 7, igual que los dos pendientes de la Tarea 6 de arriba:
   - Tarea 6, decidir antes de empezarla: el combo del cliente usa la hora del mundo, que retrocede cuando el servidor va lento. El golpe en curso dura de más. Arreglo propuesto: un contador de ticks propio del cliente.
   - Un clic en el mismo tick en que se cambia a la espada se pierde.
   - Si se mantiene el botón picando y se cambia a la espada, la grieta queda dibujada y el clic derecho no responde hasta soltar el botón.
@@ -115,6 +115,10 @@ Los bloques de prueba de las Tareas 1 a 3 quedan como se escribieron; manda el c
   - `requireBattleMode = true` junto con `combatEnabled = true` deja sin dash ni doble salto. Hoy solo lo avisa el comentario de la configuración.
   - Si el servidor descarta un clic guardado (por un aturdimiento, por ejemplo), no se lo dice al cliente.
   - Un golpe bloqueado del todo no suena distinto, y al jugador golpeado no se le inclina la cámara.
+- **Revisión de las Tareas 6 y 7** (2026-12-24). Corregido: en primera persona la espada bajaba fuera de la vista cuando el golpe acertaba. Quedan sin corregir, por menores:
+  - Con `/tick freeze`, el cliente da tajos y el servidor no: sus relojes son distintos.
+  - Con un tridente de Propulsión acuática en la otra mano, la espada no gira con el jugador en primera persona.
+  - Una espada de otro mod con su propia posición en la mano la pierde en primera persona.
 
 ---
 

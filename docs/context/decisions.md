@@ -21,7 +21,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-011 | 2026-12-19 | La Bruma es propia; el mod de niebla existente solo se lee como referencia | Asistente, delegada por el dueño (2026-12-20) | Vigente |
 | D-012 | 2026-12-19 | Ventanas de parry y esquive iguales en ambas cámaras | Asistente | Vigente |
 | D-013 | 2026-12-19 | La movilidad funciona fuera del modo batalla | Asistente | Vigente |
-| D-014 | 2026-12-19 | No se cancelan ataques con dash, ni se ataca con invulnerabilidad de dash | Asistente | Reemplazada por D-046 (diseño del combate propio, sección 7.3; vigente hasta que el paso 1 esté construido) |
+| D-014 | 2026-12-19 | No se cancelan ataques con dash, ni se ataca con invulnerabilidad de dash | Asistente | Reemplazada por D-046 (construido en el paso 1) |
 | D-015 | 2026-12-19 | Sin animaciones en la Etapa 1 | Asistente | Vigente |
 | D-016 | 2026-12-19 | Pruebas unitarias solo sobre el núcleo puro en la Etapa 1 | Asistente | Vigente |
 | D-017 | 2026-12-19 | Documentación en español; código y commits en inglés | Asistente | Vigente |
@@ -56,6 +56,8 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-046 | 2026-12-21 | Combate propio: Epic Fight callado mientras se reemplaza, sin modo batalla, combo con clic izquierdo, guardia y parry con el derecho, crítico ganado con racha, cámara detrás del hombro; Epic Fight se quita antes de la guardia y el parry; el ensayo del gesto se descarta | Dueño | Vigente; diseño `2026-12-21-combate-propio-design.md` aprobado el 2026-12-21 |
 | D-047 | 2026-12-24 | Combo: el cliente avisa si volvió al primer golpe; perder el arma a mitad de golpe no salta su recuperación | Asistente | Vigente; pendiente de ver por el dueño |
 | D-048 | 2026-12-24 | Combo: mascotas, aldeanos y animales pacíficos solo reciben el golpe si la mira les apunta | Asistente | Vigente; pendiente de ver por el dueño |
+| D-049 | 2026-12-24 | Todo lo que se ve o se juega lo prueba el agente jugando (`runPlaytest`) | Dueño | Vigente |
+| D-050 | 2026-12-24 | Combate propio, paso 1: detalles que el diseño no fijaba | Asistente | Vigente; pendiente de ver por el dueño |
 
 ---
 
@@ -454,6 +456,29 @@ Una mascota propia, un aliado, un aldeano o un animal pacífico que no te ataca 
 
 **Por qué:** el diseño (sección 7.4) hace principal al más cercano a la mira "sea lo que sea". Leído tal cual, un tajo al aire con tu perro a un lado le daba el golpe completo, porque era el único en el arco. La intención del diseño es "si apuntas a una vaca, le pegas a la vaca". Tomada por el asistente el 2026-12-24, pendiente de ver por el dueño.
 **Consecuencia:** `ArcRule.AIMED_DEGREES`. `StrikeExecutor` da ángulo 0 a todo objetivo cuya caja atraviesa la mirada.
+
+---
+
+## D-049 · Todo lo que se ve o se juega lo prueba el agente jugando
+
+Cada función del mod tiene una escena en `src/playtest`. `./gradlew runPlaytest` abre el juego en un mundo desechable, aprieta las teclas, comprueba el resultado y guarda capturas. El agente lo hace por su cuenta, sin esperar al dueño.
+
+**Por qué:** lo pidió el dueño el 2026-12-24 ("hazlo para todas las cosas del mod, déjalo como regla"). El primer día encontró un clic perdido que las pruebas unitarias no podían ver, y mostró otro fallo que señaló la revisión.
+**Consecuencia:** reemplaza la parte de D-042 que dejaba todas las pruebas en el juego al dueño: a él le queda lo que es gusto o sensación. Es un mod aparte (`doomforge_playtest`) que no entra en el archivo publicado.
+
+---
+
+## D-050 · Combate propio, paso 1: detalles que el diseño no fijaba
+
+- **Reloj:** el combo del cliente y las animaciones cuentan sus propios ticks (`AnimClock`), no la hora del mundo, que retrocede cuando el servidor va lento.
+- **Encadenar:** un tajo que sigue a otro parte de la pose que se está viendo, sin volver a la de reposo. Aparece en 1 tick y se desvanece en 3.
+- **Tercera persona:** el desplazamiento de los brazos se suma a donde Minecraft los puso, para que agacharse funcione. El torso se inclina poco (9° como máximo en el tercer tajo), porque más separa la cintura de las piernas.
+- **Primera persona:** con un arma de combo se ve siempre el brazo, también entre golpes. Durante un tajo la mano no baja, aunque Minecraft la baje al sacar un arma o al gastarla. Sin tajo se ve el movimiento de Minecraft (cortar pasto, abrir una puerta).
+- **Rechazos:** el servidor también avisa cuando corta un golpe o descarta un clic guardado, para que el cliente no muestre un tajo que no existe.
+- **Daño:** `doomforge:strike` lleva etiquetas extra para comportarse como el golpe de un jugador. Los objetivos secundarios se atienden del más cercano a la mira al más lejano. Los soportes de armadura no cuentan en el arco: solo se golpean apuntándoles.
+
+**Por qué:** salieron al construir, al mirar capturas o en las revisiones. Tomadas por el asistente el 2026-12-24.
+**Consecuencia:** se quitan sin tocar el resto si el dueño prefiere otra cosa.
 
 ---
 
