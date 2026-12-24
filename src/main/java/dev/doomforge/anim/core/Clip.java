@@ -8,12 +8,19 @@ import java.util.Map;
  * An animation.
  *
  * @param contactTick when the weapon lands, or -1 if the clip has no such mark
+ * @param loopFrom    tick a loop goes back to when it ends; what comes before plays only once, as an entry
  */
-public record Clip(int lengthTicks, int contactTick, Layer layer, boolean loop, Map<Part, Track> parts,
-        Map<FpPart, Track> firstPerson) {
+public record Clip(int lengthTicks, int contactTick, Layer layer, boolean loop, int loopFrom,
+        Map<Part, Track> parts, Map<FpPart, Track> firstPerson) {
     public Clip {
         parts = copy(Part.class, parts);
         firstPerson = copy(FpPart.class, firstPerson);
+    }
+
+    /** Without an entry. */
+    public Clip(int lengthTicks, int contactTick, Layer layer, boolean loop, Map<Part, Track> parts,
+            Map<FpPart, Track> firstPerson) {
+        this(lengthTicks, contactTick, layer, loop, 0, parts, firstPerson);
     }
 
     /** Has fingers: the first-person view draws the hand that makes it. */

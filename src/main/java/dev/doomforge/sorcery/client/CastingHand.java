@@ -1,0 +1,112 @@
+package dev.doomforge.sorcery.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.doomforge.DoomForge;
+import dev.doomforge.anim.client.AnimClock;
+import dev.doomforge.anim.client.HandModel;
+import dev.doomforge.anim.client.PlayerAnimations;
+import dev.doomforge.anim.client.PlayerAnimations.Playing;
+import dev.doomforge.anim.core.ClipPlayback;
+import dev.doomforge.anim.core.ClipPlayback.Sample;
+import dev.doomforge.anim.core.FpPart;
+import dev.doomforge.anim.core.HandPose;
+import dev.doomforge.anim.core.Raise;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.Items;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+
+/**
+ * Draws the hand that makes a spell's gesture in first person. It comes up from below the screen, and
+ * whatever that hand was holding, or its bare arm, goes down meanwhile. The other hand is left alone.
+ */
+@EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
+public final class CastingHand {
+    private static final float RISE_TICKS = 2.5F;
+    /** Blocks below its place at which the hand is out of view. */
+    private static final float BELOW = 0.75F;
+    /** From here on the game's own hand is so low that it can be left out. */
+    private static final float LOWERED = 0.95F;
+    private static final Raise RAISE = new Raise(RISE_TICKS);
+
+    private CastingHand() {
+    }
+
+    private static Playing gesture(LocalPlayer player) {
+        return player == null ? null : PlayerAnimations.get(player.getId())
+                .filter(p -> p.clip().clip().gesture()).orElse(null);
+    }
+
+    private static InteractionHand hand(Playing gesture) {
+        return gesture.offHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+    }
+
+    /** Last, so that a spell cast in this same tick counts. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onClientTickPost(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        Playing gesture = gesture(mc.player);
+        if (gesture == null) {
+            RAISE.drop();
+            return;
+        }
+        // Minecraft lowers a hand that has just used an item and brings it back up by itself. Doing it on
+        // every tick keeps it down for as long as the gesture lasts.
+        mc.getEntityRenderDispatcher().getItemInHandRenderer().itemUsed(hand(gesture));
+    }
+
+    /** Before the sword, which takes the event for itself. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onRenderHand(RenderHandEvent event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        Playing gesture = gesture(player);
+        if (gesture == null) {
+            return;
+        }
+        if (event.getHand() == hand(gesture) && event.getEquipProgress() > LOWERED) {
+            event.setCanceled(true);
+        }
+        InteractionHand drawnFirst = aimsWithOffHand(player) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        if (event.getHand() != drawnFirst || player.isScoping() || player.isInvisible()) {
+            return;
+        }
+        double now = AnimClock.ticks() + (double) event.getPartialTick();
+        float height = RAISE.follow(gesture.clip().sampleFirstPerson(FpPart.RIGHT_ARM, now).map(Sample::weight).orElse(0.0F), now);
+        if (height <= 0) {
+            return;
+        }
+        boolean left = gesture.offHand() == (player.getMainArm() == HumanoidArm.RIGHT);
+        draw(event, player, gesture, FpPart.RIGHT_ARM, left, height, now);
+        boolean otherIsFree = !gesture.offHand() && player.getOffhandItem().isEmpty();
+        if (otherIsFree && gesture.clip().clip().firstPerson().containsKey(FpPart.LEFT_ARM)) {
+            draw(event, player, gesture, FpPart.LEFT_ARM, !left, height, now);
+        }
+    }
+
+    /** The off hand draws a bow: the only case in which Minecraft leaves the main hand out. */
+    private static boolean aimsWithOffHand(LocalPlayer player) {
+        return player.isUsingItem() && player.getUsedItemHand() == InteractionHand.OFF_HAND
+                && (player.getUseItem().is(Items.BOW) || player.getUseItem().is(Items.CROSSBOW));
+    }
+
+    private static void draw(RenderHandEvent event, LocalPlayer player, Playing gesture, FpPart arm, boolean left,
+            float height, double now) {
+        ClipPlayback clip = gesture.clip();
+        HandPose hand = HandPose.at(clip, arm, now);
+        PoseStack poses = event.getPoseStack();
+        poses.pushPose();
+        float missing = 1 - height;
+        poses.translate(left ? -0.38F : 0.38F, -0.4F - BELOW * missing * missing, -0.8F);
+        HandModel.draw(poses, event.getMultiBufferSource(), event.getPackedLight(), player, hand, left);
+        new HandLights(poses, event.getMultiBufferSource(), hand, left, clip.elapsedTicks(now), height)
+                .draw(gesture.id());
+        poses.popPose();
+    }
+}

@@ -55,6 +55,9 @@ public final class ClipPlayback {
 
     public boolean finished(double now) { return elapsed(now) >= endElapsed + FADE_OUT_TICKS; }
 
+    /** Ticks played since the start. They stand still, like the pose, once the clip fades out. */
+    public float elapsedTicks(double now) { return Math.max(0f, Math.min(elapsed(now), endElapsed)); }
+
     /** How strongly the clip shows when nothing was showing before it. */
     public float weight(double now) {
         return finished(now) ? 0f : fadeIn(now) * fadeOut(now);

@@ -7,6 +7,7 @@ import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryFacts;
 import dev.doomforge.sorcery.SorceryParticles;
 import dev.doomforge.sorcery.SorcerySounds;
+import dev.doomforge.sorcery.SpellClips;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.CastDecision;
 import dev.doomforge.sorcery.core.CastRules;
@@ -18,6 +19,7 @@ import dev.doomforge.sorcery.net.SorceryRequestPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -220,6 +222,10 @@ public final class ClientSorcery {
         Vec3 side = forward.cross(new Vec3(0, 1, 0));
         side = side.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : side.normalize();
         Vec3 up = side.cross(forward).normalize();
+        if (SpellClips.offHand(player) == (player.getMainArm() == HumanoidArm.RIGHT)) {
+            // The left hand makes the gesture: the ring goes with it.
+            hand = hand.subtract(side.scale(2 * hand.subtract(player.getEyePosition()).dot(side)));
+        }
         double radius = CIRCLE_MIN_RADIUS
                 + (CIRCLE_MAX_RADIUS - CIRCLE_MIN_RADIUS) * BoltMath.chargeFraction(reachedCharge(player), tuning);
         for (int i = 0; i < CIRCLE_POINTS_PER_TICK; i++) {

@@ -76,4 +76,10 @@ class ClipPlaybackTest {
         p.stop(start + 4);
         assertEquals(0.5f, p.weight(start + 5.5), 1e-5); assertTrue(p.finished(start + 7));
     }
+    @Test void elapsedTicksStandStillOnceItFadesOut() {
+        ClipPlayback p = new ClipPlayback(C, 100, 3, 8, null);
+        assertEquals(0f, p.elapsedTicks(99), 1e-5); assertEquals(2.5f, p.elapsedTicks(102.5), 1e-5);
+        p.stop(104);
+        assertEquals(4f, p.elapsedTicks(106), 1e-5);
+    }
 }

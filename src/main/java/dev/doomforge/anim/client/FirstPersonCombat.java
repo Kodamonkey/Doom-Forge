@@ -44,8 +44,9 @@ public final class FirstPersonCombat {
         event.setCanceled(true);
         boolean right = player.getMainArm() == HumanoidArm.RIGHT;
         int side = right ? 1 : -1;
-        // A gesture of the off hand leaves the weapon alone.
-        ClipPlayback playing = PlayerAnimations.get(player.getId()).filter(p -> !p.offHand())
+        // A spell's gesture is made by its own hand and leaves the weapon alone.
+        ClipPlayback playing = PlayerAnimations.get(player.getId())
+                .filter(p -> !p.offHand() && !p.clip().clip().gesture())
                 .map(PlayerAnimations.Playing::clip).orElse(null);
         double now = AnimClock.ticks() + (double) event.getPartialTick();
 
