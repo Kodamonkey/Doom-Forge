@@ -137,7 +137,8 @@ class ComboStateTest {
         ComboState c = new ComboState();
         c.press(100, 1, OK, T, false); run(c, 100, 101);
         c.press(102, 2, OK, T, false); run(c, 102, 107);
-        assertEquals(List.of("108 ENDED 0"), run(c, 108, 108, EnumSet.of(ComboFlag.USING_ITEM), false));
+        assertEquals(List.of("108 ENDED 0", "108 DROPPED 0"),
+                run(c, 108, 108, EnumSet.of(ComboFlag.USING_ITEM), false));
         assertEquals(List.of(), run(c, 109, 130));
     }
     @Test void zeroImpactFiresOnStartTick() {
@@ -207,5 +208,19 @@ class ComboStateTest {
         ComboState cut = new ComboState();
         cut.press(100, 1, OK, T, false); cut.cancel();
         assertTrue(ComboEvent.cancelled(cut.tick(101, OK, T, false), 1));
+    }
+    @Test void aKeptPressThatCannotStartIsReported() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, true); run(c, 100, 101);
+        c.press(102, 2, OK, T, true); run(c, 102, 107);
+        List<ComboEvent> events = c.tick(108, EnumSet.of(ComboFlag.LOCKED), T, true);
+        assertEquals(List.of("ENDED 1", "DROPPED 2"), events.stream().map(e -> e.type() + " " + e.seq()).toList());
+    }
+    @Test void aKeptPressCutWithItsHitIsReported() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, true); run(c, 100, 101);
+        c.press(102, 2, OK, T, true); c.cancel();
+        assertEquals(List.of("CANCELLED 1", "DROPPED 2"),
+                c.tick(103, OK, T, true).stream().map(e -> e.type() + " " + e.seq()).toList());
     }
 }

@@ -27,7 +27,8 @@
 | Parchment | Minecraft `1.21.1`, mapeos `2024.11.17` | Última versión para 1.21.1 |
 | Epic Fight | `21.17.3.1-mc1.21.1-neoforge` | Última publicada (2026-05-31) |
 | Rango de Epic Fight | `[21.17.3.1,21.18)` | Cerrado, porque su API no es estable. **Sin confirmar:** depende de que el jar declare `21.17.3.1` y no `21.17.3`; lo comprueba la Tarea 1 |
-| JUnit | BOM `5.10.2` | Elección conservadora. Sin probar |
+| JUnit | BOM `5.10.2` | Elección conservadora. Comprobado (`./gradlew test`) |
+| Gson, solo en pruebas | `2.10.1` | La que trae Minecraft 1.21.1. Lee las animaciones del mod en `SwordClipsTest` (2026-12-24) |
 
 No subas ninguna de estas versiones sin registrar la decisión en `decisions.md`.
 

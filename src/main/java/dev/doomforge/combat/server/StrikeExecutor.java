@@ -66,6 +66,7 @@ public final class StrikeExecutor {
                 (float) player.getAttributeValue(Attributes.SWEEPING_DAMAGE_RATIO));
         LivingEntity firstHurt = null;
         float healthTaken = 0;
+        boolean refused = false;
         for (int i = 0; i < targets.size(); i++) {
             LivingEntity target = targets.get(i);
             // Fires the attack event, so protection mods can refuse this target.
@@ -82,8 +83,11 @@ public final class StrikeExecutor {
             float healthBefore = target.getHealth();
             Vec3 velocityBefore = target.getDeltaMovement();
             if (!target.hurt(source, amount)) {
+                refused = true;
                 continue;
             }
+            // Vanilla tells a player where the blow came from along with its own knockback, which strikes skip.
+            target.indicateDamage(player.getX() - target.getX(), player.getZ() - target.getZ());
             push(player, level, weapon, target, source, spec);
             if (target instanceof ServerPlayer victim && victim.hurtMarked) {
                 // Like vanilla: the victim's own client moves them; the server keeps its velocity.
@@ -104,6 +108,10 @@ public final class StrikeExecutor {
             }
         }
         if (firstHurt == null) {
+            if (refused) {
+                level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.PLAYER_ATTACK_NODAMAGE, SoundSource.PLAYERS, 1.0F, 1.0F);
+            }
             return false;
         }
 
@@ -146,10 +154,11 @@ public final class StrikeExecutor {
     /**
      * Armor stands are left out: the attack button hits them the vanilla way. So is the ender dragon,
      * which is not pickable as a whole: its box is far bigger than its body, and only its parts are hit.
+     * Players who cannot be harmed (PvP off, own team) must not take the place of a real target.
      */
     private static boolean canStrike(ServerPlayer player, LivingEntity e) {
         return e != player && e.isAlive() && e.isAttackable() && e.isPickable() && !e.isSpectator() && e != player.getVehicle()
-                && !(e instanceof ArmorStand);
+                && !(e instanceof ArmorStand) && !(e instanceof Player other && !player.canHarmPlayer(other));
     }
 
     /**

@@ -1,14 +1,17 @@
 package dev.doomforge.combat.server;
 
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatClips;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatFacts;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboTuning;
+import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.PressResult;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
+import dev.doomforge.combat.net.PlayerAnimPayload;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.sorcery.SorceryAttachments;
@@ -36,8 +39,12 @@ public final class ServerCombat {
         PressResult result = data.combo.press(now, payload.seq(), payload.startOver(),
                 CombatFacts.read(player, chargingBolt(player, now)), ServerConfig.combat(), true);
         if (result == PressResult.IGNORED) {
-            PacketDistributor.sendToPlayer(player, new ComboRejectedPayload(payload.seq()));
+            reject(player, payload.seq());
         }
+    }
+
+    private static void reject(ServerPlayer player, int seq) {
+        PacketDistributor.sendToPlayer(player, new ComboRejectedPayload(seq));
     }
 
     public static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -58,6 +65,10 @@ public final class ServerCombat {
                     if (!ComboEvent.cancelled(events, e.seq())) {
                         MobilityAttachments.state(player).endIFrames(now);
                     }
+                    // Everyone watching this player, but not the player, whose client already plays it.
+                    HitSpec spec = tuning.hit(e.hit());
+                    PacketDistributor.sendToPlayersTrackingEntity(player, new PlayerAnimPayload(player.getId(),
+                            CombatClips.hit(e.hit()), spec.impactTick(), spec.durationTicks()));
                 }
                 case IMPACT -> {
                     // playSound(player, ...) excludes that player: they hear it from client prediction.
@@ -66,7 +77,13 @@ public final class ServerCombat {
                             CombatSounds.slashPitch(e.hit()));
                     StrikeExecutor.strike(player, e.hit(), tuning);
                 }
-                case ENDED, CANCELLED -> {
+                case CANCELLED -> {
+                    PacketDistributor.sendToPlayersTrackingEntity(player, PlayerAnimPayload.stop(player.getId()));
+                    // Usually the client cut it too, and ignores this; a stun may only be known here.
+                    reject(player, e.seq());
+                }
+                case DROPPED -> reject(player, e.seq());
+                case ENDED -> {
                 }
             }
         }

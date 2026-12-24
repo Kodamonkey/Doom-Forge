@@ -12,45 +12,66 @@ class ClipPlaybackTest {
             new Keyframe(10, new PartPose(100, 0, 0, 0, 0, 0), Ease.LINEAR)));
     static final Clip C = new Clip(10, 4, Layer.UPPER, false, Map.of(Part.RIGHT_ARM, LIN), Map.of());
     @Test void fadesInWhenFresh() {
-        ClipPlayback p = new ClipPlayback(C, 100, 3, 8, false);
+        ClipPlayback p = new ClipPlayback(C, 100, 3, 8, null);
         assertEquals(0f, p.weight(100), 1e-5); assertEquals(0.5f, p.weight(100.5f), 1e-5); assertEquals(1f, p.weight(101), 1e-5);
     }
-    @Test void chainedStartsAtFullWeight() { assertEquals(1f, new ClipPlayback(C, 100, 3, 8, true).weight(100), 1e-5); }
+    @Test void chainedStartsFromThePoseOnScreen() {
+        ClipPlayback before = new ClipPlayback(C, 100, 3, 8, null);
+        ClipPlayback p = new ClipPlayback(C, 108, 3, 8, before);
+        assertPose(100f, 1f, p, 108);                      // where the first one ended, not the new start
+        assertPose(100f + (40f / 6 - 100f) / 2, 1f, p, 108.5);
+        assertPose(40f / 3, 1f, p, 109);
+    }
+    @Test void chainedOverAFadingClipDoesNotJump() {
+        ClipPlayback before = new ClipPlayback(C, 100, 3, 8, null);
+        ClipPlayback p = new ClipPlayback(C, 109.5, 3, 8, before);
+        assertPose(100f, 0.5f, p, 109.5);
+        assertEquals(0.75f, p.sample(Part.RIGHT_ARM, 110).orElseThrow().weight(), 1e-4);
+        assertEquals(1f, p.sample(Part.RIGHT_ARM, 110.5).orElseThrow().weight(), 1e-4);
+    }
+    @Test void chainedOverAFinishedClipIsAFreshStart() {
+        ClipPlayback before = new ClipPlayback(C, 100, 3, 8, null);
+        assertPose(0f, 0f, new ClipPlayback(C, 120, 3, 8, before), 120);
+    }
+    static void assertPose(float rotX, float weight, ClipPlayback p, double now) {
+        ClipPlayback.Sample s = p.sample(Part.RIGHT_ARM, now).orElseThrow();
+        assertEquals(rotX, s.pose().rotX(), 1e-3); assertEquals(weight, s.weight(), 1e-4);
+    }
     @Test void fadesOutThenFinishes() {
-        ClipPlayback p = new ClipPlayback(C, 100, 3, 8, true);
+        ClipPlayback p = new ClipPlayback(C, 100, 3, 8, null);
         assertEquals(1f, p.weight(108), 1e-5); assertEquals(0.5f, p.weight(109.5f), 1e-5);
         assertTrue(p.finished(111)); assertTrue(p.sample(Part.RIGHT_ARM, 111).isEmpty());
     }
     @Test void stopFadesFromNow() {
-        ClipPlayback p = new ClipPlayback(C, 100, 3, 8, true);
+        ClipPlayback p = new ClipPlayback(C, 100, 3, 8, null);
         p.stop(104);
         assertEquals(0.5f, p.weight(105.5f), 1e-5); assertTrue(p.finished(107));
     }
     @Test void sampleUsesWarpedTime() {
-        ClipPlayback p = new ClipPlayback(C, 100, 3, 8, true);
+        ClipPlayback p = new ClipPlayback(C, 100, 3, 8, null);
         assertEquals(40f, p.sample(Part.RIGHT_ARM, 103).orElseThrow().pose().rotX(), 1e-4);
         assertEquals(Mode.SET, p.sample(Part.RIGHT_ARM, 103).orElseThrow().mode());
     }
-    @Test void missingTrackIsEmpty() { assertTrue(new ClipPlayback(C, 100, 3, 8, true).sample(Part.HEAD, 103).isEmpty()); }
+    @Test void missingTrackIsEmpty() { assertTrue(new ClipPlayback(C, 100, 3, 8, null).sample(Part.HEAD, 103).isEmpty()); }
     @Test void loopNeverFinishes() {
         Clip loop = new Clip(10, -1, Layer.UPPER, true, Map.of(Part.RIGHT_ARM, LIN), Map.of());
-        assertFalse(new ClipPlayback(loop, 0, -1, 10, true).finished(1000));
+        assertFalse(new ClipPlayback(loop, 0, -1, 10, null).finished(1000));
     }
     @Test void stopDuringFadeInNeverJumpsUp() {
-        ClipPlayback p = new ClipPlayback(C, 100, 3, 8, false);
+        ClipPlayback p = new ClipPlayback(C, 100, 3, 8, null);
         p.stop(100.5f);
         assertEquals(0.5f, p.weight(100.5f), 1e-5); assertEquals(0.25f, p.weight(102), 1e-5);
     }
     @Test void stoppedLoopFreezesAndFinishes() {
         Clip loop = new Clip(10, -1, Layer.UPPER, true, Map.of(Part.RIGHT_ARM, LIN), Map.of());
-        ClipPlayback p = new ClipPlayback(loop, 0, -1, 10, true);
+        ClipPlayback p = new ClipPlayback(loop, 0, -1, 10, null);
         p.stop(23);
         assertEquals(30f, p.sample(Part.RIGHT_ARM, 25).orElseThrow().pose().rotX(), 1e-4);
         assertTrue(p.finished(26));
     }
     @Test void staysSmoothInAVeryOldWorld() {
         long start = 1L << 30;                             // a float no longer tells these ticks apart
-        ClipPlayback p = new ClipPlayback(C, start, 3, 8, true);
+        ClipPlayback p = new ClipPlayback(C, start, 3, 8, null);
         assertEquals(20f, p.sample(Part.RIGHT_ARM, start + 1.5).orElseThrow().pose().rotX(), 1e-4);
         p.stop(start + 4);
         assertEquals(0.5f, p.weight(start + 5.5), 1e-5); assertTrue(p.finished(start + 7));

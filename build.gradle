@@ -124,6 +124,8 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.junit.jupiter:junit-jupiter-params'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // The version Minecraft 1.21.1 ships. Only to read the shipped clip files in a test.
+    testImplementation 'com.google.code.gson:gson:2.10.1'
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime

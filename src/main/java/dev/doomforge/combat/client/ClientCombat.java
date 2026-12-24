@@ -1,7 +1,10 @@
 package dev.doomforge.combat.client;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.anim.client.AnimClock;
+import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatClips;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatFacts;
 import dev.doomforge.combat.CombatSounds;
@@ -9,18 +12,22 @@ import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.combat.core.ComboTuning;
+import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.PressResult;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
+import dev.doomforge.combat.net.PlayerAnimPayload;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.sorcery.client.ClientSorcery;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,9 +49,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class ClientCombat {
+    /** Longest animation time taken from the network, in ticks. */
+    private static final int MAX_ANIM_TICKS = 200;
+
     /** Presses taken from Minecraft at the start of this tick. */
     private static int pendingPresses;
     private static int nextSeq;
+    /** The attack button was down at the end of the last tick. */
+    private static boolean attackWasDown;
 
     private ClientCombat() {
     }
@@ -52,7 +64,8 @@ public final class ClientCombat {
     /** True when the attack button belongs to the combo and not to Minecraft. */
     static boolean claimsAttack(Minecraft mc) {
         LocalPlayer player = mc.player;
-        if (player == null || mc.level == null || mc.gameMode == null || mc.screen != null || !ServerConfig.combat().enabled()
+        if (player == null || mc.level == null || mc.gameMode == null || mc.screen != null
+                || !ServerConfig.combat().enabled()
                 || !CombatWeapons.isComboWeapon(player.getMainHandItem())
                 || player.isSpectator() || player.isPassenger() || player.isUnderWater()) {
             return false;
@@ -91,9 +104,16 @@ public final class ClientCombat {
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
-        if (event.isAttack() && claimsAttack(Minecraft.getInstance())) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.isAttack() && claimsAttack(mc)) {
             event.setCanceled(true);
             event.setSwingHand(false);
+            if (!attackWasDown) {
+                pendingPresses++; // A new click that this tick's hotbar change hid from onClientTickPre.
+            }
+            if (mc.gameMode.isDestroying()) {
+                mc.gameMode.stopDestroyBlock(); // Mining with another tool when the sword came out.
+            }
         }
     }
 
@@ -102,11 +122,13 @@ public final class ClientCombat {
     public static void onClientTickPost(ClientTickEvent.Post event) {
         boolean pressed = pendingPresses > 0;
         pendingPresses = 0;
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) {
+        Minecraft mc = Minecraft.getInstance();
+        attackWasDown = mc.options.keyAttack.isDown();
+        LocalPlayer player = mc.player;
+        if (player == null || mc.isPaused()) {
             return;
         }
-        long now = player.level().getGameTime();
+        long now = AnimClock.ticks();
         ComboTuning tuning = ServerConfig.combat();
         CombatData data = CombatAttachments.data(player);
         data.applyCuts(MobilityAttachments.state(player).lastDashStart(), ClientSorcery.castCount());
@@ -122,13 +144,17 @@ public final class ClientCombat {
             switch (e.type()) {
                 case STARTED -> {
                     if (!ComboEvent.cancelled(events, e.seq())) {
-                        MobilityAttachments.state(player).endIFrames(now);
+                        MobilityAttachments.state(player).endIFrames(player.level().getGameTime());
                     }
+                    HitSpec spec = tuning.hit(e.hit());
+                    PlayerAnimations.play(player.getId(), CombatClips.hit(e.hit()), spec.impactTick(),
+                            spec.durationTicks());
                 }
                 case IMPACT -> player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
                         CombatSounds.SLASH, SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME,
                         CombatSounds.slashPitch(e.hit()), false);
-                case ENDED, CANCELLED -> {
+                case CANCELLED -> PlayerAnimations.stop(player.getId());
+                case ENDED, DROPPED -> {
                 }
             }
         }
@@ -142,9 +168,25 @@ public final class ClientCombat {
         }
     }
 
+    /** Network handler for what the other players do. Runs on the main thread, on a client only. */
+    public static void onPlayerAnim(PlayerAnimPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !(mc.level.getEntity(payload.entityId()) instanceof AbstractClientPlayer)) {
+            return;
+        }
+        if (payload.clip().isEmpty()) {
+            PlayerAnimations.stop(payload.entityId());
+        } else {
+            PlayerAnimations.play(payload.entityId(), payload.clip(),
+                    Mth.clamp(payload.contactTick(), 0, MAX_ANIM_TICKS),
+                    Mth.clamp(payload.durationTicks(), 1, MAX_ANIM_TICKS));
+        }
+    }
+
     /** Static state must not leak into the next world. */
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         pendingPresses = 0;
+        attackWasDown = false;
     }
 }

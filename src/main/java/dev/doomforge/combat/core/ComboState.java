@@ -91,6 +91,8 @@ public final class ComboState {
             if (!blocked(flags, t)) {
                 start(now, bufferedSeq, bufferedStartOver, t, server);
                 impactIfDue(now, t);
+            } else {
+                emitDropped();
             }
         }
         List<ComboEvent> events = List.copyOf(pending);
@@ -105,6 +107,7 @@ public final class ComboState {
     public void cancel() {
         if (active) emit(ComboEvent.Type.CANCELLED);
         active = false;
+        if (buffered) emitDropped();
         buffered = false;
         nextHit = 0;
         recoverUntil = Long.MIN_VALUE;
@@ -117,6 +120,7 @@ public final class ComboState {
     public boolean cancelSeq(int seq) {
         if (active && activeSeq == seq) {
             boolean laterPress = buffered;
+            buffered = false;
             cancel();
             buffered = laterPress;
             return true;
@@ -150,6 +154,8 @@ public final class ComboState {
         lastEnd = now;
         nextHit = (hitIndex + 1) % t.hitCount();
     }
+
+    private void emitDropped() { pending.add(new ComboEvent(ComboEvent.Type.DROPPED, hitIndex, bufferedSeq)); }
 
     private void emit(ComboEvent.Type type) { pending.add(new ComboEvent(type, hitIndex, activeSeq)); }
 }

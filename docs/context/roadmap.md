@@ -15,6 +15,15 @@
 
 Diseño: `docs/superpowers/specs/2026-12-19-doomforge-design.md`.
 
+## Pedido por el dueño, sin diseñar todavía
+
+El dueño lo pidió el 2026-12-24. Cada uno necesita su diseño repasado con el dueño y su plan antes de escribir código (regla 9 de `AGENTS.md`).
+
+| Pedido | Qué dijo | Estado |
+|---|---|---|
+| Herramientas, armaduras y armas propias | Tienen que estar "sí o sí" | Falta el diseño. El combo ya acepta cualquier arma con la etiqueta `doomforge:combo_weapons` |
+| Dos hechizos nuevos: una barrera que frena lo que se acerca y un disparo violeta que nace de unir dos luces, con gestos de la mano | Inspirados en un personaje de anime y en un video que pasó. Con nombre y arte propios (regla 8) | Falta el diseño |
+
 ## Lo que bloquea el siguiente paso
 
 Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
@@ -42,8 +51,8 @@ Preguntas abiertas para el dueño (salieron de la revisión; el código no las r
 | 3 | Núcleo de animación | Hecha (2026-12-24) |
 | 4 | Base común y Epic Fight callado | Código hecho (2026-12-24); falta la prueba del dueño |
 | 5 | Golpes del combo (red, servidor y clics), sin animación | Código hecho (2026-12-24); falta la prueba del dueño |
-| 6 | Animación en tercera persona y para los demás | Pendiente |
-| 7 | Primera persona | Pendiente |
+| 6 | Animación en tercera persona y para los demás | Código hecho y visto en capturas (2026-12-24); falta la prueba del dueño |
+| 7 | Primera persona | Código hecho y visto en capturas (2026-12-24); falta la prueba del dueño |
 | 8 | Matriz de pruebas y cierre del paso 1 | Pendiente |
 
 ## Etapa 2a: tareas

@@ -96,7 +96,7 @@ public final class ServerConfig {
         MobilityTuning d = MobilityTuning.defaults();
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.push("mobility");
-        REQUIRE_BATTLE_MODE = b.comment("Only allow double jump and dash in Epic Fight battle mode. Keep it off while combatEnabled is on: nobody enters that mode then.")
+        REQUIRE_BATTLE_MODE = b.comment("Only allow double jump and dash in Epic Fight battle mode. Ignored while combatEnabled is on: nobody enters that mode then.")
                 .define("requireBattleMode", d.requireBattleMode());
         MAX_AIR_JUMPS = b.comment("Double jumps per flight. 0 disables the double jump.")
                 .defineInRange("maxAirJumps", d.maxAirJumps(), 0, 3);
@@ -215,7 +215,8 @@ public final class ServerConfig {
             return MobilityTuning.defaults();
         }
         return new MobilityTuning(
-                REQUIRE_BATTLE_MODE.get(), MAX_AIR_JUMPS.get(), MAX_AIR_DASHES.get(),
+                // Nobody can enter Epic Fight's battle mode while DoomForge's combat is on.
+                REQUIRE_BATTLE_MODE.get() && !COMBAT_ENABLED.get(), MAX_AIR_JUMPS.get(), MAX_AIR_DASHES.get(),
                 MIN_TICKS_BETWEEN_MOVES.get(), MIN_AIR_TICKS.get(), SERVER_TIMING_SLACK.get(),
                 DOUBLE_JUMP_COST.get().floatValue(), DASH_COST.get().floatValue(),
                 DOUBLE_JUMP_VELOCITY.get(), DASH_SPEED.get(), DASH_TICKS.get(), DASH_EXIT_SPEED.get(),

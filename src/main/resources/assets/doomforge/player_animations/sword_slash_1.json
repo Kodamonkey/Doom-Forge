@@ -1,0 +1,35 @@
+{
+  "length": 8,
+  "contact": 3,
+  "layer": "upper",
+  "parts": {
+    "right_arm": {
+      "keyframes": [
+        {"tick": 0, "rot": [-130, 35, 25]},
+        {"tick": 2, "rot": [-160, 45, 30], "ease": "ease_out"},
+        {"tick": 3, "rot": [-95, 0, 10], "ease": "ease_in"},
+        {"tick": 5, "rot": [-45, -55, 0], "ease": "ease_out"},
+        {"tick": 8, "rot": [-25, -10, 5], "ease": "ease_in_out"}
+      ]
+    },
+    "body": {
+      "keyframes": [
+        {"tick": 0, "rot": [0, 15, 0]},
+        {"tick": 2, "rot": [0, 20, 0], "ease": "ease_out"},
+        {"tick": 5, "rot": [0, -25, 0], "ease": "ease_in"},
+        {"tick": 8, "rot": [0, 0, 0], "ease": "ease_in_out"}
+      ]
+    }
+  },
+  "first_person": {
+    "right_arm": {
+      "keyframes": [
+        {"tick": 0, "rot": [0, 0, 0]},
+        {"tick": 2, "rot": [20, -20, 40], "offset": [3, 4, 0], "ease": "ease_out"},
+        {"tick": 3, "rot": [-10, 10, 0], "offset": [-3, 2, -2], "ease": "ease_in"},
+        {"tick": 5, "rot": [-30, 30, -50], "offset": [-10, -1, -2], "ease": "ease_out"},
+        {"tick": 8, "rot": [0, 0, 0], "ease": "ease_in_out"}
+      ]
+    }
+  }
+}

@@ -1,10 +1,12 @@
 package dev.doomforge.anim.core;
 
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Optional;
 
 /**
  * One clip being played: where it is, and how strongly it shows while it fades in and out. Times are
- * game time plus the partial tick, as doubles: in an old world a float cannot hold the fraction.
+ * ticks plus the partial tick, as doubles: after many hours a float cannot hold the fraction.
  */
 public final class ClipPlayback {
     public static final int FADE_IN_TICKS = 1;
@@ -14,7 +16,9 @@ public final class ClipPlayback {
     private final double startTick;
     private final int targetContact;
     private final int targetDuration;
-    private final boolean chained;
+    /** What the previous clip was showing when this one started; the fade-in leaves from there. */
+    private final Map<Part, Sample> from = new EnumMap<>(Part.class);
+    private final Map<FpPart, Sample> fromFirstPerson = new EnumMap<>(FpPart.class);
     /** Ticks after the start at which the pose freezes and the fade-out begins. */
     private float endElapsed;
 
@@ -24,15 +28,22 @@ public final class ClipPlayback {
     /**
      * @param targetContact  tick after the start on which the clip's contact must fall
      * @param targetDuration ticks the clip must take; ignored by a loop, which lasts until {@link #stop}
-     * @param chained        true to skip the fade-in because another clip was already showing
+     * @param previous       the clip this one replaces, or null; its pose blends into the new one
      */
-    public ClipPlayback(Clip clip, double startTick, int targetContact, int targetDuration, boolean chained) {
+    public ClipPlayback(Clip clip, double startTick, int targetContact, int targetDuration, ClipPlayback previous) {
         this.clip = clip;
         this.startTick = startTick;
         this.targetContact = targetContact;
         this.targetDuration = targetDuration;
-        this.chained = chained;
         this.endElapsed = clip.loop() ? Float.POSITIVE_INFINITY : targetDuration;
+        if (previous != null) {
+            for (Part part : Part.values()) {
+                previous.sample(part, startTick).ifPresent(s -> from.put(part, s));
+            }
+            for (FpPart part : FpPart.values()) {
+                previous.sampleFirstPerson(part, startTick).ifPresent(s -> fromFirstPerson.put(part, s));
+            }
+        }
     }
 
     /** Freezes the pose and starts fading out, unless that already happened. */
@@ -42,30 +53,40 @@ public final class ClipPlayback {
 
     public boolean finished(double now) { return elapsed(now) >= endElapsed + FADE_OUT_TICKS; }
 
+    /** How strongly the clip shows when nothing was showing before it. */
     public float weight(double now) {
+        return finished(now) ? 0f : fadeIn(now) * fadeOut(now);
+    }
+
+    /** Taken at the end tick once the clip is over, so stopping during the fade-in never jumps up. */
+    private float fadeIn(double now) {
+        return Math.clamp(Math.min(elapsed(now), endElapsed) / FADE_IN_TICKS, 0f, 1f);
+    }
+
+    private float fadeOut(double now) {
         float elapsed = elapsed(now);
-        if (elapsed < 0 || finished(now)) return 0f;
-        // Taken at the end tick once it is over, so stopping during the fade-in never jumps up.
-        float in = chained ? 1f : Math.clamp(Math.min(elapsed, endElapsed) / FADE_IN_TICKS, 0f, 1f);
-        float out = elapsed <= endElapsed ? 1f : 1f - (elapsed - endElapsed) / FADE_OUT_TICKS;
-        return in * out;
+        return elapsed <= endElapsed ? 1f : 1f - (elapsed - endElapsed) / FADE_OUT_TICKS;
     }
 
     /** Empty if the clip does not move this part or has finished. */
     public Optional<Sample> sample(Part part, double now) {
         Track track = clip.parts().get(part);
-        return track == null ? Optional.empty() : sample(track, track.mode(), now);
+        return track == null ? Optional.empty() : sample(track, track.mode(), from.get(part), now);
     }
 
     /** Like {@link #sample}, for the first-person view, where clips always add to the game's pose. */
     public Optional<Sample> sampleFirstPerson(FpPart part, double now) {
         Track track = clip.firstPerson().get(part);
-        return track == null ? Optional.empty() : sample(track, Mode.ADD, now);
+        return track == null ? Optional.empty() : sample(track, Mode.ADD, fromFirstPerson.get(part), now);
     }
 
-    private Optional<Sample> sample(Track track, Mode mode, double now) {
+    private Optional<Sample> sample(Track track, Mode mode, Sample before, double now) {
         if (finished(now)) return Optional.empty();
-        return Optional.of(new Sample(ClipSampler.sample(track, clipTick(now)), mode, weight(now)));
+        PartPose pose = ClipSampler.sample(track, clipTick(now));
+        if (before == null || before.mode() != mode) return Optional.of(new Sample(pose, mode, weight(now)));
+        float in = fadeIn(now);
+        float weight = (before.weight() + (1f - before.weight()) * in) * fadeOut(now);
+        return Optional.of(new Sample(PartPose.lerp(before.pose(), pose, in), mode, weight));
     }
 
     private float clipTick(double now) {

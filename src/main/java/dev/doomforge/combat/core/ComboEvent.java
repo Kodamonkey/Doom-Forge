@@ -4,7 +4,11 @@ import java.util.List;
 
 /** Something that happened to hit number {@code hit} (from 0), started by the press numbered {@code seq}. */
 public record ComboEvent(Type type, int hit, int seq) {
-    public enum Type { STARTED, IMPACT, ENDED, CANCELLED }
+    public enum Type {
+        STARTED, IMPACT, ENDED, CANCELLED,
+        /** A press that was waiting for its turn and will never become a hit; {@code hit} means nothing. */
+        DROPPED
+    }
 
     /** True if the hit started by the press {@code seq} was cancelled among these events. */
     public static boolean cancelled(List<ComboEvent> events, int seq) {

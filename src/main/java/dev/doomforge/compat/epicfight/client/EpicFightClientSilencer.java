@@ -8,6 +8,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import yesman.epicfight.api.client.event.EpicFightClientEventHooks;
+import yesman.epicfight.client.events.engine.RenderEngine;
 import yesman.epicfight.client.input.EpicFightKeyMappings;
 
 /** While DoomForge's own combat is on, players keep Minecraft's model and camera instead of Epic Fight's. */
@@ -45,6 +46,8 @@ public final class EpicFightClientSilencer {
             while (EpicFightKeyMappings.SWITCH_MODE.consumeClick()) {
                 // Dropped on purpose.
             }
+            // It starts out visible in every world, battle mode or not. Does nothing once hidden.
+            RenderEngine.getInstance().battleModeHUD.slideDown();
         }
     }
 }
