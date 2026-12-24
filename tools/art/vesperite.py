@@ -72,20 +72,20 @@ class Canvas:
 
 RAW = """
 ................
-....11111.......
-..116665511.....
-.16665554G431...
-.1655544GG4320..
-1555443Gg33320..
-154443GG3322210.
-14443Gg332200110
-.133gg3322165530
-.033222201654G30
-..0222220154G320
-....0000.033g220
-.........0322200
-..........0000..
-................
+.....111110.....
+...1177665410...
+..17766657G430..
+.1766665764G320.
+.166665574gG320.
+16655557544G330.
+1555557G443g2110
+144447gG43321650
+03337G4433216G40
+.03334g33321G430
+..022333220154g0
+...0022200144320
+.....000..03320.
+...........000..
 ................
 """
 
@@ -331,53 +331,53 @@ DAGGER_IN_HAND = """
 
 
 def greatsword():
-    """32x32, for the hand only: big as it is, its pixels end up the size of any other sword's."""
+    """32x32, for the hand only: big as it is, its pixels end up the size of any other sword's.
+
+    Measured along the blade (u, from the pommel) and across it (v, negative on the side of the light).
+    """
     c = Canvas(32)
-    vein = "GGgG.gGGg.GgG.G"
-    for y in range(20):
-        x = 27 - y
-        for i, letter in enumerate("165423430" if y % 7 else "175423430"):
-            c.put(x + i, y, letter)
-        if 4 <= y < 4 + len(vein) and vein[y - 4] != ".":
-            c.put(x + 4, y, vein[y - 4])
-    # The point: the outline follows the corner of the texture.
-    for i in range(5):
-        c.put(27 + i, 0, "1")
-        c.put(31, i, "1" if i < 2 else "0")
-    for x, y, letter in [(27, 1, "7"), (28, 1, "7"), (29, 1, "6"), (30, 1, "6"), (30, 2, "5"), (30, 3, "4"), (30, 4, "3"),
-                         (29, 2, "5"), (28, 2, "6"), (29, 3, "4")]:
-        c.put(x, y, letter)
-    # Two cracks that leave the vein.
-    for x, y, letter in [(21, 9, "g"), (20, 9, "G"), (19, 14, "g"), (18, 14, "G")]:
-        c.put(x, y, letter)
-    # The guard: one wing, and the same one on the other side of the blade, in the shade.
-    wing = Canvas.of("""
-        .11.......
-        1661......
-        156611....
-        .1455611..
-        ..1445561.
-        ...1444556
-        ....144445
-        .....11444
-        .......114
-    """)
-    shade = {"1": "0", "6": "4", "5": "3", "4": "3", ".": "."}
-    for y, row in enumerate(wing.px):
-        for x, letter in enumerate(row):
-            if letter != ".":
-                c.put(1 + x, 11 + y, letter)
-                c.put(31 - 11 - y, 31 - 1 - x, shade[letter])
-    for y in range(20, 29):
-        for i, letter in enumerate("kmlk" if y % 2 else "kllk"):
-            c.put(29 - y + i, y, letter)
-    c.stamp(9, 17, """
-        .1111.
-        14GG40
+
+    def part(x, y):
+        if not (0 <= x < 32 and 0 <= y < 32):
+            return ""
+        u, side = x + 31 - y, abs(x - 31 + y)
+        if side <= 13 and abs(u - 18 - side * side // 40) <= 3:
+            return "guard"
+        # The lugs near the guard keep the other blade off the hand.
+        wide = 4 if u < 27 else 7 - abs(u - 29) // 2 if u < 32 else min(5, (64 - u) * 2 // 3)
+        return "blade" if u > 18 and side <= wide else ""
+
+    vein = "gG*GgGG*Gg.gGGg."
+    for y in range(32):
+        for x in range(32):
+            u, v = x + 31 - y, x - 31 + y
+            side, here = abs(v), part(x, y)
+            around = [part(x - 1, y), part(x + 1, y), part(x, y - 1), part(x, y + 1)]
+            if 5 <= u <= 16 and side <= 2:
+                c.put(x, y, "k" if side == 2 else "m" if u % 4 < 2 and v <= 0 else "l")
+            if here and ("" in around or here == "guard" and "blade" in around):
+                c.put(x, y, "1" if v < 0 else "0")
+            elif here == "guard":
+                top = u > 18 + side * side // 40
+                c.put(x, y, ("6" if top else "5") if v < 0 else "4" if top else "3")
+            elif here == "blade" and side <= 1 and u < 56:
+                c.put(x, y, vein[u // 2 % len(vein)].replace(".", "2") if v == 0 else "2")
+            elif here == "blade":
+                edge = not part(x - 2 if v < 0 else x + 2, y)
+                if v < 0:
+                    c.put(x, y, ("7" if u % 14 < 5 else "6") if edge else "5")
+                else:
+                    c.put(x, y, "3" if edge else "4")
+    # A crack that leaves the vein on each side.
+    for u, v, letter in [(40, 2, "G"), (41, 3, "g"), (46, -2, "G"), (47, -3, "g"), (34, -2, "g")]:
+        c.put((u + v) // 2, 31 - (u - v) // 2, letter)
+    c.stamp(6, 19, """
+        ..00..
+        .1GG0.
         1G**G0
         1G**G0
-        14gg30
-        .0000.
+        .1gg0.
+        ..00..
     """)
     c.stamp(0, 27, """
         .111.

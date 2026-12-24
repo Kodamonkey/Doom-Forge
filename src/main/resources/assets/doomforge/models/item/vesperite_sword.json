@@ -5,6 +5,11 @@
     "layer0": "doomforge:item/vesperite_sword",
     "layer1": "doomforge:item/vesperite_sword_veins"
   },
+  "render_types": {
+    "neoforge:item_unlit": [
+      1
+    ]
+  },
   "neoforge_data": {
     "layers": {
       "1": {

@@ -104,10 +104,8 @@ public final class ClientCombat {
             event.setCanceled(true);
             event.setSwingHand(false);
             if (!attackWasDown) {
-                // A new click that this tick's hotbar change hid from onClientTickPre. Minecraft only
-                // reports the change next tick, and the server would refuse a press with the old item.
+                // A new click that this tick's hotbar change hid from onClientTickPre.
                 pendingPresses++;
-                mc.player.connection.send(new ServerboundSetCarriedItemPacket(mc.player.getInventory().selected));
             }
             if (mc.gameMode.isDestroying()) {
                 mc.gameMode.stopDestroyBlock(); // Mining with another tool when the sword came out.
@@ -135,6 +133,9 @@ public final class ClientCombat {
         if (pressed) {
             int seq = ++nextSeq;
             if (data.combo.press(now, seq, flags, tuning, false) != PressResult.IGNORED) {
+                // Minecraft only reports a hotbar change next tick, and the server would judge the press by the
+                // old item: refuse it, or start a hit of another kind of weapon and then cut it.
+                player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
                 PacketDistributor.sendToServer(new ComboPressPayload(seq, data.combo.startsOver()));
             }
         }

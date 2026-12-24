@@ -12,6 +12,11 @@
       "layer0": "doomforge:item/vesperite_dagger_in_hand",
       "layer1": "doomforge:item/vesperite_dagger_in_hand_veins"
     },
+    "render_types": {
+      "neoforge:item_unlit": [
+        1
+      ]
+    },
     "neoforge_data": {
       "layers": {
         "1": {

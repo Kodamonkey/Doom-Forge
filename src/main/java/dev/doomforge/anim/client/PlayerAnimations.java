@@ -83,7 +83,8 @@ public final class PlayerAnimations {
 
     @SubscribeEvent
     public static void onClientTickPost(ClientTickEvent.Post event) {
-        PLAYING.values().removeIf(p -> p.clip.finished(AnimClock.ticks()));
+        // A tick late, for whoever follows a clip a little behind (the second dagger). Finished, it shows nothing.
+        PLAYING.values().removeIf(p -> p.clip.finished(AnimClock.ticks() - 1));
     }
 
     @SubscribeEvent

@@ -13,12 +13,14 @@ import dev.doomforge.gear.GearItems;
 import dev.doomforge.gear.GearTab;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryStats;
+import dev.doomforge.sorcery.client.SorceryKeys;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
@@ -26,6 +28,7 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -35,6 +38,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ItemFrame;
@@ -43,11 +47,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.armortrim.ArmorTrim;
+import net.minecraft.world.item.armortrim.TrimMaterials;
+import net.minecraft.world.item.armortrim.TrimPatterns;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.biome.Biome;
@@ -74,7 +82,7 @@ final class GearScenes {
 
     List<Scene> all() {
         return List.of(data(), tab(), wall(), held("gear-held-1st", false), held("gear-held-3rd", true), armor(),
-                blocks(), mining(), essence(),
+                blocks(), mining(), essence(), respawn(),
                 combo("gear-greatsword", GearItems.VESPERITE_GREATSWORD, 12, 7.7625F),
                 combo("gear-daggers", GearItems.VESPERITE_DAGGERS, 5, 3.0375F),
                 combo("gear-sword", GearItems.VESPERITE_SWORD, 8, 4.875F),
@@ -82,7 +90,7 @@ final class GearScenes {
                 swing("gear-greatsword-3rd", GearItems.VESPERITE_GREATSWORD, true, 0, 2, 4, 5, 6, 8, 10, 14, 17, 20, 26, 30, 32, 36, 40),
                 swing("gear-daggers-1st", GearItems.VESPERITE_DAGGERS, false, 0, 1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 16, 20),
                 swing("gear-daggers-3rd", GearItems.VESPERITE_DAGGERS, true, 0, 1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 16, 20),
-                reach(), changeWeapon());
+                leftHanded(), daggersAndSpell(), reach(), changeWeapon(), changeWhileClicking());
     }
 
     private static List<ItemStack> items() {
@@ -346,7 +354,20 @@ final class GearScenes {
                 .at(7, () -> PlayerAnimations.play(t.player().getId(), JOINTS, false))
                 .at(8, () -> t.orbit(150, 10, 2.8)).shots(t, 10).at(11, () -> t.orbit(60, 10, 2.8)).shots(t, 12)
                 .at(13, () -> t.orbit(300, 10, 2.8)).shots(t, 14).at(15, () -> t.orbit(200, 10, 2.8)).shots(t, 16)
-                .at(17, () -> PlayerAnimations.stop(t.player().getId(), JOINTS));
+                .at(17, () -> PlayerAnimations.stop(t.player().getId(), JOINTS)).at(18, this::wearTrimmed)
+                .at(24, () -> t.orbit(215, 5, 2.2)).shots(t, 25).at(26, () -> t.orbit(20, 5, 2.2)).shots(t, 27);
+    }
+
+    /** The same with a trim and an enchanted sword: what Minecraft draws on top has to fit. */
+    private void wearTrimmed() {
+        wearAll();
+        t.server(p -> {
+            var trim = new ArmorTrim(p.registryAccess().holderOrThrow(TrimMaterials.GOLD),
+                    p.registryAccess().holderOrThrow(TrimPatterns.SENTRY));
+            ARMOR.forEach(slot -> p.getItemBySlot(slot).set(DataComponents.TRIM, trim));
+            p.getMainHandItem().enchant(p.registryAccess().holderOrThrow(Enchantments.SHARPNESS), 1);
+            return null;
+        });
     }
 
     /** By day and in the dark, where the veins of the ore show. */
@@ -452,6 +473,36 @@ final class GearScenes {
                 });
     }
 
+    /** Minecraft reports the armor as just put on, which is what gives the bonus back; the same as on joining. */
+    private Scene respawn() {
+        return new Scene("gear-respawn").at(-10, () -> {
+            keepInventory(true);
+            wearAll();
+        }).at(0, () -> t.server(p -> {
+            p.kill();
+            return null;
+        })).at(8, () -> t.player().respawn()).at(20, () -> {
+            t.mc.setScreen(null);
+            t.mc.gui.getChat().clearMessages(true); // Or the news of the death shows in the next pictures.
+            keepInventory(false);
+            checkMaximum("the set works after dying with it on", 140);
+            double server = t.server(p -> p.getAttributeValue(GearAttributes.ESSENCE_REGEN));
+            double client = t.player().getAttributeValue(GearAttributes.ESSENCE_REGEN);
+            t.check("and so does its bonus", server == 1.25 && client == 1.25, server + " and " + client);
+        }).at(21, this::wear).at(26, () -> {
+            checkMaximum("and both go with the armor", 100);
+            double regen = t.server(p -> p.getAttributeValue(GearAttributes.ESSENCE_REGEN));
+            t.check("no bonus left behind", regen == 1, regen);
+        });
+    }
+
+    private void keepInventory(boolean on) {
+        t.server(p -> {
+            p.serverLevel().getGameRules().getRule(GameRules.RULE_KEEPINVENTORY).set(on, p.getServer());
+            return null;
+        });
+    }
+
     private ComboState combo() {
         return CombatAttachments.data(t.player()).combo;
     }
@@ -487,6 +538,25 @@ final class GearScenes {
                 t.orbit(140, 8, 3.4);
             }
         }).during(0, last * 5 / 8, this::click).shots(t, ticks);
+    }
+
+    private Scene leftHanded() {
+        return new Scene("gear-left").at(-10, () -> {
+            t.mainHand(HumanoidArm.LEFT);
+            t.give(0, new ItemStack(GearItems.VESPERITE_DAGGERS.get()));
+            t.give(1, new ItemStack(GearItems.VESPERITE_GREATSWORD.get()));
+        }).at(0, this::click).shots(t, 0, 1, 2, 4).at(12, () -> t.orbit(180, 8, 3.4)).at(16, this::click)
+                .shots(t, 14, 17, 18, 20).at(30, () -> t.player().getInventory().selected = 1).at(44, this::click)
+                .shots(t, 42, 48, 50, 53).at(60, () -> t.view(CameraType.FIRST_PERSON)).at(64, this::click)
+                .shots(t, 62, 68, 70, 73);
+    }
+
+    /** The other hand puts its dagger away to cast, and takes it back. */
+    private Scene daggersAndSpell() {
+        return new Scene("gear-daggers-spell").at(-10, () -> t.give(0, new ItemStack(GearItems.VESPERITE_DAGGERS.get())))
+                .at(0, () -> t.press(SorceryKeys.BOLT)).shots(t, -1, 6, 14).at(15, () -> t.release(SorceryKeys.BOLT))
+                .shots(t, 17, 20, 30).at(31, () -> t.orbit(180, 8, 3.4)).at(50, () -> t.press(SorceryKeys.BOLT))
+                .shots(t, 49, 60).at(65, () -> t.release(SorceryKeys.BOLT)).shots(t, 67, 85);
     }
 
     private Scene reach() {
@@ -531,5 +601,20 @@ final class GearScenes {
                     float lost = 20 - t.health(target);
                     t.check("with their own damage", lost > 2 && lost < 3.1, lost);
                 });
+    }
+
+    /** The click and the hotbar key in the same tick: the server has to know the new weapon before the hit. */
+    private Scene changeWhileClicking() {
+        return new Scene("gear-change-click").at(-10, () -> {
+            t.give(0, new ItemStack(GearItems.VESPERITE_GREATSWORD.get()));
+            t.give(1, new ItemStack(GearItems.VESPERITE_DAGGERS.get()));
+            target = t.spawn(EntityType.HUSK, 2.0, 0, false);
+        }).at(0, () -> {
+            click();
+            t.tap(t.mc.options.keyHotbarSlots[1]);
+        }).at(20, () -> {
+            float lost = 20 - t.health(target);
+            t.check("the new weapon strikes", lost > 2 && lost < 3.1, lost);
+        });
     }
 }
