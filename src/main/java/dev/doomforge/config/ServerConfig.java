@@ -1,14 +1,18 @@
 package dev.doomforge.config;
 
+import dev.doomforge.combat.core.ComboTuning;
+import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.mobility.core.MobilityTuning;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.SorceryTuning;
+import java.util.ArrayList;
+import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Server config (sections {@code mobility} and {@code sorcery}); one key per {@link MobilityTuning}
- * and {@link SorceryTuning} component. NeoForge syncs server configs to clients, so client
- * prediction reads the same values.
+ * Server config (sections {@code mobility}, {@code sorcery} and {@code combat}); one key per
+ * {@link MobilityTuning}, {@link SorceryTuning} and {@link ComboTuning} component. NeoForge syncs
+ * server configs to clients, so client prediction reads the same values.
  */
 public final class ServerConfig {
     public static final ModConfigSpec SPEC;
@@ -55,11 +59,44 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue AIM_TOLERANCE_DEGREES;
     private static final ModConfigSpec.IntValue CHARGE_SLACK_TICKS;
 
+    private static final ModConfigSpec.BooleanValue COMBAT_ENABLED;
+    private static final List<HitValues> HITS;
+    private static final ModConfigSpec.IntValue CHAIN_WINDOW_TICKS;
+    private static final ModConfigSpec.DoubleValue REACH_BONUS;
+    private static final ModConfigSpec.DoubleValue ARC_DEGREES;
+    private static final ModConfigSpec.DoubleValue SECONDARY_DAMAGE;
+    private static final ModConfigSpec.IntValue COMBAT_SLACK_TICKS;
+
+    /** The config entries of one hit of the combo. */
+    private record HitValues(ModConfigSpec.IntValue impact, ModConfigSpec.IntValue duration,
+                             ModConfigSpec.DoubleValue damage, ModConfigSpec.DoubleValue knockback) {
+        static HitValues define(ModConfigSpec.Builder b, String name, HitSpec d) {
+            return new HitValues(
+                    b.comment("Tick of the hit on which it lands. Always before its duration ends.")
+                            .defineInRange(name + "Impact", d.impactTick(), 0, 40),
+                    b.comment("Total ticks of the hit.")
+                            .defineInRange(name + "Duration", d.durationTicks(), 1, 60),
+                    b.comment("Damage of the hit, as a share of the weapon's damage.")
+                            .defineInRange(name + "Damage", tidy(d.damageFraction()), 0.0, 10.0),
+                    b.comment("Knockback of the hit, before enchantments.")
+                            .defineInRange(name + "Knockback", tidy(d.knockback()), 0.0, 5.0));
+        }
+
+        HitSpec read() {
+            return new HitSpec(impact.get(), duration.get(), damage.get().floatValue(), knockback.get().floatValue());
+        }
+
+        /** 1.1f as the double 1.1, not 1.10000002384, so the file stays readable. */
+        private static double tidy(float value) {
+            return Double.parseDouble(Float.toString(value));
+        }
+    }
+
     static {
         MobilityTuning d = MobilityTuning.defaults();
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.push("mobility");
-        REQUIRE_BATTLE_MODE = b.comment("Only allow double jump and dash in Epic Fight battle mode.")
+        REQUIRE_BATTLE_MODE = b.comment("Only allow double jump and dash in Epic Fight battle mode. Keep it off while combatEnabled is on: nobody enters that mode then.")
                 .define("requireBattleMode", d.requireBattleMode());
         MAX_AIR_JUMPS = b.comment("Double jumps per flight. 0 disables the double jump.")
                 .defineInRange("maxAirJumps", d.maxAirJumps(), 0, 3);
@@ -145,6 +182,27 @@ public final class ServerConfig {
         CHARGE_SLACK_TICKS = b.comment("Ticks of tolerance the server grants on the bolt charge time the client reports.")
                 .defineInRange("chargeSlackTicks", s.chargeSlackTicks(), 0, 20);
         b.pop();
+
+        ComboTuning c = ComboTuning.defaults();
+        b.push("combat");
+        COMBAT_ENABLED = b.comment("Use DoomForge's own sword combo. Off: Minecraft and Epic Fight fight as they always did.")
+                .define("combatEnabled", c.enabled());
+        List<HitValues> hits = new ArrayList<>();
+        for (int i = 0; i < c.hitCount(); i++) {
+            hits.add(HitValues.define(b, "hit" + (i + 1), c.hit(i)));
+        }
+        HITS = List.copyOf(hits);
+        CHAIN_WINDOW_TICKS = b.comment("Ticks after a hit ends during which the next click continues the combo.")
+                .defineInRange("chainWindowTicks", c.chainWindowTicks(), 0, 100);
+        REACH_BONUS = b.comment("Blocks added to the player's entity interaction range (3 by default) for combo hits.")
+                .defineInRange("reachBonus", c.reachBonus(), 0.0, 4.0);
+        ARC_DEGREES = b.comment("Full width in degrees of the arc a hit covers, centered on the look.")
+                .defineInRange("arcDegrees", c.arcDegrees(), 0.0, 360.0);
+        SECONDARY_DAMAGE = b.comment("Share of the hit's damage dealt to the targets that are not aimed at.")
+                .defineInRange("secondaryDamage", HitValues.tidy(c.secondaryFraction()), 0.0, 1.0);
+        COMBAT_SLACK_TICKS = b.comment("Ticks of tolerance the server grants on the combo's chain window.")
+                .defineInRange("combatSlackTicks", c.serverSlackTicks(), 0, 10);
+        b.pop();
         SPEC = b.build();
     }
 
@@ -182,5 +240,15 @@ public final class ServerConfig {
                 REPULSION_COST.get().floatValue(), REPULSION_COOLDOWN_TICKS.get(), REPULSION_RADIUS.get(),
                 REPULSION_HORIZONTAL.get(), REPULSION_VERTICAL.get(), REPULSION_DAMAGE.get().floatValue(),
                 AIM_TOLERANCE_DEGREES.get(), CHARGE_SLACK_TICKS.get());
+    }
+
+    /** The current combat tuning; the built-in defaults until the config file has been loaded. */
+    public static ComboTuning combat() {
+        if (!SPEC.isLoaded()) {
+            return ComboTuning.defaults();
+        }
+        return new ComboTuning(COMBAT_ENABLED.get(), HITS.stream().map(HitValues::read).toList(),
+                CHAIN_WINDOW_TICKS.get(), REACH_BONUS.get(), ARC_DEGREES.get(),
+                SECONDARY_DAMAGE.get().floatValue(), COMBAT_SLACK_TICKS.get());
     }
 }

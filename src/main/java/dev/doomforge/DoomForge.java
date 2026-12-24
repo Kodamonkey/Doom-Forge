@@ -1,8 +1,10 @@
 package dev.doomforge;
 
 import com.mojang.logging.LogUtils;
+import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.command.DebugCommand;
 import dev.doomforge.compat.epicfight.EpicFightBridge;
+import dev.doomforge.compat.epicfight.EpicFightSilencer;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
@@ -38,6 +40,7 @@ public class DoomForge {
         MobilityAttachments.REGISTRY.register(modBus);
         SorceryAttachments.REGISTRY.register(modBus);
         SorceryEntities.REGISTRY.register(modBus);
+        CombatAttachments.REGISTRY.register(modBus);
         modBus.addListener(MobilityNetwork::register);
         modBus.addListener(SorceryNetwork::register);
 
@@ -52,5 +55,6 @@ public class DoomForge {
         EpicFightBridge.registerIncomingFilter("doomforge:aegis", 3, AegisDefense::tryBlock);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, AegisDefense::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, AegisDeflection::onProjectileImpact);
+        EpicFightSilencer.register(() -> ServerConfig.combat().enabled());
     }
 }

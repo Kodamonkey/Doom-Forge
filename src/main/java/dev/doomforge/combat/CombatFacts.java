@@ -1,0 +1,40 @@
+package dev.doomforge.combat;
+
+import dev.doomforge.combat.core.ComboFlag;
+import dev.doomforge.compat.epicfight.EpicFightBridge;
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.mobility.MobilityAttachments;
+import java.util.EnumSet;
+import java.util.Set;
+import net.minecraft.world.entity.player.Player;
+
+/** Reads from the player what the combo rules need. The same on both sides. */
+public final class CombatFacts {
+    private CombatFacts() {
+    }
+
+    /** {@code chargingBolt} comes from outside because each side tracks the charge its own way. */
+    public static Set<ComboFlag> read(Player player, boolean chargingBolt) {
+        Set<ComboFlag> flags = EnumSet.noneOf(ComboFlag.class);
+        if (!CombatWeapons.isComboWeapon(player.getMainHandItem())) {
+            flags.add(ComboFlag.NO_WEAPON);
+        }
+        if (!player.isAlive() || player.isSpectator() || player.isSleeping() || player.isPassenger()
+                || player.isUnderWater()) {
+            flags.add(ComboFlag.BAD_STATE);
+        }
+        if (player.isUsingItem()) {
+            flags.add(ComboFlag.USING_ITEM);
+        }
+        if (chargingBolt) {
+            flags.add(ComboFlag.CHARGING_BOLT);
+        }
+        if (EpicFightBridge.isMovementLocked(player)) {
+            flags.add(ComboFlag.LOCKED);
+        }
+        if (MobilityAttachments.state(player).dashPushActive(player.level().getGameTime(), ServerConfig.tuning())) {
+            flags.add(ComboFlag.DASHING);
+        }
+        return flags;
+    }
+}
