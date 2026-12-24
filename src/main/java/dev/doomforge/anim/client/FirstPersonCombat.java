@@ -1,0 +1,112 @@
+package dev.doomforge.anim.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import dev.doomforge.DoomForge;
+import dev.doomforge.anim.core.ClipPlayback;
+import dev.doomforge.anim.core.ClipPlayback.Sample;
+import dev.doomforge.anim.core.FpPart;
+import dev.doomforge.anim.core.PartPose;
+import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.config.ServerConfig;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+
+/**
+ * Draws the arm together with a combo weapon in first person, moved by the clip being played. The arm
+ * shows even between hits, so that it does not pop in with each one.
+ */
+@EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
+public final class FirstPersonCombat {
+    private static final float PIXEL = 1.0F / 16.0F;
+
+    private FirstPersonCombat() {
+    }
+
+    @SubscribeEvent
+    public static void onRenderHand(RenderHandEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || event.getHand() != InteractionHand.MAIN_HAND || !ServerConfig.combat().enabled()
+                || !CombatWeapons.isComboWeapon(event.getItemStack()) || player.isScoping()
+                || player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND) {
+            return;
+        }
+        event.setCanceled(true);
+        boolean right = player.getMainArm() == HumanoidArm.RIGHT;
+        int side = right ? 1 : -1;
+        ClipPlayback playing = PlayerAnimations.get(player.getId()).orElse(null);
+        double now = AnimClock.ticks() + (double) event.getPartialTick();
+
+        PoseStack poses = event.getPoseStack();
+        poses.pushPose();
+        // Vanilla's own swing still shows when no clip does: cutting grass, opening a door.
+        float swing = playing == null ? event.getSwingProgress() : 0.0F;
+        float root = Mth.sqrt(swing);
+        poses.translate(side * -0.4F * Mth.sin(root * Mth.PI), 0.2F * Mth.sin(root * Mth.TWO_PI),
+                -0.2F * Mth.sin(swing * Mth.PI));
+        poses.translate(side * 0.56F, -0.52F + event.getEquipProgress() * -0.6F, -0.72F);
+        swingRotation(poses, side, swing);
+        apply(poses, playing, FpPart.RIGHT_ARM, side, now);
+
+        poses.pushPose();
+        apply(poses, playing, FpPart.ITEM, side, now);
+        mc.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(player, event.getItemStack(),
+                right ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
+                !right, poses, event.getMultiBufferSource(), event.getPackedLight());
+        poses.popPose();
+
+        if (!player.isInvisible()
+                && mc.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer) {
+            poses.pushPose();
+            // Vanilla's bare arm (ItemInHandRenderer.renderPlayerArm), measured from the hand's anchor.
+            poses.translate(side * 0.08F, -0.08F, 0.0F);
+            poses.mulPose(Axis.YP.rotationDegrees(side * 45.0F));
+            poses.translate(side * -1.0F, 3.6F, 3.5F);
+            poses.mulPose(Axis.ZP.rotationDegrees(side * 120.0F));
+            poses.mulPose(Axis.XP.rotationDegrees(200.0F));
+            poses.mulPose(Axis.YP.rotationDegrees(side * -135.0F));
+            poses.translate(side * 5.6F, 0.0F, 0.0F);
+            if (right) {
+                renderer.renderRightHand(poses, event.getMultiBufferSource(), event.getPackedLight(), player);
+            } else {
+                renderer.renderLeftHand(poses, event.getMultiBufferSource(), event.getPackedLight(), player);
+            }
+            poses.popPose();
+        }
+        poses.popPose();
+    }
+
+    /** The rotation of ItemInHandRenderer.applyItemArmAttackTransform; nothing at all when not swinging. */
+    private static void swingRotation(PoseStack poses, int side, float swing) {
+        float late = Mth.sin(swing * swing * Mth.PI);
+        float early = Mth.sin(Mth.sqrt(swing) * Mth.PI);
+        poses.mulPose(Axis.YP.rotationDegrees(side * (45.0F + late * -20.0F)));
+        poses.mulPose(Axis.ZP.rotationDegrees(side * early * -20.0F));
+        poses.mulPose(Axis.XP.rotationDegrees(early * -80.0F));
+        poses.mulPose(Axis.YP.rotationDegrees(side * -45.0F));
+    }
+
+    /** Clips are drawn for the right hand; the left one gets them in a mirror. */
+    private static void apply(PoseStack poses, ClipPlayback playing, FpPart part, int side, double now) {
+        Sample s = playing == null ? null : playing.sampleFirstPerson(part, now).orElse(null);
+        if (s == null) {
+            return;
+        }
+        PartPose pose = s.pose();
+        float w = s.weight();
+        poses.translate(side * pose.offX() * w * PIXEL, pose.offY() * w * PIXEL, pose.offZ() * w * PIXEL);
+        poses.mulPose(Axis.ZP.rotationDegrees(side * pose.rotZ() * w));
+        poses.mulPose(Axis.YP.rotationDegrees(side * pose.rotY() * w));
+        poses.mulPose(Axis.XP.rotationDegrees(pose.rotX() * w));
+    }
+}
