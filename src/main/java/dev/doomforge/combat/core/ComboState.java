@@ -116,7 +116,9 @@ public final class ComboState {
      */
     public boolean cancelSeq(int seq) {
         if (active && activeSeq == seq) {
+            boolean laterPress = buffered;
             cancel();
+            buffered = laterPress;
             return true;
         }
         if (buffered && bufferedSeq == seq) buffered = false;

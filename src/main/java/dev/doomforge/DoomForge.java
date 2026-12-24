@@ -2,6 +2,8 @@ package dev.doomforge;
 
 import com.mojang.logging.LogUtils;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.net.CombatNetwork;
+import dev.doomforge.combat.server.ServerCombat;
 import dev.doomforge.command.DebugCommand;
 import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.compat.epicfight.EpicFightSilencer;
@@ -43,10 +45,12 @@ public class DoomForge {
         CombatAttachments.REGISTRY.register(modBus);
         modBus.addListener(MobilityNetwork::register);
         modBus.addListener(SorceryNetwork::register);
+        modBus.addListener(CombatNetwork::register);
 
         NeoForge.EVENT_BUS.addListener(DebugCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(SorceryTicker::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(ServerCombat::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, MobilityTicker::onFall);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onFlyableFall);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DashInvulnerability::onIncomingDamage);

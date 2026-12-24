@@ -1,0 +1,147 @@
+package dev.doomforge.combat.client;
+
+import dev.doomforge.DoomForge;
+import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatData;
+import dev.doomforge.combat.CombatFacts;
+import dev.doomforge.combat.CombatSounds;
+import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.combat.core.ComboEvent;
+import dev.doomforge.combat.core.ComboFlag;
+import dev.doomforge.combat.core.ComboTuning;
+import dev.doomforge.combat.core.PressResult;
+import dev.doomforge.combat.net.ComboPressPayload;
+import dev.doomforge.combat.net.ComboRejectedPayload;
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.sorcery.client.ClientSorcery;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * Takes the attack button while a combo weapon is held, runs the combo at once and tells the server,
+ * which runs the same rules and deals the damage (design 6 and 11.1).
+ */
+@EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
+public final class ClientCombat {
+    /** Presses taken from Minecraft at the start of this tick. */
+    private static int pendingPresses;
+    private static int nextSeq;
+
+    private ClientCombat() {
+    }
+
+    /** True when the attack button belongs to the combo and not to Minecraft. */
+    static boolean claimsAttack(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        if (player == null || mc.level == null || mc.screen != null || !ServerConfig.combat().enabled()
+                || !CombatWeapons.isComboWeapon(player.getMainHandItem())
+                || player.isSpectator() || player.isPassenger() || player.isUnderWater()) {
+            return false;
+        }
+        HitResult hit = mc.hitResult;
+        if (hit instanceof EntityHitResult entityHit) {
+            // Boats, frames, crystals and armor stands still break with a vanilla attack.
+            return entityHit.getEntity() instanceof LivingEntity living && !(living instanceof ArmorStand);
+        }
+        if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
+            BlockPos pos = blockHit.getBlockPos();
+            BlockState state = mc.level.getBlockState(pos);
+            boolean breaksAtOnce = !state.isAir() && state.getDestroyProgress(player, mc.level, pos) >= 1.0F;
+            return !breaksAtOnce && !state.is(CombatWeapons.WEAPON_BREAKABLE);
+        }
+        return true;
+    }
+
+    /** Before Minecraft reads its keys: the clicks it never gets to see. */
+    @SubscribeEvent
+    public static void onClientTickPre(ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (claimsAttack(mc)) {
+            while (mc.options.keyAttack.consumeClick()) {
+                pendingPresses++;
+            }
+        }
+    }
+
+    /**
+     * Holding the button on a block makes Minecraft attack it every tick without a click. High priority:
+     * Epic Fight listens at normal priority and skips cancelled events.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
+        if (event.isAttack() && claimsAttack(Minecraft.getInstance())) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+        }
+    }
+
+    /** Low priority, to run after ClientSorcery: a spell cast this tick already cuts the hit. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onClientTickPost(ClientTickEvent.Post event) {
+        boolean pressed = pendingPresses > 0;
+        pendingPresses = 0;
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        ComboTuning tuning = ServerConfig.combat();
+        CombatData data = CombatAttachments.data(player);
+        data.applyCuts(MobilityAttachments.state(player).lastDashStart(), ClientSorcery.castCount());
+        Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.chargingBolt());
+        if (pressed) {
+            int seq = ++nextSeq;
+            if (data.combo.press(now, seq, flags, tuning, false) != PressResult.IGNORED) {
+                PacketDistributor.sendToServer(new ComboPressPayload(seq, data.combo.startsOver()));
+            }
+        }
+        List<ComboEvent> events = data.combo.tick(now, flags, tuning, false);
+        for (ComboEvent e : events) {
+            switch (e.type()) {
+                case STARTED -> {
+                    if (!ComboEvent.cancelled(events, e.seq())) {
+                        MobilityAttachments.state(player).endIFrames(now);
+                    }
+                }
+                case IMPACT -> player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
+                        CombatSounds.SLASH, SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME,
+                        CombatSounds.slashPitch(e.hit()), false);
+                case ENDED, CANCELLED -> {
+                }
+            }
+        }
+    }
+
+    /** Network handler for a refused press. Runs on the main thread, on a client only. */
+    public static void onRejected(ComboRejectedPayload payload) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            CombatAttachments.data(player).combo.cancelSeq(payload.seq());
+        }
+    }
+
+    /** Static state must not leak into the next world. */
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        pendingPresses = 0;
+    }
+}

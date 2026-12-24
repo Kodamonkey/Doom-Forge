@@ -192,4 +192,20 @@ class ComboStateTest {
         c.cancel();
         assertEquals(STARTED, c.press(104, 2, OK, T, false));
     }
+    @Test void cancelSeqKeepsALaterPress() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 101);
+        c.press(102, 2, OK, T, false);
+        assertTrue(c.cancelSeq(1));                        // refused by the server, which took press 2
+        assertEquals(List.of("103 CANCELLED 0", "103 STARTED 0", "106 IMPACT 0"), run(c, 103, 106));
+        assertEquals(2, c.activeSeq());
+    }
+    @Test void aHitCutBeforeItsFirstTickIsTellable() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false);
+        assertFalse(ComboEvent.cancelled(c.tick(100, OK, T, false), 1));
+        ComboState cut = new ComboState();
+        cut.press(100, 1, OK, T, false); cut.cancel();
+        assertTrue(ComboEvent.cancelled(cut.tick(101, OK, T, false), 1));
+    }
 }

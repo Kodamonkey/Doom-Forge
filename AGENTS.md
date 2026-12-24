@@ -56,7 +56,7 @@ En Windows con PowerShell usa `.\gradlew` en lugar de `./gradlew`.
 
 `runServer` no termina solo y la primera vez se detiene hasta que el dueño acepte el EULA. Cómo lo arranca y lo detiene un agente: plan de la Etapa 1, sección "Cómo arranca un agente el servidor".
 
-Comprobaciones de las reglas 1 a 3 (Git Bash). La primera, la segunda y la cuarta no deben imprimir nada; la tercera solo puede listar `MobilityNetwork.java` y `SorceryNetwork.java` (la excepción de la lambda de `playToClient`):
+Comprobaciones de las reglas 1 a 3 (Git Bash). La primera, la segunda y la cuarta no deben imprimir nada; la tercera solo puede listar `MobilityNetwork.java`, `SorceryNetwork.java` y `CombatNetwork.java` (la excepción de la lambda de `playToClient`):
 
 ```bash
 grep -rlE "^import (static )?yesman" src/main/java | grep -v "/compat/epicfight/"

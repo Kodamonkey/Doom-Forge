@@ -50,12 +50,24 @@ public final class ClientSorcery {
     private static int heldTicks;
     /** Client ticks since the last accepted local cast; drives the essence bar's visibility. */
     private static int ticksSinceCast = Integer.MAX_VALUE;
+    /** Accepted local casts. Never reset: only a change in it means something. */
+    private static int castCount;
 
     private ClientSorcery() {
     }
 
     public static int ticksSinceCast() {
         return ticksSinceCast;
+    }
+
+    /** True while the bolt key is held and its charge grows. */
+    public static boolean chargingBolt() {
+        return charging;
+    }
+
+    /** Goes up by one with every cast accepted here, so the combo can notice a new one. */
+    public static int castCount() {
+        return castCount;
     }
 
     /** Static state must not leak into the next world. */
@@ -235,6 +247,7 @@ public final class ClientSorcery {
                     SorcerySounds.AEGIS_RAISE_PITCH);
         }
         ticksSinceCast = 0;
+        castCount++;
         Vector3f aim = Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector();
         PacketDistributor.sendToServer(
                 new SorceryRequestPayload(SorceryAction.CAST, spell, chargeTicks, aim.x(), aim.y(), aim.z()));

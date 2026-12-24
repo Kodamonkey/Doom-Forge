@@ -1,0 +1,83 @@
+package dev.doomforge.combat.server;
+
+import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatData;
+import dev.doomforge.combat.CombatFacts;
+import dev.doomforge.combat.CombatSounds;
+import dev.doomforge.combat.core.ComboEvent;
+import dev.doomforge.combat.core.ComboTuning;
+import dev.doomforge.combat.core.PressResult;
+import dev.doomforge.combat.net.ComboPressPayload;
+import dev.doomforge.combat.net.ComboRejectedPayload;
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.core.SorceryTuning;
+import java.util.List;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** Server authority over the combo: runs the same rules as the client and lands the hits (design 11.2). */
+public final class ServerCombat {
+    private ServerCombat() {
+    }
+
+    /** Network entry point. */
+    public static void onPress(ServerPlayer player, ComboPressPayload payload) {
+        player.resetLastActionTime();
+        long now = player.level().getGameTime();
+        CombatData data = CombatAttachments.data(player);
+        applyCuts(player, data);
+        PressResult result = data.combo.press(now, payload.seq(), payload.startOver(),
+                CombatFacts.read(player, chargingBolt(player, now)), ServerConfig.combat(), true);
+        if (result == PressResult.IGNORED) {
+            PacketDistributor.sendToPlayer(player, new ComboRejectedPayload(payload.seq()));
+        }
+    }
+
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        ComboTuning tuning = ServerConfig.combat();
+        CombatData data = CombatAttachments.data(player);
+        applyCuts(player, data);
+        List<ComboEvent> events =
+                data.combo.tick(now, CombatFacts.read(player, chargingBolt(player, now)), tuning, true);
+        for (ComboEvent e : events) {
+            switch (e.type()) {
+                case STARTED -> {
+                    // Attacking gives up what is left of the dash's i-frames (design 7.3). Not if a dash
+                    // already cut this very hit: then the window is the new dash's.
+                    if (!ComboEvent.cancelled(events, e.seq())) {
+                        MobilityAttachments.state(player).endIFrames(now);
+                    }
+                }
+                case IMPACT -> {
+                    // playSound(player, ...) excludes that player: they hear it from client prediction.
+                    player.level().playSound(player, player.getX(), player.getY(), player.getZ(),
+                            CombatSounds.SLASH, SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME,
+                            CombatSounds.slashPitch(e.hit()));
+                    StrikeExecutor.strike(player, e.hit(), tuning);
+                }
+                case ENDED, CANCELLED -> {
+                }
+            }
+        }
+    }
+
+    private static void applyCuts(ServerPlayer player, CombatData data) {
+        data.applyCuts(MobilityAttachments.state(player).lastDashStart(),
+                SorceryAttachments.state(player).castCount());
+    }
+
+    /** A cancelled charge tells the server nothing, so its mark only counts while the charge could still last. */
+    private static boolean chargingBolt(ServerPlayer player, long now) {
+        long start = SorceryAttachments.charge(player).start;
+        SorceryTuning tuning = ServerConfig.sorcery();
+        return start >= 0 && now - start <= tuning.boltCancelTicks() + tuning.chargeSlackTicks();
+    }
+}

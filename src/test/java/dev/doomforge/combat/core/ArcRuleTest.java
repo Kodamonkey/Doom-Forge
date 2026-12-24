@@ -53,4 +53,12 @@ class ArcRuleTest {
     @Test void badLookHitsNothing() {
         assertFalse(ArcRule.select(Vec.ZERO, 3, List.of(at(1, 0, 0, 2, true)), T).hitsAnything());
     }
+    @Test void bystandersAreOnlyHitWhenAimedAt() {
+        assertFalse(ArcRule.select(NORTH, 3, List.of(at(1, 40, 0, 2, false)), T).hitsAnything());
+        assertEquals(1, ArcRule.select(NORTH, 3, List.of(at(1, 3, 0, 2, false)), T).principal());
+    }
+    @Test void bystanderCloserToTheCrosshairDoesNotShieldTheEnemy() {
+        ArcResult r = ArcRule.select(NORTH, 3, List.of(at(1, 20, 0, 2, false), at(2, 30, 0, 2, true)), T);
+        assertEquals(new ArcResult(2, List.of()), r);
+    }
 }

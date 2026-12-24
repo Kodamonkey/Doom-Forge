@@ -8,10 +8,16 @@ import java.util.List;
 public final class ArcRule {
     /** Angles closer than this, in degrees, count as equal. */
     private static final double ANGLE_EPSILON = 1e-6;
+    /** How close to the crosshair, in degrees, a bystander must be to count as aimed at. */
+    private static final double AIMED_DEGREES = 5.0;
 
     private ArcRule() {}
 
-    /** The target closest to the crosshair takes the hit; the other eligible ones in the arc are secondaries. */
+    /**
+     * The target closest to the crosshair takes the hit; the other eligible ones in the arc are
+     * secondaries. One that is not eligible (a pet, a villager, a cow) is only hit when aimed at, so
+     * a slash next to it does nothing to it.
+     */
     public static ArcResult select(Vec look, double reach, List<TargetFacts> candidates, ComboTuning t) {
         if (look.normalized().equals(Vec.ZERO)) return ArcResult.NONE;
         List<TargetFacts> valid = new ArrayList<>();
@@ -21,6 +27,7 @@ public final class ArcRule {
             if (!c.visible() || !(c.boxDistance() < reach) || !c.toAim().isFinite()) continue;
             double angle = angleDegrees(look, c.toAim());
             if (angle > t.arcDegrees() / 2 + ANGLE_EPSILON) continue;
+            if (!c.secondaryEligible() && angle > AIMED_DEGREES) continue;
             valid.add(c);
             boolean tie = Math.abs(angle - bestAngle) < ANGLE_EPSILON;
             if (principal == null || (tie ? c.boxDistance() < principal.boxDistance() : angle < bestAngle)) {
