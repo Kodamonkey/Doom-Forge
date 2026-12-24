@@ -54,7 +54,11 @@ public final class FirstPersonCombat {
         float root = Mth.sqrt(swing);
         poses.translate(side * -0.4F * Mth.sin(root * Mth.PI), 0.2F * Mth.sin(root * Mth.TWO_PI),
                 -0.2F * Mth.sin(swing * Mth.PI));
-        poses.translate(side * 0.56F, -0.52F + event.getEquipProgress() * -0.6F, -0.72F);
+        // Minecraft lowers the hand for a weapon just drawn and for each point of wear, that is, on every
+        // hit that lands. The clip has to stay in view, so it takes over as it fades in.
+        float shown = playing == null ? 0.0F
+                : playing.sampleFirstPerson(FpPart.RIGHT_ARM, now).map(Sample::weight).orElse(0.0F);
+        poses.translate(side * 0.56F, -0.52F + event.getEquipProgress() * -0.6F * (1.0F - shown), -0.72F);
         swingRotation(poses, side, swing);
         apply(poses, playing, FpPart.RIGHT_ARM, side, now);
 

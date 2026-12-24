@@ -26,6 +26,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -109,7 +110,10 @@ public final class ClientCombat {
             event.setCanceled(true);
             event.setSwingHand(false);
             if (!attackWasDown) {
-                pendingPresses++; // A new click that this tick's hotbar change hid from onClientTickPre.
+                // A new click that this tick's hotbar change hid from onClientTickPre. Minecraft only
+                // reports the change next tick, and the server would refuse a press with the old item.
+                pendingPresses++;
+                mc.player.connection.send(new ServerboundSetCarriedItemPacket(mc.player.getInventory().selected));
             }
             if (mc.gameMode.isDestroying()) {
                 mc.gameMode.stopDestroyBlock(); // Mining with another tool when the sword came out.
