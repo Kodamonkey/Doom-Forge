@@ -104,9 +104,17 @@ Los bloques de prueba de las Tareas 1 a 3 quedan como se escribieron; manda el c
 - **Perder el arma a mitad de golpe** cancela, pero el siguiente golpe espera a que termine el tiempo del cortado. Solo `cancel()` (dash o hechizo) corta la recuperación.
 - **`ClipPlayback`** recibe los tiempos en `double`. En un mundo con muchas horas, un `float` pierde la fracción del tick y la animación va a saltos.
 - **Pendientes menores**, para resolver en la tarea que los usa:
-  - Tarea 5: `cancelSeq` del golpe en curso también descarta un clic guardado posterior. Con latencia, el servidor puede dar ese golpe sin que el atacante vea la animación.
+  - Tarea 5: `cancelSeq` del golpe en curso también descartaba un clic guardado posterior. **Resuelto** en la Tarea 5.
   - Tarea 6: una animación `chained` salta a peso completo si la anterior ya se estaba desvaneciendo.
   - Tarea 6: `ClipParser.parse` espera un objeto. `ClipLibrary` comprueba antes que la raíz del archivo lo sea, y si no, lo salta con el mismo aviso.
+- **Pendientes menores de la revisión de las Tareas 4 y 5** (2026-12-24), sin corregir:
+  - Tarea 6, decidir antes de empezarla: el combo del cliente usa la hora del mundo, que retrocede cuando el servidor va lento. El golpe en curso dura de más. Arreglo propuesto: un contador de ticks propio del cliente.
+  - Un clic en el mismo tick en que se cambia a la espada se pierde.
+  - Si se mantiene el botón picando y se cambia a la espada, la grieta queda dibujada y el clic derecho no responde hasta soltar el botón.
+  - Con el PvP apagado, un amigo más cerca de la mira ocupa el lugar del objetivo principal y el zombi recibe la mitad.
+  - `requireBattleMode = true` junto con `combatEnabled = true` deja sin dash ni doble salto. Hoy solo lo avisa el comentario de la configuración.
+  - Si el servidor descarta un clic guardado (por un aturdimiento, por ejemplo), no se lo dice al cliente.
+  - Un golpe bloqueado del todo no suena distinto, y al jugador golpeado no se le inclina la cámara.
 
 ---
 
@@ -837,7 +845,7 @@ Datos:
   2. Con una espada en la mano, en tercera persona (F5): se ve el Steve de Minecraft, no el modelo de Epic Fight. La cámara es la de Minecraft.
   3. Con la espada, pegarle a un mob: por ahora es el golpe de Minecraft (el combo llega en la Tarea 5).
   4. Dash y hechizos funcionan como antes. La barra de estamina aparece cuando no está llena.
-  5. Salir y editar `run/saves/<mundo>/serverconfig/doomforge-server.toml`: `combatEnabled = false`. Volver a entrar: R vuelve a poner el modo batalla de Epic Fight, con su modelo y su cámara.
+  5. Salir y editar `run/config/doomforge-server.toml`: `combatEnabled = false`. Volver a entrar: R vuelve a poner el modo batalla de Epic Fight, con su modelo y su cámara.
   6. Volver a `true`.
 - [ ] **Paso 5: commit.** `feat: add combat data, strike damage type and silence epic fight battle mode`, con su fila del roadmap y `epicfight-integration.md`.
 

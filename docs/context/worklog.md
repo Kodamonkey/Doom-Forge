@@ -17,6 +17,27 @@ Plantilla:
 
 ---
 
+## 2026-12-24 · Combate propio, paso 1: Tareas 4 y 5 (golpes con daño)
+
+**Quién:** Claude (asistente), a pedido del dueño
+**Qué se hizo:**
+- Tarea 4: datos del combate por jugador, sección `combat` en la configuración, tipo de daño `doomforge:strike` y Epic Fight callado (sin modo batalla, sin su modelo ni su cámara).
+- Tarea 5: el clic con espada lanza el combo. El cliente lo juega al momento y el servidor decide el daño.
+- D-048: mascotas, aldeanos y animales pacíficos solo reciben el golpe si la mira les apunta.
+- Una revisión independiente de los dos commits no encontró nada crítico. Se corrigió:
+  - cancelar una carga de la Descarga dejaba la espada sin pegar hasta unos 3 segundos;
+  - un tajo al aire cerca del dragón del End lo hería, porque su caja es enorme;
+  - la R dejaba la barra de Epic Fight en pantalla;
+  - en creativo, el clic sobre pasto o flores no hacía nada;
+  - una mascota cerca de la mira le quitaba el golpe al enemigo.
+- Los pendientes menores quedan en el plan, en "Cambios tras la revisión".
+**Comprobado** (compilado o visto correr): `./gradlew build` en verde, 243 pruebas unitarias; búsquedas de `AGENTS.md` limpias (la tercera lista los tres `*Network.java`); `runServer` llega a `Done (`. Además, un jugador simulado en el servidor de desarrollo, con código desechable que no está en el repositorio, dio los tres golpes: daño, objetivo secundario, encantamientos, durabilidad y corte por dash dieron lo previsto. Los fallos de la carga cancelada, el dragón y la mascota se reprodujeron antes de corregirlos.
+**Leído, sin comprobar:** todo lo del cliente: los clics, la tecla R, el modelo, la cámara, los sonidos y el arreglo del creativo. Compila, pero nadie lo vio en el juego.
+**Falló o quedó raro:** el combo todavía no tiene animación (Tareas 6 y 7).
+**Sigue:** la prueba del dueño con `pruebas-combate-paso-1.md`. Después, la Tarea 6; antes de empezarla hay que decidir el reloj del combo en el cliente.
+
+---
+
 ## 2026-12-24 · Combate propio, paso 1: Tareas 1 a 3 (núcleos)
 
 **Quién:** Claude (asistente), a pedido del dueño

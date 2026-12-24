@@ -61,4 +61,12 @@ class ArcRuleTest {
         ArcResult r = ArcRule.select(NORTH, 3, List.of(at(1, 20, 0, 2, false), at(2, 30, 0, 2, true)), T);
         assertEquals(new ArcResult(2, List.of()), r);
     }
+    @Test void bystanderNearTheCrosshairDoesNotStealTheHit() {
+        ArcResult r = ArcRule.select(NORTH, 3, List.of(at(1, 3, 0, 2, false), at(2, 4, 0, 2, true)), T);
+        assertEquals(new ArcResult(2, List.of()), r);
+    }
+    @Test void bystanderRightUnderTheCrosshairIsHitEvenNextToAnEnemy() {
+        ArcResult r = ArcRule.select(NORTH, 3, List.of(at(1, 0, 0, 2, false), at(2, 4, 0, 2, true)), T);
+        assertEquals(new ArcResult(1, List.of(2)), r);
+    }
 }

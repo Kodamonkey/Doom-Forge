@@ -22,6 +22,7 @@ Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
 La Etapa 1 está cerrada (2026-12-20). El dueño eligió seguir con la Etapa 2, ahora "hechicería y duelistas" (D-037).
 
 - **Cambio de rumbo (2026-12-21, D-045, D-046):** DoomForge deja de depender de Epic Fight, de a poco. El diseño del combate propio está escrito y revisado: `docs/superpowers/specs/2026-12-21-combate-propio-design.md`, en la rama `combate-propio`. El dueño lo aprobó el 2026-12-21. **En curso: el paso 1 (combo de espada)**, con el plan `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md`. Orden: combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos, rediseño de enemigos. Las Partes 2b a 2e quedan en pausa hasta el rediseño de enemigos.
+- **Bloquea las Tareas 4 y 5 del paso 1:** la prueba del dueño en el juego, en la lista `docs/context/pruebas-combate-paso-1.md`. Falta también que vea las decisiones D-047 y D-048.
 - El dueño aprobó el diseño de la Etapa 2 el 2026-12-20 (`docs/superpowers/specs/2026-12-20-etapa-2-design.md`).
 - El código de las Tareas 1 a 6 de la Parte 2a está hecho y revisado (2026-12-21), incluida la revisión final de toda la rama y sus correcciones.
 - **Bloquea el cierre de la Parte 2a:** las pruebas del dueño en el juego de las Tareas 3 a 7 (la Tarea 7 es la matriz completa), en la lista `docs/context/pruebas-etapa-2a.md`. Se le entregan juntas, después de la revisión final, y no tarea por tarea (D-042).

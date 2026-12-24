@@ -52,7 +52,7 @@ public final class ClientCombat {
     /** True when the attack button belongs to the combo and not to Minecraft. */
     static boolean claimsAttack(Minecraft mc) {
         LocalPlayer player = mc.player;
-        if (player == null || mc.level == null || mc.screen != null || !ServerConfig.combat().enabled()
+        if (player == null || mc.level == null || mc.gameMode == null || mc.screen != null || !ServerConfig.combat().enabled()
                 || !CombatWeapons.isComboWeapon(player.getMainHandItem())
                 || player.isSpectator() || player.isPassenger() || player.isUnderWater()) {
             return false;
@@ -65,8 +65,11 @@ public final class ClientCombat {
         if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
             BlockPos pos = blockHit.getBlockPos();
             BlockState state = mc.level.getBlockState(pos);
+            // In creative a sword breaks nothing, and in adventure mode it may not be allowed to.
+            boolean canBreak = player.getMainHandItem().getItem().canAttackBlock(state, mc.level, pos, player)
+                    && !player.blockActionRestricted(mc.level, pos, mc.gameMode.getPlayerMode());
             boolean breaksAtOnce = !state.isAir() && state.getDestroyProgress(player, mc.level, pos) >= 1.0F;
-            return !breaksAtOnce && !state.is(CombatWeapons.WEAPON_BREAKABLE);
+            return !(canBreak && (breaksAtOnce || state.is(CombatWeapons.WEAPON_BREAKABLE)));
         }
         return true;
     }

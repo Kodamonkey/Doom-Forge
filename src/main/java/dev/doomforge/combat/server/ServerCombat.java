@@ -30,6 +30,9 @@ public final class ServerCombat {
         long now = player.level().getGameTime();
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
+        // The client never sends a press while it charges, and tells nobody when it cancels a charge:
+        // a press means that the charge is over.
+        SorceryAttachments.charge(player).start = -1L;
         PressResult result = data.combo.press(now, payload.seq(), payload.startOver(),
                 CombatFacts.read(player, chargingBolt(player, now)), ServerConfig.combat(), true);
         if (result == PressResult.IGNORED) {
@@ -74,7 +77,7 @@ public final class ServerCombat {
                 SorceryAttachments.state(player).castCount());
     }
 
-    /** A cancelled charge tells the server nothing, so its mark only counts while the charge could still last. */
+    /** A cancelled charge tells the server nothing: its mark counts until the next press or until it is too old. */
     private static boolean chargingBolt(ServerPlayer player, long now) {
         long start = SorceryAttachments.charge(player).start;
         SorceryTuning tuning = ServerConfig.sorcery();

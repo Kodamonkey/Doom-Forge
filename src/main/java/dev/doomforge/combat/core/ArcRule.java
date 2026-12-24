@@ -15,8 +15,8 @@ public final class ArcRule {
 
     /**
      * The target closest to the crosshair takes the hit; the other eligible ones in the arc are
-     * secondaries. One that is not eligible (a pet, a villager, a cow) is only hit when aimed at, so
-     * a slash next to it does nothing to it.
+     * secondaries. One that is not eligible (a pet, a villager, a cow) is only hit when aimed at: right
+     * under the crosshair, or next to it with no eligible target in the arc.
      */
     public static ArcResult select(Vec look, double reach, List<TargetFacts> candidates, ComboTuning t) {
         if (look.normalized().equals(Vec.ZERO)) return ArcResult.NONE;
@@ -36,6 +36,11 @@ public final class ArcRule {
             }
         }
         if (principal == null) return ArcResult.NONE;
+        if (!principal.secondaryEligible() && bestAngle > ANGLE_EPSILON) {
+            List<TargetFacts> eligible = candidates.stream().filter(TargetFacts::secondaryEligible).toList();
+            ArcResult withoutBystanders = select(look, reach, eligible, t);
+            if (withoutBystanders.hitsAnything()) return withoutBystanders;
+        }
         List<Integer> secondaries = new ArrayList<>();
         for (TargetFacts c : valid) {
             if (c != principal && c.secondaryEligible()) secondaries.add(c.id());

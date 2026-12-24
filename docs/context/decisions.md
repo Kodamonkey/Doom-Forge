@@ -55,6 +55,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-045 | 2026-12-21 | DoomForge deja de depender de Epic Fight: reemplazo gradual por código y arte propios; imprescindibles los combos y moverse mientras pegas | Dueño | Vigente |
 | D-046 | 2026-12-21 | Combate propio: Epic Fight callado mientras se reemplaza, sin modo batalla, combo con clic izquierdo, guardia y parry con el derecho, crítico ganado con racha, cámara detrás del hombro; Epic Fight se quita antes de la guardia y el parry; el ensayo del gesto se descarta | Dueño | Vigente; diseño `2026-12-21-combate-propio-design.md` aprobado el 2026-12-21 |
 | D-047 | 2026-12-24 | Combo: el cliente avisa si volvió al primer golpe; perder el arma a mitad de golpe no salta su recuperación | Asistente | Vigente; pendiente de ver por el dueño |
+| D-048 | 2026-12-24 | Combo: mascotas, aldeanos y animales pacíficos solo reciben el golpe si la mira les apunta | Asistente | Vigente; pendiente de ver por el dueño |
 
 ---
 
@@ -444,6 +445,15 @@ Lo que el dueño eligió el 2026-12-21, en la conversación de diseño del comba
 
 **Por qué:** salieron de la revisión de las Tareas 1 a 3 del paso 1. El servidor da 2 ticks más para encadenar, así que con un clic 11 o 12 ticks después del golpe anterior el jugador veía el golpe 1 mientras el servidor daba el siguiente. Y cambiar de arma tras el impacto permitía pegar cada 5 ticks en lugar de cada 8, con un 60 % más de daño. Tomada por el asistente el 2026-12-24, pendiente de ver por el dueño.
 **Consecuencia:** `ComboState.press` recibe `startOver` y `ComboPressPayload` lo lleva (Tarea 5 del plan). Mentir en ese dato solo devuelve al golpe 1, así que no da ventaja.
+
+---
+
+## D-048 · Combo: los pacíficos solo reciben el golpe si les apuntas
+
+Una mascota propia, un aliado, un aldeano o un animal pacífico que no te ataca solo puede ser el objetivo principal si la mira lo toca, o si está a 5° o menos de ella y no hay ningún enemigo en el arco. Si no, el tajo no le hace nada, tampoco cuando es el único en el arco.
+
+**Por qué:** el diseño (sección 7.4) hace principal al más cercano a la mira "sea lo que sea". Leído tal cual, un tajo al aire con tu perro a un lado le daba el golpe completo, porque era el único en el arco. La intención del diseño es "si apuntas a una vaca, le pegas a la vaca". Tomada por el asistente el 2026-12-24, pendiente de ver por el dueño.
+**Consecuencia:** `ArcRule.AIMED_DEGREES`. `StrikeExecutor` da ángulo 0 a todo objetivo cuya caja atraviesa la mirada.
 
 ---
 

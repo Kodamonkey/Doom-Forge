@@ -143,9 +143,12 @@ public final class StrikeExecutor {
         return out;
     }
 
-    /** Armor stands are left out: the attack button hits them the vanilla way. */
+    /**
+     * Armor stands are left out: the attack button hits them the vanilla way. So is the ender dragon,
+     * which is not pickable as a whole: its box is far bigger than its body, and only its parts are hit.
+     */
     private static boolean canStrike(ServerPlayer player, LivingEntity e) {
-        return e != player && e.isAlive() && e.isAttackable() && !e.isSpectator() && e != player.getVehicle()
+        return e != player && e.isAlive() && e.isAttackable() && e.isPickable() && !e.isSpectator() && e != player.getVehicle()
                 && !(e instanceof ArmorStand);
     }
 
