@@ -1,7 +1,7 @@
 # DoomForge: combate propio — documento de diseño
 
 - **Fecha:** 2026-12-21
-- **Estado:** borrador para el dueño. Revisado por tres lectores-constructores el 2026-12-21; sus preguntas menores se resolvieron como decisiones del asistente (marcadas en el texto) y dos las decidió el dueño (orden de los pasos y destino del ensayo).
+- **Estado:** aprobado por el dueño el 2026-12-21. Revisado antes por tres lectores-constructores; sus preguntas menores se resolvieron como decisiones del asistente (marcadas en el texto) y dos las decidió el dueño (orden de los pasos y destino del ensayo).
 - **Decisión de fondo:** D-045. DoomForge deja de depender de Epic Fight, de a poco.
 - **Base técnica:** `docs/context/research/2026-12-21-combate-propio-base-tecnica.md` (verificada contra las fuentes de NeoForge 21.1.268) y `docs/context/research/2026-12-21-animaciones-y-combate-fluido.md`.
 - **Reemplaza:**

@@ -21,7 +21,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-011 | 2026-12-19 | La Bruma es propia; el mod de niebla existente solo se lee como referencia | Asistente, delegada por el dueño (2026-12-20) | Vigente |
 | D-012 | 2026-12-19 | Ventanas de parry y esquive iguales en ambas cámaras | Asistente | Vigente |
 | D-013 | 2026-12-19 | La movilidad funciona fuera del modo batalla | Asistente | Vigente |
-| D-014 | 2026-12-19 | No se cancelan ataques con dash, ni se ataca con invulnerabilidad de dash | Asistente | Vigente; la reemplaza el diseño del combate propio (sección 7.3) cuando el dueño lo apruebe (D-046) |
+| D-014 | 2026-12-19 | No se cancelan ataques con dash, ni se ataca con invulnerabilidad de dash | Asistente | Reemplazada por D-046 (diseño del combate propio, sección 7.3; vigente hasta que el paso 1 esté construido) |
 | D-015 | 2026-12-19 | Sin animaciones en la Etapa 1 | Asistente | Vigente |
 | D-016 | 2026-12-19 | Pruebas unitarias solo sobre el núcleo puro en la Etapa 1 | Asistente | Vigente |
 | D-017 | 2026-12-19 | Documentación en español; código y commits en inglés | Asistente | Vigente |
@@ -53,7 +53,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-043 | 2026-12-21 | La Égida mide la dirección entre los centros de los cuerpos; el origen es el proyectil o, si no lo hay, quien causa el daño | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
 | D-044 | 2026-12-21 | Proyectiles desviados por la Égida: flechas y tridentes conservan su regla de recogida; anzuelos y perlas no se desvían; pociones, escupitajo de llama y balas de shulker se destruyen | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
 | D-045 | 2026-12-21 | DoomForge deja de depender de Epic Fight: reemplazo gradual por código y arte propios; imprescindibles los combos y moverse mientras pegas | Dueño | Vigente |
-| D-046 | 2026-12-21 | Combate propio: Epic Fight callado mientras se reemplaza, sin modo batalla, combo con clic izquierdo, guardia y parry con el derecho, crítico ganado con racha, cámara detrás del hombro; Epic Fight se quita antes de la guardia y el parry; el ensayo del gesto se descarta | Dueño | Vigente; el diseño `2026-12-21-combate-propio-design.md` espera su aprobación |
+| D-046 | 2026-12-21 | Combate propio: Epic Fight callado mientras se reemplaza, sin modo batalla, combo con clic izquierdo, guardia y parry con el derecho, crítico ganado con racha, cámara detrás del hombro; Epic Fight se quita antes de la guardia y el parry; el ensayo del gesto se descarta | Dueño | Vigente; diseño `2026-12-21-combate-propio-design.md` aprobado el 2026-12-21 |
 
 ---
 
@@ -415,7 +415,7 @@ Lo que el dueño eligió el 2026-12-21, en la conversación de diseño del comba
 - **Sin modo batalla:** con un arma en la mano, el clic izquierdo siempre hace combos. Para picar se cambia a una herramienta.
 - **Clic derecho:** guardia manteniendo y parry con el tiempo justo ("onda timear y parrear al mob", palabras del dueño).
 - **Golpe fuerte:** un crítico que se gana encadenando golpes y se suelta manteniendo el clic izquierdo.
-- **El dash corta un ataque, con invulnerabilidad.** Reemplaza a D-014 cuando el diseño se apruebe.
+- **El dash corta un ataque, con invulnerabilidad.** Reemplaza a D-014 (el dueño aprobó el diseño el 2026-12-21).
 - **Cámara en tercera persona:** detrás del hombro, con el cuerpo siempre mirando hacia la mira. Se descartó la cámara libre con fijar objetivo.
 - **Orden:**
   1. combo de espada;
@@ -431,7 +431,7 @@ Lo que el dueño eligió el 2026-12-21, en la conversación de diseño del comba
 
 **Por qué:** pedidos del dueño, más dos preguntas que salieron de la revisión del diseño por tres lectores-constructores.
 **Consecuencia:**
-- El resto de los números y reglas del diseño son propuestas del asistente, marcadas en el documento. Valen cuando el dueño apruebe el diseño.
+- El resto de los números y reglas del diseño son propuestas del asistente, marcadas en el documento. El dueño aprobó el diseño completo el 2026-12-21.
 - El primer plan es solo el paso 1.
 
 ---

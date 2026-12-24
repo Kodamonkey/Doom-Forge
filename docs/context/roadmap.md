@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Última actualización: 2026-12-21.
+Última actualización: 2026-12-24.
 
 ## Estado general
 
@@ -9,7 +9,7 @@
 | 0. Preparación | Herramientas instaladas, investigación, diseño, plan | **Hecha** (2026-12-19) | | |
 | 1. Movilidad | Doble salto, dash (en el aire y en el suelo) con invulnerabilidad, control aéreo, movimiento ágil en el suelo, estamina | **Hecha** (2026-12-20); el dueño la probó en el juego | Sección 7 del diseño | `docs/superpowers/plans/2026-12-19-etapa-1-movilidad.md` |
 | 2. Hechicería y duelistas | Hechicería (2a), Filo arcano (2b), Caballero rúnico y sistema de duelo (2c), Arcanista renegado (2d), esquive en mobs de Minecraft (2e) (D-037) | En curso (Parte 2a) | `docs/superpowers/specs/2026-12-20-etapa-2-design.md` (incluye `2026-12-20-hechiceria-design.md`, aprobado) | Uno por parte (D-040). 2a: `docs/superpowers/plans/2026-12-21-etapa-2a-hechiceria.md` |
-| Combate propio | Combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos (D-045, D-046) | Diseño escrito, espera aprobación del dueño | `docs/superpowers/specs/2026-12-21-combate-propio-design.md` | Uno por paso; el primero, solo el paso 1 |
+| Combate propio | Combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos (D-045, D-046) | En curso (paso 1); diseño aprobado (2026-12-21) | `docs/superpowers/specs/2026-12-21-combate-propio-design.md` | Uno por paso. Paso 1: `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md` |
 | 3. La Bruma | Zonas de niebla, temporizador, Farol de guarda, aparición de mobs, botín | Sin empezar | Sección 9 (a nivel de enfoque) | Por escribir |
 | 4. Primera persona | Indicadores de borde, archivos de punto de vista, opciones de comodidad | Sin empezar | Sección 10 (a nivel de enfoque) | Por escribir |
 
@@ -21,7 +21,7 @@ Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
 
 La Etapa 1 está cerrada (2026-12-20). El dueño eligió seguir con la Etapa 2, ahora "hechicería y duelistas" (D-037).
 
-- **Cambio de rumbo (2026-12-21, D-045, D-046):** DoomForge deja de depender de Epic Fight, de a poco. El diseño del combate propio está escrito y revisado: `docs/superpowers/specs/2026-12-21-combate-propio-design.md`, en la rama `combate-propio`. **Bloquea el paso 1 (combo de espada): que el dueño apruebe ese diseño.** Después se escribe el plan del paso 1. Orden: combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos, rediseño de enemigos. Las Partes 2b a 2e quedan en pausa hasta el rediseño de enemigos.
+- **Cambio de rumbo (2026-12-21, D-045, D-046):** DoomForge deja de depender de Epic Fight, de a poco. El diseño del combate propio está escrito y revisado: `docs/superpowers/specs/2026-12-21-combate-propio-design.md`, en la rama `combate-propio`. El dueño lo aprobó el 2026-12-21. **En curso: el paso 1 (combo de espada)**, con el plan `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md`. Orden: combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos, rediseño de enemigos. Las Partes 2b a 2e quedan en pausa hasta el rediseño de enemigos.
 - El dueño aprobó el diseño de la Etapa 2 el 2026-12-20 (`docs/superpowers/specs/2026-12-20-etapa-2-design.md`).
 - El código de las Tareas 1 a 6 de la Parte 2a está hecho y revisado (2026-12-21), incluida la revisión final de toda la rama y sus correcciones.
 - **Bloquea el cierre de la Parte 2a:** las pruebas del dueño en el juego de las Tareas 3 a 7 (la Tarea 7 es la matriz completa), en la lista `docs/context/pruebas-etapa-2a.md`. Se le entregan juntas, después de la revisión final, y no tarea por tarea (D-042).
@@ -31,6 +31,19 @@ Preguntas abiertas para el dueño (salieron de la revisión; el código no las r
 
 - La Repulsión empuja y hiere a otros jugadores aunque el servidor tenga el PvP apagado. ¿Debe respetar el PvP apagado?
 - La Descarga arcana ahora golpea al dragón del End (a través de sus partes); antes lo atravesaba sin hacerle daño. ¿Está bien así?
+
+## Combate propio, paso 1: tareas
+
+| # | Tarea | Estado |
+|---|---|---|
+| 1 | Núcleo del combo | Pendiente |
+| 2 | Núcleo de objetivos y daño | Pendiente |
+| 3 | Núcleo de animación | Pendiente |
+| 4 | Base común y Epic Fight callado | Pendiente |
+| 5 | Golpes del combo (red, servidor y clics), sin animación | Pendiente |
+| 6 | Animación en tercera persona y para los demás | Pendiente |
+| 7 | Primera persona | Pendiente |
+| 8 | Matriz de pruebas y cierre del paso 1 | Pendiente |
 
 ## Etapa 2a: tareas
 
