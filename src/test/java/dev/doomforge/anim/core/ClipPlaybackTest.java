@@ -48,4 +48,11 @@ class ClipPlaybackTest {
         assertEquals(30f, p.sample(Part.RIGHT_ARM, 25).orElseThrow().pose().rotX(), 1e-4);
         assertTrue(p.finished(26));
     }
+    @Test void staysSmoothInAVeryOldWorld() {
+        long start = 1L << 30;                             // a float no longer tells these ticks apart
+        ClipPlayback p = new ClipPlayback(C, start, 3, 8, true);
+        assertEquals(20f, p.sample(Part.RIGHT_ARM, start + 1.5).orElseThrow().pose().rotX(), 1e-4);
+        p.stop(start + 4);
+        assertEquals(0.5f, p.weight(start + 5.5), 1e-5); assertTrue(p.finished(start + 7));
+    }
 }

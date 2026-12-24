@@ -19,8 +19,11 @@ public final class ComboState {
     private int activeSeq;
     private boolean buffered;
     private int bufferedSeq;
+    private boolean bufferedStartOver;
     private int nextHit;
     private long lastEnd;
+    /** End of a hit that was cut short by losing the weapon; until then no other hit starts. */
+    private long recoverUntil = Long.MIN_VALUE;
 
     public ComboState() {}
 
@@ -38,32 +41,55 @@ public final class ComboState {
     /** True if a press is waiting for its turn. */
     public boolean buffered() { return buffered; }
 
-    /** An attack press. During a hit or a dash it is kept, one at most; it never shortens the hit. */
+    /**
+     * After an accepted press: true if it leads to the first hit of the combo. The client sends this
+     * with the press, because the server's longer chain window could otherwise continue a combo that
+     * the client started over.
+     */
+    public boolean startsOver() {
+        if (!active) return nextHit == 0;
+        return !buffered && hitIndex == 0;
+    }
+
+    /** A press whose place in the combo is decided here, by the chain window. */
     public PressResult press(long now, int seq, Set<ComboFlag> flags, ComboTuning t, boolean server) {
+        return press(now, seq, false, flags, t, server);
+    }
+
+    /**
+     * An attack press. During a hit or a dash it is kept, one at most; it never shortens the hit.
+     *
+     * @param startOver true to go to the first hit even if the chain window is still open
+     */
+    public PressResult press(long now, int seq, boolean startOver, Set<ComboFlag> flags, ComboTuning t,
+            boolean server) {
         if (blocked(flags, t)) return PressResult.IGNORED;
-        if (active || flags.contains(ComboFlag.DASHING)) {
+        if (active || now < recoverUntil || flags.contains(ComboFlag.DASHING)) {
             if (buffered) return PressResult.IGNORED;
             buffered = true;
             bufferedSeq = seq;
+            bufferedStartOver = startOver;
             return PressResult.BUFFERED;
         }
-        start(now, seq, t, server);
+        start(now, seq, startOver, t, server);
         return PressResult.STARTED;
     }
 
     /** Advances to {@code now}. Returns, in order, everything that happened since the previous call. */
     public List<ComboEvent> tick(long now, Set<ComboFlag> flags, ComboTuning t, boolean server) {
         if (active && (!t.enabled() || flags.contains(ComboFlag.NO_WEAPON) || flags.contains(ComboFlag.BAD_STATE))) {
+            long end = hitStart + t.hit(hitIndex).durationTicks();
             cancel();
+            recoverUntil = end;
         }
         if (active) {
             impactIfDue(now, t);
             if (now - hitStart >= t.hit(hitIndex).durationTicks()) end(now, t);
         }
-        if (!active && buffered && !flags.contains(ComboFlag.DASHING)) {
+        if (!active && buffered && now >= recoverUntil && !flags.contains(ComboFlag.DASHING)) {
             buffered = false;
             if (!blocked(flags, t)) {
-                start(now, bufferedSeq, t, server);
+                start(now, bufferedSeq, bufferedStartOver, t, server);
                 impactIfDue(now, t);
             }
         }
@@ -72,12 +98,16 @@ public final class ComboState {
         return events;
     }
 
-    /** Stops the current hit, if any, drops the kept press and sends the combo back to its first hit. */
+    /**
+     * Stops the current hit, if any, drops the kept press and sends the combo back to its first hit.
+     * The next hit may start at once: this is how a dash or a spell cuts the recovery.
+     */
     public void cancel() {
         if (active) emit(ComboEvent.Type.CANCELLED);
         active = false;
         buffered = false;
         nextHit = 0;
+        recoverUntil = Long.MIN_VALUE;
     }
 
     /**
@@ -97,8 +127,8 @@ public final class ComboState {
         return !t.enabled() || flags.stream().anyMatch(BLOCKING::contains);
     }
 
-    private void start(long now, int seq, ComboTuning t, boolean server) {
-        hitIndex = now - lastEnd <= t.chainWindow(server) ? nextHit % t.hitCount() : 0;
+    private void start(long now, int seq, boolean startOver, ComboTuning t, boolean server) {
+        hitIndex = !startOver && now - lastEnd <= t.chainWindow(server) ? nextHit % t.hitCount() : 0;
         hitStart = now;
         activeSeq = seq;
         active = true;

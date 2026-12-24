@@ -17,6 +17,28 @@ Plantilla:
 
 ---
 
+## 2026-12-24 · Combate propio, paso 1: Tareas 1 a 3 (núcleos)
+
+**Quién:** Claude (asistente), a pedido del dueño
+**Qué se hizo:** en la rama `combate-propio`, un commit por tarea del plan `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md`:
+- Commit de la aprobación del diseño y del plan del paso 1, que estaban sin guardar.
+- Tarea 1: máquina del combo (`dev.doomforge.combat.core`), más los datos del último dash en `MobilityState` y el contador de hechizos en `SorceryState`.
+- Tarea 2: a quién alcanza un golpe (`ArcRule`) y cuánto daño y empujón hace (`StrikeMath`).
+- Tarea 3: animación por fotogramas (`dev.doomforge.anim.core`): curvas, muestreo, estirado de tiempo, reproducción y lectura del formato.
+- Dos ajustes respecto del plan. En `ComboStateTest`, los dos `STARTED` importados chocaban y uno va con su nombre completo. En `ClipPlayback`, si una animación se corta durante su primer tick, se desvanece desde donde iba y no desde el máximo.
+- Una revisión independiente de los tres commits encontró cuatro fallos importantes, ninguno crítico (D-047):
+  - cliente y servidor podían jugar golpes distintos si el clic llegaba 11 o 12 ticks después del golpe anterior. Corregido;
+  - cambiar de arma justo después del impacto saltaba la recuperación y permitía pegar más rápido que el combo. Corregido;
+  - las animaciones irían a saltos en mundos con muchas horas. Corregido;
+  - un clic y un dash en el mismo tick le quitarían la protección al dash. Estaba en las instrucciones de la Tarea 5; se corrigió el plan.
+- Quedan tres pendientes menores, anotados en el plan, en "Cambios tras la revisión".
+**Comprobado** (compilado o visto correr): `./gradlew build` en verde, con 237 pruebas unitarias (eran 144). Cada fallo corregido en el código tuvo antes una prueba que lo reproducía. Las cuatro búsquedas de `AGENTS.md`, limpias (la tercera solo lista `MobilityNetwork.java` y `SorceryNetwork.java`).
+**Leído, sin comprobar:** nada nuevo. `runServer` no se corrió: el cambio toca solo paquetes `core` y documentación.
+**Falló o quedó raro:** nada del código nuevo se usa todavía en el juego; se conecta en las Tareas 4 a 6.
+**Sigue:** la Tarea 4 (base común y Epic Fight callado), que termina con una prueba del dueño en el juego. Conviene que antes haga las pruebas de la Parte 2a (`pruebas-etapa-2a.md`), porque varias usan el modo batalla de Epic Fight, que la Tarea 4 apaga.
+
+---
+
 ## 2026-12-21 · Combate propio: decisión de dejar Epic Fight, investigación y diseño
 
 **Quién:** Claude (asistente), en conversación con el dueño

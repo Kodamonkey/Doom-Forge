@@ -54,6 +54,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-044 | 2026-12-21 | Proyectiles desviados por la Égida: flechas y tridentes conservan su regla de recogida; anzuelos y perlas no se desvían; pociones, escupitajo de llama y balas de shulker se destruyen | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
 | D-045 | 2026-12-21 | DoomForge deja de depender de Epic Fight: reemplazo gradual por código y arte propios; imprescindibles los combos y moverse mientras pegas | Dueño | Vigente |
 | D-046 | 2026-12-21 | Combate propio: Epic Fight callado mientras se reemplaza, sin modo batalla, combo con clic izquierdo, guardia y parry con el derecho, crítico ganado con racha, cámara detrás del hombro; Epic Fight se quita antes de la guardia y el parry; el ensayo del gesto se descarta | Dueño | Vigente; diseño `2026-12-21-combate-propio-design.md` aprobado el 2026-12-21 |
+| D-047 | 2026-12-24 | Combo: el cliente avisa si volvió al primer golpe; perder el arma a mitad de golpe no salta su recuperación | Asistente | Vigente; pendiente de ver por el dueño |
 
 ---
 
@@ -433,6 +434,16 @@ Lo que el dueño eligió el 2026-12-21, en la conversación de diseño del comba
 **Consecuencia:**
 - El resto de los números y reglas del diseño son propuestas del asistente, marcadas en el documento. El dueño aprobó el diseño completo el 2026-12-21.
 - El primer plan es solo el paso 1.
+
+---
+
+## D-047 · Combo: quién decide volver al primer golpe, y perder el arma
+
+- Cada clic del combo viaja con un dato: si el cliente volvió al primer golpe. El servidor lo respeta. Al revés no: el servidor sigue decidiendo si el combo todavía se puede continuar.
+- Si el jugador pierde el arma a mitad de golpe (cambia de casilla, la tira, se rompe), el golpe se cancela, pero el siguiente espera a que pase el tiempo que le quedaba al cortado. Un clic en ese rato se guarda. El dash y los hechizos sí cortan la recuperación, como dice el diseño.
+
+**Por qué:** salieron de la revisión de las Tareas 1 a 3 del paso 1. El servidor da 2 ticks más para encadenar, así que con un clic 11 o 12 ticks después del golpe anterior el jugador veía el golpe 1 mientras el servidor daba el siguiente. Y cambiar de arma tras el impacto permitía pegar cada 5 ticks en lugar de cada 8, con un 60 % más de daño. Tomada por el asistente el 2026-12-24, pendiente de ver por el dueño.
+**Consecuencia:** `ComboState.press` recibe `startOver` y `ComboPressPayload` lo lleva (Tarea 5 del plan). Mentir en ese dato solo devuelve al golpe 1, así que no da ventaja.
 
 ---
 

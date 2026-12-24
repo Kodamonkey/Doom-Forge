@@ -146,4 +146,50 @@ class ComboStateTest {
         c.press(100, 1, OK, t, false);
         assertEquals(List.of(ComboEvent.Type.STARTED, IMPACT), c.tick(100, OK, t, false).stream().map(ComboEvent::type).toList());
     }
+    /** A press on the server that carries what the client decided about starting over. */
+    static void sync(ComboState client, ComboState server, long now, int seq) {
+        assertNotEquals(IGNORED, client.press(now, seq, OK, T, false));
+        assertNotEquals(IGNORED, server.press(now, seq, client.startsOver(), OK, T, true));
+    }
+    @Test void serverSlackNeverPlaysAnotherHitThanTheClient() {
+        for (int gap = 0; gap <= 14; gap++) {
+            ComboState client = new ComboState(), server = new ComboState();
+            sync(client, server, 100, 1);
+            run(client, 100, 108 + gap); run(server, 100, 108 + gap, OK, true);
+            sync(client, server, 109 + gap, 2);
+            assertEquals(client.hitIndex(), server.hitIndex(), "gap " + gap);
+        }
+    }
+    @Test void startingOverWaitsForTheServersHit() {
+        ComboState server = new ComboState();
+        server.press(100, 1, OK, T, true); run(server, 100, 106, OK, true);
+        assertEquals(BUFFERED, server.press(107, 2, true, OK, T, true));
+        assertEquals(List.of("108 ENDED 0", "108 STARTED 0"), run(server, 107, 108, OK, true));
+    }
+    @Test void startsOverTellsWhichHitThePressLeadsTo() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false);
+        assertTrue(c.startsOver());
+        run(c, 100, 101); c.press(102, 2, OK, T, false);
+        assertFalse(c.startsOver());                       // buffered behind hit 0: leads to hit 1
+        run(c, 102, 120); c.press(121, 3, OK, T, false);
+        assertFalse(c.startsOver());                       // hit 1 ended at 116: hit 2
+        c.cancel(); c.press(122, 4, EnumSet.of(ComboFlag.DASHING), T, false);
+        assertTrue(c.startsOver());                        // buffered behind a dash that cut the combo
+    }
+    @ParameterizedTest
+    @EnumSource(value = ComboFlag.class, names = {"NO_WEAPON", "BAD_STATE"})
+    void losingTheWeaponDoesNotSkipTheRecovery(ComboFlag f) {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 103);
+        assertEquals(List.of("104 CANCELLED 0"), run(c, 104, 104, EnumSet.of(f), false));
+        assertEquals(BUFFERED, c.press(105, 2, OK, T, false));
+        assertEquals(List.of("108 STARTED 0", "111 IMPACT 0"), run(c, 105, 111));
+    }
+    @Test void dashCutLeavesNoRecovery() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 103);
+        c.cancel();
+        assertEquals(STARTED, c.press(104, 2, OK, T, false));
+    }
 }

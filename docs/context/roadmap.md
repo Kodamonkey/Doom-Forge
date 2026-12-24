@@ -39,7 +39,7 @@ Preguntas abiertas para el dueño (salieron de la revisión; el código no las r
 | 1 | Núcleo del combo | Hecha (2026-12-24) |
 | 2 | Núcleo de objetivos y daño | Hecha (2026-12-24) |
 | 3 | Núcleo de animación | Hecha (2026-12-24) |
-| 4 | Base común y Epic Fight callado | Pendiente |
+| 4 | Base común y Epic Fight callado | Pendiente (es la siguiente) |
 | 5 | Golpes del combo (red, servidor y clics), sin animación | Pendiente |
 | 6 | Animación en tercera persona y para los demás | Pendiente |
 | 7 | Primera persona | Pendiente |

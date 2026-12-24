@@ -96,6 +96,20 @@ Lo que el diseño implica y que ninguna prueba cubriría sin pedirlo. Cada líne
 
 ---
 
+## Cambios tras la revisión de las Tareas 1 a 3 (2026-12-24)
+
+Los bloques de prueba de las Tareas 1 a 3 quedan como se escribieron; manda el código. Las Tareas 5 y 6 ya están ajustadas a esto (D-047):
+
+- **`ComboState.press`** tiene una forma más, con `boolean startOver` después de `seq`, y hay un lector `startsOver()`. El cliente envía ese dato con el clic. Sin él, la tolerancia de 2 ticks del servidor hacía que cliente y servidor jugaran golpes distintos.
+- **Perder el arma a mitad de golpe** cancela, pero el siguiente golpe espera a que termine el tiempo del cortado. Solo `cancel()` (dash o hechizo) corta la recuperación.
+- **`ClipPlayback`** recibe los tiempos en `double`. En un mundo con muchas horas, un `float` pierde la fracción del tick y la animación va a saltos.
+- **Pendientes menores**, para resolver en la tarea que los usa:
+  - Tarea 5: `cancelSeq` del golpe en curso también descarta un clic guardado posterior. Con latencia, el servidor puede dar ese golpe sin que el atacante vea la animación.
+  - Tarea 6: una animación `chained` salta a peso completo si la anterior ya se estaba desvaneciendo.
+  - Tarea 6: `ClipParser.parse` espera un objeto. `ClipLibrary` comprueba antes que la raíz del archivo lo sea, y si no, lo salta con el mismo aviso.
+
+---
+
 ## Estructura de archivos
 
 ```
@@ -537,9 +551,9 @@ static final HitSpec H1 = new HitSpec(3, 8, 0.75f, 0.25f);
   - `TimeWarp.map(float elapsed, int clipContact, int clipLength, int targetContact, int targetDuration) -> float`.
   - `final class ClipPlayback`:
     - constantes `FADE_IN_TICKS = 1`, `FADE_OUT_TICKS = 3`;
-    - constructor `(Clip clip, float startTick, int targetContact, int targetDuration, boolean chained)`;
-    - `Optional<Sample> sample(Part part, float now)` y `Optional<Sample> sampleFirstPerson(FpPart part, float now)`;
-    - `float weight(float now)`, `boolean finished(float now)`, `void stop(float now)`;
+    - constructor `(Clip clip, double startTick, int targetContact, int targetDuration, boolean chained)`;
+    - `Optional<Sample> sample(Part part, double now)` y `Optional<Sample> sampleFirstPerson(FpPart part, double now)`;
+    - `float weight(double now)`, `boolean finished(double now)`, `void stop(double now)`;
     - `record Sample(PartPose pose, Mode mode, float weight)`, anidado.
   - `ClipParser.parse(Map<String, ?> root) -> Clip`, que lanza `ClipFormatException` (checked, extiende `Exception`) con un mensaje que nombra el campo. El árbol es simple:
     - objetos `Map<String, ?>`, listas `List<?>`, números `Number`, textos `String`, booleanos `Boolean`;
@@ -845,7 +859,7 @@ Datos:
   - `ServerConfig.sorcery()`.
 - Produce:
   - Mensajes de red (forma de `MobilityRequestPayload`, con `StreamCodec.of` y varint):
-    - `record ComboPressPayload(int seq)`, del cliente al servidor, id `combo_press`;
+    - `record ComboPressPayload(int seq, boolean startOver)`, del cliente al servidor, id `combo_press`. `startOver` dice que el cliente volvió al primer golpe;
     - `record ComboRejectedPayload(int seq)`, del servidor al cliente, id `combo_rejected`.
   - `CombatNetwork.register(RegisterPayloadHandlersEvent)` con `registrar("1")`:
     - `playToServer` → `ServerCombat.onPress(player, payload)`;
@@ -872,7 +886,7 @@ Datos:
 - **`onPress`:**
   1. `player.resetLastActionTime()`;
   2. revisar los cortes;
-  3. `combo.press(now, seq, CombatFacts.read(p, cargando(p, now)), ServerConfig.combat(), true)`;
+  3. `combo.press(now, seq, payload.startOver(), CombatFacts.read(p, cargando(p, now)), ServerConfig.combat(), true)`;
   4. si da `IGNORED`, `PacketDistributor.sendToPlayer(p, new ComboRejectedPayload(seq))`.
 
   `cargando(p, now)` = `mark.start >= 0 && now - mark.start <= boltCancelTicks + chargeSlackTicks`, con `mark = SorceryAttachments.charge(p)`. La marca puede quedar vieja; el límite de tiempo la acota.
@@ -880,7 +894,7 @@ Datos:
   1. revisar los cortes;
   2. `combo.tick(now, flags, t, true)`;
   3. por cada evento:
-     - `STARTED`: `MobilityAttachments.state(p).endIFrames(now)`. Un golpe cierra lo que quede de invulnerabilidad del dash (sección 7.3; reemplaza D-014).
+     - `STARTED`: solo si `combo.active()` sigue siendo verdadero, `MobilityAttachments.state(p).endIFrames(now)`. Si un clic y un dash llegan antes del mismo tick, `tick` devuelve `STARTED` y `CANCELLED` juntos; sin esa condición, el golpe ya cortado le quitaría la invulnerabilidad al dash. Un golpe cierra lo que quede de invulnerabilidad del dash (sección 7.3; reemplaza D-014).
      - `IMPACT`: `StrikeExecutor.strike(p, t.hit(e.hit()), t)` y el sonido del tajo para los demás: `level.playSound(p, x, y, z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.6f, tono)`. El primer argumento excluye al propio jugador, que ya lo oyó en su cliente.
      - El tono es 1,0, 1,1 y 0,9 para los golpes 1, 2 y 3.
 
@@ -963,10 +977,10 @@ Datos:
      - ponerlo en 0;
      - `seq = ++nextSeq`;
      - `press(now, seq, CombatFacts.read(p, ClientSorcery.chargingBolt()), t, false)`;
-     - si no da `IGNORED`, `PacketDistributor.sendToServer(new ComboPressPayload(seq))`.
+     - si no da `IGNORED`, `PacketDistributor.sendToServer(new ComboPressPayload(seq, combo.startsOver()))`.
      - Solo cuenta un clic por tick; el guardado de clic guarda uno solo.
   3. `tick(...)`, y por cada evento:
-     - `STARTED`: `endIFrames(now)` en el estado de movilidad del cliente;
+     - `STARTED`: `endIFrames(now)` en el estado de movilidad del cliente, con la misma condición `combo.active()` que en el servidor;
      - `IMPACT`: el sonido del tajo en el propio cliente, `level.playLocalSound(x, y, z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.6f, tono, false)` (comprobar al compilar).
 - **`onRejected(payload)`:** si hay jugador, `CombatAttachments.data(p).combo.cancelSeq(payload.seq())`.
 - **Al salir del mundo** (`ClientPlayerNetworkEvent.LoggingOut`): `pendingPresses = 0`.
@@ -1045,8 +1059,8 @@ Datos:
     - `static Optional<Clip> get(String id)`, con id = `ResourceLocation.toString()`;
     - se registra con `@SubscribeEvent onRegisterReloadListeners(RegisterClientReloadListenersEvent)`. Así F3+T las recarga.
   - `PlayerAnimations`, solo en el cliente, con un mapa `entityId -> ClipPlayback`:
-    - `static void play(int entityId, String clipId, int targetContact, int targetDuration, float startTick)`: si la animación no existe, no hace nada. `chained` = había otra animación sin terminar para esa entidad.
-    - `static void stop(int entityId, float now)`;
+    - `static void play(int entityId, String clipId, int targetContact, int targetDuration, double startTick)`: si la animación no existe, no hace nada. `chained` = había otra animación sin terminar para esa entidad.
+    - `static void stop(int entityId, double now)`;
     - `static Optional<ClipPlayback> get(int entityId)`;
     - `static void clear()`.
     - Oyentes con `@EventBusSubscriber(Dist.CLIENT)`: borrar las terminadas en `ClientTickEvent.Post` y vaciar todo en `ClientPlayerNetworkEvent.LoggingOut`.
@@ -1073,7 +1087,7 @@ public net.minecraft.client.renderer.entity.LivingEntityRenderer model
 3. Si `ageInTicks == 0 && limbSwing == 0 && limbSwingAmount == 0 && netHeadYaw == 0 && headPitch == 0`, volver: es la llamada de la mano en primera persona.
 4. Buscar `PlayerAnimations.get(p.getId())`; si no hay, volver.
    - `partial = clamp(ageInTicks - p.tickCount, 0, 1)`;
-   - `now = p.level().getGameTime() + partial`.
+   - `now = p.level().getGameTime() + (double) partial`. El `(double)` hace falta: en Java, `long + float` da `float`.
 5. Para cada `Part` con muestra:
    - **Zurdos:** si `p.getMainArm() == HumanoidArm.LEFT`, se usa la muestra de `part.mirror()` con `pose.mirrored()`.
    - **Parte del modelo:** HEAD→`head`, BODY→`body`, RIGHT_ARM→`rightArm`, LEFT_ARM→`leftArm`.
