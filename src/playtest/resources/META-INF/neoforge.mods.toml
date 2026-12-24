@@ -1,0 +1,16 @@
+# Development only: plays DoomForge by itself. Never part of the released jar.
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="doomforge_playtest"
+version="1"
+displayName="DoomForge playtest"
+
+[[dependencies.doomforge_playtest]]
+modId="doomforge"
+type="required"
+versionRange="[0,)"
+ordering="AFTER"
+side="CLIENT"

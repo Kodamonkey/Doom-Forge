@@ -1,0 +1,355 @@
+package dev.doomforge.playtest;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.logging.LogUtils;
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.core.SorceryState;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Stream;
+import javax.imageio.ImageIO;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.AABB;
+import org.slf4j.Logger;
+
+/**
+ * Makes a flat world, plays every {@link Scenes scene} with real key presses, checks the results and
+ * takes pictures. Leaves everything in the game folder: report.txt and one sheet of pictures per scene.
+ */
+final class Playtest {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    /** Ticks between putting the world in order and the first step of a scene. */
+    private static final int SETTLE = 12;
+    private static final int WARM_UP = 60;
+    private static final int GIVE_UP_AFTER_TICKS = 20 * 240;
+
+    final Minecraft mc = Minecraft.getInstance();
+    private final Path out = mc.gameDirectory.toPath().toAbsolutePath().normalize();
+    private final List<Scene> scenes = new ArrayList<>();
+    private final List<String> report = new ArrayList<>();
+    private final Map<String, List<Path>> shots = new LinkedHashMap<>();
+    private final List<KeyMapping> tapped = new ArrayList<>();
+    private boolean started;
+    private boolean finished;
+    private int warmUp;
+    private int total;
+    private int current = -1;
+    private int tick;
+    private int failures;
+    private String wantedShot;
+    /** Where the player starts every scene. */
+    double x;
+    double y;
+    double z;
+    float pitch;
+    boolean holdLook = true;
+
+    void tick() {
+        if (finished) {
+            return;
+        }
+        try {
+            if (++total > GIVE_UP_AFTER_TICKS) {
+                check("the playtest finishes in time", false, "stuck at scene " + current);
+                finish();
+            } else if (!started) {
+                start();
+            } else if (mc.player != null && mc.level != null && ++warmUp > WARM_UP) {
+                step();
+            }
+        } catch (Throwable t) {
+            LOGGER.error("Playtest crashed", t);
+            check("no exception", false, String.valueOf(t));
+            finish();
+        }
+    }
+
+    private void start() throws IOException {
+        if (mc.getOverlay() != null || mc.screen == null) {
+            return;
+        }
+        started = true;
+        mc.options.onboardAccessibility = false;
+        mc.options.pauseOnLostFocus = false;
+        mc.options.tutorialStep = TutorialSteps.NONE;
+        mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
+        mc.options.renderDistance().set(4);
+        mc.options.guiScale().set(2);
+        mc.resizeDisplay();
+        for (String old : List.of("saves", "shots")) {
+            deleteOld(out.resolve(old));
+        }
+        Files.createDirectories(out.resolve("shots"));
+        String only = System.getProperty("doomforge.playtest.scenes", "");
+        for (Scene s : new Scenes(this).all()) {
+            if (only.isBlank() || Stream.of(only.split(",")).anyMatch(s.name::contains)) {
+                scenes.add(s);
+            }
+        }
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false, null);
+        mc.createWorldOpenFlows().createFreshLevel("playtest", new LevelSettings("playtest", GameType.SURVIVAL, false,
+                Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT), new WorldOptions(1, false, false),
+                r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
+                        .createWorldDimensions(), new TitleScreen());
+    }
+
+    /** Only the playtest's own folder: the run configuration points the game at build/playtest. */
+    private void deleteOld(Path folder) throws IOException {
+        if (!out.endsWith(Path.of("build", "playtest"))) {
+            throw new IOException("refusing to clean " + out);
+        }
+        if (Files.exists(folder)) {
+            try (Stream<Path> files = Files.walk(folder)) {
+                files.sorted(Comparator.reverseOrder()).map(Path::toFile).forEach(File::delete);
+            }
+        }
+    }
+
+    private void step() {
+        tapped.forEach(k -> KeyMapping.set(k.getKey(), false));
+        tapped.clear();
+        mc.getToasts().clear();
+        if (current < 0 || tick > scenes.get(current).lastTick()) {
+            if (++current >= scenes.size()) {
+                finish();
+                return;
+            }
+            tick = -SETTLE;
+            reset();
+        }
+        if (holdLook && mc.player != null) {
+            mc.player.setYRot(0);
+            mc.player.setXRot(pitch);
+        }
+        List<Runnable> steps = scenes.get(current).steps.get(tick);
+        if (steps != null) {
+            steps.forEach(Runnable::run);
+        }
+        tick++;
+    }
+
+    /** Same place, same state, nothing left over from the scene before. */
+    private void reset() {
+        for (KeyMapping k : mc.options.keyMappings) {
+            KeyMapping.set(k.getKey(), false);
+        }
+        mc.setScreen(null);
+        mc.options.setCameraType(CameraType.FIRST_PERSON);
+        mainHand(HumanoidArm.RIGHT);
+        pitch = 10;
+        holdLook = true;
+        server(p -> {
+            ServerLevel level = p.serverLevel();
+            if (y == 0) {
+                BlockPos spawn = level.getSharedSpawnPos();
+                x = spawn.getX() + 0.5;
+                y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, spawn.getX(),
+                        spawn.getZ());
+                z = spawn.getZ() + 0.5;
+            }
+            level.setDayTime(6000);
+            level.getEntities((Entity) null, new AABB(p.blockPosition()).inflate(80), e -> !(e instanceof Player))
+                    .forEach(Entity::discard);
+            BlockPos feet = BlockPos.containing(x, y, z);
+            BlockPos.betweenClosed(feet.offset(-4, 0, -4), feet.offset(4, 5, 6))
+                    .forEach(b -> level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.removeAllEffects();
+            p.setHealth(p.getMaxHealth());
+            p.getFoodData().setFoodLevel(20);
+            p.setRemainingFireTicks(0);
+            p.setData(SorceryAttachments.STATE, SorceryState.full(ServerConfig.sorcery()));
+            p.syncData(SorceryAttachments.STATE);
+            p.teleportTo(level, x, y, z, 0, 0);
+            return null;
+        });
+        mc.player.getInventory().selected = 0;
+    }
+
+    void frame() {
+        if (wantedShot == null || current < 0 || current >= scenes.size()) {
+            return;
+        }
+        String scene = scenes.get(current).name;
+        Path file = out.resolve("shots").resolve(scene + "-" + wantedShot + ".png");
+        wantedShot = null;
+        try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+            image.writeToFile(file);
+            shots.computeIfAbsent(scene, s -> new ArrayList<>()).add(file);
+        } catch (IOException e) {
+            LOGGER.error("Could not save {}", file, e);
+        }
+    }
+
+    // What scenes can do.
+
+    LocalPlayer player() {
+        return mc.player;
+    }
+
+    /** Runs on the server thread and waits for the answer. */
+    <T> T server(Function<ServerPlayer, T> job) {
+        return mc.getSingleplayerServer()
+                .submit(() -> job.apply(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0))).join();
+    }
+
+    /** Down for one tick, with its click, as a person would. */
+    void tap(KeyMapping key) {
+        press(key);
+        tapped.add(key);
+    }
+
+    void tap(int glfwKey) {
+        KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(glfwKey));
+    }
+
+    void press(KeyMapping key) {
+        KeyMapping.set(key.getKey(), true);
+        KeyMapping.click(key.getKey());
+    }
+
+    void release(KeyMapping key) {
+        KeyMapping.set(key.getKey(), false);
+    }
+
+    void view(CameraType type) {
+        mc.options.setCameraType(type);
+    }
+
+    void mainHand(HumanoidArm arm) {
+        mc.options.mainHand().set(arm);
+        mc.options.broadcastOptions();
+    }
+
+    void give(int slot, ItemStack stack) {
+        server(p -> {
+            p.getInventory().setItem(slot, stack);
+            return null;
+        });
+    }
+
+    /** A mob in front ({@code ahead}) and to the left ({@code left}) of the starting point. */
+    <T extends Mob> T spawn(EntityType<T> type, double ahead, double left, boolean ai) {
+        return server(p -> {
+            T mob = type.create(p.serverLevel());
+            mob.setNoAi(!ai);
+            mob.setPersistenceRequired();
+            mob.moveTo(x + left, y, z + ahead, 180, 0);
+            mob.setYHeadRot(180);
+            p.serverLevel().addFreshEntity(mob);
+            return mob;
+        });
+    }
+
+    float health(LivingEntity e) {
+        return server(p -> e.getHealth());
+    }
+
+    float essence() {
+        return server(p -> SorceryAttachments.state(p).essence());
+    }
+
+    void shot(String name) {
+        wantedShot = name;
+    }
+
+    void check(String what, boolean ok, Object got) {
+        String line = (ok ? "PASS " : "FAIL ") + (current >= 0 && current < scenes.size() ? scenes.get(current).name : "-")
+                + " | " + what + " | got " + got;
+        report.add(line);
+        LOGGER.info("PLAYTEST {}", line);
+        if (!ok) {
+            failures++;
+        }
+    }
+
+    private void finish() {
+        finished = true;
+        shots.forEach((scene, files) -> {
+            try {
+                sheet(scene, files);
+            } catch (IOException e) {
+                LOGGER.error("Could not make the sheet of {}", scene, e);
+            }
+        });
+        String summary = "PLAYTEST " + (failures == 0 ? "PASSED" : "FAILED") + ": " + report.size() + " checks, "
+                + failures + " failed";
+        report.add(summary);
+        LOGGER.info(summary);
+        try {
+            Files.write(out.resolve("report.txt"), report);
+        } catch (IOException e) {
+            LOGGER.error("Could not write the report", e);
+        }
+        if (failures == 0) {
+            mc.stop();
+        } else {
+            Runtime.getRuntime().halt(1); // So that Gradle fails. The world is thrown away anyway.
+        }
+    }
+
+    private void sheet(String scene, List<Path> files) throws IOException {
+        int columns = Math.min(4, files.size());
+        int w = 400;
+        int h = 0;
+        BufferedImage sheet = null;
+        Graphics2D g = null;
+        for (int i = 0; i < files.size(); i++) {
+            BufferedImage image = ImageIO.read(files.get(i).toFile());
+            if (sheet == null) {
+                h = w * image.getHeight() / image.getWidth();
+                sheet = new BufferedImage(w * columns, h * ((files.size() + columns - 1) / columns),
+                        BufferedImage.TYPE_INT_RGB);
+                g = sheet.createGraphics();
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g.setColor(Color.YELLOW);
+            }
+            g.drawImage(image, i % columns * w, i / columns * h, w, h, null);
+            g.drawString(files.get(i).getFileName().toString(), i % columns * w + 4, i / columns * h + 14);
+        }
+        ImageIO.write(sheet, "png", out.resolve("sheet-" + scene + ".png").toFile());
+    }
+}

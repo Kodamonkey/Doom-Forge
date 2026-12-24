@@ -37,6 +37,21 @@ base {
     archivesName = mod_id
 }
 
+// Development only: a second mod that plays DoomForge by itself (./gradlew runPlaytest). Not in the jar.
+sourceSets {
+    playtest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    playtestImplementation.extendsFrom implementation
+    playtestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+// So that the scenes never stop compiling unnoticed.
+tasks.named('check') { dependsOn 'compilePlaytestJava' }
+
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
@@ -59,6 +74,14 @@ neoForge {
             client()
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        // Plays every scene in src/playtest and closes. -Pscenes=combo,dash plays only those whose name matches.
+        playtest {
+            client()
+            sourceSet = sourceSets.playtest
+            gameDirectory = file('build/playtest')
+            systemProperty 'doomforge.playtest.scenes', providers.gradleProperty('scenes').getOrElse('')
         }
 
         server {
@@ -107,7 +130,16 @@ neoForge {
         "${mod_id}" {
             sourceSet(sourceSets.main)
         }
+        doomforge_playtest {
+            sourceSet(sourceSets.playtest)
+        }
     }
+
+    // By default every run would load every mod above.
+    runs.configureEach {
+        loadedMods = name == 'playtest' ? [mods.doomforge, mods.doomforge_playtest] : [mods.doomforge]
+    }
+    addModdingDependenciesTo(sourceSets.playtest)
 }
 
 // Sets up a dependency configuration called 'localRuntime'.

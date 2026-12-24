@@ -50,11 +50,14 @@ Existen desde que la Tarea 1 del plan de la Etapa 1 crea el proyecto Gradle.
 ./gradlew test           # solo las pruebas unitarias
 ./gradlew runServer      # servidor dedicado; debe llegar a "Done (" (no termina solo)
 ./gradlew runClient      # abre el juego con el mod (lo usa una persona)
+./gradlew runPlaytest    # un agente juega solo todas las escenas y cierra el juego (unos 2 minutos)
 ```
 
 En Windows con PowerShell usa `.\gradlew` en lugar de `./gradlew`.
 
 `runServer` no termina solo y la primera vez se detiene hasta que el dueño acepte el EULA. Cómo lo arranca y lo detiene un agente: plan de la Etapa 1, sección "Cómo arranca un agente el servidor".
+
+`runPlaytest` usa un mundo desechable en `build/playtest`, nunca los mundos del dueño. Deja ahí `report.txt` (cada comprobación, PASS o FAIL) y una lámina de capturas por escena (`sheet-<escena>.png`), que hay que **mirar**: un PASS no dice si algo se ve mal. Con `-Pscenes=combo,dash` corre solo las escenas cuyo nombre contenga eso. Las escenas están en `src/playtest/java/dev/doomforge/playtest/Scenes.java`; ese código no entra en el mod publicado.
 
 Comprobaciones de las reglas 1 a 3 (Git Bash). La primera, la segunda y la cuarta no deben imprimir nada; la tercera solo puede listar `MobilityNetwork.java`, `SorceryNetwork.java` y `CombatNetwork.java` (la excepción de la lambda de `playToClient`):
 
@@ -71,7 +74,8 @@ Antes de dar un cambio por terminado:
 
 - `./gradlew build` en verde y las comprobaciones de arriba limpias.
 - `./gradlew runServer` hasta `Done (`, salvo que el cambio toque solo paquetes `core` o documentación.
-- Si el cambio afecta lo que el jugador ve o siente, dilo: eso solo lo puede comprobar una persona en el juego.
+- **Todo lo que el jugador ve o hace se prueba jugando** (regla del dueño, D-049). Cada función nueva o corregida trae su escena en `Scenes.java`; un fallo se reproduce primero en una escena. Al terminar, `./gradlew runPlaytest` completo sin fallos y las láminas miradas. El agente lo hace solo, sin pedir permiso.
+- Lo que una prueba no puede juzgar (si se siente bien, si gusta, el sonido) se le pide al dueño, y solo eso.
 
 ## Convenciones
 
@@ -79,7 +83,7 @@ Antes de dar un cambio por terminado:
 - **Commits:** estilo convencional (`feat:`, `fix:`, `chore:`, `docs:`, `test:`). Un commit por tarea del plan, que incluye los cambios de `docs/context/` de esa tarea. No hagas commit ni push si no te lo pidieron o no lo indica el plan que estás ejecutando.
 - **Pruebas primero** para todo lo que viva en un paquete `core`.
 - **Java 21.** Paquete raíz `dev.doomforge`.
-- **Pasos marcados [Persona]** en un plan: no los simules. Detente y pide al dueño que los haga, con la lista exacta de lo que debe comprobar.
+- **Pasos marcados [Persona]** en un plan: lo que se pueda comprobar con `runPlaytest`, compruébalo así y dilo. Lo que dependa del gusto o la sensación no lo des por hecho: pídeselo al dueño, con la lista exacta.
 
 ## Trazabilidad: lo que debes dejar escrito
 
