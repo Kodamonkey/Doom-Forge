@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "vesperite_ingot",
+  "ingredients": [
+    {
+      "item": "doomforge:vesperite_block"
+    }
+  ],
+  "result": {
+    "id": "doomforge:vesperite_ingot",
+    "count": 9
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:item/handheld",
+  "loader": "neoforge:item_layers",
+  "textures": {
+    "layer0": "doomforge:item/vesperite_hoe",
+    "layer1": "doomforge:item/vesperite_hoe_veins"
+  },
+  "neoforge_data": {
+    "layers": {
+      "1": {
+        "block_light": 13,
+        "sky_light": 0
+      }
+    }
+  }
+}

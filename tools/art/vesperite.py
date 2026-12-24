@@ -1,0 +1,742 @@
+"""Draws every vesperite texture. Needs Python 3 and Pillow; run `python tools/art/vesperite.py` from the project folder.
+
+Each letter of a drawing is one pixel, looked up in PALETTE; a dot is transparent.
+"""
+from pathlib import Path
+import random
+
+from PIL import Image
+
+OUT = Path(__file__).resolve().parents[2] / "src/main/resources/assets/doomforge/textures"
+
+PALETTE = {
+    # Violet, from the outline to the shine: cold in the shadows and warm in the lights.
+    "0": "1a0f2c", "1": "2c1746", "2": "41226a", "3": "58318d", "4": "7346b0", "5": "925fd0", "6": "b68cec", "7": "e4ccff",
+    # The green of the essence, for the veins.
+    "g": "1f7f55", "G": "3ddc84", "*": "b4ffd6",
+    # Wood of the tools and leather of the grips.
+    "a": "22160d", "b": "3d2919", "c": "5f4327", "d": "7f5f36",
+    "k": "120e18", "l": "2b2333", "m": "463a52",
+    # Stone and deepslate.
+    "S": "686868", "s": "747474", "t": "7f7f7f", "T": "8f8f8f",
+    "D": "2f2f38", "e": "3d3d43", "f": "505052", "F": "646464", "E": "757575",
+}
+VEINS = set("gG*")
+
+
+def color(letter):
+    h = PALETTE[letter]
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+
+
+class Canvas:
+    def __init__(self, width, height=None):
+        self.w, self.h = width, height or width
+        self.px = [["."] * self.w for _ in range(self.h)]
+
+    @staticmethod
+    def of(text):
+        rows = [r.strip() for r in text.strip().splitlines()]
+        c = Canvas(max(map(len, rows)), len(rows))
+        c.stamp(0, 0, text)
+        return c
+
+    def stamp(self, x, y, text, flip=False):
+        """Puts a drawing with its corner at x, y; its transparent pixels change nothing."""
+        for dy, row in enumerate(r.strip() for r in text.strip().splitlines()):
+            for dx, letter in enumerate(reversed(row) if flip else row):
+                if letter != ".":
+                    self.put(x + dx, y + dy, letter)
+
+    def put(self, x, y, letter):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            self.px[y][x] = letter
+
+    def save(self, name, only=None, without=None):
+        image = Image.new("RGBA", (self.w, self.h))
+        for y, row in enumerate(self.px):
+            for x, letter in enumerate(row):
+                if letter != "." and (only is None or letter in only):
+                    image.putpixel((x, y), color(letter))
+        path = OUT / (name + ".png")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        image.save(path)
+
+    def save_with_veins(self, name):
+        """The veins go also in a texture of their own, which the model draws glowing on top."""
+        self.save(name)
+        self.save(name + "_veins", only=VEINS)
+
+
+# Items, 16x16.
+
+RAW = """
+................
+....11111.......
+..116665511.....
+.16665554G431...
+.1655544GG4320..
+1555443Gg33320..
+154443GG3322210.
+14443Gg332200110
+.133gg3322165530
+.033222201654G30
+..0222220154G320
+....0000.033g220
+.........0322200
+..........0000..
+................
+................
+"""
+
+INGOT = """
+................
+................
+................
+.........111....
+......1116651...
+...111665555510.
+.11665555Gg55760
+1765555GG5567320
+1476555g57643320
+1544766674333220
+144437433332220.
+03433633222000..
+.0333522200.....
+..00342000......
+....0000........
+................
+"""
+
+SWORD = """
+.............111
+............1770
+...........16530
+..........165G30
+.........165G30.
+........165g30..
+.......165G30...
+.11...165G30....
+.151.165g30.....
+..14165430......
+...14*40........
+...km0430.......
+..kml.0430......
+.1ml...0320.....
+1530....00......
+020.............
+"""
+
+PICKAXE = """
+................
+....111110......
+..117766554bc...
+..165003G5bdc0..
+..00...03bdcG40.
+........bdca540.
+.......bdca1640.
+......bdca.1G30.
+.....bdca..1530.
+....bdca...1420.
+...bdca....0320.
+..bdca......020.
+.bdca........0..
+.bca............
+.aa.............
+................
+"""
+
+AXE = """
+................
+......1110......
+.....166510bc...
+...176555Gbdca..
+...17655Gbdca40.
+...1664gbdca4430
+...0640bdca03320
+....00bdca..000.
+.....bdca.......
+....bdca........
+...bdca.........
+..bdca..........
+.bdca...........
+.bca............
+.aa.............
+................
+"""
+
+SHOVEL = """
+................
+..........11110.
+.........1677550
+........167G5540
+........15G54430
+........1g544330
+........bdca300.
+.......bdca00...
+......bdca......
+.....bdca.......
+....bdca........
+...bdca.........
+..bdca..........
+.bdca...........
+.bca............
+.aa.............
+"""
+
+HOE = """
+................
+................
+....1111111.....
+...17665555bc...
+...160034Gbdc0..
+...00...bdcaG30.
+.......bdca0320.
+......bdca.020..
+.....bdca...0...
+....bdca........
+...bdca.........
+..bdca..........
+.bdca...........
+.bca............
+.aa.............
+................
+"""
+
+HELMET = """
+................
+................
+................
+.....111111.....
+....15665541....
+...1566554431...
+...155g**g431...
+...154G44G430...
+...1400000030...
+...1400000030...
+...0300000020...
+....0......0....
+................
+................
+................
+................
+"""
+
+CHESTPLATE = """
+................
+.1111......1110.
+.156511..115540.
+.16655411554330.
+.15g4454454g320.
+.0334G5445G3220.
+.00034G44G32000.
+...014G**G320...
+...0154GG4320...
+...0144GG4320...
+...0144gg4320...
+...0134443320...
+....01333320....
+....00222200....
+......0000......
+................
+"""
+
+LEGGINGS = """
+................
+..111111111110..
+..156655544430..
+..12222**22220..
+..155443344330..
+..155400004330..
+..14430..13320..
+..14g30..13g20..
+..14G30..13G20..
+..14g30..13g20..
+..14430..13320..
+..13320..12220..
+..13320..12220..
+..00000..00000..
+................
+................
+"""
+
+BOOTS = """
+................
+................
+................
+..11110..11110..
+..16540..15430..
+..15440..14430..
+..1gG*0..1*Gg0..
+..14430..13320..
+..14430..13320..
+.154430..134430.
+1544430..1444330
+1333320..1333220
+000000....000000
+................
+................
+................
+"""
+
+GREATSWORD_ICON = """
+...........11111
+..........176770
+.........1765540
+........1765G430
+.......1765G4320
+......1765g4320.
+.....1665G4320..
+....1665G4320...
+.11165g4320.....
+.151654320......
+..14G*430.......
+...k*G0430......
+..kml0.0430.....
+.1ml....000.....
+1530............
+020.............
+"""
+
+DAGGER = """
+......111
+.....1760
+....16G30
+...16G30.
+.116g30..
+..14*0...
+..m040...
+.ml.00...
+1k.......
+"""
+
+DAGGER_IN_HAND = """
+................
+................
+................
+................
+.........111....
+........1770....
+.......16530....
+......165G30....
+.11..165G30.....
+..14165g30......
+...14*40........
+...km040........
+..kml.00........
+.1ml............
+1530............
+020.............
+"""
+
+
+def greatsword():
+    """32x32, for the hand only: big as it is, its pixels end up the size of any other sword's."""
+    c = Canvas(32)
+    vein = "GGgG.gGGg.GgG.G"
+    for y in range(20):
+        x = 27 - y
+        for i, letter in enumerate("165423430" if y % 7 else "175423430"):
+            c.put(x + i, y, letter)
+        if 4 <= y < 4 + len(vein) and vein[y - 4] != ".":
+            c.put(x + 4, y, vein[y - 4])
+    # The point: the outline follows the corner of the texture.
+    for i in range(5):
+        c.put(27 + i, 0, "1")
+        c.put(31, i, "1" if i < 2 else "0")
+    for x, y, letter in [(27, 1, "7"), (28, 1, "7"), (29, 1, "6"), (30, 1, "6"), (30, 2, "5"), (30, 3, "4"), (30, 4, "3"),
+                         (29, 2, "5"), (28, 2, "6"), (29, 3, "4")]:
+        c.put(x, y, letter)
+    # Two cracks that leave the vein.
+    for x, y, letter in [(21, 9, "g"), (20, 9, "G"), (19, 14, "g"), (18, 14, "G")]:
+        c.put(x, y, letter)
+    # The guard: one wing, and the same one on the other side of the blade, in the shade.
+    wing = Canvas.of("""
+        .11.......
+        1661......
+        156611....
+        .1455611..
+        ..1445561.
+        ...1444556
+        ....144445
+        .....11444
+        .......114
+    """)
+    shade = {"1": "0", "6": "4", "5": "3", "4": "3", ".": "."}
+    for y, row in enumerate(wing.px):
+        for x, letter in enumerate(row):
+            if letter != ".":
+                c.put(1 + x, 11 + y, letter)
+                c.put(31 - 11 - y, 31 - 1 - x, shade[letter])
+    for y in range(20, 29):
+        for i, letter in enumerate("kmlk" if y % 2 else "kllk"):
+            c.put(29 - y + i, y, letter)
+    c.stamp(9, 17, """
+        .1111.
+        14GG40
+        1G**G0
+        1G**G0
+        14gg30
+        .0000.
+    """)
+    c.stamp(0, 27, """
+        .111.
+        15640
+        15G30
+        14320
+        .000.
+    """)
+    return c
+
+
+ITEMS = {"raw_vesperite": RAW, "vesperite_ingot": INGOT, "vesperite_helmet": HELMET,
+         "vesperite_chestplate": CHESTPLATE, "vesperite_leggings": LEGGINGS, "vesperite_boots": BOOTS,
+         "vesperite_greatsword": GREATSWORD_ICON}
+TOOLS = {"vesperite_sword": SWORD, "vesperite_pickaxe": PICKAXE, "vesperite_axe": AXE, "vesperite_shovel": SHOVEL,
+         "vesperite_hoe": HOE, "vesperite_dagger_in_hand": DAGGER_IN_HAND}
+
+for name, text in ITEMS.items():
+    Canvas.of(text).save("item/" + name)
+for name, text in TOOLS.items():
+    Canvas.of(text).save_with_veins("item/" + name)
+greatsword().save_with_veins("item/vesperite_greatsword_in_hand")
+daggers = Canvas(16)
+daggers.stamp(0, 0, DAGGER)
+daggers.stamp(7, 7, DAGGER)
+daggers.save("item/vesperite_daggers")
+
+
+# Blocks, 16x16. Everything wraps around, so that they tile.
+
+def ground(tones, seed, dashes, longest):
+    """Short sideways strokes of a few tones, like layered rock. The first tone is the background."""
+    rnd = random.Random(seed)
+    c = Canvas(16)
+    for y in range(16):
+        for x in range(16):
+            c.put(x, y, tones[0])
+    for i in range(dashes):
+        letter = tones[1 + i % (len(tones) - 1)]
+        x, y = rnd.randrange(16), rnd.randrange(16)
+        for dx in range(rnd.randint(2, longest)):
+            c.put((x + dx) % 16, y, letter)
+    return c
+
+
+CRYSTALS = [
+    (1, 1, """
+        ..65..
+        .654g.
+        154Gg2
+        .1G321
+        ..021.
+    """),
+    (9, 0, """
+        .165.
+        154G3
+        .1g20
+    """),
+    (6, 6, """
+        ...165.
+        .1654G3
+        1544G32
+        .13G320
+        ..0120.
+    """),
+    (0, 9, """
+        .15.
+        154g
+        1G32
+        .021
+    """),
+    (13, 5, """
+        .65.
+        15G3
+        .120
+    """),
+    (4, 13, """
+        .16.
+        15G3
+        .020
+    """),
+    (11, 12, """
+        ..65.
+        165G3
+        14g32
+        .0110
+    """),
+]
+
+
+def ore(base):
+    for x, y, text in CRYSTALS:
+        for dy, row in enumerate(r.strip() for r in text.strip().splitlines()):
+            for dx, letter in enumerate(row):
+                if letter != ".":
+                    base.put((x + dx) % 16, (y + dy) % 16, letter)
+    return base
+
+
+def raw_block():
+    """Lumps pressed together: each one lit from the top left, with the vein running in some of the gaps."""
+    rnd = random.Random(12)
+    seeds = [(2, 2), (8, 1), (13, 4), (5, 7), (11, 9), (0, 11), (6, 13), (14, 14)]
+    c = Canvas(16)
+    owner = [[0] * 16 for _ in range(16)]
+    away = [[(0, 0)] * 16 for _ in range(16)]
+    for y in range(16):
+        for x in range(16):
+            best = 999
+            for n, (sx, sy) in enumerate(seeds):
+                dx, dy = (x - sx + 8) % 16 - 8, (y - sy + 8) % 16 - 8
+                if dx * dx + 1.3 * dy * dy < best:
+                    best = dx * dx + 1.3 * dy * dy
+                    owner[y][x], away[y][x] = n, (dx, dy)
+    for y in range(16):
+        for x in range(16):
+            dx, dy = away[y][x]
+            light = -(dx + dy) + rnd.choice([-1, 0, 0, 0, 1])
+            letter = "6" if light >= 4 else "5" if light >= 2 else "4" if light >= -1 else "3"
+            edge = owner[y][x] != owner[(y + 1) % 16][x] or owner[y][x] != owner[y][(x + 1) % 16]
+            c.put(x, y, "2" if edge else letter)
+    for x, y, letter in [(9, 5, "g"), (8, 5, "G"), (8, 4, "G"), (7, 4, "g"), (2, 7, "g"), (2, 8, "G"), (3, 9, "G"), (3, 10, "g"),
+                         (12, 12, "g"), (11, 12, "G"), (10, 13, "g")]:
+        c.put(x, y, letter)
+    return c
+
+
+VESPERITE_BLOCK = """
+    3444444444444432
+    4677665555544431
+    47655555444444g1
+    465555544444gG31
+    45555444444G3321
+    4554444444G33321
+    454444444gG33321
+    444444gGG*333321
+    44444G*G33333321
+    4444gG3333332221
+    4444G33333322221
+    444G333333222221
+    43gG333322222221
+    4Gg3333222222211
+    3333222222222111
+    2111111111111110
+"""
+
+ore(ground("tsTSt", 5, 46, 6)).save_with_veins("block/vesperite_ore")
+ore(ground("fDFeDE", 9, 52, 6)).save_with_veins("block/deepslate_vesperite_ore")
+raw_block().save("block/raw_vesperite_block")
+Canvas.of(VESPERITE_BLOCK).save("block/vesperite_block")
+
+
+# Armor, 64x32, laid out as Minecraft unfolds it. Elbows and knees bend at row 26: nothing pointy there.
+
+def armor(faces):
+    c = Canvas(64, 32)
+    for x, y, text, *flip in faces:
+        c.stamp(x, y, text, bool(flip))
+    return c
+
+
+HELMET_SIDE = """
+    45555554
+    34444443
+    2gggGGGg
+    22333332
+    12333321
+    .1233321
+    ..111221
+    ......11
+"""
+CHEST_SIDE = """
+    3443
+    2332
+    2332
+    2332
+    2332
+    2332
+    2332
+    1221
+    2332
+    1221
+    1111
+"""
+ARM_FRONT = """
+    5665
+    4554
+    gGGg
+    1221
+    ....
+    ....
+    ....
+    3443
+    4G54
+    2332
+"""
+ARM_SIDE = """
+    4554
+    3443
+    gGGg
+    1111
+    ....
+    ....
+    ....
+    2332
+    3443
+    1221
+"""
+BOOT_FRONT = """
+    4554
+    gGGg
+    3443
+    4554
+    1221
+"""
+BOOT_SIDE = """
+    2332
+    gggg
+    2332
+    3443
+    1111
+"""
+LEG_FRONT = """
+    3443
+    4554
+    4G53
+    4G43
+    4g43
+    5665
+    4554
+    2332
+    1221
+"""
+LEG_SIDE = """
+    2332
+    3443
+    3443
+    3443
+    2332
+    3443
+    2332
+    1221
+    1111
+"""
+
+armor([
+    (8, 0, """
+        34444443
+        45555554
+        45666654
+        45677654
+        45666654
+        45566554
+        45555554
+        45666654
+    """),
+    (0, 8, HELMET_SIDE), (16, 8, HELMET_SIDE, True),
+    (8, 8, """
+        45666654
+        34555543
+        2gG**Gg2
+        13.22.31
+        12....21
+        12....21
+        1......1
+    """),
+    (24, 8, """
+        45555554
+        34444443
+        2gggggg2
+        23333332
+        23333332
+        12333321
+        .122221.
+    """),
+    (20, 16, """
+        45....54
+        45....54
+        45....54
+        45....54
+    """),
+    (16, 20, CHEST_SIDE), (28, 20, CHEST_SIDE, True),
+    (20, 20, """
+        56....65
+        456..654
+        4G5555G3
+        35G44G43
+        344**433
+        234GG432
+        234gg432
+        12344321
+        13433431
+        12344321
+        .133331.
+        ..1221..
+    """),
+    (32, 20, """
+        45555554
+        45666654
+        34555543
+        344gg443
+        334GG433
+        234GG432
+        233gg332
+        12344321
+        13433431
+        12333321
+        .122221.
+    """),
+    (44, 16, """
+        4554
+        5665
+        5675
+        4554
+    """),
+    (40, 20, ARM_SIDE), (44, 20, ARM_FRONT), (48, 20, ARM_SIDE), (52, 20, ARM_FRONT),
+    (8, 16, """
+        1111
+        1111
+        1111
+        1111
+    """),
+    (0, 27, BOOT_SIDE), (4, 27, BOOT_FRONT), (8, 27, BOOT_SIDE), (12, 27, BOOT_SIDE),
+]).save("models/armor/vesperite_layer_1")
+
+armor([
+    (4, 16, """
+        2332
+        3443
+        3443
+        2332
+    """),
+    (0, 20, LEG_SIDE), (4, 20, LEG_FRONT), (8, 20, LEG_SIDE), (12, 20, LEG_SIDE),
+    (16, 27, """
+        2332
+        gggg
+        2332
+        2332
+        1111
+    """),
+    (20, 27, """
+        34444443
+        gGG**GGg
+        23344332
+        12333321
+        11222211
+    """),
+    (28, 27, """
+        2332
+        gggg
+        2332
+        2332
+        1111
+    """),
+    (32, 27, """
+        33444433
+        gggggggg
+        23333332
+        12333321
+        11222211
+    """),
+]).save("models/armor/vesperite_layer_2")

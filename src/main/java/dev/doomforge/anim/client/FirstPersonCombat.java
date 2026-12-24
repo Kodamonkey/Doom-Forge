@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -42,17 +43,27 @@ public final class FirstPersonCombat {
             return;
         }
         event.setCanceled(true);
-        boolean right = player.getMainArm() == HumanoidArm.RIGHT;
-        int side = right ? 1 : -1;
         // A gesture of the off hand leaves the weapon alone.
         ClipPlayback playing = PlayerAnimations.get(player.getId()).filter(p -> !p.offHand())
                 .map(PlayerAnimations.Playing::clip).orElse(null);
         double now = AnimClock.ticks() + (double) event.getPartialTick();
+        drawArmed(event, player, event.getItemStack(), player.getMainArm() == HumanoidArm.RIGHT, playing, now,
+                event.getSwingProgress(), event.getEquipProgress());
+    }
 
+    /**
+     * An arm that holds {@code stack}, following the clip as the weapon's own hand does.
+     *
+     * @param lowered how far Minecraft has the hand down, 0 to 1
+     */
+    public static void drawArmed(RenderHandEvent event, LocalPlayer player, ItemStack stack, boolean right,
+            ClipPlayback playing, double now, float vanillaSwing, float lowered) {
+        Minecraft mc = Minecraft.getInstance();
+        int side = right ? 1 : -1;
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
         // Vanilla's own swing still shows when no clip does: cutting grass, opening a door.
-        float swing = playing == null ? event.getSwingProgress() : 0.0F;
+        float swing = playing == null ? vanillaSwing : 0.0F;
         float root = Mth.sqrt(swing);
         poses.translate(side * -0.4F * Mth.sin(root * Mth.PI), 0.2F * Mth.sin(root * Mth.TWO_PI),
                 -0.2F * Mth.sin(swing * Mth.PI));
@@ -60,13 +71,13 @@ public final class FirstPersonCombat {
         // hit that lands. The clip has to stay in view, so it takes over as it fades in.
         float shown = playing == null ? 0.0F
                 : playing.sampleFirstPerson(FpPart.RIGHT_ARM, now).map(Sample::weight).orElse(0.0F);
-        poses.translate(side * 0.56F, -0.52F + event.getEquipProgress() * -0.6F * (1.0F - shown), -0.72F);
+        poses.translate(side * 0.56F, -0.52F + lowered * -0.6F * (1.0F - shown), -0.72F);
         swingRotation(poses, side, swing);
         apply(poses, playing, FpPart.RIGHT_ARM, side, now);
 
         poses.pushPose();
         apply(poses, playing, FpPart.ITEM, side, now);
-        mc.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(player, event.getItemStack(),
+        mc.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(player, stack,
                 right ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
                 !right, poses, event.getMultiBufferSource(), event.getPackedLight());
         poses.popPose();

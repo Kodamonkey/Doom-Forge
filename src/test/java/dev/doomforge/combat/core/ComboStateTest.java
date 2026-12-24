@@ -223,4 +223,28 @@ class ComboStateTest {
         assertEquals(List.of("CANCELLED 1", "DROPPED 2"),
                 c.tick(103, OK, T, true).stream().map(e -> e.type() + " " + e.seq()).toList());
     }
+
+    @Test void anotherKindOfWeaponCutsTheHitButNotItsRecovery() {
+        ComboTuning heavy = WeaponProfile.defaults(WeaponKind.HEAVY).apply(T);
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, heavy, false);                 // lasts until 112
+        c.tick(100, OK, heavy, false);
+        c.loseWeapon();
+        assertEquals(List.of("102 CANCELLED 0"), run(c, 102, 102));
+        assertEquals(BUFFERED, c.press(103, 2, OK, T, false));
+        assertEquals(List.of("112 STARTED 0", "115 IMPACT 0", "120 ENDED 0"), run(c, 103, 125));
+    }
+    @Test void changingTwiceDoesNotSkipTheRecovery() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false);
+        c.loseWeapon();
+        c.loseWeapon();
+        assertEquals(BUFFERED, c.press(102, 2, OK, T, false));
+    }
+    @Test void aHitKeepsTheNumbersItStartedWith() {
+        ComboTuning heavy = WeaponProfile.defaults(WeaponKind.HEAVY).apply(T);
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, heavy, false);
+        assertEquals(List.of("100 STARTED 0", "105 IMPACT 0", "112 ENDED 0"), run(c, 100, 120));
+    }
 }

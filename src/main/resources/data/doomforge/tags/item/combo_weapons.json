@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "#minecraft:swords"
+    "#minecraft:swords",
+    "#doomforge:heavy_weapons",
+    "#doomforge:light_weapons"
   ]
 }

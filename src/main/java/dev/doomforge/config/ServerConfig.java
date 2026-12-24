@@ -2,6 +2,8 @@ package dev.doomforge.config;
 
 import dev.doomforge.combat.core.ComboTuning;
 import dev.doomforge.combat.core.HitSpec;
+import dev.doomforge.combat.core.WeaponKind;
+import dev.doomforge.combat.core.WeaponProfile;
 import dev.doomforge.mobility.core.MobilityTuning;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.SorceryTuning;
@@ -10,7 +12,7 @@ import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Server config (sections {@code mobility}, {@code sorcery} and {@code combat}); one key per
+ * Server config (sections {@code mobility}, {@code sorcery}, {@code combat} and {@code gear}); one key per
  * {@link MobilityTuning}, {@link SorceryTuning} and {@link ComboTuning} component. NeoForge syncs
  * server configs to clients, so client prediction reads the same values.
  */
@@ -68,6 +70,12 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue ARC_DEGREES;
     private static final ModConfigSpec.DoubleValue SECONDARY_DAMAGE;
     private static final ModConfigSpec.IntValue COMBAT_SLACK_TICKS;
+    private static final ProfileValues HEAVY;
+    private static final ProfileValues LIGHT;
+
+    private static final ModConfigSpec.DoubleValue VESPERITE_SET_REGEN;
+
+    private static final double DEFAULT_SET_REGEN = 0.25;
 
     /** The config entries of one hit of the combo. */
     private record HitValues(ModConfigSpec.IntValue impact, ModConfigSpec.IntValue duration,
@@ -206,6 +214,13 @@ public final class ServerConfig {
                 .defineInRange("secondaryDamage", HitValues.tidy(c.secondaryFraction()), 0.0, 1.0);
         COMBAT_SLACK_TICKS = b.comment("Ticks of tolerance the server grants on the combo's chain window.")
                 .defineInRange("combatSlackTicks", c.serverSlackTicks(), 0, 10);
+        HEAVY = ProfileValues.define(b, "heavy", "doomforge:heavy_weapons", WeaponProfile.defaults(WeaponKind.HEAVY));
+        LIGHT = ProfileValues.define(b, "light", "doomforge:light_weapons", WeaponProfile.defaults(WeaponKind.LIGHT));
+        b.pop();
+
+        b.push("gear");
+        VESPERITE_SET_REGEN = b.comment("Extra essence regeneration while wearing the four pieces of vesperite armor (0.25 = 25% more).")
+                .defineInRange("vesperiteSetRegen", DEFAULT_SET_REGEN, 0.0, 10.0);
         b.pop();
         SPEC = b.build();
     }
@@ -256,5 +271,20 @@ public final class ServerConfig {
         return new ComboTuning(COMBAT_ENABLED.get(), HITS.stream().map(HitValues::read).toList(),
                 CHAIN_WINDOW_TICKS.get(), REACH_BONUS.get(), ARC_DEGREES.get(),
                 SECONDARY_DAMAGE.get().floatValue(), COMBAT_SLACK_TICKS.get());
+    }
+
+    /** The combo as this kind of weapon plays it. For a player's hit use {@code CombatWeapons.tuning}. */
+    public static ComboTuning combat(WeaponKind kind) {
+        WeaponProfile profile = !SPEC.isLoaded() ? WeaponProfile.defaults(kind) : switch (kind) {
+            case NORMAL -> WeaponProfile.defaults(kind);
+            case HEAVY -> HEAVY.read();
+            case LIGHT -> LIGHT.read();
+        };
+        return profile.apply(combat());
+    }
+
+    /** Extra share of essence regeneration for the full vesperite armor. */
+    public static double vesperiteSetRegen() {
+        return SPEC.isLoaded() ? VESPERITE_SET_REGEN.get() : DEFAULT_SET_REGEN;
     }
 }

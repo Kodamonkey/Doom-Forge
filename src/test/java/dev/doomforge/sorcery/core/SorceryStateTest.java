@@ -72,4 +72,15 @@ class SorceryStateTest {
         s.record(Spell.BOLT, 15f, T); s.record(Spell.AEGIS, 25f, T);
         assertEquals(2, s.castCount());
     }
+
+    @Test void equipmentRaisesTheMaximumAndTheRegen() {
+        SorceryTuning better = T.withMaxEssence(140).withRegenPerSecond(5);
+        SorceryState s = SorceryState.full(T);
+        s.tick(better);
+        assertEquals(100.25f, s.essence(), 1e-4);
+        for (int i = 0; i < 200; i++) s.tick(better);
+        assertEquals(140f, s.essence(), 1e-4);
+        s.clampTo(T);
+        assertEquals(100f, s.essence(), 1e-4);
+    }
 }

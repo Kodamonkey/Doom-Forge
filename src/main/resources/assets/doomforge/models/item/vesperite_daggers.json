@@ -1,0 +1,44 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "doomforge:item/vesperite_daggers"
+  },
+  "base": {
+    "parent": "minecraft:item/handheld",
+    "loader": "neoforge:item_layers",
+    "textures": {
+      "layer0": "doomforge:item/vesperite_dagger_in_hand",
+      "layer1": "doomforge:item/vesperite_dagger_in_hand_veins"
+    },
+    "neoforge_data": {
+      "layers": {
+        "1": {
+          "block_light": 13,
+          "sky_light": 0
+        }
+      }
+    }
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "doomforge:item/vesperite_daggers"
+      }
+    },
+    "ground": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "doomforge:item/vesperite_daggers"
+      }
+    },
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "doomforge:item/vesperite_daggers"
+      }
+    }
+  }
+}

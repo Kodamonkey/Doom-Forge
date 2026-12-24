@@ -1,6 +1,5 @@
 package dev.doomforge.sorcery;
 
-import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.SorceryTuning;
 import dev.doomforge.sorcery.server.SpellEffects;
@@ -29,7 +28,7 @@ public final class SorceryTicker {
         if (player.level().isClientSide() && !player.isLocalPlayer()) {
             return;
         }
-        SorceryTuning tuning = ServerConfig.sorcery();
+        SorceryTuning tuning = SorceryStats.tuning(player);
         SorceryState state = SorceryAttachments.state(player);
         boolean wasFull = state.essence() >= tuning.maxEssence();
         state.clampTo(tuning);
@@ -43,8 +42,9 @@ public final class SorceryTicker {
         }
         boolean full = state.essence() >= tuning.maxEssence();
         boolean periodic = player.tickCount % SYNC_INTERVAL_TICKS == 0 && (!full || state.aegisActive());
-        // One last sync when regen fills up, so the client ends exactly at the server's value.
-        if (periodic || (full && !wasFull)) {
+        // One last sync when regen fills up, so the client ends exactly at the server's value; and one soon after
+        // joining, because the client's copy may have been clamped before it heard about the armor.
+        if (periodic || (full && !wasFull) || player.tickCount == SYNC_INTERVAL_TICKS) {
             player.syncData(SorceryAttachments.STATE);
         }
     }

@@ -6,7 +6,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.doomforge.compat.epicfight.EpicFightBridge;
-import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityTicker;
 import dev.doomforge.mobility.core.Decision;
@@ -14,6 +13,7 @@ import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.server.ServerMobility;
 import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.SorceryStats;
 import dev.doomforge.sorcery.core.CastDecision;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.SorceryTuning;
@@ -111,7 +111,7 @@ public final class DebugCommand {
         ServerPlayer player = context.getSource().getPlayerOrException();
         SorceryState state = SorceryAttachments.state(player);
         String text = String.format(Locale.ROOT, "essence=%.2f/%.2f regenDelay=%d cooldowns=%s aegisTicks=%d",
-                state.essence(), ServerConfig.sorcery().maxEssence(), state.regenDelay(),
+                state.essence(), SorceryStats.tuning(player).maxEssence(), state.regenDelay(),
                 Arrays.toString(state.cooldownsCopy()), state.aegisTicks());
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
@@ -119,7 +119,7 @@ public final class DebugCommand {
 
     private static int essenceSet(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
-        SorceryTuning tuning = ServerConfig.sorcery();
+        SorceryTuning tuning = SorceryStats.tuning(player);
         SorceryState state = SorceryAttachments.state(player);
         state.setEssence(FloatArgumentType.getFloat(context, "amount"));
         state.clampTo(tuning);

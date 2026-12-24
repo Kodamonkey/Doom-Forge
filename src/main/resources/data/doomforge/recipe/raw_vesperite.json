@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "doomforge:raw_vesperite_block"
+    }
+  ],
+  "result": {
+    "id": "doomforge:raw_vesperite",
+    "count": 9
+  }
+}

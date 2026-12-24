@@ -1,0 +1,7 @@
+{
+  "parent": "doomforge:block/glowing_ore",
+  "textures": {
+    "all": "doomforge:block/vesperite_ore",
+    "veins": "doomforge:block/vesperite_ore_veins"
+  }
+}

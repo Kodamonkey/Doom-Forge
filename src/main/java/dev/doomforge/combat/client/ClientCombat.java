@@ -127,9 +127,10 @@ public final class ClientCombat {
             return;
         }
         long now = AnimClock.ticks();
-        ComboTuning tuning = ServerConfig.combat();
+        ComboTuning tuning = CombatWeapons.tuning(player);
         CombatData data = CombatAttachments.data(player);
-        data.applyCuts(MobilityAttachments.state(player).lastDashStart(), ClientSorcery.castCount());
+        data.applyCuts(MobilityAttachments.state(player).lastDashStart(), ClientSorcery.castCount(),
+                CombatWeapons.kind(player.getMainHandItem()));
         Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.chargingBolt());
         if (pressed) {
             int seq = ++nextSeq;
@@ -150,7 +151,7 @@ public final class ClientCombat {
                 }
                 case IMPACT -> player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
                         CombatSounds.SLASH, SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME,
-                        CombatSounds.slashPitch(e.hit()), false);
+                        CombatSounds.slashPitch(e.hit(), data.seenKind), false);
                 case CANCELLED -> PlayerAnimations.stop(player.getId(), CombatClips.hit(e.hit()));
                 case ENDED, DROPPED -> {
                 }

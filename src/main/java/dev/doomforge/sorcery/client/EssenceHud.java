@@ -3,9 +3,9 @@ package dev.doomforge.sorcery.client;
 import dev.doomforge.DoomForge;
 import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.config.ClientConfig;
-import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.core.StaminaBar;
 import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.SorceryStats;
 import dev.doomforge.sorcery.core.EssenceBar;
 import dev.doomforge.sorcery.core.SorceryState;
 import net.minecraft.client.DeltaTracker;
@@ -52,7 +52,7 @@ public final class EssenceHud {
         // Re-read every frame: each sync replaces the attachment object.
         SorceryState state = SorceryAttachments.state(player);
         float essence = state.essence();
-        float max = ServerConfig.sorcery().maxEssence();
+        float max = SorceryStats.tuning(player).maxEssence();
         if (!EssenceBar.visible(ClientConfig.showEssenceBar(), essence, max, ClientSorcery.ticksSinceCast())) {
             return;
         }
