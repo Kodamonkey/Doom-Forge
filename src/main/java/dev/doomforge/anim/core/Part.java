@@ -1,11 +1,22 @@
 package dev.doomforge.anim.core;
 
-/** Player model parts a clip can move, seen from outside. */
+/**
+ * Player model parts a clip can move, seen from outside. {@link #ROOT} turns and moves the whole player about
+ * the hips; {@link #BODY} turns the torso about the waist and carries the arms, and the head without turning
+ * it. Both always add. Forearms and shins turn about the elbow and the knee, on top of their limb.
+ */
 public enum Part {
+    ROOT("root", Mode.ADD),
     HEAD("head", Mode.ADD),
     BODY("body", Mode.ADD),
     RIGHT_ARM("right_arm", Mode.SET),
-    LEFT_ARM("left_arm", Mode.SET);
+    LEFT_ARM("left_arm", Mode.SET),
+    RIGHT_FOREARM("right_forearm", Mode.SET),
+    LEFT_FOREARM("left_forearm", Mode.SET),
+    RIGHT_LEG("right_leg", Mode.SET),
+    LEFT_LEG("left_leg", Mode.SET),
+    RIGHT_SHIN("right_shin", Mode.SET),
+    LEFT_SHIN("left_shin", Mode.SET);
 
     private final String jsonName;
     private final Mode defaultMode;
@@ -24,7 +35,13 @@ public enum Part {
         return switch (this) {
             case RIGHT_ARM -> LEFT_ARM;
             case LEFT_ARM -> RIGHT_ARM;
-            case HEAD, BODY -> this;
+            case RIGHT_FOREARM -> LEFT_FOREARM;
+            case LEFT_FOREARM -> RIGHT_FOREARM;
+            case RIGHT_LEG -> LEFT_LEG;
+            case LEFT_LEG -> RIGHT_LEG;
+            case RIGHT_SHIN -> LEFT_SHIN;
+            case LEFT_SHIN -> RIGHT_SHIN;
+            case ROOT, HEAD, BODY -> this;
         };
     }
 

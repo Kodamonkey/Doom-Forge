@@ -16,7 +16,7 @@ class SorceryServiceTest {
     }
 
     @Test void rejectionChangesNothing() {
-        SorceryState s = new SorceryState(10f, 0, new int[3], 0, Vec.ZERO);
+        SorceryState s = new SorceryState(10f, 0, new int[Spell.values().length], 0, Vec.ZERO);
         assertFalse(SorceryService.cast(Spell.REPULSION, 0, s, EnumSet.noneOf(CastFlag.class), T).accepted());
         assertEquals(10f, s.essence());
         assertEquals(0, s.cooldown(Spell.REPULSION));

@@ -2,9 +2,13 @@ package dev.doomforge.anim.client;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.anim.core.ClipPlayback;
+import dev.doomforge.anim.net.PlayerAnimPayload;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -14,32 +18,72 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 /** What each player on screen is playing, by entity id. Times are those of {@link AnimClock}. */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class PlayerAnimations {
-    private static final Map<Integer, ClipPlayback> PLAYING = new HashMap<>();
+    /** Longest animation time taken from the network, in ticks. */
+    private static final int MAX_ANIM_TICKS = 200;
+    private static final Map<Integer, Playing> PLAYING = new HashMap<>();
+
+    /**
+     * A clip on a player.
+     *
+     * @param offHand the off hand makes the gesture (the main one holds something): shown in a mirror
+     */
+    public record Playing(String id, ClipPlayback clip, boolean offHand) {}
 
     private PlayerAnimations() {
     }
 
-    /** Starts a clip now, blending from the one it replaces. Does nothing if there is no such clip. */
+    /** Starts a clip now with these times, blending from the one it replaces. Nothing if there is no such clip. */
     public static void play(int entityId, String clipId, int targetContact, int targetDuration) {
-        ClipLibrary.get(clipId).ifPresent(clip -> PLAYING.put(entityId, new ClipPlayback(clip, AnimClock.ticks(),
-                targetContact, targetDuration, PLAYING.get(entityId))));
+        start(entityId, clipId, targetContact, targetDuration, false);
     }
 
-    /** Lets the current clip, if any, fade out from now. */
-    public static void stop(int entityId) {
-        ClipPlayback playing = PLAYING.get(entityId);
-        if (playing != null) {
-            playing.stop(AnimClock.ticks());
+    /** Starts a clip now at the pace it was drawn for. */
+    public static void play(int entityId, String clipId, boolean offHand) {
+        start(entityId, clipId, 0, 0, offHand);
+    }
+
+    private static void start(int entityId, String clipId, int contact, int duration, boolean offHand) {
+        ClipLibrary.get(clipId).ifPresent(clip -> {
+            Playing before = PLAYING.get(entityId);
+            // A clip on the other side of the body has nothing to blend from.
+            ClipPlayback from = before != null && before.offHand == offHand ? before.clip : null;
+            PLAYING.put(entityId, new Playing(clipId, new ClipPlayback(clip, AnimClock.ticks(),
+                    duration == 0 ? clip.contactTick() : contact, duration == 0 ? clip.lengthTicks() : duration,
+                    from), offHand));
+        });
+    }
+
+    /** Lets this clip fade out from now, if it is still the one playing. */
+    public static void stop(int entityId, String clipId) {
+        Playing playing = PLAYING.get(entityId);
+        if (playing != null && playing.id.equals(clipId)) {
+            playing.clip.stop(AnimClock.ticks());
         }
     }
 
-    public static Optional<ClipPlayback> get(int entityId) {
+    public static Optional<Playing> get(int entityId) {
         return Optional.ofNullable(PLAYING.get(entityId));
+    }
+
+    /** Network handler. Runs on the main thread, on a client only. */
+    public static void onPayload(PlayerAnimPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        Entity entity = mc.level == null ? null : mc.level.getEntity(payload.entityId());
+        if (entity == null || entity == mc.player) {
+            return;
+        }
+        if (payload.stop()) {
+            stop(payload.entityId(), payload.clip());
+        } else {
+            int duration = Mth.clamp(payload.durationTicks(), 0, MAX_ANIM_TICKS);
+            start(payload.entityId(), payload.clip(), Mth.clamp(payload.contactTick(), 0, duration), duration,
+                    payload.offHand());
+        }
     }
 
     @SubscribeEvent
     public static void onClientTickPost(ClientTickEvent.Post event) {
-        PLAYING.values().removeIf(p -> p.finished(AnimClock.ticks()));
+        PLAYING.values().removeIf(p -> p.clip.finished(AnimClock.ticks()));
     }
 
     @SubscribeEvent

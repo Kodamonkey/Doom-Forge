@@ -57,9 +57,9 @@ En Windows con PowerShell usa `.\gradlew` en lugar de `./gradlew`.
 
 `runServer` no termina solo y la primera vez se detiene hasta que el dueño acepte el EULA. Cómo lo arranca y lo detiene un agente: plan de la Etapa 1, sección "Cómo arranca un agente el servidor".
 
-`runPlaytest` usa un mundo desechable en `build/playtest`, nunca los mundos del dueño. Deja ahí `report.txt` (cada comprobación, PASS o FAIL) y una lámina de capturas por escena (`sheet-<escena>.png`), que hay que **mirar**: un PASS no dice si algo se ve mal. Con `-Pscenes=combo,dash` corre solo las escenas cuyo nombre contenga eso. Las escenas están en `src/playtest/java/dev/doomforge/playtest/Scenes.java`; ese código no entra en el mod publicado.
+`runPlaytest` usa un mundo desechable en `build/playtest`, nunca los mundos del dueño. Deja ahí `report.txt` (cada comprobación, PASS o FAIL) y una lámina de capturas por escena (`sheet-<escena>.png`), que hay que **mirar**: un PASS no dice si algo se ve mal. Con `-Pscenes=combo,dash` corre solo las escenas cuyo nombre contenga eso. Las escenas están en `src/playtest/java/dev/doomforge/playtest/`, repartidas en `Scenes.java` (combate, movilidad, hechizos de la 2a), `BodyScenes.java`, `SpellScenes.java` y `GearScenes.java`. Para juzgar un gesto usa `t.orbit(yaw, pitch, distancia)`: una cámara cercana que gira alrededor del jugador; ese código no entra en el mod publicado.
 
-Comprobaciones de las reglas 1 a 3 (Git Bash). La primera, la segunda y la cuarta no deben imprimir nada; la tercera solo puede listar `MobilityNetwork.java`, `SorceryNetwork.java` y `CombatNetwork.java` (la excepción de la lambda de `playToClient`):
+Comprobaciones de las reglas 1 a 3 (Git Bash). La primera, la segunda y la cuarta no deben imprimir nada; la tercera solo puede listar `MobilityNetwork.java`, `SorceryNetwork.java`, `CombatNetwork.java` y `AnimNetwork.java` (la excepción de la lambda de `playToClient`):
 
 ```bash
 grep -rlE "^import (static )?yesman" src/main/java | grep -v "/compat/epicfight/"

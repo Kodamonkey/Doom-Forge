@@ -44,7 +44,9 @@ public final class FirstPersonCombat {
         event.setCanceled(true);
         boolean right = player.getMainArm() == HumanoidArm.RIGHT;
         int side = right ? 1 : -1;
-        ClipPlayback playing = PlayerAnimations.get(player.getId()).orElse(null);
+        // A gesture of the off hand leaves the weapon alone.
+        ClipPlayback playing = PlayerAnimations.get(player.getId()).filter(p -> !p.offHand())
+                .map(PlayerAnimations.Playing::clip).orElse(null);
         double now = AnimClock.ticks() + (double) event.getPartialTick();
 
         PoseStack poses = event.getPoseStack();

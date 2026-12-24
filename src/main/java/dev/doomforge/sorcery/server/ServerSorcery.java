@@ -1,7 +1,9 @@
 package dev.doomforge.sorcery.server;
 
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.SpellClips;
 import dev.doomforge.sorcery.SorceryFacts;
 import dev.doomforge.sorcery.core.AimCheck;
 import dev.doomforge.sorcery.core.BoltMath;
@@ -32,11 +34,17 @@ public final class ServerSorcery {
         }
         switch (action) {
             case START_CHARGE -> {
-                // Only the bolt charges. The mark is read and cleared by the bolt's CAST. A cancelled
-                // charge sends nothing, so its stale mark stays until the next START_CHARGE overwrites
-                // it here; a CAST without a fresh START_CHARGE is still capped by the real elapsed time.
+                // Only the bolt charges. The mark is read and cleared by the bolt's CAST or by giving up;
+                // a CAST without a fresh START_CHARGE is still capped by the real elapsed time.
                 if (spell == Spell.BOLT) {
                     SorceryAttachments.charge(player).start = player.level().getGameTime();
+                    AnimNetwork.show(player, SpellClips.charge(spell), SpellClips.offHand(player));
+                }
+            }
+            case CANCEL_CHARGE -> {
+                if (spell == Spell.BOLT) {
+                    SorceryAttachments.charge(player).start = -1L;
+                    AnimNetwork.stop(player, SpellClips.charge(spell));
                 }
             }
             case CAST -> cast(player, spell, payload.chargeTicks(),
@@ -66,8 +74,10 @@ public final class ServerSorcery {
         if (!decision.accepted()) {
             PacketDistributor.sendToPlayer(player, new SorceryRejectedPayload(spell, decision.reason()));
             player.syncData(SorceryAttachments.STATE);
+            AnimNetwork.stop(player, SpellClips.charge(spell));
             return decision;
         }
+        AnimNetwork.show(player, SpellClips.cast(spell), SpellClips.offHand(player));
         switch (spell) {
             case BOLT -> SpellEffects.fireBolt(player, facing, BoltMath.damage(charge, tuning), tuning);
             case REPULSION -> SpellEffects.repulse(player, facing, tuning);
@@ -75,6 +85,8 @@ public final class ServerSorcery {
                 // The cone stays fixed along the resolved aim for the whole window.
                 state.startAegis(facing, tuning);
                 SpellEffects.raiseAegis(player, facing, tuning);
+            }
+            case FARNESS, CONVERGENCE -> {
             }
         }
         player.syncData(SorceryAttachments.STATE);

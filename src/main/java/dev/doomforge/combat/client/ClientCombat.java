@@ -16,19 +16,16 @@ import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.PressResult;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
-import dev.doomforge.combat.net.PlayerAnimPayload;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.sorcery.client.ClientSorcery;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.state.BlockState;
@@ -50,9 +47,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class ClientCombat {
-    /** Longest animation time taken from the network, in ticks. */
-    private static final int MAX_ANIM_TICKS = 200;
-
     /** Presses taken from Minecraft at the start of this tick. */
     private static int pendingPresses;
     private static int nextSeq;
@@ -157,7 +151,7 @@ public final class ClientCombat {
                 case IMPACT -> player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
                         CombatSounds.SLASH, SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME,
                         CombatSounds.slashPitch(e.hit()), false);
-                case CANCELLED -> PlayerAnimations.stop(player.getId());
+                case CANCELLED -> PlayerAnimations.stop(player.getId(), CombatClips.hit(e.hit()));
                 case ENDED, DROPPED -> {
                 }
             }
@@ -169,21 +163,6 @@ public final class ClientCombat {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
             CombatAttachments.data(player).combo.cancelSeq(payload.seq());
-        }
-    }
-
-    /** Network handler for what the other players do. Runs on the main thread, on a client only. */
-    public static void onPlayerAnim(PlayerAnimPayload payload) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || !(mc.level.getEntity(payload.entityId()) instanceof AbstractClientPlayer)) {
-            return;
-        }
-        if (payload.clip().isEmpty()) {
-            PlayerAnimations.stop(payload.entityId());
-        } else {
-            PlayerAnimations.play(payload.entityId(), payload.clip(),
-                    Mth.clamp(payload.contactTick(), 0, MAX_ANIM_TICKS),
-                    Mth.clamp(payload.durationTicks(), 1, MAX_ANIM_TICKS));
         }
     }
 

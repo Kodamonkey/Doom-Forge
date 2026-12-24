@@ -1,0 +1,31 @@
+package dev.doomforge.sorcery;
+
+import dev.doomforge.DoomForge;
+import dev.doomforge.sorcery.core.Spell;
+import java.util.Locale;
+import net.minecraft.world.entity.player.Player;
+
+/** Names of the spell gestures, and which hand makes them. */
+public final class SpellClips {
+    private SpellClips() {
+    }
+
+    /** The clip of the key being held: a loop, ended by the cast or by giving up. */
+    public static String charge(Spell spell) {
+        return id(spell) + "_charge";
+    }
+
+    /** The clip of the spell being released. */
+    public static String cast(Spell spell) {
+        return id(spell) + "_cast";
+    }
+
+    /** The main hand if it is free, else the other one. */
+    public static boolean offHand(Player player) {
+        return !player.getMainHandItem().isEmpty();
+    }
+
+    private static String id(Spell spell) {
+        return DoomForge.MOD_ID + ":" + spell.name().toLowerCase(Locale.ROOT);
+    }
+}

@@ -160,6 +160,9 @@ public final class ClientSorcery {
         if (payload.spell() == Spell.BOLT) {
             charging = false;
             heldTicks = 0;
+            if (player != null) {
+                SpellGestures.giveUp(player, Spell.BOLT);
+            }
         }
     }
 
@@ -173,6 +176,7 @@ public final class ClientSorcery {
         }
         charging = true;
         heldTicks = 0;
+        SpellGestures.charge(player, Spell.BOLT);
         PacketDistributor.sendToServer(new SorceryRequestPayload(SorceryAction.START_CHARGE, Spell.BOLT, 0, 0, 0, 0));
     }
 
@@ -196,11 +200,13 @@ public final class ClientSorcery {
         return Math.max(0, Math.min(Math.min(heldTicks, tuning.boltChargeTicks()), affordable));
     }
 
-    /** Held too long, a screen opened or the player left: no cast, nothing sent, nothing spent. */
+    /** Held too long, a screen opened or the player left: no cast, nothing spent. */
     private static void cancelCharge(LocalPlayer player) {
         charging = false;
         heldTicks = 0;
         if (player != null) {
+            SpellGestures.giveUp(player, Spell.BOLT);
+            PacketDistributor.sendToServer(new SorceryRequestPayload(SorceryAction.CANCEL_CHARGE, Spell.BOLT, 0, 0, 0, 0));
             fizzle(player);
         }
     }
@@ -245,7 +251,10 @@ public final class ClientSorcery {
                     SorcerySounds.BOLT_CAST_PITCH);
             case AEGIS -> player.playSound(SorcerySounds.AEGIS_RAISE, SorcerySounds.AEGIS_RAISE_VOLUME,
                     SorcerySounds.AEGIS_RAISE_PITCH);
+            case FARNESS, CONVERGENCE -> {
+            }
         }
+        SpellGestures.cast(player, spell);
         ticksSinceCast = 0;
         castCount++;
         Vector3f aim = Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector();

@@ -1,4 +1,4 @@
-package dev.doomforge.combat.net;
+package dev.doomforge.anim.net;
 
 import dev.doomforge.DoomForge;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -6,9 +6,14 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-/** Server to the other clients: that player starts this clip, or stops the current one if {@code clip} is empty. */
-public record PlayerAnimPayload(int entityId, String clip, int contactTick, int durationTicks)
-        implements CustomPacketPayload {
+/**
+ * Server to the other clients: that player starts this clip, or stops it if it is still the one playing.
+ *
+ * @param durationTicks ticks the clip must take, or 0 for the time it was drawn for
+ * @param offHand       the off hand makes the gesture: the clip is seen in a mirror
+ */
+public record PlayerAnimPayload(int entityId, String clip, boolean stop, int contactTick, int durationTicks,
+                                boolean offHand) implements CustomPacketPayload {
     private static final int MAX_NAME = 64;
 
     public static final Type<PlayerAnimPayload> TYPE = new Type<>(
@@ -18,14 +23,13 @@ public record PlayerAnimPayload(int entityId, String clip, int contactTick, int 
             (buf, p) -> {
                 buf.writeVarInt(p.entityId);
                 buf.writeUtf(p.clip, MAX_NAME);
+                buf.writeBoolean(p.stop);
                 buf.writeVarInt(p.contactTick);
                 buf.writeVarInt(p.durationTicks);
+                buf.writeBoolean(p.offHand);
             },
-            buf -> new PlayerAnimPayload(buf.readVarInt(), buf.readUtf(MAX_NAME), buf.readVarInt(), buf.readVarInt()));
-
-    public static PlayerAnimPayload stop(int entityId) {
-        return new PlayerAnimPayload(entityId, "", 0, 1);
-    }
+            buf -> new PlayerAnimPayload(buf.readVarInt(), buf.readUtf(MAX_NAME), buf.readBoolean(),
+                    buf.readVarInt(), buf.readVarInt(), buf.readBoolean()));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

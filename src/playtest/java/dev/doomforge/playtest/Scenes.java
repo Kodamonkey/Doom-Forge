@@ -91,7 +91,7 @@ final class Scenes {
     }
 
     private Scene comboThirdPerson() {
-        return combo("combo-3rd", false).at(-9, () -> t.view(CameraType.THIRD_PERSON_BACK));
+        return combo("combo-3rd", false).at(-9, () -> t.orbit(140, 8, 3.2));
     }
 
     private Scene comboArmor() {

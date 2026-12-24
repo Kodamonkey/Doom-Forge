@@ -15,12 +15,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
+import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -49,6 +52,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.slf4j.Logger;
 
 /**
@@ -60,13 +65,15 @@ final class Playtest {
     /** Ticks between putting the world in order and the first step of a scene. */
     private static final int SETTLE = 12;
     private static final int WARM_UP = 60;
-    private static final int GIVE_UP_AFTER_TICKS = 20 * 240;
+    private static final int GIVE_UP_AFTER_TICKS = 20 * 420;
 
     final Minecraft mc = Minecraft.getInstance();
     private final Path out = mc.gameDirectory.toPath().toAbsolutePath().normalize();
     private final List<Scene> scenes = new ArrayList<>();
     private final List<String> report = new ArrayList<>();
     private final Map<String, List<Path>> shots = new LinkedHashMap<>();
+    /** Taken with {@link #orbit}: the sheet shows only their middle, where the player is. */
+    private final Set<Path> closeUps = new HashSet<>();
     private final List<KeyMapping> tapped = new ArrayList<>();
     private boolean started;
     private boolean finished;
@@ -81,6 +88,10 @@ final class Playtest {
     double y;
     double z;
     float pitch;
+    private boolean orbiting;
+    private float orbitYaw;
+    private float orbitPitch;
+    private double orbitDistance;
     boolean holdLook = true;
 
     void tick() {
@@ -120,7 +131,11 @@ final class Playtest {
         }
         Files.createDirectories(out.resolve("shots"));
         String only = System.getProperty("doomforge.playtest.scenes", "");
-        for (Scene s : new Scenes(this).all()) {
+        List<Scene> all = new ArrayList<>(new Scenes(this).all());
+        all.addAll(new BodyScenes(this).all());
+        all.addAll(new SpellScenes(this).all());
+        all.addAll(new GearScenes(this).all());
+        for (Scene s : all) {
             if (only.isBlank() || Stream.of(only.split(",")).anyMatch(s.name::contains)) {
                 scenes.add(s);
             }
@@ -176,7 +191,7 @@ final class Playtest {
             KeyMapping.set(k.getKey(), false);
         }
         mc.setScreen(null);
-        mc.options.setCameraType(CameraType.FIRST_PERSON);
+        view(CameraType.FIRST_PERSON);
         mainHand(HumanoidArm.RIGHT);
         pitch = 10;
         holdLook = true;
@@ -219,6 +234,9 @@ final class Playtest {
         try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             image.writeToFile(file);
             shots.computeIfAbsent(scene, s -> new ArrayList<>()).add(file);
+            if (orbiting) {
+                closeUps.add(file);
+            }
         } catch (IOException e) {
             LOGGER.error("Could not save {}", file, e);
         }
@@ -255,7 +273,40 @@ final class Playtest {
         KeyMapping.set(key.getKey(), false);
     }
 
+    /**
+     * A close camera that follows the player, without the interface: 0 looks from behind, 90 from the
+     * player's right, 180 from the front, 270 from the left. {@link #view} goes back to the game's own.
+     */
+    void orbit(float yaw, float pitch, double distance) {
+        view(CameraType.THIRD_PERSON_BACK);
+        orbiting = true;
+        orbitYaw = yaw;
+        orbitPitch = pitch;
+        orbitDistance = distance;
+        mc.options.hideGui = true;
+    }
+
+    void placeCamera(ViewportEvent.ComputeCameraAngles event) {
+        if (!orbiting || mc.player == null) {
+            return;
+        }
+        float yaw = mc.player.getYRot() - orbitYaw;
+        Vec3 look = Vec3.directionFromRotation(orbitPitch, yaw);
+        Vec3 at = mc.player.getPosition((float) event.getPartialTick()).add(0, 1.0, 0).subtract(look.scale(orbitDistance));
+        try {
+            var move = Camera.class.getDeclaredMethod("setPosition", Vec3.class);
+            move.setAccessible(true);
+            move.invoke(event.getCamera(), at);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        event.setYaw(yaw);
+        event.setPitch(orbitPitch);
+    }
+
     void view(CameraType type) {
+        orbiting = false;
+        mc.options.hideGui = false;
         mc.options.setCameraType(type);
     }
 
@@ -339,6 +390,10 @@ final class Playtest {
         Graphics2D g = null;
         for (int i = 0; i < files.size(); i++) {
             BufferedImage image = ImageIO.read(files.get(i).toFile());
+            if (closeUps.contains(files.get(i))) {
+                image = image.getSubimage(image.getWidth() / 4, image.getHeight() / 4, image.getWidth() / 2,
+                        image.getHeight() / 2);
+            }
             if (sheet == null) {
                 h = w * image.getHeight() / image.getWidth();
                 sheet = new BufferedImage(w * columns, h * ((files.size() + columns - 1) / columns),

@@ -1,6 +1,7 @@
 package dev.doomforge;
 
 import com.mojang.logging.LogUtils;
+import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.net.CombatNetwork;
 import dev.doomforge.combat.server.ServerCombat;
@@ -46,6 +47,7 @@ public class DoomForge {
         modBus.addListener(MobilityNetwork::register);
         modBus.addListener(SorceryNetwork::register);
         modBus.addListener(CombatNetwork::register);
+        modBus.addListener(AnimNetwork::register);
 
         NeoForge.EVENT_BUS.addListener(DebugCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onPlayerTick);

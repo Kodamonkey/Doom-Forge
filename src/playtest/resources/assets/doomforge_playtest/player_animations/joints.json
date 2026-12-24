@@ -1,0 +1,14 @@
+{
+  "length": 40, "layer": "full", "loop": true,
+  "parts": {
+    "right_arm": {"keyframes": [{"tick": 0, "rot": [-60, 0, 20]}]},
+    "right_forearm": {"keyframes": [{"tick": 0, "rot": [-90, 0, 0]}]},
+    "left_arm": {"keyframes": [{"tick": 0, "rot": [0, 0, -80]}]},
+    "left_forearm": {"keyframes": [{"tick": 0, "rot": [0, 0, 60]}]},
+    "right_leg": {"keyframes": [{"tick": 0, "rot": [-80, 0, 0]}]},
+    "right_shin": {"keyframes": [{"tick": 0, "rot": [90, 0, 0]}]},
+    "left_leg": {"keyframes": [{"tick": 0, "rot": [10, 0, 0]}]},
+    "left_shin": {"keyframes": [{"tick": 0, "rot": [30, 0, 0]}]},
+    "body": {"keyframes": [{"tick": 0, "rot": [25, 20, 0]}]}
+  }
+}

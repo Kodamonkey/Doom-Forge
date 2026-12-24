@@ -46,6 +46,8 @@ public final class ClipPlayback {
         }
     }
 
+    public Clip clip() { return clip; }
+
     /** Freezes the pose and starts fading out, unless that already happened. */
     public void stop(double now) {
         endElapsed = Math.min(endElapsed, Math.max(0f, elapsed(now)));

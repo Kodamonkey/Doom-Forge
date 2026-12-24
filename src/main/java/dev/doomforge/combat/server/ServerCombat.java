@@ -1,5 +1,6 @@
 package dev.doomforge.combat.server;
 
+import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatClips;
 import dev.doomforge.combat.CombatData;
@@ -11,7 +12,6 @@ import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.PressResult;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
-import dev.doomforge.combat.net.PlayerAnimPayload;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.sorcery.SorceryAttachments;
@@ -67,8 +67,7 @@ public final class ServerCombat {
                     }
                     // Everyone watching this player, but not the player, whose client already plays it.
                     HitSpec spec = tuning.hit(e.hit());
-                    PacketDistributor.sendToPlayersTrackingEntity(player, new PlayerAnimPayload(player.getId(),
-                            CombatClips.hit(e.hit()), spec.impactTick(), spec.durationTicks()));
+                    AnimNetwork.show(player, CombatClips.hit(e.hit()), spec.impactTick(), spec.durationTicks());
                 }
                 case IMPACT -> {
                     // playSound(player, ...) excludes that player: they hear it from client prediction.
@@ -78,7 +77,7 @@ public final class ServerCombat {
                     StrikeExecutor.strike(player, e.hit(), tuning);
                 }
                 case CANCELLED -> {
-                    PacketDistributor.sendToPlayersTrackingEntity(player, PlayerAnimPayload.stop(player.getId()));
+                    AnimNetwork.stop(player, CombatClips.hit(e.hit()));
                     // Usually the client cut it too, and ignores this; a stun may only be known here.
                     reject(player, e.seq());
                 }

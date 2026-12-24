@@ -58,6 +58,8 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue REPULSION_DAMAGE;
     private static final ModConfigSpec.DoubleValue AIM_TOLERANCE_DEGREES;
     private static final ModConfigSpec.IntValue CHARGE_SLACK_TICKS;
+    private static final FarnessValues FARNESS;
+    private static final ConvergenceValues CONVERGENCE;
 
     private static final ModConfigSpec.BooleanValue COMBAT_ENABLED;
     private static final List<HitValues> HITS;
@@ -181,6 +183,8 @@ public final class ServerConfig {
                 .defineInRange("aimToleranceDegrees", s.aimToleranceDegrees(), 0.0, 180.0);
         CHARGE_SLACK_TICKS = b.comment("Ticks of tolerance the server grants on the bolt charge time the client reports.")
                 .defineInRange("chargeSlackTicks", s.chargeSlackTicks(), 0, 20);
+        FARNESS = FarnessValues.define(b, s.farness());
+        CONVERGENCE = ConvergenceValues.define(b, s.convergence());
         b.pop();
 
         ComboTuning c = ComboTuning.defaults();
@@ -240,7 +244,8 @@ public final class ServerConfig {
                 AEGIS_CONE_DEGREES.get(),
                 REPULSION_COST.get().floatValue(), REPULSION_COOLDOWN_TICKS.get(), REPULSION_RADIUS.get(),
                 REPULSION_HORIZONTAL.get(), REPULSION_VERTICAL.get(), REPULSION_DAMAGE.get().floatValue(),
-                AIM_TOLERANCE_DEGREES.get(), CHARGE_SLACK_TICKS.get());
+                AIM_TOLERANCE_DEGREES.get(), CHARGE_SLACK_TICKS.get(),
+                FARNESS.read(), CONVERGENCE.read());
     }
 
     /** The current combat tuning; the built-in defaults until the config file has been loaded. */

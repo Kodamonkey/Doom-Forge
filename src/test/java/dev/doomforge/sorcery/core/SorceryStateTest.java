@@ -30,13 +30,13 @@ class SorceryStateTest {
     }
 
     @Test void regenStopsAtMax() {
-        SorceryState s = new SorceryState(99.9f, 0, new int[3], 0, Vec.ZERO);
+        SorceryState s = new SorceryState(99.9f, 0, new int[Spell.values().length], 0, Vec.ZERO);
         s.tick(T);
         assertEquals(100f, s.essence(), 1e-4);
     }
 
     @Test void recordNeverGoesNegative() {
-        SorceryState s = new SorceryState(10f, 0, new int[3], 0, Vec.ZERO);
+        SorceryState s = new SorceryState(10f, 0, new int[Spell.values().length], 0, Vec.ZERO);
         s.record(Spell.REPULSION, 30f, T);
         assertEquals(0f, s.essence());
     }
@@ -54,10 +54,10 @@ class SorceryStateTest {
         SorceryState s = new SorceryState(Float.NaN, -3, new int[] {5, -2}, -1, new Vec(Double.NaN, 0, 0));
         assertEquals(0f, s.essence());
         assertEquals(0, s.regenDelay());
-        assertArrayEquals(new int[] {5, 0, 0}, s.cooldownsCopy());
+        assertArrayEquals(new int[] {5, 0, 0, 0, 0}, s.cooldownsCopy());
         assertEquals(0, s.aegisTicks());
         assertEquals(Vec.ZERO, s.aegisFacing());
-        assertEquals(3, new SorceryState(1f, 0, new int[] {1, 2, 3, 4, 5}, 0, Vec.ZERO).cooldownsCopy().length);
+        assertEquals(5, new SorceryState(1f, 0, new int[] {1, 2, 3, 4, 5, 6, 7}, 0, Vec.ZERO).cooldownsCopy().length);
     }
 
     @Test void clampToLowersEssence() {

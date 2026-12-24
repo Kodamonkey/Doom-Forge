@@ -24,9 +24,9 @@ class CastRulesTest {
     }
 
     @Test void essenceEqualToCostIsEnough() {
-        SorceryState low = new SorceryState(14f, 0, new int[3], 0, Vec.ZERO);
+        SorceryState low = new SorceryState(14f, 0, new int[Spell.values().length], 0, Vec.ZERO);
         assertEquals(CastReject.NO_ESSENCE, CastRules.decide(Spell.BOLT, 0, low, EnumSet.noneOf(CastFlag.class), T).reason());
-        SorceryState exact = new SorceryState(15f, 0, new int[3], 0, Vec.ZERO);
+        SorceryState exact = new SorceryState(15f, 0, new int[Spell.values().length], 0, Vec.ZERO);
         CastDecision d = CastRules.decide(Spell.BOLT, 0, exact, EnumSet.noneOf(CastFlag.class), T);
         assertTrue(d.accepted());
         assertEquals(15f, d.cost(), 1e-4);
