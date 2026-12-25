@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "doomforge:fallen_forge",
+    "doomforge:fallen_bastion",
+    "doomforge:veiled_tower",
+    "doomforge:heart_hollow",
+    {
+      "id": "doomforge:sunken_foundry",
+      "required": false
+    }
+  ]
+}

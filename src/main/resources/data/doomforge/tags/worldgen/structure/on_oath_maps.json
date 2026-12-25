@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "doomforge:fallen_bastion",
+    "doomforge:veiled_tower",
+    {
+      "id": "doomforge:sunken_foundry",
+      "required": false
+    }
+  ]
+}

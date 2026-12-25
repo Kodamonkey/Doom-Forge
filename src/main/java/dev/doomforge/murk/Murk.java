@@ -64,6 +64,12 @@ public final class Murk {
         return field == null || !MurkConfig.enabled() ? 0 : field.cover(x + 0.5, z + 0.5);
     }
 
+    /** The same at one height: how thick the fog this world was made with is at this point. */
+    public static double born(int x, int y, int z) {
+        Mist field = MurkWorld.field();
+        return field == null || !MurkConfig.enabled() ? 0 : field.at(x + 0.5, y + 0.5, z + 0.5);
+    }
+
     /** Keeps a ball around {@code center} clear, also while it is not loaded. Again on the same place, it changes. */
     public static void clear(ServerLevel level, BlockPos center, int radius, Clearing kind) {
         if (level.dimension() == Level.OVERWORLD && radius > 0) {

@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "doomforge:veiled_tower",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 22,
+    "separation": 8,
+    "salt": 1420713303
+  }
+}

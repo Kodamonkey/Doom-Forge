@@ -1,0 +1,7 @@
+{
+  "parent": "doomforge:block/glowing_ore",
+  "textures": {
+    "all": "doomforge:block/veiled_runes_1",
+    "veins": "doomforge:block/veiled_runes_1_glow"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "doomforge:block/veiled_runes_0"
+      },
+      {
+        "model": "doomforge:block/veiled_runes_1"
+      },
+      {
+        "model": "doomforge:block/veiled_runes_2"
+      }
+    ]
+  }
+}

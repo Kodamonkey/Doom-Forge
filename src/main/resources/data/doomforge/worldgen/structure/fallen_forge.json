@@ -1,0 +1,34 @@
+{
+  "type": "doomforge:ruin",
+  "ruin": "fallen_forge",
+  "biomes": "#doomforge:has_structure/fallen_forge",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {},
+  "yields_to": [
+    {
+      "set": "minecraft:villages",
+      "chunks": 6
+    },
+    {
+      "set": "minecraft:pillager_outposts",
+      "chunks": 3
+    },
+    {
+      "set": "minecraft:ruined_portals",
+      "chunks": 2
+    },
+    {
+      "set": "doomforge:sunken_foundry",
+      "chunks": 5
+    },
+    {
+      "set": "doomforge:fallen_bastion",
+      "chunks": 8
+    },
+    {
+      "set": "doomforge:veiled_tower",
+      "chunks": 8
+    }
+  ]
+}

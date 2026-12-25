@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "doomforge:block/ash_block"
+      },
+      {
+        "model": "doomforge:block/ash_block",
+        "y": 90
+      },
+      {
+        "model": "doomforge:block/ash_block",
+        "y": 180
+      },
+      {
+        "model": "doomforge:block/ash_block",
+        "y": 270
+      }
+    ]
+  }
+}

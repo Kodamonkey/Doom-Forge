@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "doomforge:block/ash_root",
+    "end": "doomforge:block/ash_root_end"
+  }
+}

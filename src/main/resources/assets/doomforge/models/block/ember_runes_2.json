@@ -1,0 +1,7 @@
+{
+  "parent": "doomforge:block/glowing_ore",
+  "textures": {
+    "all": "doomforge:block/ember_runes_2",
+    "veins": "doomforge:block/ember_runes_2_glow"
+  }
+}

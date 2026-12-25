@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "end=false,facing=north": {
+      "model": "doomforge:block/ash_veil"
+    },
+    "end=false,facing=east": {
+      "model": "doomforge:block/ash_veil",
+      "y": 90
+    },
+    "end=false,facing=south": {
+      "model": "doomforge:block/ash_veil",
+      "y": 180
+    },
+    "end=false,facing=west": {
+      "model": "doomforge:block/ash_veil",
+      "y": 270
+    },
+    "end=true,facing=north": {
+      "model": "doomforge:block/ash_veil_end"
+    },
+    "end=true,facing=east": {
+      "model": "doomforge:block/ash_veil_end",
+      "y": 90
+    },
+    "end=true,facing=south": {
+      "model": "doomforge:block/ash_veil_end",
+      "y": 180
+    },
+    "end=true,facing=west": {
+      "model": "doomforge:block/ash_veil_end",
+      "y": 270
+    }
+  }
+}
