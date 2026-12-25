@@ -470,6 +470,11 @@ final class TreeTab extends ForgeTab {
     }
 
     @Override
+    boolean footerIsFree() {
+        return false;
+    }
+
+    @Override
     void renderFooter(Ui ui, int left, int right, int y) {
         boolean creative = player().isCreative();
         takeAll.setEnabled(creative);

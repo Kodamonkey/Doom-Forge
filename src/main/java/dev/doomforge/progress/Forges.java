@@ -72,6 +72,8 @@ public final class Forges {
         PlayerProgress progress = ProgressAttachments.of(player);
         GlobalPos here = GlobalPos.of(player.level().dimension(), pos);
         boolean isNew = progress.addForge(here);
+        // Again: if the game died just after it was lit, the land remembers its fire and the lists do not.
+        onLit(player.serverLevel(), pos);
         progress.setLastForge(here);
         player.setHealth(player.getMaxHealth());
         player.clearFire();
@@ -91,6 +93,7 @@ public final class Forges {
         level.sendParticles(ProgressRegistry.EMBER.get(), fire.x, fire.y, fire.z, 90, 0.25, 0.5, 0.25, 0.14);
     }
 
+    /** Again on the same one, nothing changes. */
     static void onLit(ServerLevel level, BlockPos pos) {
         LitForges.of(level).add(pos);
         Murk.clear(level, pos, ProgressConfig.murkRadius(), Murk.Clearing.FORGE);
@@ -139,8 +142,17 @@ public final class Forges {
 
     /** Every forge has a name. The same on both sides and for the map. */
     public static Component name(BlockPos pos) {
+        return named("forge.doomforge.name", pos);
+    }
+
+    /** Only what tells it from the others, for a list where all are forges. */
+    public static Component shortName(BlockPos pos) {
+        return named("forge.doomforge.short", pos);
+    }
+
+    private static Component named(String how, BlockPos pos) {
         ForgeName name = ForgeName.at(pos.getX(), pos.getY(), pos.getZ());
-        return Component.translatable("forge.doomforge.name", Component.translatable("forge.doomforge.who." + name.who()),
+        return Component.translatable(how, Component.translatable("forge.doomforge.who." + name.who()),
                 Component.translatable("forge.doomforge.how." + name.how()));
     }
 }

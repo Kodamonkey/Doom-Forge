@@ -25,6 +25,15 @@ public record MapLayout(double x, double y, double radius) {
         return new MapLayout(x, y, radius);
     }
 
+    /**
+     * Half the width of the widest thing centred at {@code centre} that does not run under the map or its frame,
+     * between those two heights. Infinite if the map is not at those heights.
+     */
+    public double besides(double centre, double top, double bottom) {
+        double edge = radius + MARGIN;
+        return bottom <= y - edge || top >= y + edge ? Double.POSITIVE_INFINITY : Math.max(0, Math.abs(x - centre) - edge);
+    }
+
     /** Clear of the effect icons while they come and go. {@code rows} may be in between. */
     public MapLayout lowered(double rows, MapCorner corner) {
         return corner.top && corner.right ? new MapLayout(x, y + rows * EFFECT_ROW, radius) : this;

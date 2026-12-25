@@ -38,6 +38,16 @@ class MapLayoutTest {
     }
 
     @Test
+    void whatIsWrittenInTheMiddleStopsBeforeIt() {
+        MapLayout right = MapLayout.of(427, 240, MapCorner.TOP_RIGHT, 80);
+        double half = right.besides(213, 40, 92);
+        assertEquals(right.x() - right.radius() - MapLayout.MARGIN, 213 + half);
+        assertEquals(half, MapLayout.of(427, 240, MapCorner.TOP_LEFT, 80).besides(214, 40, 92));
+        assertEquals(Double.POSITIVE_INFINITY, right.besides(213, 100, 140), "under it there is all the room");
+        assertEquals(Double.POSITIVE_INFINITY, MapLayout.of(427, 240, MapCorner.BOTTOM_LEFT, 80).besides(213, 40, 92));
+    }
+
+    @Test
     void theKeyGoesAround() {
         assertEquals(MapMode.BIG, MapMode.NORMAL.next());
         assertEquals(MapMode.OFF, MapMode.BIG.next());

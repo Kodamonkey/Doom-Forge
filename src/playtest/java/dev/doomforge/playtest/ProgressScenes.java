@@ -2,6 +2,9 @@ package dev.doomforge.playtest;
 
 import dev.doomforge.config.ProgressConfig;
 import dev.doomforge.gear.GearItems;
+import dev.doomforge.murk.Murk;
+import dev.doomforge.murk.MurkWorld;
+import dev.doomforge.murk.core.Blotch;
 import dev.doomforge.progress.DeepGate;
 import dev.doomforge.progress.EmberFlaskItem;
 import dev.doomforge.progress.ForgeBlock;
@@ -72,7 +75,7 @@ final class ProgressScenes {
     List<Scene> all() {
         return List.of(start(), light(), smoke(), glow(), buy(), keys(), melt(), sizes(), spanish(), look(), creative(),
                 flask(), flaskCut(), flaskEmpty(), temper(), temperName(), travel(), travelTab(), chased(), descend(),
-                death(), destroyed(), spawns(), spells(), farnessTaken(), maximums(), guide(), guideNothing(), off());
+                death(), destroyed(), spawns(), forgotten(), spells(), farnessTaken(), maximums(), guide(), guideNothing(), off());
     }
 
     // ---- What the scenes share
@@ -725,6 +728,30 @@ final class ProgressScenes {
         }).at(2, () -> {
             t.server(p -> p.serverLevel().removeBlock(forge(), false));
             t.check("gone with it", appears(EntityType.ZOMBIE, 10, MobSpawnType.NATURAL), "");
+        });
+    }
+
+    /** The game died after its fire was saved with the land and before the lists of the world were. */
+    private Scene forgotten() {
+        return new Scene("progress-forge-forgotten").at(0, () -> {
+            put(forge(), true);
+            t.server(p -> {
+                p.serverLevel().getDataStorage().set("doomforge_lit_forges", null);
+                MurkWorld.reset(p.server);
+                MurkWorld.force(p.server, new Blotch(t.x, t.z, 80, t.y - 24, t.y + 20));
+                return null;
+            });
+            t.check("it burns and protects nobody", appears(EntityType.ZOMBIE, 10, MobSpawnType.NATURAL), "");
+            t.pitch = AT_FORGE;
+        }).at(4, this::use).at(10, () -> {
+            close();
+            t.check("resting at it puts that right", !appears(EntityType.ZOMBIE, 10, MobSpawnType.NATURAL), "");
+            t.check("and clears its fog", t.server(p -> Murk.at(p.level(), t.x, t.y + 1.6, t.z)) == 0, "");
+            t.server(p -> {
+                p.serverLevel().removeBlock(forge(), false);
+                MurkWorld.reset(p.server);
+                return null;
+            });
         });
     }
 
