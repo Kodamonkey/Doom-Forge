@@ -39,6 +39,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
+import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -151,12 +152,29 @@ final class FoeScenes {
     private Mob foe(EntityType<? extends Mob> type, double ahead, double left, Item weapon) {
         Mob mob = t.spawn(type, ahead, left, true);
         return t.server(p -> {
+            if (mob instanceof Blaze && t.playing("foe-warnings-blazes")) {
+                rises(mob);
+            }
             if (weapon != null) {
                 mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon));
             }
             angry(mob, p);
             return mob;
         });
+    }
+
+    /** A blaze that wants to be over its target, as they do now and then. */
+    private static void rises(Mob blaze) {
+        try {
+            var height = Blaze.class.getDeclaredField("allowedHeightOffset");
+            height.setAccessible(true);
+            height.setFloat(blaze, -4);
+            var again = Blaze.class.getDeclaredField("nextHeightOffsetChangeTick");
+            again.setAccessible(true);
+            again.setInt(blaze, 1000);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void angry(Mob mob, ServerPlayer at) {
