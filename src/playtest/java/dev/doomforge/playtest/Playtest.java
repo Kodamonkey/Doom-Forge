@@ -71,6 +71,10 @@ import org.slf4j.Logger;
 /**
  * Makes a flat world, plays every {@link Scenes scene} with real key presses, checks the results and
  * takes pictures. Leaves everything in the game folder: report.txt and one sheet of pictures per scene.
+ *
+ * <p>With {@code -Pterrain=<seed>} it opens a normal world of that seed instead, with its structures, and plays only
+ * the scenes marked with {@link Scene#inTerrain}: {@code runPlaytest -Pterrain=7 -Pscenes=ruin-land}. There
+ * {@link #travel} and {@link #loaded} go to a place and wait for it, and {@link #watch} looks at it from anywhere.
  */
 final class Playtest {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -100,6 +104,9 @@ final class Playtest {
     private int total;
     private volatile int current = -1;
     private int tick;
+    private int waited;
+    /** Playing in a normal world. */
+    private boolean terrain;
     private int failures;
     private String wantedShot;
     /** Where the player starts every scene. */
@@ -187,8 +194,10 @@ final class Playtest {
         all.addAll(new DungeonScenes(this).all());
         all.addAll(new GuardianScenes(this).all());
         all.addAll(new DeepScenes(this).all());
+        String seed = System.getProperty("doomforge.playtest.terrain", "");
+        terrain = !seed.isBlank();
         for (Scene s : all) {
-            if (only.isBlank() || Stream.of(only.split(",")).anyMatch(s.name::contains)) {
+            if (s.terrain == terrain && (only.isBlank() || Stream.of(only.split(",")).anyMatch(s.name::contains))) {
                 scenes.add(s);
             }
         }
@@ -198,9 +207,10 @@ final class Playtest {
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
         rules.getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false, null);
         mc.createWorldOpenFlows().createFreshLevel("playtest", new LevelSettings("playtest", GameType.SURVIVAL, false,
-                Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT), new WorldOptions(1, false, false),
-                r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
-                        .createWorldDimensions(), new TitleScreen());
+                Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
+                new WorldOptions(terrain ? Long.parseLong(seed) : 1, terrain, false),
+                r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(terrain ? WorldPresets.NORMAL : WorldPresets.FLAT)
+                        .value().createWorldDimensions(), new TitleScreen());
     }
 
     /** "2/3" keeps the second third of the scenes, measured by how long they take. */
@@ -256,6 +266,7 @@ final class Playtest {
                 return;
             }
             tick = -SETTLE;
+            waited = 0;
             forgetSounds();
             if (!scenes.get(current).asLoaded) {
                 reset();
@@ -265,6 +276,14 @@ final class Playtest {
             mc.player.setYRot(0);
             mc.player.setXRot(pitch);
         }
+        Scene.Wait wait = scenes.get(current).waits.get(tick);
+        if (wait != null && !wait.happened().getAsBoolean()) {
+            if (++waited <= wait.atMostTicks()) {
+                return;
+            }
+            check(wait.what(), false, "nothing after " + wait.atMostTicks() + " ticks");
+        }
+        waited = 0;
         List<Runnable> steps = scenes.get(current).steps.get(tick);
         if (steps != null) {
             steps.forEach(Runnable::run);
@@ -301,6 +320,7 @@ final class Playtest {
         view(CameraType.FIRST_PERSON);
         mainHand(HumanoidArm.RIGHT);
         interfaceScale(USUAL_SCALE);
+        renderDistance(terrain ? 10 : 4);
         pitch = 10;
         holdLook = true;
         server(p -> {
@@ -316,8 +336,10 @@ final class Playtest {
             level.getEntities((Entity) null, new AABB(p.blockPosition()).inflate(80), e -> !(e instanceof Player))
                     .forEach(Entity::discard);
             BlockPos feet = BlockPos.containing(x, y, z);
-            BlockPos.betweenClosed(feet.offset(-4, 0, -4), feet.offset(4, 5, 6))
-                    .forEach(b -> level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
+            if (!terrain) {
+                BlockPos.betweenClosed(feet.offset(-4, 0, -4), feet.offset(4, 5, 6))
+                        .forEach(b -> level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
+            }
             p.setGameMode(GameType.SURVIVAL);
             p.getInventory().clearContent();
             p.removeAllEffects();
@@ -368,6 +390,10 @@ final class Playtest {
 
     /** Runs on the server thread and waits for the answer. */
     <T> T server(Function<ServerPlayer, T> job) {
+        if (mc.getSingleplayerServer().isSameThread()) {
+            // One job that asks for another would wait for itself.
+            return job.apply(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0));
+        }
         return mc.getSingleplayerServer()
                 .submit(() -> job.apply(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0))).join();
     }
@@ -420,6 +446,61 @@ final class Playtest {
             throw new IllegalStateException(e);
         }
         event.setDistance((float) orbitDistance);
+    }
+
+    /** How many chunks are seen. Every scene starts at 4 on the flat world and at 10 on a normal one. */
+    void renderDistance(int chunks) {
+        if (mc.options.renderDistance().get() != chunks) {
+            mc.options.renderDistance().set(chunks);
+            mc.options.broadcastOptions(); // The server sends no more land than it was asked for.
+        }
+    }
+
+    /** Far away at once. The place may not exist yet: {@link #loaded} says when it is there and drawn. */
+    void travel(double toX, double toY, double toZ, GameType as) {
+        server(p -> {
+            p.setGameMode(as);
+            p.teleportTo(p.serverLevel(), toX, toY, toZ, 0, 0);
+            return null;
+        });
+    }
+
+    private int calm;
+
+    /** The land around the player is there and drawn, and has been for a moment. To be asked every tick. */
+    boolean loaded() {
+        calm = drawn() ? calm + 1 : 0;
+        return calm >= 6;
+    }
+
+    private boolean drawn() {
+        int far = mc.options.renderDistance().get() - 1;
+        for (int i = -far; i <= far; i += far) {
+            for (int j = -far; j <= far; j += far) {
+                // The corners of the square are farther than it sees.
+                double share = i != 0 && j != 0 ? 0.7 : 1;
+                if (!mc.level.getChunkSource().hasChunk((mc.player.getBlockX() >> 4) + (int) (i * share),
+                        (mc.player.getBlockZ() >> 4) + (int) (j * share))) {
+                    return false;
+                }
+            }
+        }
+        return mc.levelRenderer.hasRenderedAllSections();
+    }
+
+    /** From this point towards that one, as a spectator and without the interface. Until the next scene. */
+    void watch(Vec3 eye, Vec3 at) {
+        view(CameraType.FIRST_PERSON);
+        mc.options.hideGui = true;
+        holdLook = false;
+        Vec3 way = at.subtract(eye);
+        float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
+        float down = (float) -Math.toDegrees(Math.atan2(way.y, Math.hypot(way.x, way.z)));
+        server(p -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.teleportTo(p.serverLevel(), eye.x, eye.y - p.getEyeHeight(), eye.z, yaw, down);
+            return null;
+        });
     }
 
     void view(CameraType type) {

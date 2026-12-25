@@ -79,6 +79,8 @@ neoForge {
             gameDirectory = file('build/playtest' + (share ? '-' + share.split('/')[0] : ''))
             systemProperty 'doomforge.playtest.share', share
             systemProperty 'doomforge.playtest.scenes', providers.gradleProperty('scenes').getOrElse('')
+            // -Pterrain=7 plays the scenes for real landscapes (Scene.inTerrain) in a normal world with that seed.
+            systemProperty 'doomforge.playtest.terrain', providers.gradleProperty('terrain').getOrElse('')
             def world = providers.gradleProperty('world').getOrElse('')
             systemProperty 'doomforge.playtest.world', world ? file(world).absolutePath : ''
         }
