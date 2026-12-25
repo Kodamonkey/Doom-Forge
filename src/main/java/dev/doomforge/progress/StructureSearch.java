@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -30,15 +29,23 @@ import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
  * {@code random_spread}, which are all of this mod's.
  */
 public final class StructureSearch {
+    /** How far from where a structure is found the forge in it may be, along each axis. */
+    private static final int REACH = 64;
+
     private record Candidate(ChunkPos chunk, Holder<Structure> structure, StructurePlacement placement, double distance) {
     }
 
     private StructureSearch() {
     }
 
-    /** Takes a moment the first time in an unexplored world, like {@code /locate}; Minecraft remembers the answers. */
+    /**
+     * Skips those that have one of these places inside. Being near is not enough: two of them may have moved
+     * towards each other.
+     *
+     * <p>Takes a moment the first time in an unexplored world, like {@code /locate}; Minecraft remembers the answers.
+     */
     public static Optional<BlockPos> nearest(ServerLevel level, TagKey<Structure> tag, BlockPos from, int blocks,
-            Predicate<BlockPos> skip) {
+            List<BlockPos> known) {
         Optional<HolderSet.Named<Structure>> wanted = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getTag(tag);
         if (wanted.isEmpty()) {
             return Optional.empty();
@@ -55,7 +62,8 @@ public final class StructureSearch {
         candidates.sort(Comparator.comparingDouble(Candidate::distance));
         for (Candidate c : candidates) {
             BlockPos pos = c.placement.getLocatePos(c.chunk);
-            if (!skip.test(pos) && present(level, c)) {
+            if (present(level, c) && known.stream().noneMatch(k -> Math.abs(k.getX() - pos.getX()) <= REACH
+                    && Math.abs(k.getZ() - pos.getZ()) <= REACH && start(level, c).getBoundingBox().isInside(k))) {
                 return Optional.of(pos);
             }
         }
@@ -87,8 +95,12 @@ public final class StructureSearch {
         if (result != StructureCheckResult.CHUNK_LOAD_NEEDED) {
             return result == StructureCheckResult.START_PRESENT;
         }
+        return start(level, c).isValid();
+    }
+
+    private static StructureStart start(ServerLevel level, Candidate c) {
         ChunkAccess chunk = level.getChunk(c.chunk.x, c.chunk.z, ChunkStatus.STRUCTURE_STARTS);
-        StructureStart start = manager.getStartForStructure(SectionPos.bottomOf(chunk), c.structure.value(), chunk);
-        return start != null && start.isValid();
+        StructureStart start = level.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), c.structure.value(), chunk);
+        return start == null ? StructureStart.INVALID_START : start;
     }
 }

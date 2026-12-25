@@ -17,8 +17,6 @@ public final class NearestForge implements GuideTargets {
     /** Structures with a forge. Empty, and that is fine, while nobody adds any. */
     public static final TagKey<Structure> FORGES =
             TagKey.create(Registries.STRUCTURE, ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "forges"));
-    /** A forge this close to the corner of a ruin is the one of that ruin. */
-    private static final int SAME_RUIN = 64;
 
     @Override
     public Answer next(ServerPlayer player) {
@@ -31,8 +29,7 @@ public final class NearestForge implements GuideTargets {
         }
         PlayerProgress progress = ProgressAttachments.of(player);
         Optional<BlockPos> found = StructureSearch.nearest(overworld, FORGES, player.blockPosition(), RANGE,
-                ruin -> progress.forges().stream().anyMatch(f -> f.dimension() == overworld.dimension()
-                        && Math.max(Math.abs(f.pos().getX() - ruin.getX()), Math.abs(f.pos().getZ() - ruin.getZ())) <= SAME_RUIN));
+                progress.forges().stream().filter(f -> f.dimension() == overworld.dimension()).map(GlobalPos::pos).toList());
         return found.map(pos -> Answer.to(Component.translatable("guide.doomforge.forge"),
                 GlobalPos.of(overworld.dimension(), pos)))
                 .orElseGet(() -> Answer.nothing(Component.translatable("guide.doomforge.no_forge", RANGE)));

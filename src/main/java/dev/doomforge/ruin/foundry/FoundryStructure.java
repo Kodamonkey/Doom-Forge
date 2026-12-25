@@ -1,17 +1,26 @@
 package dev.doomforge.ruin.foundry;
 
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.doomforge.config.FoundryConfig;
+import dev.doomforge.ruin.Yield;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
 /** {@code doomforge:sunken_foundry}. */
 public final class FoundryStructure extends Structure {
-    public static final MapCodec<FoundryStructure> CODEC = simpleCodec(FoundryStructure::new);
+    public static final MapCodec<FoundryStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            settingsCodec(i),
+            Yield.CODEC.listOf().optionalFieldOf("yields_to", List.of()).forGetter(s -> s.yields)
+    ).apply(i, FoundryStructure::new));
 
-    public FoundryStructure(StructureSettings settings) {
+    private final List<Yield> yields;
+
+    public FoundryStructure(StructureSettings settings, List<Yield> yields) {
         super(settings);
+        this.yields = yields;
     }
 
     /** Also what {@code /locate} and the guide ask: whether there is one here has to be known without building it. */
@@ -20,7 +29,7 @@ public final class FoundryStructure extends Structure {
         if (!FoundryConfig.enabled()) {
             return Optional.empty();
         }
-        return FoundrySite.find(context).map(site -> new GenerationStub(site.gate(),
+        return FoundrySite.find(context).filter(site -> !Yield.toAny(yields, context)).map(site -> new GenerationStub(site.gate(),
                 builder -> FoundryPiece.of(site.rooms(), site.origin()).forEach(builder::addPiece)));
     }
 
