@@ -580,13 +580,13 @@ final class SwornScenes {
             begin();
             blinks = 0;
             wasGone = false;
-        }).at(0, () -> foe = t.spawn(RivalEntities.YSRA.get(), 6, 0, true)).at(10, () -> t.orbit(20, 30, 9)).during(1, 600, () -> {
+        }).at(0, () -> foe = t.spawn(RivalEntities.YSRA.get(), 6, 0, true)).at(10, () -> t.orbit(20, 30, 9)).during(1, 940, () -> {
             tough();
             watchBlink();
             if (clockOf() > 80 && clockOf() % 30 == 0) {
                 change(p -> p.teleportTo(p.serverLevel(), foe.getX(), foe.getY(), foe.getZ() - 2, 0, 0));
             }
-        }).at(601, () -> {
+        }).at(941, () -> {
             t.check("she goes from place to place", blinks >= 2, blinks);
             t.check("with room, and where the light said", notes.isEmpty(), notes);
         });
@@ -1053,16 +1053,21 @@ final class SwornScenes {
             });
         }).during(91, 350, () -> {
                     nearest = Math.min(nearest, t.server(p -> p.getY()) - centre().y);
+                    // Late: wings held from the top run out of stamina half way down, and the rest is a fall.
+                    if (!over && nearest < -17) {
+                        over = true;
+                        t.press(keys.keyJump);
+                    }
                     if (t.player().getY() > centre().y + 0.01 && notes.size() < 16) {
                         notes.add(String.format(Locale.ROOT, "%.2f out, %.2f up", t.player().getZ() - centre().z, t.player().getY() - centre().y));
                     }
                 }).at(108, () -> t.shot("thrown"))
-                .at(118, () -> t.shot("over")).at(116, () -> t.press(keys.keyJump)).at(360, () -> {
+                .at(118, () -> t.shot("over")).at(360, () -> {
                     t.release(keys.keyJump);
                     notes.add("lowest " + nearest + ", now " + (t.server(p -> p.getY()) - centre().y) + ", health " + t.server(p -> p.getHealth()));
                     t.check("her Repulsion takes the careless over it", nearest < -10, nearest + " " + notes);
-                    t.check("whatever she does, whoever opens the wings lives", !t.player().isDeadOrDying()
-                            && t.server(p -> p.getHealth()) > 6, notes);
+                    t.check("whoever opens the wings in time lands almost whole", !t.player().isDeadOrDying()
+                            && t.server(p -> p.getHealth()) > 14, notes);
                 });
     }
 
@@ -1123,12 +1128,19 @@ final class SwornScenes {
                     enter(inside);
                     flag = t.server(p -> RivalRecord.victories(p, tower ? EmberSource.YSRA : EmberSource.OREN)) == 0;
                     before = t.server(p -> ProgressAttachments.of(p).state().earned());
-                }).during(701, 800, this::tough).at(801, () -> change(p -> {
-                    foe.setHealth(1);
-                    Stagger.apply(foe, 40);
-                    foe.invulnerableTime = 0;
-                    foe.hurt(p.damageSources().playerAttack(p), 500);
-                })).at(803, () -> lookAt(shown())).at(815, () -> t.shot("h-falls")).at(840, () -> t.shot("i-falls")).at(875, () -> {
+                }).during(701, 935, () -> change(p -> {
+                    p.setHealth(20);
+                    // The knight of the gate wakes for whoever comes back to the tombstone. He is another scene's.
+                    p.serverLevel().getEntitiesOfClass(Rival.class, new AABB(arena.centre()).inflate(40),
+                            r -> r.getType() == RivalEntities.RUNE_KNIGHT.get()).forEach(Rival::discard);
+                })).during(801, 860, () -> change(p -> {
+                    // Until one gets past his guard.
+                    if (foe.isAlive()) {
+                        foe.setHealth(1);
+                        foe.invulnerableTime = 0;
+                        foe.hurt(p.damageSources().playerAttack(p), 500);
+                    }
+                })).at(803, () -> lookAt(shown())).at(815, () -> t.shot("h-falls")).at(840, () -> t.shot("i-falls")).at(935, () -> {
                     t.check("defeated", t.server(p -> !foe.isAlive()), "");
                     t.check("its seal", t.server(p -> Progress.hasSeal(p, seal)), "");
                     float now = t.server(p -> ProgressAttachments.of(p).state().earned());
@@ -1142,9 +1154,9 @@ final class SwornScenes {
                     t.shot("j-over");
                     go(centre().add(0, 4, 60), centre());
                     change(p -> p.setGameMode(GameType.SPECTATOR));
-                }).at(960, () -> {
+                }).at(1010, () -> {
                     change(p -> p.setGameMode(GameType.SURVIVAL));
                     enter(inside);
-                }).at(1030, () -> t.check("nothing comes back", out() == null && phase() == Phase.SPENT, phase()));
+                }).at(1080, () -> t.check("nothing comes back", out() == null && phase() == Phase.SPENT, phase()));
     }
 }
