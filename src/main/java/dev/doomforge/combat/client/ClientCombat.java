@@ -150,7 +150,9 @@ public final class ClientCombat {
                 ClientSorcery.chargeCount(), CombatWeapons.kind(player.getMainHandItem()));
         Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.holdingSpell());
         ClientGuard.readButton(mc, player, data, flags, now);
-        if (pressed) {
+        if (pressed && ClientPlunge.tryStart(player, data, flags)) {
+            heldSinceHit = false;
+        } else if (pressed) {
             int seq = nextSeq();
             if (data.combo.press(now, seq, flags, tuning, false) != PressResult.IGNORED) {
                 // Minecraft only reports a hotbar change next tick, and the server would judge the press by the
@@ -235,5 +237,6 @@ public final class ClientCombat {
         attackWasDown = false;
         heldSinceHit = false;
         ClientGuard.forget();
+        ClientPlunge.forget();
     }
 }

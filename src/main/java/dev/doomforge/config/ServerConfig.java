@@ -226,6 +226,7 @@ public final class ServerConfig {
         STAMINA_REGEN_PER_SECOND = b.comment("Stamina regained per second.")
                 .defineInRange("staminaRegenPerSecond", (double) st.regenPerSecond(), 0.0, 100.0);
         GuardConfig.define(b);
+        PlungeConfig.define(b);
         b.pop();
 
         b.push("gear");

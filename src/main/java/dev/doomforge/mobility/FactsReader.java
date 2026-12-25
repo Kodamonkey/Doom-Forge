@@ -1,8 +1,10 @@
 package dev.doomforge.mobility;
 
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.core.Flag;
 import dev.doomforge.mobility.core.MobilityFacts;
+import dev.doomforge.mobility.core.MobilityState;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.stamina.Stamina;
@@ -20,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class FactsReader {
     /** Moves that have to be learned. */
     private static final Set<Ability> LEARNED =
-            EnumSet.of(Ability.DOUBLE_JUMP, Ability.AIR_DASH, Ability.WALL_JUMP, Ability.ASH_GLIDE);
+            EnumSet.of(Ability.DOUBLE_JUMP, Ability.AIR_DASH, Ability.WALL_JUMP, Ability.ASH_GLIDE, Ability.PLUNGE);
     /** The playtest puts its own answer here for a while; nothing else changes it. */
     public static volatile BiPredicate<Player, Ability> knows = Abilities::has;
 
@@ -39,6 +41,10 @@ public final class FactsReader {
         if (player.isSpectator()) flags.add(Flag.SPECTATOR);
         if (player.getItemBySlot(EquipmentSlot.CHEST).canElytraFly(player)) flags.add(Flag.ELYTRA_EQUIPPED);
         if (CombatAttachments.data(player).combo.active() || player.swinging) flags.add(Flag.STRIKING);
+        MobilityState state = MobilityAttachments.state(player);
+        // The server may see the client's request a little before its own count is over.
+        int slack = player.level().isClientSide() ? 0 : ServerConfig.tuning().serverTimingSlack();
+        if (state.plunging() || state.recovering(player.level().getGameTime() + slack)) flags.add(Flag.MOVEMENT_LOCKED);
         Set<Ability> known = EnumSet.noneOf(Ability.class);
         for (Ability ability : LEARNED) {
             if (knows.test(player, ability)) known.add(ability);

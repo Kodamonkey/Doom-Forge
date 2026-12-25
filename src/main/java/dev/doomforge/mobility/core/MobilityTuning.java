@@ -30,7 +30,7 @@ public record MobilityTuning(int maxAirJumps, int maxAirDashes,
             case DOUBLE_JUMP -> doubleJumpCost;
             case DASH -> airDashCost;
             case WALL_JUMP -> moves.wallJumpCost();
-            case GLIDE -> 0f; // Paid while it lasts.
+            case GLIDE, PLUNGE -> 0f; // The glide is paid while it lasts; the plunge, on the ground.
         };
     }
 
@@ -40,6 +40,7 @@ public record MobilityTuning(int maxAirJumps, int maxAirDashes,
      */
     public int minGap(MobilityMove last, MobilityMove next) {
         if (next == MobilityMove.GLIDE || last == MobilityMove.DASH && next == MobilityMove.WALL_JUMP) return 0;
+        if (next == MobilityMove.PLUNGE) return last == MobilityMove.DASH ? dashTicks : 0;
         return last == MobilityMove.DASH ? Math.max(minTicksBetweenMoves, dashTicks) : minTicksBetweenMoves;
     }
 
@@ -49,7 +50,7 @@ public record MobilityTuning(int maxAirJumps, int maxAirDashes,
             case DOUBLE_JUMP -> maxAirJumps;
             case DASH -> maxAirDashes;
             case WALL_JUMP -> moves.maxWallJumps();
-            case GLIDE -> Integer.MAX_VALUE;
+            case GLIDE, PLUNGE -> Integer.MAX_VALUE;
         };
     }
 }

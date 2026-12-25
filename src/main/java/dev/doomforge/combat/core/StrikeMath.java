@@ -8,7 +8,11 @@ public final class StrikeMath {
     private StrikeMath() {}
 
     public static float hitDamage(float weaponDamage, HitSpec spec) {
-        return Math.max(0f, weaponDamage * spec.damageFraction());
+        return shareOf(weaponDamage, spec.damageFraction());
+    }
+
+    public static float shareOf(float weaponDamage, float share) {
+        return Math.max(0f, weaponDamage * share);
     }
 
     /** A share of the hit, or vanilla's sweeping damage if that is more; never above the hit itself. */
@@ -16,7 +20,7 @@ public final class StrikeMath {
         return Math.min(hitDamage, Math.max(secondaryFraction * hitDamage, 1f + sweepRatio * hitDamage));
     }
 
-    public static float knockback(HitSpec spec, float enchantKnockback) {
-        return spec.knockback() + KNOCKBACK_PER_LEVEL * enchantKnockback;
+    public static float knockback(float knockback, float enchantKnockback) {
+        return knockback + KNOCKBACK_PER_LEVEL * enchantKnockback;
     }
 }

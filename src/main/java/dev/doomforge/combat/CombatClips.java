@@ -12,6 +12,10 @@ public final class CombatClips {
     /** The blade thrown back by a rival's guard. */
     public static final String BOUNCE = DoomForge.MOD_ID + ":sword_bounce";
 
+    /** Falling with the weapon ahead: a loop, until the ground. */
+    public static final String PLUNGE = DoomForge.MOD_ID + ":plunge";
+    public static final String PLUNGE_LANDING = DoomForge.MOD_ID + ":plunge_landing";
+
     private CombatClips() {
     }
 

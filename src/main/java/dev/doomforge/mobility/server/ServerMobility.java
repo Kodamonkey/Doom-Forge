@@ -3,6 +3,8 @@ package dev.doomforge.mobility.server;
 import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.server.ServerPlunge;
+import dev.doomforge.config.PlungeConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.FactsReader;
 import dev.doomforge.mobility.MobilityAttachments;
@@ -56,13 +58,16 @@ public final class ServerMobility {
             facts = facts.withWall(WallJump.pick(WallFinder.around(player, tuning.moves().wallReach() + WALL_SLACK),
                     state.lastWall(), new Dir(-clean.x(), -clean.z())));
         }
-        Decision decision = MobilityService.request(move, state, facts, tuning, amount -> Stamina.spend(player, amount));
+        Decision decision = move == MobilityMove.PLUNGE && !ServerPlunge.mayStart(player)
+                ? Decision.reject(RejectReason.BAD_STATE)
+                : MobilityService.request(move, state, facts, tuning, amount -> Stamina.spend(player, amount));
         if (!decision.accepted()) {
             // The client already took the cost off its own bar.
             Stamina.sync(player);
             reject(player, move, decision.reason(), flight);
             return decision;
         }
+        float fallen = player.fallDistance;
         player.resetFallDistance();
         // Minecraft lets the server's copy of a player fall on its own before putting it back where the client
         // says. Without this it would keep gathering speed, touch the ground far below and end the flight.
@@ -71,6 +76,7 @@ public final class ServerMobility {
             case DASH -> facts.has(Flag.GROUNDED) ? player.getDeltaMovement().y : 0;
             case WALL_JUMP -> tuning.moves().wallJumpUp();
             case GLIDE -> -tuning.moves().glideFall();
+            case PLUNGE -> -PlungeConfig.tuning().speed();
         });
         // playSound(player, ...) excludes that player: they hear it from client prediction.
         // sendParticles reaches every nearby player, including this one.
@@ -93,6 +99,7 @@ public final class ServerMobility {
             }
             case WALL_JUMP -> kickOff(player, facts.wall());
             case GLIDE -> sound(player, SoundEvents.PHANTOM_FLAP, 0.5F, 0.7F);
+            case PLUNGE -> ServerPlunge.start(player, fallen);
         }
         return decision;
     }
@@ -135,6 +142,7 @@ public final class ServerMobility {
 
     /** Once per tick: the wings spend stamina and take the fall away for as long as they are open. */
     public static void tick(ServerPlayer player) {
+        ServerPlunge.tick(player);
         MobilityState state = MobilityAttachments.state(player);
         if (state.gliding()) {
             ComboState combo = CombatAttachments.data(player).combo;

@@ -100,8 +100,12 @@ public final class Blows {
 
     /** After a critical or a repulsion lands. Whoever answers to blows sees to its own staggers. */
     public static void shake(LivingEntity target) {
+        shake(target, GuardConfig.critical(WeaponKind.NORMAL).staggerTicks());
+    }
+
+    static void shake(LivingEntity target, int ticks) {
         if (target instanceof Mob && !(target instanceof ReactsToBlows)) {
-            Stagger.apply(target, GuardConfig.critical(WeaponKind.NORMAL).staggerTicks());
+            Stagger.apply(target, ticks);
         }
     }
 

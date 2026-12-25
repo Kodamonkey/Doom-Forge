@@ -3,6 +3,7 @@ package dev.doomforge.mobility.client;
 import dev.doomforge.DoomForge;
 import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityClips;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.Heading;
@@ -80,6 +81,7 @@ public final class MobilityGestures {
     private static void land(LivingEntity entity, float distance, float multiplier) {
         // In single player the server's copy of the player comes through here as well.
         if (entity == Minecraft.getInstance().player && entity.level().isClientSide()
+                && !MobilityAttachments.state(Minecraft.getInstance().player).plunging() // It has a landing of its own.
                 && Landing.isHard(distance, multiplier)) {
             PlayerAnimations.play(entity.getId(), MobilityClips.HARD_LANDING, false);
         }
