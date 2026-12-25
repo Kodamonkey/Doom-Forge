@@ -21,7 +21,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 /** His name when he wakes, the ground that shakes, the last sentence and the gold that comes with it. */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class DeepMoments {
-    private static final int NAME_TICKS = 70;
+    private static final int NAME_TICKS = 56;
     private static final int WORDS_TICKS = 170;
     private static final int GOLD_OVER = 50;
     private static final float DEGREES = 1.5F;

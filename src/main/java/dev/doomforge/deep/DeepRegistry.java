@@ -51,7 +51,7 @@ public final class DeepRegistry {
                     .noSave().noSummon().clientTrackingRange(8).updateInterval(1).build("vhal_shadow"));
     public static final DeferredHolder<EntityType<?>, EntityType<FloorMark>> FLOOR_MARK = ENTITIES.register("floor_mark",
             () -> EntityType.Builder.<FloorMark>of(FloorMark::new, MobCategory.MISC).sized(0.5F, 0.1F).fireImmune()
-                    .noSave().noSummon().clientTrackingRange(8).updateInterval(20).build("floor_mark"));
+                    .noSave().noSummon().clientTrackingRange(8).updateInterval(1).build("floor_mark"));
 
     public static final DeferredItem<DeferredSpawnEggItem> VHAL_EGG = ITEMS.registerItem("vhal_spawn_egg",
             p -> new DeferredSpawnEggItem(VHAL, 0x26252D, 0xFF8A2E, p));

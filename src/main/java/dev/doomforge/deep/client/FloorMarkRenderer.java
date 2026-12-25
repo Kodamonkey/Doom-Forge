@@ -118,6 +118,23 @@ final class FloorMarkRenderer extends EntityRenderer<FloorMark> {
         }
     }
 
+    /** So that it is seen from the other end of the hall. */
+    private static void halo(float t, float done, PoseStack poses, MultiBufferSource buffers) {
+        VertexConsumer out = buffers.getBuffer(FloorLight.BRIGHT);
+        float alpha = (0.3F + 0.25F * done) * Math.min(1, t / 20);
+        for (int i = 0; i < 3; i++) {
+            float a = i * Mth.PI / 3;
+            float x = Mth.cos(a) * 0.9F;
+            float y = Mth.sin(a) * 0.9F;
+            for (int side = -1; side <= 1; side += 2) {
+                out.addVertex(poses.last(), 0, 0, 0.2F).setColor(FloorLight.argb(GOLD, alpha));
+                out.addVertex(poses.last(), 0, 0, -3.3F).setColor(FloorLight.argb(GOLD, alpha));
+                out.addVertex(poses.last(), x * side, y * side, -3.6F).setColor(FloorLight.argb(EMBER, 0));
+                out.addVertex(poses.last(), x * side, y * side, 0.5F).setColor(FloorLight.argb(EMBER, 0));
+            }
+        }
+    }
+
     private static void fire(FloorMark mark, float t, float full, float burning, PoseStack poses, MultiBufferSource buffers) {
         MarkShape shape = mark.shape();
         poses.mulPose(Axis.YP.rotationDegrees(-mark.getYRot()));
@@ -238,14 +255,15 @@ final class FloorMarkRenderer extends EntityRenderer<FloorMark> {
         }
     }
 
-    /** His last work, level over the anvil. Each blow leaves it less red and more of a blade. */
+    /** His last work, upright over the anvil. Each blow leaves it less red and more of a blade. */
     private void blade(FloorMark mark, float t, PoseStack poses, MultiBufferSource buffers) {
         float up = Mth.clamp(t / 24, 0, 1);
-        poses.translate(0, -0.9 + 0.9 * up * (2 - up) + 0.05 * Mth.sin(t * 0.1F), 0);
-        poses.mulPose(Axis.YP.rotationDegrees(-90));
+        poses.translate(0, -1.6 + 1.6 * up * (2 - up) + 0.06 * Mth.sin(t * 0.1F), 0);
+        poses.mulPose(Axis.YP.rotationDegrees(t * 1.6F));
+        // The model lies along its own z, away from the hand: this stands it on its hilt.
+        poses.mulPose(Axis.XP.rotationDegrees(-90));
         poses.scale(1, -1, -1);
-        // The middle of the weapon is a block and a half beyond its hilt.
-        poses.translate(0, 0, 1.5);
+        halo(t, mark.done(), poses, buffers);
         blade.resetPose();
         blade.setPos(0, 0, 0);
         blade.visible = true;

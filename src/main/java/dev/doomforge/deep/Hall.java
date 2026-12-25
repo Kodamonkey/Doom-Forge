@@ -30,7 +30,7 @@ public final class Hall {
     /** Beside where they come in, out of his sight. */
     static final Vec3 GRAVES = MIDDLE.add(3.5, 0, HallPlan.ARRIVAL - 0.5);
     /** Over the anvil. */
-    static final Vec3 OVER_ANVIL = MIDDLE.add(0, 2.2, 0);
+    static final Vec3 OVER_ANVIL = MIDDLE.add(0, 2.4, 0);
     private static final int OUT = HallPlan.SHAFT + 3;
     /** Nobody needs to be told of each block, and nothing next to it changes with it. */
     private static final int QUIETLY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;

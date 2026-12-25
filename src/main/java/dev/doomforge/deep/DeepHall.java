@@ -244,9 +244,9 @@ public final class DeepHall {
                 sound(SoundEvents.BEACON_POWER_SELECT, 2, 0.6F);
             }
             case HAMMERED -> {
-                Vec3 at = Hall.OVER_ANVIL;
-                level.sendParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 20, 0.7, 0.1, 0.4, 0);
-                level.sendParticles(ProgressRegistry.EMBER.get(), at.x, at.y, at.z, 60, 0.6, 0.2, 0.4, 0.16);
+                Vec3 at = Hall.OVER_ANVIL.add(0, 1.6, 0);
+                level.sendParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 20, 0.3, 0.9, 0.3, 0);
+                level.sendParticles(ProgressRegistry.EMBER.get(), at.x, at.y, at.z, 80, 0.3, 1, 0.3, 0.2);
                 float done = EndingScript.finished(ending);
                 if (blade != null) {
                     blade.setDone(done);
@@ -270,8 +270,24 @@ public final class DeepHall {
             case LIGHT -> openLight();
             case NONE -> { }
         }
+        if (blade != null && ending > EndingScript.LEAVES) {
+            carryBlade();
+        }
         if (ending > EndingScript.BURNS && ending < EndingScript.LIGHT && ending % 3 == 0) {
             shower();
+        }
+    }
+
+    /** From the anvil to the hands of one of those who have won. */
+    private void carryBlade() {
+        for (UUID id : winners) {
+            if (level.getPlayerByUUID(id) instanceof ServerPlayer player) {
+                float share = (ending - EndingScript.LEAVES) / (float) (EndingScript.GIVEN - EndingScript.LEAVES);
+                Vec3 to = player.position().add(player.getLookAngle().multiply(1, 0, 1).normalize().scale(1.1));
+                Vec3 at = Hall.OVER_ANVIL.lerp(to, share * share).add(0, 2 * share * (1 - share), 0);
+                blade.setPos(at);
+                return;
+            }
         }
     }
 
@@ -295,7 +311,7 @@ public final class DeepHall {
             ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
             if (player != null && player.isAlive()) {
                 LastBlade.pay(player);
-                player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY(1.1), player.getZ(), 30, 0.3, 0.5, 0.3, 0.05);
+                player.serverLevel().sendParticles(ProgressRegistry.EMBER.get(), player.getX(), player.getY(0.4), player.getZ(), 50, 0.5, 0.5, 0.5, 0.1);
                 player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_RETURN,
                         SoundSource.PLAYERS, 1.5F, 0.6F);
             }

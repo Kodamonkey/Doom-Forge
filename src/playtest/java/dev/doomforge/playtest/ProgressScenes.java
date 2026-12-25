@@ -623,9 +623,12 @@ final class ProgressScenes {
                     });
                     t.check("the three are kept", t.server(p -> Progress.hasSeal(p, Seal.OREN)
                             && Progress.hasSeal(p, Seal.YSRA) && Progress.hasSeal(p, Seal.GORM)), "");
+                    // The real one would take them down at once: this one refuses, as if something else were missing.
+                    usual[0] = Progress.gate();
+                    Progress.setGate(new DeepGate() {
+                    });
                 }).shots(t, 110).at(112, () -> hold(GLFW.GLFW_KEY_ENTER)).at(140, () -> {
                     letGo(GLFW.GLFW_KEY_ENTER);
-                    usual[0] = Progress.gate();
                     descended = false;
                     Progress.setGate(new DeepGate() {
                         @Override

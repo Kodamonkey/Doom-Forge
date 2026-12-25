@@ -68,7 +68,7 @@ final class VhalDuel {
     private final List<Mark> marks = new ArrayList<>();
     private final Map<String, Integer> hurtBy = new HashMap<>();
 
-    private double bx, bz = -4, yaw;
+    private double bx = -4.7, bz, yaw;
     private double boss = 1;
     private boolean charging;
     private boolean struck;
@@ -141,10 +141,13 @@ final class VhalDuel {
             staggerUntil = 0;
             channels.cool();
             posture.fill();
-            bx = 0;
-            bz = -2.6;
+            bx = -4.7;
+            bz = 0;
         } else if (event == VhalStages.Event.CHANGED && stages.phase() == VhalPhase.LIT_FORGE) {
             channels.light();
+        }
+        if (event == VhalStages.Event.FIGHT || event == VhalStages.Event.CHANGED) {
+            mind.onAttackOver(stages.phase(), false);
         }
         if (stages.stage() != VhalStages.Stage.FIGHTING) return;
         posture.tick();

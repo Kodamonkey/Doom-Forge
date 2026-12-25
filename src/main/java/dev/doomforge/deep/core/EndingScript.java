@@ -23,6 +23,8 @@ public final class EndingScript {
     public static final int CRUMBLE = 150;
     public static final int RISE = 40;
     private static final int[] BLOWS = {78, 98, 122};
+    /** Finished, it leaves the anvil. */
+    public static final int LEAVES = 130;
     public static final int GIVEN = 150;
     public static final int BURNS = 172;
     public static final int WORDS = 200;

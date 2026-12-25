@@ -289,7 +289,10 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
             }
         }
         switch (stages.tick(getHealth() / getMaxHealth())) {
-            case FIGHT -> inPhase = 0;
+            case FIGHT -> {
+                inPhase = 0;
+                mind.onAttackOver(stages.phase(), false); // A moment to look at each other.
+            }
             case CHANGE -> beginChange(level);
             case CHANGED -> endChange();
             case NONE -> { }
@@ -452,7 +455,7 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
     private void walk(VhalMind.Walk how, ServerPlayer target) {
         getLookControl().setLookAt(target, 30, 30);
         if (how == VhalMind.Walk.CLOSE_IN) {
-            if (flat(target) < 1.6) {
+            if (flat(target) < 2.3) {
                 getNavigation().stop();
                 turnTo(target);
             } else if (tickCount % 5 == 0 || getNavigation().isDone()) {
@@ -561,6 +564,7 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
 
     private void endChange() {
         inPhase = 0;
+        mind.onAttackOver(stages.phase(), false);
         if (stages.phase() == VhalPhase.LIT_FORGE) {
             channels.light();
         } else {
@@ -960,6 +964,15 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, getSoundSource(), 3, pitch);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, getSoundSource(), 1.4F, pitch * 0.8F);
         MomentPayload.shake(level, position(), 0.5F);
+    }
+
+    /** A shorter flash of red than others, and no stumble: he fills the view, and his blows have to be read. */
+    @Override
+    public void handleDamageEvent(DamageSource source) {
+        float pace = walkAnimation.speed();
+        super.handleDamageEvent(source);
+        walkAnimation.setSpeed(pace);
+        hurtDuration = hurtTime = 3;
     }
 
     @Override

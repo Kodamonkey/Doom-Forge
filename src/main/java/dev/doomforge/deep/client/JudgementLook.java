@@ -29,9 +29,9 @@ final class JudgementLook {
             for (int i = 0; i < 4; i++) {
                 float in = Mth.frac(share * 2.2F + i / 4F);
                 double r = 2.5 + (1 - in) * 20;
-                float alpha = 0.55F * share * Mth.sin(in * Mth.PI);
-                FloorLight.ring(out, pose, r - 0.35, r, height, FloorLight.argb(EMBER, alpha), FloorLight.argb(EMBER, 0));
-                FloorLight.ring(out, pose, r - 0.05, r + 0.05, height, FloorLight.argb(PALE, alpha), FloorLight.argb(PALE, alpha));
+                float alpha = (0.35F + 0.65F * share) * Mth.sin(in * Mth.PI);
+                FloorLight.ring(out, pose, r, r + 0.9, height, FloorLight.argb(EMBER, 0.8F * alpha), FloorLight.argb(EMBER, 0));
+                FloorLight.ring(out, pose, r - 0.07, r + 0.07, height, FloorLight.argb(PALE, alpha), FloorLight.argb(PALE, alpha));
             }
             return;
         }

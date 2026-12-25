@@ -43,7 +43,7 @@ final class DeepScenes {
     }
 
     List<Scene> all() {
-        return List.of(hall(), enter(), wake(), hammer(), slag(), lit(), drawn(), chains(), judgement(), channels(), death(), fall(), rules(),
+        return List.of(hall(), enter(), wake(), hammer(), parry(), slag(), lit(), drawn(), chains(), judgement(), channels(), death(), fall(), rules(),
                 relog(), win(), echo(), brawl());
     }
 
@@ -162,13 +162,52 @@ final class DeepScenes {
                 .at(230, () -> perform(v -> v.blows().shove())).at(237, () -> t.shot("shove")).at(241, () -> t.shot("shoved"));
     }
 
+    /** His blow stopped in time, and then enough of them to break him. */
+    private Scene parry() {
+        float[] posture = new float[1];
+        return awake("deep-parry", 20).at(72, this::side).at(73, () -> t.give(0, new ItemStack(Items.NETHERITE_SWORD))).at(76, () -> {
+            stand(8, 0);
+            server(p -> p.removeAllEffects());
+            t.player().setYRot(180);
+        }).at(80, () -> {
+            before = t.server(ServerPlayer::getHealth);
+            perform(v -> v.blows().sweep());
+        }).at(93, () -> t.press(t.mc.options.keyUse)).at(97, () -> t.shot("parried")).at(99, () -> {
+            t.release(t.mc.options.keyUse);
+            posture[0] = smith(Vhal::posture);
+            t.check("a parry shakes him", posture[0] < 0.9F, posture[0]);
+            t.check("and saves whoever does it", t.server(ServerPlayer::getHealth) >= before, t.server(ServerPlayer::getHealth));
+        }).at(150, () -> {
+            stand(8, 0);
+            move(4);
+            smith(v -> {
+                for (int i = 0; i < 8 && v.posture() > 0.17F; i++) {
+                    v.onParried(player(v));
+                }
+                return null;
+            });
+        }).at(152, () -> smith(v -> {
+            v.onParried(player(v));
+            return null;
+        })).at(156, () -> t.shot("breaks")).at(175, () -> t.shot("broken")).at(176, () -> {
+            float health = smith(v -> {
+                v.invulnerableTime = 0;
+                float had = v.getHealth();
+                v.hurt(v.damageSources().playerAttack(player(v)), 20);
+                return had - v.getHealth();
+            });
+            t.check("broken, he takes most of a blow", health > 8, health);
+        }).at(180, () -> t.shot("hurt")).at(228, () -> t.shot("up"));
+    }
+
     private Scene slag() {
         return awake("deep-slag", 20).at(72, () -> film(7, 6, 16, 0, 0.5, 8)).at(76, () -> {
             stand(12, 0);
             perform(v -> v.blows().slag());
         }).at(90, () -> t.shot("raises")).at(102, () -> t.shot("thrown")).at(112, () -> t.shot("falls"))
                 .at(120, () -> t.shot("falls2")).at(125, () -> t.shot("lands")).at(140, () -> t.shot("embers"))
-                .at(150, () -> t.view(CameraType.FIRST_PERSON)).at(210, () -> perform(v -> v.blows().slag())).at(240, () -> t.shot("eyes"))
+                .at(150, () -> t.view(CameraType.FIRST_PERSON)).at(209, () -> server(p -> p.connection.teleport(MIDDLE.x, MIDDLE.y, MIDDLE.z + 12, 180, 35)))
+                .at(210, () -> perform(v -> v.blows().slag())).at(240, () -> t.shot("eyes"))
                 .at(290, () -> film(7, 6, 16, 0, 0.5, 8)).at(292, () -> {
                     stand(14, 0);
                     perform(v -> v.blows().charge());
@@ -255,7 +294,10 @@ final class DeepScenes {
                     }
                     seen = mark;
                 }).at(150, () -> seen = null).at(205, () -> t.shot("warns")).at(222, () -> t.shot("warns2")).at(238, () -> t.shot("burns"))
-                .at(250, () -> t.shot("burns2")).at(252, () -> t.view(CameraType.FIRST_PERSON)).at(258, () -> t.shot("eyes"))
+                .at(250, () -> t.shot("burns2")).at(252, () -> {
+                    t.view(CameraType.FIRST_PERSON);
+                    server(p -> p.connection.teleport(MIDDLE.x + 3, MIDDLE.y, MIDDLE.z + 16, 180, 14));
+                }).at(258, () -> t.shot("eyes"))
                 .at(331, () -> t.check("a third of the hall has burnt", seen != null, seen))
                 .at(332, () -> {
                     server(p -> p.removeAllEffects());
@@ -409,9 +451,8 @@ final class DeepScenes {
                 v.hurt(v.damageSources().playerAttack(player(v)), 60);
                 return null;
             });
-            t.check("he falls", smith(v -> v.stage() == Stage.FALLING), smith(Vhal::stage));
-        }).at(252, () -> t.shot("knee")).at(262, () -> film(6, 3, 6.5, 0, 1.8, 1.5)).at(300, () -> t.shot("blade"))
-                .at(321, () -> t.shot("struck")).at(364, () -> t.shot("ash")).at(380, () -> t.shot("ash2")).at(400, () -> t.view(CameraType.FIRST_PERSON))
+        }).at(244, () -> t.check("he falls", smith(v -> v.stage() == Stage.FALLING), smith(Vhal::stage))).at(252, () -> t.shot("knee")).at(262, () -> film(6, 3, 6.5, 0, 1.8, 1.5)).at(306, () -> t.shot("blade"))
+                .at(321, () -> t.shot("struck")).at(364, () -> t.shot("ash")).at(374, () -> t.shot("leaves")).at(384, () -> t.shot("given")).at(400, () -> t.view(CameraType.FIRST_PERSON))
                 .at(402, () -> t.check("he is gone", t.server(p -> p.serverLevel().getEntitiesOfClass(Vhal.class,
                         new AABB(MIDDLE, MIDDLE).inflate(30)).isEmpty()), ""))
                 .at(420, () -> t.shot("burns")).at(470, () -> t.shot("words")).at(480, () -> film(0, 6, 20, 0, 9, -30)).at(486, () -> t.shot("gold"))
