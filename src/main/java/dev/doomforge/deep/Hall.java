@@ -19,7 +19,7 @@ public final class Hall {
     public static final ResourceKey<Level> DEEP = ResourceKey.create(Registries.DIMENSION,
             ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "deep_forge"));
     /** Height of the blocks of the floor. */
-    private static final int FLOOR = 64;
+    public static final int FLOOR = 64;
     /** On the floor, in the middle. */
     public static final Vec3 MIDDLE = new Vec3(0.5, FLOOR + 1, 0.5);
     /** At the west end of his anvil: whoever comes down sees him from the side, against the fire. */
@@ -45,6 +45,11 @@ public final class Hall {
     /** On the floor or in the air over it. */
     public static boolean holds(Vec3 at) {
         return HallPlan.holds(at.x - MIDDLE.x, at.y - MIDDLE.y, at.z - MIDDLE.z);
+    }
+
+    /** There is floor under it. */
+    static boolean bears(Vec3 at) {
+        return HallPlan.bears(at.x - MIDDLE.x, at.z - MIDDLE.z);
     }
 
     static Vec3 backFrom(Vec3 at) {
@@ -96,6 +101,12 @@ public final class Hall {
                 }
             }
         }
+    }
+
+    /** How hot the great mouth burns, or -1 if there is none. */
+    public static int mouth(Level level) {
+        BlockState state = level.getBlockState(new BlockPos(0, FLOOR + 5, -HallPlan.FIRE));
+        return state.getBlock() instanceof HallFireBlock ? state.getValue(HallBlock.HEAT) : -1;
     }
 
     private static void warm(ServerLevel level, BlockPos pos, int heat) {

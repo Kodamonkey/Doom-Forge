@@ -38,6 +38,8 @@ public final class HallPlan {
     /** Inside of the shaft. */
     public static final int SHAFT = 36;
     public static final int TOP = 44;
+    /** The far wall of the great mouth, which burns: so far from the middle to the north. */
+    public static final int FIRE = SHAFT - 1;
     /** Surface of the lava. */
     public static final int LAVA = -34;
     public static final int BOTTOM = LAVA - 1;
@@ -184,7 +186,7 @@ public final class HallPlan {
         boolean brow = up > 16 && up <= 32 && Math.abs(x) <= 14.5 - Math.max(0, up - 25) * 1.1;
         if (Math.abs(x) <= open) {
             if (depth <= face + 1) return tooth(x, up, open) ? Part.TOOTH : Part.AIR;
-            return depth >= face + 3 ? Part.FIRE : Part.AIR;
+            return depth >= FIRE ? Part.FIRE : Part.AIR;
         }
         if (eye && brow) return depth >= face + 2 ? Part.FIRE : depth <= face ? Part.AIR : Part.AIR;
         if (Math.abs(x) <= lips || brow) return depth <= face + 5 ? Part.MAW : null;
@@ -234,6 +236,12 @@ public final class HallPlan {
     public static boolean holds(double x, double up, double z) {
         double r = Math.hypot(x, z);
         return up > -3 && up < 24 && (r < EDGE + 2.6 || Math.abs(x) < GATE_HALF + 2.5 && z > 0 && z < LANDING + 1);
+    }
+
+    /** Whether there is floor under somebody there. */
+    public static boolean bears(double x, double z) {
+        Part under = at((int) Math.floor(x + 0.5), 0, (int) Math.floor(z + 0.5));
+        return Math.hypot(x, z) < LANDING + 1 && under != Part.AIR && under != Part.CHAIN;
     }
 
     /** The nearest place of the open floor to come back to from there. */

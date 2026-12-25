@@ -103,6 +103,25 @@ class VhalBlowsTest {
     }
 
     @Test
+    void onlyTheLastCutOfAChainLeavesAnEcho() {
+        for (Attack chain : BLOWS.chains()) {
+            int last = chain.blows().size() - 1;
+            for (int i = 0; i <= last; i++) {
+                assertEquals(i == last, VhalBlows.leavesEcho(VhalPhase.LAST_BLADE, chain.blows().get(i), i));
+            }
+        }
+        assertFalse(VhalBlows.leavesEcho(VhalPhase.LIT_FORGE, BLOWS.sweep().blows().get(1), 1));
+        assertFalse(VhalBlows.leavesEcho(VhalPhase.LAST_BLADE, BLOWS.step(4).blows().get(1), 1));
+    }
+
+    /** His body is 1.6 wide: apart by more than that, one does not hide in the other. */
+    @Test
+    void heDoesNotStandInsideHisEcho() {
+        assertTrue(VhalBlows.ECHO_BACK > 1.8);
+        for (Attack chain : BLOWS.chains()) assertTrue(chain.blows().getLast().recovery() > VhalBlows.ECHO_TICKS);
+    }
+
+    @Test
     void hisStrengthMultipliesEverything() {
         VhalBlows strong = new VhalBlows(2);
         assertEquals(2 * BLOWS.anvil().blows().getFirst().damage(), strong.anvil().blows().getFirst().damage());

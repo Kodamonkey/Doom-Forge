@@ -47,6 +47,8 @@ final class VhalDuel {
 
     /** A very good bow. */
     private static final double ARROW = 16;
+    /** What somebody who slides over iron keeps of their speed each tick. */
+    private static final double SLIDE = 0.546;
     private static final double RUN = 0.28;
     private static final double WALK = 0.216;
     private static final int[] SWING_TICKS = {8, 8, 12};
@@ -84,7 +86,10 @@ final class VhalDuel {
     private double lastGap;
     private Blow echo;
     private int echoAt;
-    private double echoYaw;
+    private double ex, ez, echoYaw;
+    /** What is left of his step back from his shadow. */
+    private double backX, backZ;
+    private int brokenUntil;
 
     private double px, pz = 10;
     private double health = 20;
@@ -158,18 +163,28 @@ final class VhalDuel {
                 && Math.abs(cycle.blow().windup() - cycle.elapsed()) < VhalMind.FIRE_CLEARANCE - 2) {
             overlaps++;
         }
-        if (now < staggerUntil) return;
+        bx += backX;
+        bz += backZ;
+        backX *= SLIDE;
+        backZ *= SLIDE;
+        if (now < staggerUntil) {
+            stayOnFloor();
+            return;
+        }
         if (cycle.busy()) {
             strike();
         } else {
             decide();
         }
+        if (stayOnFloor() && charging) cycle.endActive();
+    }
+
+    private boolean stayOnFloor() {
         double r = Math.hypot(bx, bz);
-        if (r > 20.8) {
-            bx *= 20.8 / r;
-            bz *= 20.8 / r;
-            if (charging) cycle.endActive();
-        }
+        if (r <= 20.8) return false;
+        bx *= 20.8 / r;
+        bz *= 20.8 / r;
+        return true;
     }
 
     private int pendingImpact() { return lastImpactAt - now; }
@@ -223,7 +238,11 @@ final class VhalDuel {
         if (active && !struck && reaches(blow, bx, bz, yaw)) {
             struck = true;
             harm(blow, bx, bz, false);
-            if (!cycle.busy()) return;
+            if (!cycle.busy()) {
+                // Turned back before it touched the floor; but his shadow repeats a parried cut too.
+                leaveEcho(blow);
+                return;
+            }
         }
         if (event == StrikeCycle.Event.LANDS) impact(blow);
     }
@@ -249,12 +268,18 @@ final class VhalDuel {
                 m.damage = blows.slagDamage();
             }
         }
-        boolean lastCut = stages.phase() == VhalPhase.LAST_BLADE && blow.recovery() >= 26 && blow.shape().kind() == BlowShape.Kind.CONE;
-        if (lastCut && cycle.index() >= 2) {
-            echo = blow;
-            echoAt = now + VhalBlows.ECHO_TICKS;
-            echoYaw = yaw;
-        }
+        leaveEcho(blow);
+    }
+
+    private void leaveEcho(Blow blow) {
+        if (!VhalBlows.leavesEcho(stages.phase(), blow, cycle.index()) || now < brokenUntil) return;
+        echo = blow;
+        echoAt = now + VhalBlows.ECHO_TICKS;
+        ex = bx;
+        ez = bz;
+        echoYaw = yaw;
+        backX = -Math.sin(yaw) * VhalBlows.ECHO_BACK * (1 - SLIDE);
+        backZ = -Math.cos(yaw) * VhalBlows.ECHO_BACK * (1 - SLIDE);
     }
 
     private void fireLine(double x, double z) {
@@ -314,7 +339,7 @@ final class VhalDuel {
         if (echo != null && now == echoAt) {
             Blow last = echo;
             echo = null;
-            if (reaches(last, bx, bz, echoYaw)) harm(blows.echo(last), bx, bz, true);
+            if (reaches(last, ex, ez, echoYaw)) harm(blows.echo(last), ex, ez, true);
         }
         for (Iterator<Mark> it = marks.iterator(); it.hasNext();) {
             Mark m = it.next();
@@ -346,9 +371,13 @@ final class VhalDuel {
             streak = 3;
             parryReady = now + 10;
             boolean breaks = posture.parried();
-            if (cycle.busy()) over(true);
-            staggerUntil = now + (breaks ? VhalPosture.BROKEN_TICKS : 30);
-            if (breaks) this.breaks++;
+            if (breaks) {
+                break_();
+            } else if (!shadow) {
+                // A parried shadow wears him down, and no more.
+                if (cycle.busy()) over(true);
+                staggerUntil = now + Math.max(30, blow.recovery());
+            }
             return;
         }
         hurt(shadow ? "echo" : blow.id(), blow.damage());
@@ -384,6 +413,7 @@ final class VhalDuel {
         if (swing >= 0) swingTick();
         if (skill.dodges() && react()) return;
         if (skill.dodges() && leaveFire()) return;
+        if (skill.dodges() && leaveShadow()) return;
         double d = distance();
         if (skill.shoots()) {
             shoot(d);
@@ -462,7 +492,7 @@ final class VhalDuel {
     private void break_() {
         if (cycle.busy()) over(true);
         breaks++;
-        staggerUntil = now + VhalPosture.BROKEN_TICKS;
+        staggerUntil = brokenUntil = now + VhalPosture.BROKEN_TICKS;
     }
 
     private void wound(double damage) {
@@ -587,6 +617,16 @@ final class VhalDuel {
         swing = -1;
         drinkLeft = 0;
         move(bx2, bz2, RUN);
+        return true;
+    }
+
+    /** Too tired to dash through the cut of his shadow: out of its reach on foot. */
+    private boolean leaveShadow() {
+        double dx = px - ex, dz = pz - ez;
+        if (echo == null || stamina >= 3 || Math.hypot(dx, dz) > echo.shape().reach() + 0.5) return false;
+        swing = -1;
+        drinkLeft = 0;
+        move(px + dx, pz + dz, RUN);
         return true;
     }
 

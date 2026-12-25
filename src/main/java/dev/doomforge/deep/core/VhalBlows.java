@@ -44,6 +44,8 @@ public final class VhalBlows {
     public static final int FIRE_TICKS = 50;
     /** After his last cut, his shadow repeats it. */
     public static final int ECHO_TICKS = 20;
+    /** Blocks he steps back from it, so that nobody has to guess which of the two is about to cut. */
+    public static final double ECHO_BACK = 2.2;
     /** Higher than this over the floor, the Judgement goes by under the feet. */
     public static final double JUDGEMENT_HEIGHT = 0.9;
     private static final double STEP_SPEED = 0.95;
@@ -86,15 +88,15 @@ public final class VhalBlows {
         return blow(id, windup, recovery, 3.7, 7).shape(BlowShape.cone(3.7, 120)).advance(1.4);
     }
 
-    /** Three, four or five cuts; no two of them have the same rhythm. */
+    /** Three, four or five cuts; no two of them have the same rhythm. The long rest after them is the time to answer. */
     public List<Attack> chains() {
         return List.of(
-                Attack.of(cut(CUT_ACROSS, 11, 2), cut(CUT_BACK, 9, 7), cut(CUT_DOWN, 12, 30)),
-                Attack.of(cut(CUT_RISING, 12, 0), cut(CUT_DOWN, 12, 9), cut(CUT_BACK, 9, 30)),
-                Attack.of(cut(CUT_BACK, 10, 1), cut(CUT_ACROSS, 10, 1), cut(CUT_BACK, 9, 10), cut(CUT_DOWN, 12, 30)),
-                Attack.of(cut(CUT_DOWN, 12, 5), cut(CUT_ACROSS, 9, 2), cut(CUT_BACK, 10, 11), cut(CUT_RISING, 10, 30)),
+                Attack.of(cut(CUT_ACROSS, 11, 2), cut(CUT_BACK, 9, 7), cut(CUT_DOWN, 12, 40)),
+                Attack.of(cut(CUT_RISING, 12, 0), cut(CUT_DOWN, 12, 9), cut(CUT_BACK, 9, 40)),
+                Attack.of(cut(CUT_BACK, 10, 1), cut(CUT_ACROSS, 10, 1), cut(CUT_BACK, 9, 10), cut(CUT_DOWN, 12, 40)),
+                Attack.of(cut(CUT_DOWN, 12, 5), cut(CUT_ACROSS, 9, 2), cut(CUT_BACK, 10, 11), cut(CUT_RISING, 10, 40)),
                 Attack.of(cut(CUT_ACROSS, 11, 1), cut(CUT_BACK, 10, 1), cut(CUT_ACROSS, 10, 10), cut(CUT_RISING, 9, 2),
-                        cut(CUT_DOWN, 12, 34)));
+                        cut(CUT_DOWN, 12, 44)));
     }
 
     /** Runs its target through from afar. */
@@ -117,6 +119,12 @@ public final class VhalBlows {
     /** What the shock along the floor does to those it catches. It is jumped, or crossed with a dash. */
     public Blow wave() {
         return blow("vhal_wave", 1, 0, 1, 6).shape(BlowShape.none()).defences(false, false);
+    }
+
+    /** Whether his shadow repeats this one: the last cut of a chain, parried or not. {@code index} counts from 0. */
+    public static boolean leavesEcho(VhalPhase phase, Blow blow, int index) {
+        return phase == VhalPhase.LAST_BLADE && index >= 2 && blow.recovery() >= 26 && blow.power().steel()
+                && blow.shape().kind() == BlowShape.Kind.CONE;
     }
 
     /** The same cut again, by his shadow. */
