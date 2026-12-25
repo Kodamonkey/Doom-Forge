@@ -114,4 +114,16 @@ class ClipPlaybackTest {
         assertEquals(0.5f, again.weight(116.5), 1e-5);
         assertFalse(again.finished(500));
     }
+    @Test void elapsedTicksOfAResumedLoopCountFromItsFirstStart() {
+        Clip loop = new Clip(10, -1, Layer.UPPER, true, Map.of(Part.RIGHT_ARM, LIN), Map.of());
+        ClipPlayback charge = new ClipPlayback(loop, 100, 0, 0, null);
+        ClipPlayback again = charge.resumed(116, new ClipPlayback(DASH, 104, 5, 12, charge));
+        assertEquals(17f, again.elapsedTicks(117), 1e-5);
+    }
+    @Test void elapsedTicksStandStillOnceItFadesOut() {
+        ClipPlayback p = new ClipPlayback(C, 100, 3, 8, null);
+        assertEquals(0f, p.elapsedTicks(99), 1e-5); assertEquals(2.5f, p.elapsedTicks(102.5), 1e-5);
+        p.stop(104);
+        assertEquals(4f, p.elapsedTicks(106), 1e-5);
+    }
 }

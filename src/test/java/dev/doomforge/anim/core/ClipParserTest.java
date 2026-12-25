@@ -33,6 +33,13 @@ class ClipParserTest {
         assertEquals(Mode.ADD, c.parts().get(Part.HEAD).mode());
         assertEquals(Ease.LINEAR, c.parts().get(Part.HEAD).keyframes().get(0).ease());
     }
+    @Test void aLoopMayHaveAnEntry() throws Exception {
+        String head = "\"parts\": {\"head\": {\"keyframes\": [{\"tick\": 0}]}}}";
+        assertEquals(3, ClipParser.parse(TestJson.parse(
+                "{\"length\": 8, \"layer\": \"upper\", \"loop\": true, \"loop_from\": 3, " + head)).loopFrom());
+        assertEquals(0, ClipParser.parse(TestJson.parse(
+                "{\"length\": 8, \"layer\": \"upper\", \"loop\": true, " + head)).loopFrom());
+    }
     @ParameterizedTest
     @ValueSource(strings = {
         "{\"layer\": \"upper\", \"parts\": {\"head\": {\"keyframes\": [{\"tick\": 0}]}}}",                     // no length
@@ -49,6 +56,8 @@ class ClipParserTest {
         "{\"length\": 8, \"layer\": \"upper\", \"parts\": {\"head\": {\"keyframes\": [{\"tick\": 0, \"ease\": \"bounce\"}]}}}",
         "{\"length\": 8, \"layer\": \"upper\", \"parts\": {\"head\": {\"mode\": \"blend\", \"keyframes\": [{\"tick\": 0}]}}}",
         "{\"length\": 8, \"layer\": \"upper\", \"first_person\": {\"item\": {\"mode\": \"add\", \"keyframes\": [{\"tick\": 0}]}}}",
+        "{\"length\": 8, \"layer\": \"upper\", \"loop\": true, \"loop_from\": 8, \"parts\": {\"head\": {\"keyframes\": [{\"tick\": 0}]}}}",
+        "{\"length\": 8, \"layer\": \"upper\", \"loop_from\": 3, \"parts\": {\"head\": {\"keyframes\": [{\"tick\": 0}]}}}",
         "{\"length\": 8, \"layer\": \"upper\"}"                                                                 // no tracks
     })
     void rejectsMalformed(String json) { assertThrows(ClipFormatException.class, () -> ClipParser.parse(TestJson.parse(json))); }

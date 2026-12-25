@@ -22,11 +22,13 @@ public final class ClipSampler {
         return from.pose();
     }
 
-    /** Clip tick for a time since the start: wraps around in a loop, stops at the ends otherwise. */
+    /** Clip tick for a time since the start: wraps around in a loop, after its entry; stops at the ends otherwise. */
     public static float localTick(Clip clip, float elapsed) {
         int length = clip.lengthTicks();
         if (!clip.loop()) return Math.clamp(elapsed, 0f, (float) length);
-        float rest = elapsed % length;
-        return rest < 0 ? rest + length : rest;
+        if (elapsed >= 0 && elapsed < length) return elapsed;
+        int entry = clip.loopFrom();
+        float rest = (elapsed - entry) % (length - entry);
+        return entry + (rest < 0 ? rest + length - entry : rest);
     }
 }

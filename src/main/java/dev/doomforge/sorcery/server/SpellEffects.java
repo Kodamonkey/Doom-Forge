@@ -42,7 +42,7 @@ public final class SpellEffects {
     }
 
     /**
-     * Fires an arcane bolt from the caster's right hand along {@code aim}, at the tuned speed and
+     * Fires an arcane bolt from the caster's casting hand along {@code aim}, at the tuned speed and
      * range, owned by the caster. Returns the bolt, or null when not on a server level.
      *
      * <p>A target in melee range can overlap the hand point, and a bolt whose first move starts inside

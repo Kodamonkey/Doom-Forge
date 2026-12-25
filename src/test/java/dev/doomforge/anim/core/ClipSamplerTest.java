@@ -27,4 +27,9 @@ class ClipSamplerTest {
     @Test void trackRejectsUnsortedTicks() {
         assertThrows(IllegalArgumentException.class, () -> new Track(Mode.ADD, List.of(k(3, 0, Ease.LINEAR), k(3, 1, Ease.LINEAR))));
     }
+    @Test void aLoopWithAnEntryDoesNotPlayItAgain() {
+        Clip c = new Clip(10, -1, Layer.UPPER, true, 4, java.util.Map.of(Part.HEAD, ClipPlaybackTest.LIN), java.util.Map.of());
+        assertEquals(2f, ClipSampler.localTick(c, 2), 1e-5); assertEquals(9.5f, ClipSampler.localTick(c, 9.5f), 1e-5);
+        assertEquals(4f, ClipSampler.localTick(c, 10), 1e-5); assertEquals(5f, ClipSampler.localTick(c, 23), 1e-5);
+    }
 }
