@@ -67,7 +67,7 @@ final class FallenBastion {
                 double spoke = Math.abs(Math.sin(Math.atan2(z, x) * 4)) * r;
                 Mat mat = Math.abs(r - 5) < 0.6 || Math.abs(r - 13) < 0.6 ? Mat.POLISHED
                         : r < 12.5 && r > 5.5 && spoke < 1.0 ? Mat.POLISHED
-                        : r > 6 && gone > 0.78 ? Mat.SOIL : r > 6 && gone > 0.7 ? Mat.GRAVEL : Mat.TILE;
+                        : r > 6 && gone > 0.78 ? Mat.EARTH : r > 6 && gone > 0.7 ? Mat.ROUGH : Mat.TILE;
                 d.pave(x, z, mat);
             }
         }
@@ -166,13 +166,14 @@ final class FallenBastion {
         for (int i = 0; i < places.size(); i++) {
             int x = places.get(i)[0];
             int z = places.get(i)[1];
-            c.put(x, -1, z, Mat.CHISELED);
+            c.put(x, 0, z, i == gone ? Mat.CHISELED : Mat.RUNE); // What each one swore, still warm under his feet.
+            c.keep(x, 0, z);
             if (i == gone) {
-                c.put(x, 0, z, d.debris());
+                c.put(x, 1, z, d.debris());
                 continue;
             }
-            d.mark(Mark.of(d.chance(0.35) ? Mark.Kind.BROKEN_KNIGHT : Mark.Kind.KNIGHT, x, 0, z, Cell.sideOf(-x, -z)));
-            c.put(x, 1, z, Mat.AIR);
+            d.mark(Mark.of(d.chance(0.35) ? Mark.Kind.BROKEN_KNIGHT : Mark.Kind.KNIGHT, x, 1, z, Cell.sideOf(-x, -z)));
+            c.put(x, 2, z, Mat.AIR);
             d.leaveFree(x, 0, z, 1);
         }
     }

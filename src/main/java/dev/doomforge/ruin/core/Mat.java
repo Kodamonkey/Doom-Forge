@@ -5,6 +5,8 @@ public enum Mat {
     AIR(Shape.OPEN),
     /** The ground of the place, whatever it is there. */
     SOIL(Shape.FULL),
+    /** Trodden earth in a floor, where no tree can grow. */
+    EARTH(Shape.FULL),
     BRICK(Shape.FULL), CRACKED(Shape.FULL), ROUGH(Shape.FULL),
     TILE(Shape.FULL), TILE_CRACKED(Shape.FULL),
     POLISHED(Shape.FULL), CHISELED(Shape.FULL), IRON(Shape.FULL),

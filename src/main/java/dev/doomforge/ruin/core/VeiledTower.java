@@ -55,6 +55,7 @@ final class VeiledTower {
         crown();
         stair();
         d.wear(0, 0.10);
+        breaches();
         for (int i = 0; i < landings.length; i++) {
             landing(i);
         }
@@ -217,7 +218,7 @@ final class VeiledTower {
 
     /** A cell to stand on at this height, with room over it and a corbel under it near the wall. */
     private void slabOf(int x, int y, int z, double r) {
-        c.put(x, y - 1, z, r < 3.2 ? Mat.POLISHED : Mat.TILE);
+        c.put(x, y - 1, z, r < 4.5 ? Mat.POLISHED : Mat.TILE);
         c.keep(x, y - 1, z);
         if (r > 5.3) {
             c.fill(x, y - 2, z, Mat.BRICK);
@@ -241,19 +242,89 @@ final class VeiledTower {
             }
             for (int i = 1; i < count; i++) {
                 ledge(from + i, at + spin * way * i / count);
+                letter(from + i + 1, at + spin * way * i / count);
             }
+            letter(y + 2, end + Math.toRadians(27));
+            letter(y + 2, end - Math.toRadians(27));
             from = y;
             at = end;
         }
     }
 
     private void ledge(int y, double at) {
-        for (int x = -7; x <= 7; x++) {
-            for (int z = -7; z <= 7; z++) {
+        for (int x = -9; x <= 9; x++) {
+            for (int z = -9; z <= 9; z++) {
                 double r = Math.hypot(x, z);
-                if (r <= HOLLOW && r >= LEDGE_IN && apart(angle(x, z), at) * r <= Math.max(1.3, LEDGE * r)) {
-                    slabOf(x, y, z, r);
+                if (r > SHAFT || r < LEDGE_IN || apart(angle(x, z), at) * r > Math.max(1.3, LEDGE * r)) {
+                    continue;
                 }
+                if (r <= HOLLOW) {
+                    slabOf(x, y, z, r);
+                } else { // What holds it, where the wall is gone.
+                    c.fill(x, y - 1, z, Mat.ROUGH);
+                    c.fill(x, y - 2, z, Mat.ROUGH);
+                }
+            }
+        }
+    }
+
+    /** Three great holes in the wall across from the way up, in the sun as in the moon. */
+    private void breaches() {
+        int from = 0;
+        double at = start - spin * Math.toRadians(20);
+        for (int top : landings) {
+            double end = stairAt(top);
+            double half = at + spin * ahead(end, at) / 2;
+            double best = half;
+            int middle = (from + top) / 2 + 2;
+            // Where neither the ledges nor the stair pass at that height.
+            for (int i = 0; i < 24; i++) {
+                double a = half + i * Math.PI / 12;
+                if (clear(a, middle) > clear(best, middle)) {
+                    best = a;
+                }
+            }
+            breach(best, middle);
+            from = top;
+            at = end;
+        }
+    }
+
+    private double clear(double angle, int y) {
+        double nearest = apart(angle, stairAt(y));
+        for (int dy = -3; dy <= 3; dy++) {
+            nearest = Math.min(nearest, apart(angle, stairAt(y + dy)));
+        }
+        return nearest;
+    }
+
+    private void breach(double at, int middle) {
+        for (int x = -11; x <= 11; x++) {
+            for (int z = -11; z <= 11; z++) {
+                double r = Math.hypot(x, z);
+                if (r <= HOLLOW || r > SHAFT + 0.3) {
+                    continue;
+                }
+                double off = apart(angle(x, z), at) * r / 2.8;
+                for (int y = Math.max(2, middle - 4); y <= middle + 4; y++) {
+                    double rough = 0.5 * (d.grain.dot(x, y, z) - 0.5);
+                    double up = (y - middle) / 3.8;
+                    if (off * off + up * up + rough < 1) {
+                        c.put(x, y, z, Mat.AIR);
+                    }
+                }
+            }
+        }
+    }
+
+    /** One that still glows, in the wall at the height of the eyes: the way up is dark, but it is seen. */
+    private void letter(int y, double at) {
+        for (double r = HOLLOW - 0.4; r < SHAFT; r += 0.25) {
+            int x = (int) Math.round(r * Math.cos(at));
+            int z = (int) Math.round(r * Math.sin(at));
+            if (c.solid(x, y, z)) {
+                c.put(x, y, z, Mat.GREEN_RUNE);
+                return;
             }
         }
     }

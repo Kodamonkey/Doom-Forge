@@ -306,7 +306,7 @@ final class FallenForge {
                 boolean edge = x == x1 || x == x2 || z == z1 || z == z2;
                 double gone = d.grain.at(x / 3.0, 60, z / 3.0) + (z > z2 - 3 ? 0.12 : 0);
                 d.pave(x, z, edge || Math.floorMod(x, 4) == 0 && Math.floorMod(z, 4) == 0 ? Mat.POLISHED
-                        : gone > 0.8 ? Mat.SOIL : gone > 0.72 ? Mat.GRAVEL : Mat.TILE);
+                        : gone > 0.8 ? Mat.EARTH : gone > 0.72 ? Mat.GRAVEL : Mat.TILE);
             }
         }
     }
