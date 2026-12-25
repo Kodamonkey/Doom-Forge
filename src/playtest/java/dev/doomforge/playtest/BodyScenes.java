@@ -384,7 +384,7 @@ final class BodyScenes {
                 .at(2, () -> {
                     t.check("the dash shows", playing().equals(MobilityClips.DASH_FORWARD), playing());
                     ClientMobility.onRejected(new MobilityRejectedPayload(MobilityMove.DASH, RejectReason.NO_STAMINA,
-                            MobilityAttachments.state(t.player()).flight(), 0, 0), null);
+                            MobilityAttachments.state(t.player()).flight(), 0, 0, 0), null);
                 }).shots(t, 1, 3, 4, 5, 6, 7)
                 .at(8, () -> t.check("the body gives it up", playing().equals("none"), playing()));
     }

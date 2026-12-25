@@ -215,7 +215,7 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
     }
 
     /** For what is drawn on the back in a fixed place: a cape, wings. */
-    void followTorso(PoseStack poses) {
+    public void followTorso(PoseStack poses) {
         body.translateAndRotate(poses);
         float[] plain = plainTorso.rot().angles();
         poses.mulPose(new Quaternionf().rotationZYX(plain[2], plain[1], plain[0]).conjugate());

@@ -14,7 +14,8 @@ import net.minecraft.resources.ResourceLocation;
  * range; a receiver must ignore such a message.
  */
 public record MobilityRejectedPayload(MobilityMove move, RejectReason reason, int flight,
-                                      int airJumpsUsed, int airDashesUsed) implements CustomPacketPayload {
+                                      int airJumpsUsed, int airDashesUsed, int wallJumpsUsed)
+        implements CustomPacketPayload {
     public static final Type<MobilityRejectedPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "mobility_rejected"));
 
@@ -25,11 +26,12 @@ public record MobilityRejectedPayload(MobilityMove move, RejectReason reason, in
                 buf.writeVarInt(p.flight);
                 buf.writeVarInt(p.airJumpsUsed);
                 buf.writeVarInt(p.airDashesUsed);
+                buf.writeVarInt(p.wallJumpsUsed);
             },
             buf -> new MobilityRejectedPayload(
                     decode(MobilityMove.values(), buf.readVarInt()),
                     decode(RejectReason.values(), buf.readVarInt()),
-                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
 
     private static <E> E decode(E[] values, int ordinal) {
         return ordinal >= 0 && ordinal < values.length ? values[ordinal] : null;

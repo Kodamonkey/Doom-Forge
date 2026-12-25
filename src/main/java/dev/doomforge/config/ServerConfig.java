@@ -256,7 +256,7 @@ public final class ServerConfig {
                 DOUBLE_JUMP_COST.get().floatValue(), DASH_COST.get().floatValue(),
                 DOUBLE_JUMP_VELOCITY.get(), DASH_SPEED.get(), DASH_TICKS.get(), DASH_EXIT_SPEED.get(),
                 DASH_I_FRAME_TICKS.get(), AIR_RESPONSIVENESS.get(),
-                GROUND_DASH_COOLDOWN_TICKS.get());
+                GROUND_DASH_COOLDOWN_TICKS.get(), MovesConfig.tuning());
     }
 
     /** The current sorcery tuning; the built-in defaults until the config file has been loaded. */

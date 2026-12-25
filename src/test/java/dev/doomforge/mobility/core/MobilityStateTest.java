@@ -25,7 +25,7 @@ class MobilityStateTest {
     }
     @Test void freshStateIsNeverTooSoonNorInvulnerable() {
         var s = new MobilityState();
-        assertFalse(s.tooSoon(0, T, 0)); assertFalse(s.invulnerableAt(0)); assertNull(s.lastMove());
+        assertFalse(s.tooSoon(DASH, 0, T, 0)); assertFalse(s.invulnerableAt(0)); assertNull(s.lastMove());
     }
     @Test void takeOffCountsFlightsAndAirTicks() {
         var s = new MobilityState();
@@ -40,17 +40,17 @@ class MobilityStateTest {
     }
     @Test void rejectionAdoptsHigherServerCount() {
         var s = airborne(5);
-        assertTrue(s.applyRejection(s.flight(), 1, 1));
+        assertTrue(s.applyRejection(s.flight(), 1, 1, 0));
         assertEquals(1, s.airJumpsUsed()); assertEquals(1, s.airDashesUsed());
     }
     @Test void rejectionNeverRefunds() {
         var s = airborne(5); s.record(DOUBLE_JUMP, 100, T, false);
-        assertTrue(s.applyRejection(s.flight(), 0, 0));
+        assertTrue(s.applyRejection(s.flight(), 0, 0, 0));
         assertEquals(1, s.airJumpsUsed());
     }
     @Test void rejectionKeepsLaterPrediction() {
         var s = airborne(5); s.record(DOUBLE_JUMP, 100, T, false); s.record(DASH, 110, T, false);
-        assertTrue(s.applyRejection(s.flight(), 0, 0));
+        assertTrue(s.applyRejection(s.flight(), 0, 0, 0));
         assertEquals(1, s.airJumpsUsed()); assertEquals(1, s.airDashesUsed());
     }
     @Test void landThenTickGroundStartsNewFlight() {
@@ -62,14 +62,14 @@ class MobilityStateTest {
     @Test void staleRejectionIgnored() {
         var s = airborne(5); int old = s.flight(); s.record(DASH, 100, T, false);
         s.tickGround(true); s.tickGround(false); s.record(DASH, 200, T, false);
-        assertFalse(s.applyRejection(old, 0, 0));
+        assertFalse(s.applyRejection(old, 0, 0, 0));
         assertEquals(1, s.airDashesUsed());
     }
     @Test void groundDashOpensIFrames() {
         var s = new MobilityState(); s.record(DASH, 100, T, true);
         assertTrue(s.invulnerableAt(100)); assertTrue(s.invulnerableAt(108)); assertFalse(s.invulnerableAt(109));
         assertEquals(0, s.airDashesUsed()); assertEquals(DASH, s.lastMove());
-        assertTrue(s.tooSoon(105, T, 0)); assertFalse(s.tooSoon(106, T, 0));
+        assertTrue(s.tooSoon(DASH, 105, T, 0)); assertFalse(s.tooSoon(DASH, 106, T, 0));
     }
     @Test void groundFlagDoesNotChangeDoubleJumpBookkeeping() {
         var s = airborne(5); s.record(DOUBLE_JUMP, 100, T, false);
@@ -103,5 +103,42 @@ class MobilityStateTest {
         MobilityState s = new MobilityState(); s.record(MobilityMove.DASH, 100, T, true);
         s.endIFrames(101);
         assertTrue(s.groundDashTooSoon(105, T, 0));
+    }
+
+    @Test void landingGivesTheWallsBackAndClosesTheWings() {
+        var s = airborne(5);
+        s.record(WALL_JUMP, facts(15f, 100).withWall(Wall.at(1, 0, 4)), T); s.record(GLIDE, 110, T, false);
+        assertEquals(1, s.wallJumpsUsed()); assertNotNull(s.lastWall()); assertTrue(s.gliding());
+        assertEquals(WALL_JUMP, s.lastMove());
+        s.land();
+        assertEquals(0, s.wallJumpsUsed()); assertNull(s.lastWall()); assertFalse(s.gliding());
+    }
+    @Test void anotherMoveClosesTheWings() {
+        var s = airborne(5); s.record(GLIDE, 100, T, false); s.record(DASH, 101, T, false);
+        assertFalse(s.gliding());
+        s.record(GLIDE, 107, T, false);
+        assertTrue(s.gliding()); assertEquals(107, s.glidingSince());
+    }
+    @Test void rejectionAdoptsWallJumpsToo() {
+        var s = airborne(5);
+        assertTrue(s.applyRejection(s.flight(), 0, 0, 2)); assertEquals(2, s.wallJumpsUsed());
+    }
+    @Test void jumpOutOfAGroundDashKeepsMomentumUntilLanding() {
+        for (long t : new long[] {101, 105, 106, 109}) {
+            var s = new MobilityState(); s.record(DASH, 100, T, true);
+            assertTrue(s.jumped(t, T, 0), "" + t);
+            s.tickGround(false); assertTrue(s.momentum());
+            s.tickGround(true); assertFalse(s.momentum());
+        }
+    }
+    @Test void aLateJumpOrASecondOneIsPlain() {
+        var s = new MobilityState(); s.record(DASH, 100, T, true);
+        assertFalse(s.jumped(110, T, 0)); assertTrue(s.jumped(110, T, 2));
+        s.land();
+        assertFalse(s.jumped(110, T, 2)); assertFalse(s.momentum());
+    }
+    @Test void anAirDashGivesNoDashJump() {
+        var s = airborne(5); s.record(DASH, 100, T, false); s.land();
+        assertFalse(s.jumped(106, T, 0)); assertFalse(new MobilityState().jumped(0, T, 0));
     }
 }

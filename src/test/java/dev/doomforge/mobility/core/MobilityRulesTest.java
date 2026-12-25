@@ -7,6 +7,7 @@ import static dev.doomforge.mobility.core.Side.*;
 import static dev.doomforge.mobility.core.TestFixtures.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import dev.doomforge.progress.core.Ability;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -73,7 +74,7 @@ class MobilityRulesTest {
         assertEquals(TOO_SOON, MobilityRules.decide(DASH, s, facts(15f, 112, GROUNDED), T, SERVER).reason());
         assertTrue(MobilityRules.decide(DASH, s, facts(15f, 113, GROUNDED), T, SERVER).accepted());
         // Slack larger than the cooldown: never below 0, so the next tick is fine.
-        var tight = new MobilityTuning(1, 1, 0, 3, 5, 2.0f, 3.0f, 0.42, 0.8, 1, 0.25, 8, 0.5, 3);
+        var tight = new MobilityTuning(1, 1, 0, 3, 5, 2.0f, 3.0f, 0.42, 0.8, 1, 0.25, 8, 0.5, 3, MovesTuning.defaults());
         var t = new MobilityState(); t.record(DASH, 100, tight, true);
         assertTrue(MobilityRules.decide(DASH, t, facts(15f, 101, GROUNDED), tight, SERVER).accepted());
     }
@@ -133,5 +134,96 @@ class MobilityRulesTest {
         assertEquals(ON_GROUND, MobilityRules.decide(DOUBLE_JUMP, airborne(5), facts(15f, 100, GROUNDED, MOVEMENT_LOCKED), T, CLIENT).reason());
         assertEquals(LOCKED, MobilityRules.decide(DASH, airborne(5), facts(15f, 100, GROUNDED, MOVEMENT_LOCKED), T, CLIENT).reason());
         assertEquals(LOCKED, MobilityRules.decide(DASH, airborne(5), facts(0f, 100, MOVEMENT_LOCKED), T, CLIENT).reason());
+    }
+
+    @Test void nobodyDoesWhatTheyHaveNotLearned() {
+        for (Side side : Side.values()) {
+            for (MobilityMove m : MobilityMove.values()) {
+                var facts = knowing(facts(15f, 100).withWall(EAST));
+                assertEquals(NOT_LEARNED, MobilityRules.decide(m, airborne(5), facts, T, side).reason(), m + " " + side);
+            }
+        }
+    }
+    @Test void eachAbilityOpensItsOwnMove() {
+        var facts = facts(15f, 100).withWall(EAST);
+        assertTrue(MobilityRules.decide(DOUBLE_JUMP, airborne(5), knowing(facts, Ability.DOUBLE_JUMP), T, SERVER).accepted());
+        assertTrue(MobilityRules.decide(DASH, airborne(5), knowing(facts, Ability.AIR_DASH), T, SERVER).accepted());
+        assertTrue(MobilityRules.decide(WALL_JUMP, airborne(5), knowing(facts, Ability.WALL_JUMP), T, SERVER).accepted());
+        assertTrue(MobilityRules.decide(GLIDE, airborne(5), knowing(facts, Ability.ASH_GLIDE), T, SERVER).accepted());
+    }
+    @Test void everybodyDashesOnTheGround() {
+        assertTrue(MobilityRules.decide(DASH, new MobilityState(), knowing(facts(15f, 100, GROUNDED)), T, SERVER).accepted());
+    }
+
+    // Wall jump
+    static final Wall EAST = Wall.at(-1, 0, 10);
+    static final Wall WEST = Wall.at(1, 0, 7);
+
+    @Test void wallJumpNeedsAWall() {
+        assertEquals(NO_WALL, MobilityRules.decide(WALL_JUMP, airborne(5), facts(15f, 100), T, CLIENT).reason());
+        Decision d = MobilityRules.decide(WALL_JUMP, airborne(5), facts(15f, 100).withWall(EAST), T, CLIENT);
+        assertTrue(d.accepted()); assertEquals(1f, d.staminaCost());
+    }
+    @Test void neverTwiceInARowOffTheSameWall() {
+        var s = airborne(5); s.record(WALL_JUMP, facts(15f, 100).withWall(EAST), T);
+        assertEquals(SAME_WALL, MobilityRules.decide(WALL_JUMP, s, facts(15f, 110).withWall(EAST), T, CLIENT).reason());
+        assertTrue(MobilityRules.decide(WALL_JUMP, s, facts(15f, 110).withWall(WEST), T, CLIENT).accepted());
+        s.record(WALL_JUMP, facts(15f, 110).withWall(WEST), T);
+        assertTrue(MobilityRules.decide(WALL_JUMP, s, facts(15f, 120).withWall(EAST), T, CLIENT).accepted());
+    }
+    @Test void threeWallJumpsPerFlight() {
+        var s = airborne(5);
+        for (int i = 0; i < 3; i++) s.record(WALL_JUMP, facts(15f, 100 + 10 * i).withWall(i % 2 == 0 ? EAST : WEST), T);
+        assertEquals(NO_CHARGES, MobilityRules.decide(WALL_JUMP, s, facts(15f, 200).withWall(WEST), T, CLIENT).reason());
+        s.land();
+        assertTrue(MobilityRules.decide(WALL_JUMP, s, facts(15f, 200).withWall(EAST), T, SERVER).accepted());
+    }
+    @Test void wallJumpLeavesTheDoubleJump() {
+        var s = airborne(5); s.record(WALL_JUMP, facts(15f, 100).withWall(EAST), T);
+        assertTrue(MobilityRules.decide(DOUBLE_JUMP, s, facts(15f, 104), T, CLIENT).accepted());
+    }
+    @Test void wallJumpCutsADash() {
+        var s = airborne(5); s.record(DASH, 100, T, false);
+        assertTrue(MobilityRules.decide(WALL_JUMP, s, facts(15f, 101).withWall(EAST), T, CLIENT).accepted());
+    }
+    @ParameterizedTest @EnumSource(value = Flag.class, names = {"ELYTRA_EQUIPPED","MAY_FLY"})
+    void wallJumpAndGlideYieldToOtherWaysToFly(Flag flag) {
+        assertEquals(BAD_STATE, MobilityRules.decide(WALL_JUMP, airborne(5), facts(15f, 100, flag).withWall(EAST), T, CLIENT).reason());
+        assertEquals(BAD_STATE, MobilityRules.decide(GLIDE, airborne(5), facts(15f, 100, flag), T, CLIENT).reason());
+    }
+
+    // Glide
+    @Test void glideOpensInTheAirForFree() {
+        Decision d = MobilityRules.decide(GLIDE, airborne(1), facts(15f, 100), T, CLIENT);
+        assertTrue(d.accepted()); assertEquals(0f, d.staminaCost());
+        assertEquals(ON_GROUND, MobilityRules.decide(GLIDE, new MobilityState(), facts(15f, 100, GROUNDED), T, SERVER).reason());
+    }
+    @Test void glideNeverWaitsForAnotherMove() {
+        var s = airborne(5); s.record(DOUBLE_JUMP, 100, T, false);
+        assertTrue(MobilityRules.decide(GLIDE, s, facts(15f, 100), T, CLIENT).accepted());
+        s.record(GLIDE, 100, T, false);
+        assertTrue(MobilityRules.decide(DASH, s, facts(15f, 104), T, CLIENT).accepted());
+    }
+    @Test void glideDoesNotOpenWithoutStaminaNorInAHit() {
+        assertEquals(NO_STAMINA, MobilityRules.decide(GLIDE, airborne(5), facts(0.2f, 100), T, CLIENT).reason());
+        assertEquals(BAD_STATE, MobilityRules.decide(GLIDE, airborne(5), facts(15f, 100, STRIKING), T, CLIENT).reason());
+        assertTrue(MobilityRules.decide(GLIDE, airborne(5), facts(15f, 100, STRIKING), T, SERVER).accepted(),
+                "the server's blow may end a little later than the client's");
+    }
+    @ParameterizedTest @EnumSource(value = Flag.class)
+    void anythingElseClosesTheWings(Flag flag) {
+        assertFalse(MobilityRules.keepsGliding(facts(15f, 100, flag), flag == STRIKING));
+        assertTrue(MobilityRules.keepsGliding(facts(15f, 100), false));
+        assertFalse(MobilityRules.keepsGliding(knowing(facts(15f, 100), Ability.DOUBLE_JUMP), false));
+    }
+    @Test void holdingTheKeyMeansTheGlideOnlyWithoutADoubleJump() {
+        var s = airborne(5);
+        assertFalse(MobilityRules.jumpSpent(s, facts(15f, 100), T));
+        assertTrue(MobilityRules.jumpSpent(s, facts(1f, 100), T));
+        assertTrue(MobilityRules.jumpSpent(s, knowing(facts(15f, 100), Ability.ASH_GLIDE), T));
+        s.record(DASH, 100, T, false);
+        assertFalse(MobilityRules.jumpSpent(s, facts(15f, 101), T));
+        s.record(DOUBLE_JUMP, 110, T, false);
+        assertTrue(MobilityRules.jumpSpent(s, facts(15f, 111), T));
     }
 }

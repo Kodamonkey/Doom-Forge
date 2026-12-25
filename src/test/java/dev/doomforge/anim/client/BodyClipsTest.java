@@ -35,6 +35,21 @@ class BodyClipsTest {
         assertEquals(Layer.FULL, SwordClipsTest.clip(MobilityClips.HARD_LANDING).layer());
     }
 
+    @Test void leapsAndTheGlideOwnTheBody() throws Exception {
+        assertEquals(Layer.FULL, SwordClipsTest.clip(MobilityClips.DASH_JUMP).layer());
+        for (Heading heading : Heading.values()) {
+            assertEquals(Layer.FULL, SwordClipsTest.clip(MobilityClips.wallJump(heading)).layer());
+            assertTrue(MobilityClips.isLeap(MobilityClips.wallJump(heading)));
+        }
+        Clip glide = SwordClipsTest.clip(MobilityClips.GLIDE);
+        assertEquals(Layer.FULL, glide.layer());
+        assertTrue(glide.loop());
+        for (Part part : Part.values()) {
+            assertEquals(0, distance(pose(glide, part, glide.loopFrom()), pose(glide, part, glide.lengthTicks())), 0.01,
+                    "the loop closes: " + part);
+        }
+    }
+
     @Test void eachHitStartsWhereTheOneBeforeEnds() throws Exception {
         for (int hit = 0; hit < 2; hit++) {
             Clip from = SwordClipsTest.clip(CombatClips.hit(hit));

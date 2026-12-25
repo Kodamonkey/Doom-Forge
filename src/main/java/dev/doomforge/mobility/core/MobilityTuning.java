@@ -5,36 +5,51 @@ public record MobilityTuning(int maxAirJumps, int maxAirDashes,
         int minTicksBetweenMoves, int minAirTicks, int serverTimingSlack,
         float doubleJumpCost, float airDashCost, double doubleJumpVelocity,
         double dashSpeed, int dashTicks, double dashExitSpeed, int dashIFrameTicks,
-        double airResponsiveness, int groundDashCooldownTicks) {
+        double airResponsiveness, int groundDashCooldownTicks, MovesTuning moves) {
 
     public static MobilityTuning defaults() {
-        return new MobilityTuning(1, 1, 4, 3, 2, 2.0f, 3.0f, 0.42, 0.8, 6, 0.25, 8, 0.5, 15);
+        return new MobilityTuning(1, 1, 4, 3, 2, 2.0f, 3.0f, 0.42, 0.8, 6, 0.25, 8, 0.5, 15,
+                MovesTuning.defaults());
     }
 
     public MobilityTuning withCharges(int maxAirJumps, int maxAirDashes) {
         return new MobilityTuning(maxAirJumps, maxAirDashes, minTicksBetweenMoves, minAirTicks,
                 serverTimingSlack, doubleJumpCost, airDashCost, doubleJumpVelocity, dashSpeed, dashTicks,
-                dashExitSpeed, dashIFrameTicks, airResponsiveness, groundDashCooldownTicks);
+                dashExitSpeed, dashIFrameTicks, airResponsiveness, groundDashCooldownTicks, moves);
     }
 
     public MobilityTuning withMinTicks(int minTicksBetweenMoves) {
         return new MobilityTuning(maxAirJumps, maxAirDashes, minTicksBetweenMoves, minAirTicks,
                 serverTimingSlack, doubleJumpCost, airDashCost, doubleJumpVelocity, dashSpeed, dashTicks,
-                dashExitSpeed, dashIFrameTicks, airResponsiveness, groundDashCooldownTicks);
+                dashExitSpeed, dashIFrameTicks, airResponsiveness, groundDashCooldownTicks, moves);
     }
 
     /** Stamina cost of a move. */
     public float cost(MobilityMove move) {
-        return move == MobilityMove.DOUBLE_JUMP ? doubleJumpCost : airDashCost;
+        return switch (move) {
+            case DOUBLE_JUMP -> doubleJumpCost;
+            case DASH -> airDashCost;
+            case WALL_JUMP -> moves.wallJumpCost();
+            case GLIDE -> 0f; // Paid while it lasts.
+        };
     }
 
-    /** Minimum ticks that must pass after the given move before another one. */
-    public int minGapAfter(MobilityMove last) {
+    /**
+     * Minimum ticks that must pass between two moves. Nothing starts during a dash but a wall jump, which cuts it
+     * short: the wall already stopped it.
+     */
+    public int minGap(MobilityMove last, MobilityMove next) {
+        if (next == MobilityMove.GLIDE || last == MobilityMove.DASH && next == MobilityMove.WALL_JUMP) return 0;
         return last == MobilityMove.DASH ? Math.max(minTicksBetweenMoves, dashTicks) : minTicksBetweenMoves;
     }
 
     /** Charges allowed per flight for the given move. */
     public int maxCharges(MobilityMove move) {
-        return move == MobilityMove.DOUBLE_JUMP ? maxAirJumps : maxAirDashes;
+        return switch (move) {
+            case DOUBLE_JUMP -> maxAirJumps;
+            case DASH -> maxAirDashes;
+            case WALL_JUMP -> moves.maxWallJumps();
+            case GLIDE -> Integer.MAX_VALUE;
+        };
     }
 }

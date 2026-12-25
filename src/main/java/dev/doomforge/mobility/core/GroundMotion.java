@@ -19,6 +19,9 @@ public final class GroundMotion {
     /** A full forward impulse after vanilla's 0.98 factor (LivingEntity.aiStep). */
     static final double FULL_INPUT = 0.98;
 
+    /** What is left of the horizontal speed after a tick in the air. */
+    static final double AIR_DRAG = 0.91F;
+
     private GroundMotion() {}
 
     /** Per-tick horizontal drag on the ground: friction * 0.91F, in float like vanilla. */

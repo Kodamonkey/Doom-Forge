@@ -1,10 +1,14 @@
 package dev.doomforge.mobility;
 
+import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.mobility.core.Flag;
 import dev.doomforge.mobility.core.MobilityFacts;
+import dev.doomforge.progress.Abilities;
+import dev.doomforge.progress.core.Ability;
 import dev.doomforge.stamina.Stamina;
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -14,6 +18,12 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Reads the facts the mobility rules need from a player. Common code: runs on both sides. */
 public final class FactsReader {
+    /** Moves that have to be learned. */
+    private static final Set<Ability> LEARNED =
+            EnumSet.of(Ability.DOUBLE_JUMP, Ability.AIR_DASH, Ability.WALL_JUMP, Ability.ASH_GLIDE);
+    /** The playtest puts its own answer here for a while; nothing else changes it. */
+    public static volatile BiPredicate<Player, Ability> knows = Abilities::has;
+
     private FactsReader() {
     }
 
@@ -28,7 +38,12 @@ public final class FactsReader {
         if (player.isFallFlying()) flags.add(Flag.GLIDING);
         if (player.isSpectator()) flags.add(Flag.SPECTATOR);
         if (player.getItemBySlot(EquipmentSlot.CHEST).canElytraFly(player)) flags.add(Flag.ELYTRA_EQUIPPED);
-        return new MobilityFacts(flags, Stamina.state(player).amount(), player.level().getGameTime());
+        if (CombatAttachments.data(player).combo.active() || player.swinging) flags.add(Flag.STRIKING);
+        Set<Ability> known = EnumSet.noneOf(Ability.class);
+        for (Ability ability : LEARNED) {
+            if (knows.test(player, ability)) known.add(ability);
+        }
+        return new MobilityFacts(flags, Stamina.state(player).amount(), player.level().getGameTime(), known, null);
     }
 
     /**

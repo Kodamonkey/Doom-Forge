@@ -2,7 +2,7 @@ package dev.doomforge.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** Client config (sections {@code hud}, {@code movement} and {@code map}). Must not reference client classes: it is registered from common code. */
+/** Client config (sections {@code hud}, {@code movement}, {@code camera}, {@code map} and those of each part). Must not reference client classes: it is registered from common code. */
 public final class ClientConfig {
     public static final ModConfigSpec SPEC;
 
@@ -10,10 +10,14 @@ public final class ClientConfig {
     private static final boolean DEFAULT_SHOW_ESSENCE = true;
     private static final boolean DEFAULT_RESPONSIVE_GROUND = true;
     private static final boolean DEFAULT_RESPONSIVE_AIR = true;
+    private static final boolean DEFAULT_SHOULDER_CAMERA = true;
+    private static final double DEFAULT_SHOULDER_OFFSET = 0.75;
     private static final ModConfigSpec.BooleanValue SHOW_STAMINA_BAR;
     private static final ModConfigSpec.BooleanValue SHOW_ESSENCE_BAR;
     private static final ModConfigSpec.BooleanValue RESPONSIVE_GROUND_MOVEMENT;
     private static final ModConfigSpec.BooleanValue RESPONSIVE_AIR_MOVEMENT;
+    private static final ModConfigSpec.BooleanValue SHOULDER_CAMERA;
+    private static final ModConfigSpec.DoubleValue SHOULDER_OFFSET;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -36,6 +40,16 @@ public final class ClientConfig {
                 .define("responsiveAirMovement", DEFAULT_RESPONSIVE_AIR);
         b.pop();
         MapConfig.define(b);
+        b.push("camera");
+        SHOULDER_CAMERA = b
+                .comment("In third person, put the camera behind the shoulder and show a crosshair on what you aim at.",
+                        "It goes back to the middle while a wall is in the way.",
+                        "Off: Minecraft's own third person.")
+                .define("shoulderCamera", DEFAULT_SHOULDER_CAMERA);
+        SHOULDER_OFFSET = b
+                .comment("Blocks to the right. Below 0, over the left shoulder.")
+                .defineInRange("shoulderOffset", DEFAULT_SHOULDER_OFFSET, -1.5, 1.5);
+        b.pop();
         SPEC = b.build();
     }
 
@@ -55,5 +69,14 @@ public final class ClientConfig {
 
     public static boolean responsiveAirMovement() {
         return SPEC.isLoaded() ? RESPONSIVE_AIR_MOVEMENT.get() : DEFAULT_RESPONSIVE_AIR;
+    }
+
+    public static boolean shoulderCamera() {
+        return SPEC.isLoaded() ? SHOULDER_CAMERA.get() : DEFAULT_SHOULDER_CAMERA;
+    }
+
+    /** Blocks to the right of the player's eyes. */
+    public static double shoulderOffset() {
+        return SPEC.isLoaded() ? SHOULDER_OFFSET.get() : DEFAULT_SHOULDER_OFFSET;
     }
 }

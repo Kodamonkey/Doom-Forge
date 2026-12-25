@@ -2,6 +2,7 @@ package dev.doomforge.mobility;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.mobility.core.Heading;
+import java.util.Set;
 
 /** Names of the movement animations. */
 public final class MobilityClips {
@@ -10,10 +11,21 @@ public final class MobilityClips {
     public static final String DASH_RIGHT = id("dash_right");
     public static final String DASH_LEFT = id("dash_left");
     public static final String DOUBLE_JUMP = id("double_jump");
+    public static final String DASH_JUMP = id("dash_jump");
+    public static final String GLIDE = id("glide");
+    public static final String WALL_JUMP_FORWARD = id("wall_jump_forward");
+    public static final String WALL_JUMP_BACK = id("wall_jump_back");
+    public static final String WALL_JUMP_RIGHT = id("wall_jump_right");
+    public static final String WALL_JUMP_LEFT = id("wall_jump_left");
     public static final String HARD_LANDING = id("hard_landing");
 
     /** Ticks a dash clip goes on after the push, while the player brakes. */
     private static final int BRAKING = 6;
+
+    private static final Set<String> LEAPS = Set.of(DOUBLE_JUMP, DASH_JUMP, WALL_JUMP_FORWARD, WALL_JUMP_BACK,
+            WALL_JUMP_RIGHT, WALL_JUMP_LEFT);
+
+    private static final Set<String> DASHES = Set.of(DASH_FORWARD, DASH_BACK, DASH_RIGHT, DASH_LEFT);
 
     private MobilityClips() {
     }
@@ -25,6 +37,25 @@ public final class MobilityClips {
             case LEFT -> DASH_LEFT;
             case RIGHT -> DASH_RIGHT;
         };
+    }
+
+    /** Where the push off the wall sends the player: forward, the wall was behind them. */
+    public static String wallJump(Heading heading) {
+        return switch (heading) {
+            case FORWARD -> WALL_JUMP_FORWARD;
+            case BACK -> WALL_JUMP_BACK;
+            case LEFT -> WALL_JUMP_LEFT;
+            case RIGHT -> WALL_JUMP_RIGHT;
+        };
+    }
+
+    /** A leap that lets the arms alone when they are busy with a blow, and that landing ends. */
+    public static boolean isLeap(String clip) {
+        return LEAPS.contains(clip);
+    }
+
+    public static boolean isDash(String clip) {
+        return DASHES.contains(clip);
     }
 
     /** Length of a dash clip whose push takes this long. The end of the push is the clip's contact. */
