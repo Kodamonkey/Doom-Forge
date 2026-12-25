@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "look=sealed": {
+      "model": "doomforge:block/murk_heart_sealed"
+    },
+    "look=awake": {
+      "model": "doomforge:block/murk_heart_awake"
+    },
+    "look=open": {
+      "model": "doomforge:block/murk_heart_open"
+    }
+  }
+}

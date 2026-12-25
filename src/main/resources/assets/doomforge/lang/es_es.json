@@ -44,5 +44,15 @@
   "attribute.name.doomforge.essence_regen": "Regeneración de esencia",
   "tag.item.doomforge.combo_weapons": "Armas de combo",
   "tag.item.doomforge.heavy_weapons": "Armas pesadas",
-  "tag.item.doomforge.light_weapons": "Armas ligeras"
+  "tag.item.doomforge.light_weapons": "Armas ligeras",
+  "block.doomforge.ward_lantern": "Farol de guarda",
+  "block.doomforge.murk_heart": "Corazón de Bruma",
+  "message.doomforge.murk.short_breath": "Te queda poco aliento: sube o sal de la Bruma",
+  "message.doomforge.murk_heart.sealed": "La costra no cede",
+  "message.doomforge.murk_heart.guarded": "No se puede romper mientras quede quien lo guarde",
+  "message.doomforge.murk_heart.wave": "Corazón de Bruma · oleada %s de %s",
+  "message.doomforge.murk_heart.open": "El corazón quedó al descubierto: rómpelo",
+  "message.doomforge.murk_heart.broken": "La Bruma no volverá a este lugar",
+  "death.attack.doomforge.murk": "%1$s se quedó sin aliento en la Bruma",
+  "death.attack.doomforge.murk.player": "%1$s se quedó sin aliento en la Bruma mientras luchaba contra %2$s"
 }

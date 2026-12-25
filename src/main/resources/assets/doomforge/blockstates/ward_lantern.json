@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "doomforge:block/ward_lantern"
+    },
+    "hanging=true": {
+      "model": "doomforge:block/ward_lantern_hanging"
+    }
+  }
+}

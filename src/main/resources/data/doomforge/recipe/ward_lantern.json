@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "V": {
+      "item": "doomforge:vesperite_ingot"
+    }
+  },
+  "pattern": [
+    "IGI",
+    "GVG",
+    "IGI"
+  ],
+  "result": {
+    "id": "doomforge:ward_lantern",
+    "count": 1
+  }
+}
