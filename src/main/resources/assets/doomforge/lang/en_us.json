@@ -4,6 +4,8 @@
   "key.doomforge.arcane_bolt": "Arcane Bolt",
   "key.doomforge.aegis": "Aegis",
   "key.doomforge.repulsion": "Repulsion",
+  "key.doomforge.farness": "Farness",
+  "key.doomforge.convergence": "Convergence",
   "key.categories.doomforge.sorcery": "DoomForge: Sorcery",
   "death.attack.doomforge.arcane": "%1$s was torn apart by the arcane force of %2$s",
   "death.attack.doomforge.arcane.player": "%1$s was torn apart by arcane force while fighting %2$s",
@@ -11,8 +13,12 @@
   "death.attack.doomforge.arcane_bolt": "%1$s was struck down by an arcane bolt from %2$s",
   "death.attack.doomforge.arcane_bolt.player": "%1$s was struck down by an arcane bolt while fighting %2$s",
   "death.attack.doomforge.arcane_bolt.item": "%1$s was struck down by an arcane bolt from %2$s wielding %3$s",
+  "death.attack.doomforge.convergence": "%1$s was erased by the Convergence of %2$s",
+  "death.attack.doomforge.convergence.player": "%1$s was erased by Convergence while fighting %2$s",
+  "death.attack.doomforge.convergence.item": "%1$s was erased by the Convergence of %2$s wielding %3$s",
   "death.attack.doomforge.strike": "%1$s was cut down by %2$s",
   "death.attack.doomforge.strike.player": "%1$s was cut down while fighting %2$s",
   "death.attack.doomforge.strike.item": "%1$s was cut down by %2$s using %3$s",
-  "entity.doomforge.arcane_bolt": "Arcane Bolt"
+  "entity.doomforge.arcane_bolt": "Arcane Bolt",
+  "entity.doomforge.convergence_sphere": "Convergence"
 }

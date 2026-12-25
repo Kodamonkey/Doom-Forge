@@ -2,6 +2,7 @@ package dev.doomforge.compat.epicfight.client;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.sorcery.client.SorceryKeys;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -48,6 +49,12 @@ public final class EpicFightClientSilencer {
             }
             // It starts out visible in every world, battle mode or not. Does nothing once hidden.
             RenderEngine.getInstance().battleModeHUD.slideDown();
+        }
+        // Both use Y by default, and a screen gives the spell up. Whoever rebinds either key gets the wheel back.
+        if (ServerConfig.sorcery().enabled() && SorceryKeys.CONVERGENCE.same(EpicFightKeyMappings.OPEN_EMOTE_WHEEL)) {
+            while (EpicFightKeyMappings.OPEN_EMOTE_WHEEL.consumeClick()) {
+                // Dropped on purpose.
+            }
         }
     }
 }

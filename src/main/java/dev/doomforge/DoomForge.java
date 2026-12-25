@@ -15,11 +15,13 @@ import dev.doomforge.mobility.MobilityTicker;
 import dev.doomforge.mobility.net.MobilityNetwork;
 import dev.doomforge.mobility.server.DashInvulnerability;
 import dev.doomforge.sorcery.AegisDeflection;
+import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryEntities;
 import dev.doomforge.sorcery.SorceryTicker;
 import dev.doomforge.sorcery.net.SorceryNetwork;
 import dev.doomforge.sorcery.server.AegisDefense;
+import dev.doomforge.sorcery.server.ServerFarness;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
@@ -57,6 +59,17 @@ public class DoomForge {
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onFlyableFall);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DashInvulnerability::onIncomingDamage);
         EpicFightBridge.registerDodgeWindow(DashInvulnerability::blocks);
+        // Farness (4) stops everything that comes from outside, so it goes first.
+        EpicFightBridge.registerIncomingFilter("doomforge:farness", 4, ServerFarness::tryBlock);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ServerFarness::onIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, FarnessField::onProjectileImpact);
+        NeoForge.EVENT_BUS.addListener(FarnessField::onEntityTickPre);
+        NeoForge.EVENT_BUS.addListener(FarnessField::onEntityTickPost);
+        NeoForge.EVENT_BUS.addListener(ServerFarness::onExplosionKnockback);
+        NeoForge.EVENT_BUS.addListener(ServerFarness::onAttack);
+        NeoForge.EVENT_BUS.addListener(ServerFarness::onLoggedOut);
+        NeoForge.EVENT_BUS.addListener(ServerFarness::onStartTracking);
+        NeoForge.EVENT_BUS.addListener(ServerFarness::onChangedDimension);
         // The aegis (priority 3) runs before the dash's i-frames (2) and Epic Fight's guard (1).
         EpicFightBridge.registerIncomingFilter("doomforge:aegis", 3, AegisDefense::tryBlock);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, AegisDefense::onIncomingDamage);

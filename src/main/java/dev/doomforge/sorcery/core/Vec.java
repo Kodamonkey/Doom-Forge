@@ -19,6 +19,8 @@ public record Vec(double x, double y, double z) {
 
     public Vec horizontal() { return new Vec(x, 0, z); }
 
+    public Vec plus(Vec o) { return new Vec(x + o.x, y + o.y, z + o.z); }
+
     public Vec subtract(Vec o) { return new Vec(x - o.x, y - o.y, z - o.z); }
 
     public Vec scale(double k) { return new Vec(x * k, y * k, z * k); }

@@ -3,18 +3,20 @@ package dev.doomforge.sorcery;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.SorceryTuning;
+import dev.doomforge.sorcery.server.ServerFarness;
 import dev.doomforge.sorcery.server.SpellEffects;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * Essence regen, cooldowns and the aegis window. Common code: it runs on both logical sides. The
+ * Essence regen, cooldowns, the aegis window and Farness. Common code: it runs on both logical sides. The
  * server is the authority and syncs its owner; the client advances its own copy the same way so the
  * bar moves smoothly between syncs.
  */
 public final class SorceryTicker {
-    /** Ticks between periodic syncs while regenerating or while the aegis is up. */
+    /** Ticks between periodic syncs while the essence changes or the aegis is up. */
     private static final int SYNC_INTERVAL_TICKS = 20;
     /** Ticks between redraws of the aegis arc, sent by the server to everyone nearby. */
     private static final int AEGIS_ARC_INTERVAL_TICKS = 2;
@@ -24,6 +26,7 @@ public final class SorceryTicker {
 
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
+        FarnessField.watch(player);
         // On a client only the local player's state is synced; other players' copies are never read.
         // Player.isLocalPlayer is common code (LocalPlayer overrides it), so no client class loads here.
         if (player.level().isClientSide() && !player.isLocalPlayer()) {
@@ -34,8 +37,16 @@ public final class SorceryTicker {
         boolean wasFull = state.essence() >= tuning.maxEssence();
         state.clampTo(tuning);
         state.tick(tuning);
+        if (player.level().isClientSide() && !player.isPassenger()) {
+            // Someone else's Farness: this client moves this player, so it is the one that slows it down.
+            FarnessField.holdOff(player);
+        }
         if (player.level().isClientSide()) {
             return;
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            ServerFarness.tick(serverPlayer, state);
+            SpellEffects.convergenceCues(serverPlayer, tuning.convergence());
         }
         if (state.aegisActive() && player.tickCount % AEGIS_ARC_INTERVAL_TICKS == 0
                 && player.level() instanceof ServerLevel level) {

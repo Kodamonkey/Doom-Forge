@@ -4,271 +4,288 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * Light made of plain geometry: soft glows, spheres, rings and lightning. Everything is drawn about the
- * origin of the given pose, at full brightness, in ARGB colours whose alpha is the strength.
- *
- * <p>In the hand and in the world alike, Minecraft gives poses whose origin is the camera, and that is all
- * these shapes need to know to turn towards the viewer.
+ * Shapes made of light: no texture, always bright, colour as 0xRRGGBB and strength from 0 to 1. They work
+ * wherever the camera is at the origin of the pose: in the world and in the first-person hand. None of
+ * them hides what is behind, so draw the far ones first.
  */
 public final class EnergyShapes {
-    /** Adds light to what is behind. */
-    private static final RenderType LIGHT = type("doomforge_light", RenderStateShard.LIGHTNING_TRANSPARENCY,
-            RenderStateShard.COLOR_WRITE);
-    /** Covers what is behind, so that a sphere keeps its colour against a bright sky and hides half its ring. */
-    private static final RenderType MATTER = type("doomforge_matter", RenderStateShard.TRANSLUCENT_TRANSPARENCY,
-            RenderStateShard.COLOR_DEPTH_WRITE);
+    /** Adds light to what is behind it. Pale over a bright sky: put a {@link #BODY} under what needs its own colour. */
+    public static final RenderType GLOW = type("doomforge_glow", RenderStateShard.LIGHTNING_TRANSPARENCY);
+    /** Covers what is behind it. */
+    public static final RenderType BODY = type("doomforge_energy_body", RenderStateShard.TRANSLUCENT_TRANSPARENCY);
 
-    private static final int WHITE = 0xFFFFFF;
-    private static final int GLOW_SIDES = 20;
-    /** A glow is brightest at the centre: radius and strength of its rings, out to nothing. */
-    private static final float[] GLOW_RADII = {0.0F, 0.22F, 0.5F, 1.0F};
-    private static final float[] GLOW_STRENGTHS = {1.0F, 0.62F, 0.2F, 0.0F};
-    private static final int RING_SIDES = 48;
-    private static final int ARC_STEPS = 7;
-    /** Blocks by which a glow stands in front of its centre, or its flat disc would cut through a finger. */
-    private static final float IN_FRONT = 0.04F;
+    private static final int ROWS = 9;
+    private static final int COLUMNS = 40;
+    private static final int RING_PIECES = 48;
+    private static final int HALO_PIECES = 24;
+    private static final int TAIL_PIECES = 8;
+    /** Pieces of a lightning arc: a power of two, because it is bent by halves. */
+    private static final int ARC_PIECES = 16;
 
-    private static final List<Vector3f> BALL_POINTS = new ArrayList<>();
-    private static final List<int[]> BALL_FACES = ball(2);
+    /** Which part of a ring to draw, so that a sphere can go in between. */
+    public enum Part {
+        WHOLE, BEHIND, IN_FRONT
+    }
 
     private EnergyShapes() {
     }
 
-    private static RenderType type(String name, RenderStateShard.TransparencyStateShard blend,
-            RenderStateShard.WriteMaskStateShard writes) {
-        return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES, 1536,
+    private static RenderType type(String name, RenderStateShard.TransparencyStateShard transparency) {
+        return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
                 RenderType.CompositeState.builder()
                         .setShaderState(RenderStateShard.RENDERTYPE_LIGHTNING_SHADER)
-                        .setTransparencyState(blend)
+                        .setTransparencyState(transparency)
+                        .setWriteMaskState(RenderStateShard.COLOR_WRITE)
                         .setCullState(RenderStateShard.NO_CULL)
-                        .setWriteMaskState(writes)
                         .createCompositeState(false));
     }
 
-    /** A round light with no edge, always facing the viewer. */
-    public static void glow(PoseStack poses, MultiBufferSource buffers, int color, float radius) {
-        glow(poses, buffers, color, radius, IN_FRONT);
-    }
-
-    private static void glow(PoseStack poses, MultiBufferSource buffers, int color, float radius, float inFront) {
-        Matrix4f pose = poses.last().pose();
-        Vector3f center = pose.transformPosition(new Vector3f());
-        float size = radius * scale(pose);
-        Vector3f toViewer = new Vector3f(center).negate().normalize();
-        center.fma(Math.min(inFront, center.length() * 0.5F), toViewer);
-        Vector3f right = perpendicular(toViewer);
-        Vector3f up = new Vector3f(toViewer).cross(right);
-        VertexConsumer out = buffers.getBuffer(LIGHT);
-        for (int side = 0; side < GLOW_SIDES; side++) {
-            for (int ring = 1; ring < GLOW_RADII.length; ring++) {
-                int inner = fade(color, GLOW_STRENGTHS[ring - 1]);
-                int outer = fade(color, GLOW_STRENGTHS[ring]);
-                Vector3f a = around(center, right, up, side, GLOW_SIDES, size * GLOW_RADII[ring - 1]);
-                Vector3f b = around(center, right, up, side + 1, GLOW_SIDES, size * GLOW_RADII[ring - 1]);
-                Vector3f c = around(center, right, up, side + 1, GLOW_SIDES, size * GLOW_RADII[ring]);
-                Vector3f d = around(center, right, up, side, GLOW_SIDES, size * GLOW_RADII[ring]);
-                quad(out, a, inner, b, inner, c, outer, d, outer);
-            }
-        }
-    }
-
     /**
-     * A ball of energy: a deep body that swirls, a bright rim, a white heart and a halo.
+     * The part of a sphere that the camera sees. Built around the line of sight, so its outline is a true
+     * circle from any distance. Nothing if the camera is inside.
      *
-     * @param body colour of its inside, and {@code rim} that of its edge and its halo
-     * @param time ticks, for the swirl
+     * @param centre strength where the surface faces the camera
+     * @param rim    strength at its edge, as in a bubble
      */
-    public static void sphere(PoseStack poses, MultiBufferSource buffers, int body, int rim, float radius,
-            float time) {
-        glow(poses, buffers, fade(rim, 0.55F), radius * 2.6F);
+    public static void sphere(PoseStack poses, MultiBufferSource buffers, RenderType type, int rgb, float radius,
+            float centre, float rim) {
+        View view = View.of(poses, radius);
+        if (view == null) {
+            return;
+        }
+        VertexConsumer out = buffers.getBuffer(type);
+        float edge = (float) Math.acos(view.radius / view.distance);
+        for (int row = 0; row < ROWS; row++) {
+            float near = edge * row / ROWS;
+            float far = edge * (row + 1) / ROWS;
+            view.band(out, near, view.radius * Mth.sin(near), far, view.radius * Mth.sin(far), rgb,
+                    shade(view, near, centre, rim), shade(view, far, centre, rim));
+        }
+    }
+
+    private static float shade(View view, float angle, float centre, float rim) {
+        float up = view.distance - view.radius * Mth.cos(angle);
+        float across = view.radius * Mth.sin(angle);
+        float facing = (up * Mth.cos(angle) - across * Mth.sin(angle)) / (float) Math.sqrt(up * up + across * across);
+        float turned = 1 - Math.max(0, facing);
+        return Mth.lerp(turned * turned, centre, rim);
+    }
+
+    /** Light that spills over the outline of a sphere: brightest on it, gone {@code width} further out. */
+    public static void corona(PoseStack poses, MultiBufferSource buffers, int rgb, float radius, float width,
+            float strength) {
+        View view = View.of(poses, radius);
+        if (view == null) {
+            return;
+        }
+        VertexConsumer out = buffers.getBuffer(GLOW);
+        float edge = (float) Math.acos(view.radius / view.distance);
+        float outline = view.radius * Mth.sin(edge);
+        float spill = view.radius * width / radius;
+        view.band(out, edge, outline, edge, outline + spill * 0.3F, rgb, strength, strength * 0.4F);
+        view.band(out, edge, outline + spill * 0.3F, edge, outline + spill, rgb, strength * 0.4F, 0);
+        view.band(out, edge, outline, edge, outline - spill * 0.5F, rgb, strength, 0);
+    }
+
+    /** A sphere as the camera sees it: how far, how big, and the axes around the line of sight. */
+    private record View(Vector3f centre, float distance, float radius, Vector3f towards, Vector3f right, Vector3f up) {
+        /** Null from inside, or so close that nothing of its outline is in sight. */
+        static View of(PoseStack poses, float radius) {
+            Matrix4f pose = poses.last().pose();
+            Vector3f centre = pose.transformPosition(new Vector3f());
+            float distance = centre.length();
+            float seen = radius * pose.transformDirection(new Vector3f(1, 0, 0)).length();
+            if (distance <= seen * 1.02F) {
+                return null;
+            }
+            Vector3f towards = new Vector3f(centre).div(-distance);
+            Vector3f right = across(centre);
+            return new View(centre, distance, seen, towards, right, new Vector3f(right).cross(towards));
+        }
+
+        /** Between two circles around the line of sight, each at its angle on the sphere and with its own size. */
+        void band(VertexConsumer out, float fromAngle, float fromSize, float toAngle, float toSize, int rgb,
+                float fromStrength, float toStrength) {
+            for (int i = 0; i < COLUMNS; i++) {
+                float a = Mth.TWO_PI * i / COLUMNS;
+                float b = Mth.TWO_PI * (i + 1) / COLUMNS;
+                vertex(out, point(fromAngle, fromSize, a), rgb, fromStrength);
+                vertex(out, point(toAngle, toSize, a), rgb, toStrength);
+                vertex(out, point(toAngle, toSize, b), rgb, toStrength);
+                vertex(out, point(fromAngle, fromSize, b), rgb, fromStrength);
+            }
+        }
+
+        private Vector3f point(float angle, float size, float around) {
+            return new Vector3f(centre).fma(radius * Mth.cos(angle), towards)
+                    .fma(size * Mth.cos(around), right).fma(size * Mth.sin(around), up);
+        }
+    }
+
+    /** A soft round glow that always faces the camera. */
+    public static void halo(PoseStack poses, MultiBufferSource buffers, int rgb, float radius, float strength) {
         Matrix4f pose = poses.last().pose();
-        Vector3f center = pose.transformPosition(new Vector3f());
-        Vector3f toViewer = new Vector3f(center).negate().normalize();
-        int count = BALL_POINTS.size();
-        Vector3f[] at = new Vector3f[count];
-        float[] facing = new float[count];
-        int[] matter = new int[count];
-        int[] light = new int[count];
-        for (int i = 0; i < count; i++) {
-            Vector3f n = BALL_POINTS.get(i);
-            float swirl = Mth.sin(n.x * 4.1F + n.y * 2.3F + time * 0.45F) * Mth.sin(n.z * 3.7F - n.y * 3.1F - time * 0.31F);
-            at[i] = pose.transformPosition(new Vector3f(n).mul(radius * (1 + 0.05F * swirl)));
-            facing[i] = new Vector3f(at[i]).sub(center).normalize().dot(toViewer);
-            float edge = 1 - Mth.clamp(facing[i], 0.0F, 1.0F);
-            matter[i] = fade(FastColor.ARGB32.lerp(edge * edge, body, rim), 0.92F - 0.35F * edge);
-            light[i] = fade(rim, Mth.clamp(edge * edge * 0.9F + Math.max(0, swirl) * 0.7F, 0.0F, 1.0F));
-        }
-        surface(buffers.getBuffer(MATTER), at, facing, matter);
-        surface(buffers.getBuffer(LIGHT), at, facing, light);
-        glow(poses, buffers, fade(FastColor.ARGB32.lerp(0.8F, rim, color(rim, WHITE)), 0.9F), radius * 0.8F,
-                radius * scale(pose) * 1.1F);
+        Vector3f centre = pose.transformPosition(new Vector3f());
+        float scale = pose.transformDirection(new Vector3f(1, 0, 0)).length();
+        Vector3f right = across(centre).mul(radius * scale);
+        Vector3f up = new Vector3f(right).cross(new Vector3f(centre).normalize());
+        VertexConsumer out = buffers.getBuffer(GLOW);
+        // Falls quickly at first and then slowly, like light in mist.
+        disc(out, centre, right, up, 0, 0.45F, rgb, strength, strength * 0.3F);
+        disc(out, centre, right, up, 0.45F, 1, rgb, strength * 0.3F, 0);
     }
 
-    /** The half of a ball that faces the viewer. */
-    private static void surface(VertexConsumer out, Vector3f[] at, float[] facing, int[] colors) {
-        for (int[] face : BALL_FACES) {
-            if (facing[face[0]] + facing[face[1]] + facing[face[2]] <= 0) {
-                continue;
-            }
-            for (int i : face) {
-                put(out, at[i], colors[i]);
-            }
+    private static void disc(VertexConsumer out, Vector3f centre, Vector3f right, Vector3f up, float from, float to,
+            int rgb, float inside, float outside) {
+        for (int i = 0; i < HALO_PIECES; i++) {
+            float a = Mth.TWO_PI * i / HALO_PIECES;
+            float b = Mth.TWO_PI * (i + 1) / HALO_PIECES;
+            vertex(out, spoke(centre, right, up, a, from), rgb, inside);
+            vertex(out, spoke(centre, right, up, a, to), rgb, outside);
+            vertex(out, spoke(centre, right, up, b, to), rgb, outside);
+            vertex(out, spoke(centre, right, up, b, from), rgb, inside);
         }
     }
 
-    /** A thin circle in the pose's x and y, white hot in the middle of its line. */
-    public static void ring(PoseStack poses, MultiBufferSource buffers, int color, float radius, float width) {
-        Matrix4f pose = poses.last().pose();
-        Vector3f center = new Vector3f();
-        Vector3f x = new Vector3f(1, 0, 0);
-        Vector3f y = new Vector3f(0, 1, 0);
-        VertexConsumer out = buffers.getBuffer(LIGHT);
-        band(out, pose, center, x, y, radius, width, color);
-        band(out, pose, center, x, y, radius, width * 0.3F, color(color, WHITE));
-    }
-
-    private static void band(VertexConsumer out, Matrix4f pose, Vector3f center, Vector3f x, Vector3f y,
-            float radius, float width, int color) {
-        int none = fade(color, 0);
-        for (int side = 0; side < RING_SIDES; side++) {
-            Vector3f[] edge = new Vector3f[6];
-            for (int i = 0; i < 3; i++) {
-                float r = Math.max(0, radius + (i - 1) * width);
-                edge[i] = pose.transformPosition(around(center, x, y, side, RING_SIDES, r));
-                edge[i + 3] = pose.transformPosition(around(center, x, y, side + 1, RING_SIDES, r));
-            }
-            quad(out, edge[0], none, edge[3], none, edge[4], color, edge[1], color);
-            quad(out, edge[1], color, edge[4], color, edge[5], none, edge[2], none);
-        }
+    private static Vector3f spoke(Vector3f centre, Vector3f right, Vector3f up, float angle, float length) {
+        return new Vector3f(centre).fma(Mth.cos(angle) * length, right).fma(Mth.sin(angle) * length, up);
     }
 
     /**
-     * A bolt of lightning between two points of the pose. The same seed always draws the same one: change it
-     * every tick or two to make it crackle.
+     * The tail of something that flies: as wide as {@code width} at the centre of the pose, a point at
+     * {@code end}. It turns around its axis to face the camera, and is brightest in its middle.
      */
-    public static void arc(PoseStack poses, MultiBufferSource buffers, int color, Vector3f from, Vector3f to,
-            float width, long seed) {
+    public static void tail(PoseStack poses, MultiBufferSource buffers, RenderType type, int rgb, Vec3 end, float width,
+            float strength) {
+        Matrix4f pose = poses.last().pose();
+        VertexConsumer out = buffers.getBuffer(type);
+        Vector3f[] axis = new Vector3f[TAIL_PIECES + 1];
+        for (int i = 0; i <= TAIL_PIECES; i++) {
+            axis[i] = pose.transformPosition(end.scale((double) i / TAIL_PIECES).toVector3f());
+        }
+        Vector3f along = new Vector3f(axis[TAIL_PIECES]).sub(axis[0]);
+        for (int i = 0; i < TAIL_PIECES; i++) {
+            float from = 1 - (float) i / TAIL_PIECES;
+            float to = 1 - (float) (i + 1) / TAIL_PIECES;
+            Vector3f wide = new Vector3f(along).cross(axis[i]);
+            Vector3f thin = new Vector3f(along).cross(axis[i + 1]);
+            if (wide.lengthSquared() < 1.0E-8F || thin.lengthSquared() < 1.0E-8F) {
+                continue; // Seen from its very end.
+            }
+            wide.normalize(width * from);
+            thin.normalize(width * to);
+            for (int way = -1; way <= 1; way += 2) {
+                vertex(out, axis[i], rgb, strength * from);
+                vertex(out, new Vector3f(axis[i]).fma(way, wide), rgb, 0);
+                vertex(out, new Vector3f(axis[i + 1]).fma(way, thin), rgb, 0);
+                vertex(out, axis[i + 1], rgb, strength * to);
+            }
+        }
+    }
+
+    /** A thin ring in the pose's XY plane, soft at its edges. Seen from the side it is still a line. */
+    public static void ring(PoseStack poses, MultiBufferSource buffers, int rgb, float radius, float width,
+            float strength, Part part) {
+        Matrix4f pose = poses.last().pose();
+        float middle = pose.transformPosition(new Vector3f()).length();
+        VertexConsumer out = buffers.getBuffer(GLOW);
+        for (int i = 0; i < RING_PIECES; i++) {
+            float a = Mth.TWO_PI * i / RING_PIECES;
+            float b = Mth.TWO_PI * (i + 1) / RING_PIECES;
+            if (part != Part.WHOLE) {
+                float half = (a + b) / 2;
+                boolean behind = pose.transformPosition(new Vector3f(Mth.cos(half) * radius, Mth.sin(half) * radius, 0))
+                        .length() > middle;
+                if (behind != (part == Part.BEHIND)) {
+                    continue;
+                }
+            }
+            band(out, pose, a, b, radius, radius - width, 0, rgb, strength);
+            band(out, pose, a, b, radius, radius + width, 0, rgb, strength);
+            band(out, pose, a, b, radius, radius, width / 2, rgb, strength);
+            band(out, pose, a, b, radius, radius, -width / 2, rgb, strength);
+        }
+    }
+
+    /** From the bright line of the ring to one of its faded edges. */
+    private static void band(VertexConsumer out, Matrix4f pose, float a, float b, float radius, float edge, float depth,
+            int rgb, float strength) {
+        vertex(out, onRing(pose, a, radius, 0), rgb, strength);
+        vertex(out, onRing(pose, a, edge, depth), rgb, 0);
+        vertex(out, onRing(pose, b, edge, depth), rgb, 0);
+        vertex(out, onRing(pose, b, radius, 0), rgb, strength);
+    }
+
+    private static Vector3f onRing(Matrix4f pose, float angle, float radius, float depth) {
+        return pose.transformPosition(new Vector3f(Mth.cos(angle) * radius, Mth.sin(angle) * radius, depth));
+    }
+
+    /**
+     * A bolt of lightning between two points of the pose, with a white heart.
+     *
+     * @param jag  how far its bends stray, in blocks
+     * @param seed the same seed gives the same bends: change it every couple of ticks
+     */
+    public static void lightning(PoseStack poses, MultiBufferSource buffers, int rgb, Vec3 from, Vec3 to, float width,
+            float jag, float strength, long seed) {
         Matrix4f pose = poses.last().pose();
         RandomSource random = RandomSource.create(seed);
-        float jag = from.distance(to) * 0.1F;
-        Vector3f[] at = new Vector3f[ARC_STEPS + 1];
-        for (int i = 0; i <= ARC_STEPS; i++) {
-            Vector3f p = new Vector3f(from).lerp(to, (float) i / ARC_STEPS);
-            if (i > 0 && i < ARC_STEPS) {
-                p.add(jag * (random.nextFloat() * 2 - 1), jag * (random.nextFloat() * 2 - 1),
-                        jag * (random.nextFloat() * 2 - 1));
+        Vec3[] points = new Vec3[ARC_PIECES + 1];
+        points[0] = from;
+        points[ARC_PIECES] = to;
+        // Each half bends half as much as the whole: big turns with small ones on them, as real lightning has.
+        float bend = jag;
+        for (int step = ARC_PIECES; step > 1; step /= 2) {
+            for (int i = step / 2; i < ARC_PIECES; i += step) {
+                points[i] = points[i - step / 2].lerp(points[i + step / 2], 0.5).offsetRandom(random, bend);
             }
-            at[i] = pose.transformPosition(p);
+            bend *= 0.55F;
         }
-        VertexConsumer out = buffers.getBuffer(LIGHT);
-        float size = width * scale(pose);
-        ribbon(out, at, size * 3.5F, fade(color, 0.7F));
-        ribbon(out, at, size * 0.5F, color(color, WHITE));
-    }
-
-    /** A line that faces the viewer and fades towards its sides. */
-    private static void ribbon(VertexConsumer out, Vector3f[] at, float width, int color) {
-        int none = fade(color, 0);
-        Vector3f[] sides = new Vector3f[at.length];
-        for (int i = 0; i < at.length; i++) {
-            Vector3f along = new Vector3f(at[Math.min(i + 1, at.length - 1)]).sub(at[Math.max(i - 1, 0)]);
-            Vector3f side = along.cross(at[i]);
-            sides[i] = side.lengthSquared() < 1.0E-12F ? new Vector3f() : side.normalize(width);
-        }
-        for (int i = 0; i + 1 < at.length; i++) {
-            Vector3f a = at[i];
-            Vector3f b = at[i + 1];
-            quad(out, new Vector3f(a).add(sides[i]), none, new Vector3f(b).add(sides[i + 1]), none, b, color, a, color);
-            quad(out, a, color, b, color, new Vector3f(b).sub(sides[i + 1]), none, new Vector3f(a).sub(sides[i]), none);
+        VertexConsumer out = buffers.getBuffer(GLOW);
+        Vector3f before = pose.transformPosition(from.toVector3f());
+        for (int i = 1; i <= ARC_PIECES; i++) {
+            Vector3f next = pose.transformPosition(points[i].toVector3f());
+            float thin = width * (1 - 0.8F * i / ARC_PIECES);
+            streak(out, before, next, thin * 3.5F, rgb, strength * 0.45F);
+            streak(out, before, next, thin, 0xFFFFFF, strength);
+            before = next;
         }
     }
 
-    /** The colour with its strength multiplied. */
-    public static int fade(int color, float by) {
-        return FastColor.ARGB32.color(Mth.clamp((int) (FastColor.ARGB32.alpha(color) * by), 0, 255), color);
-    }
-
-    private static int color(int strength, int rgb) {
-        return FastColor.ARGB32.color(FastColor.ARGB32.alpha(strength), rgb);
-    }
-
-    private static float scale(Matrix4f pose) {
-        return pose.transformDirection(new Vector3f(1, 0, 0)).length();
-    }
-
-    private static Vector3f perpendicular(Vector3f v) {
-        Vector3f other = Math.abs(v.y) < 0.9F ? new Vector3f(0, 1, 0) : new Vector3f(1, 0, 0);
-        return other.cross(v).normalize();
-    }
-
-    private static Vector3f around(Vector3f center, Vector3f x, Vector3f y, int step, int steps, float radius) {
-        float angle = Mth.TWO_PI * step / steps;
-        return new Vector3f(center).fma(radius * Mth.cos(angle), x).fma(radius * Mth.sin(angle), y);
-    }
-
-    private static void quad(VertexConsumer out, Vector3f a, int ca, Vector3f b, int cb, Vector3f c, int cc,
-            Vector3f d, int cd) {
-        put(out, a, ca);
-        put(out, b, cb);
-        put(out, c, cc);
-        put(out, a, ca);
-        put(out, c, cc);
-        put(out, d, cd);
-    }
-
-    private static void put(VertexConsumer out, Vector3f at, int color) {
-        out.addVertex(at.x, at.y, at.z).setColor(color);
-    }
-
-    /** An icosahedron with every face split in four, {@code splits} times. Fills {@link #BALL_POINTS}. */
-    private static List<int[]> ball(int splits) {
-        float g = (1 + Mth.sqrt(5)) / 2;
-        float[][] corners = {{-1, g, 0}, {1, g, 0}, {-1, -g, 0}, {1, -g, 0}, {0, -1, g}, {0, 1, g}, {0, -1, -g},
-            {0, 1, -g}, {g, 0, -1}, {g, 0, 1}, {-g, 0, -1}, {-g, 0, 1}};
-        for (float[] c : corners) {
-            BALL_POINTS.add(new Vector3f(c[0], c[1], c[2]).normalize());
+    /** A line of light between two points seen from the camera, faded towards both sides. */
+    private static void streak(VertexConsumer out, Vector3f from, Vector3f to, float width, int rgb, float strength) {
+        Vector3f side = new Vector3f(to).sub(from).cross(new Vector3f(from).normalize());
+        if (side.lengthSquared() < 1.0E-10F) {
+            return;
         }
-        List<int[]> faces = List.of(new int[] {0, 11, 5}, new int[] {0, 5, 1}, new int[] {0, 1, 7},
-                new int[] {0, 7, 10}, new int[] {0, 10, 11}, new int[] {1, 5, 9}, new int[] {5, 11, 4},
-                new int[] {11, 10, 2}, new int[] {10, 7, 6}, new int[] {7, 1, 8}, new int[] {3, 9, 4},
-                new int[] {3, 4, 2}, new int[] {3, 2, 6}, new int[] {3, 6, 8}, new int[] {3, 8, 9},
-                new int[] {4, 9, 5}, new int[] {2, 4, 11}, new int[] {6, 2, 10}, new int[] {8, 6, 7},
-                new int[] {9, 8, 1});
-        for (int i = 0; i < splits; i++) {
-            Map<Long, Integer> middles = new HashMap<>();
-            List<int[]> smaller = new ArrayList<>();
-            for (int[] f : faces) {
-                int a = middle(middles, f[0], f[1]);
-                int b = middle(middles, f[1], f[2]);
-                int c = middle(middles, f[2], f[0]);
-                smaller.add(new int[] {f[0], a, c});
-                smaller.add(new int[] {f[1], b, a});
-                smaller.add(new int[] {f[2], c, b});
-                smaller.add(new int[] {a, b, c});
-            }
-            faces = smaller;
+        side.normalize(width);
+        for (int way = -1; way <= 1; way += 2) {
+            vertex(out, from, rgb, strength);
+            vertex(out, new Vector3f(from).fma(way, side), rgb, 0);
+            vertex(out, new Vector3f(to).fma(way, side), rgb, 0);
+            vertex(out, to, rgb, strength);
         }
-        return faces;
     }
 
-    private static int middle(Map<Long, Integer> known, int a, int b) {
-        return known.computeIfAbsent((long) Math.min(a, b) << 32 | Math.max(a, b), key -> {
-            BALL_POINTS.add(new Vector3f(BALL_POINTS.get(a)).add(BALL_POINTS.get(b)).normalize());
-            return BALL_POINTS.size() - 1;
-        });
+    /** A unit vector across the line of sight to {@code point}. */
+    private static Vector3f across(Vector3f point) {
+        Vector3f side = new Vector3f(point).cross(0, 1, 0);
+        return side.lengthSquared() < 1.0E-8F ? new Vector3f(1, 0, 0) : side.normalize();
+    }
+
+    private static void vertex(VertexConsumer out, Vector3f at, int rgb, float strength) {
+        out.addVertex(at.x, at.y, at.z)
+                .setColor(FastColor.ARGB32.color(Math.round(Math.clamp(strength, 0F, 1F) * 255), rgb));
     }
 }

@@ -99,7 +99,7 @@ class ComboStateTest {
         assertEquals(List.of("106 STARTED 0"), run(c, 106, 106));
     }
     @ParameterizedTest
-    @EnumSource(value = ComboFlag.class, names = {"NO_WEAPON", "BAD_STATE", "USING_ITEM", "CHARGING_BOLT", "LOCKED"})
+    @EnumSource(value = ComboFlag.class, names = {"NO_WEAPON", "BAD_STATE", "USING_ITEM", "HOLDING_SPELL", "LOCKED"})
     void blockedStatesIgnorePress(ComboFlag f) {
         ComboState c = new ComboState();
         assertEquals(IGNORED, c.press(100, 1, EnumSet.of(f), T, false));

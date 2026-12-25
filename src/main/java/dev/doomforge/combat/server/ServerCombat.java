@@ -14,8 +14,10 @@ import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.core.SorceryTuning;
+import dev.doomforge.sorcery.core.Spell;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -35,9 +37,9 @@ public final class ServerCombat {
         applyCuts(player, data);
         // The client never sends a press while it charges, and tells nobody when it cancels a charge:
         // a press means that the charge is over.
-        SorceryAttachments.charge(player).start = -1L;
+        SorceryAttachments.charge(player).clear();
         PressResult result = data.combo.press(now, payload.seq(), payload.startOver(),
-                CombatFacts.read(player, chargingBolt(player, now)), ServerConfig.combat(), true);
+                CombatFacts.read(player, holdingSpell(player, now)), ServerConfig.combat(), true);
         if (result == PressResult.IGNORED) {
             reject(player, payload.seq());
         }
@@ -56,7 +58,7 @@ public final class ServerCombat {
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
         List<ComboEvent> events =
-                data.combo.tick(now, CombatFacts.read(player, chargingBolt(player, now)), tuning, true);
+                data.combo.tick(now, CombatFacts.read(player, holdingSpell(player, now)), tuning, true);
         for (ComboEvent e : events) {
             switch (e.type()) {
                 case STARTED -> {
@@ -93,10 +95,17 @@ public final class ServerCombat {
                 SorceryAttachments.state(player).castCount());
     }
 
-    /** A cancelled charge tells the server nothing: its mark counts until the next press or until it is too old. */
-    private static boolean chargingBolt(ServerPlayer player, long now) {
-        long start = SorceryAttachments.charge(player).start;
+    /** A cancelled charge may tell the server nothing: its mark counts until the next press or until it is too old. */
+    private static boolean holdingSpell(ServerPlayer player, long now) {
+        if (FarnessField.isUp(player)) {
+            return true;
+        }
+        SorceryAttachments.ChargeMark mark = SorceryAttachments.charge(player);
+        if (mark.spell() == null) {
+            return false;
+        }
         SorceryTuning tuning = ServerConfig.sorcery();
-        return start >= 0 && now - start <= tuning.boltCancelTicks() + tuning.chargeSlackTicks();
+        int longest = mark.spell() == Spell.CONVERGENCE ? tuning.convergence().cancelTicks() : tuning.boltCancelTicks();
+        return now - mark.startOf(mark.spell()) <= longest + tuning.chargeSlackTicks();
     }
 }

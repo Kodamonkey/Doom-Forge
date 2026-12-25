@@ -1,7 +1,6 @@
 package dev.doomforge.sorcery.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import dev.doomforge.anim.client.HandModel;
 import dev.doomforge.anim.core.FpPart;
 import dev.doomforge.anim.core.HandPose;
@@ -13,20 +12,17 @@ import dev.doomforge.sorcery.core.ConvergenceTuning;
 import dev.doomforge.sorcery.core.Spell;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** The light each spell leaves in the hand that casts it, in first person. */
 final class HandLights {
-    private static final int GREEN = 0xFF3DDC84;
-    private static final int DEEP_GREEN = 0xFF0B5A34;
-    private static final int BLUE = 0xFF2F7BFF;
-    private static final int RED = 0xFFFF3048;
-    private static final int VIOLET = 0xFFB45CFF;
-    /** Violet light turns pink on skin; this one stays violet. */
-    private static final int INDIGO = 0xFF8038FF;
-    private static final int DEEP_VIOLET = 0xFF3A0A78;
-    private static final int PALE = 0xFFDCEBFF;
+    private static final int GREEN = 0x3DDC84;
+    private static final int DEEP_GREEN = 0x0B5A34;
+    private static final int VIOLET = 0xB45CFF;
+    private static final int PALE = 0xDCEBFF;
+    private static final int WHITE = 0xFFFFFF;
     private static final FpPart[] FINGERS = {FpPart.THUMB, FpPart.INDEX, FpPart.MIDDLE, FpPart.RING, FpPart.PINKY};
 
     /** Ticks before the fusion in which both lights run into each other. */
@@ -35,6 +31,8 @@ final class HandLights {
     private static final float SPARK = 0.022F;
     private static final float SPHERE_BORN = 0.03F;
     private static final float SPHERE_FULL = 0.085F;
+    /** Blocks by which a light stands in front of its place, or its flat disc would cut through a finger. */
+    private static final float IN_FRONT = 0.04F;
 
     private final PoseStack poses;
     private final MultiBufferSource buffers;
@@ -83,8 +81,8 @@ final class HandLights {
         if (ticks < fuse) {
             float meet = Mth.clamp((ticks - fuse + APPROACH) / APPROACH, 0.0F, 1.0F);
             Vector3f center = above(index, middle, SPHERE_BORN);
-            spark(new Vector3f(index).lerp(center, meet * meet), BLUE, grown(ticks - 2));
-            spark(new Vector3f(middle).lerp(center, meet * meet), RED, grown(ticks - fuse / 2 - 1.5F));
+            spark(new Vector3f(index).lerp(center, meet * meet), ConvergenceLook.BLUE, grown(ticks - 2));
+            spark(new Vector3f(middle).lerp(center, meet * meet), ConvergenceLook.RED, grown(ticks - fuse / 2 - 1.5F));
             return;
         }
         int whole = (int) ticks;
@@ -95,28 +93,22 @@ final class HandLights {
         poses.translate(center.x, center.y, center.z);
         float birth = 1 - (ticks - fuse) / 5;
         if (birth > 0) {
-            EnergyShapes.glow(poses, buffers, light(0xFFFFE8FF, birth), 0.1F + 0.12F * (1 - birth));
+            halo(new Vector3f(), 0xFFE8FF, 0.1F + 0.12F * (1 - birth), birth);
         }
-        EnergyShapes.sphere(poses, buffers, light(DEEP_VIOLET, 1), light(VIOLET, 1), radius, ticks);
-        poses.pushPose();
-        poses.mulPose(Axis.ZP.rotationDegrees((left ? -1 : 1) * (18 + 4 * Mth.sin(ticks * 0.11F))));
-        poses.mulPose(Axis.XP.rotationDegrees(68 + 5 * Mth.sin(ticks * 0.17F)));
         float open = 1 - (1 - power) * (1 - power);
-        EnergyShapes.ring(poses, buffers, light(VIOLET, power), radius * (1 + 0.95F * open), 0.009F);
-        poses.popPose();
+        ConvergenceLook.orb(poses, buffers, radius, open, Math.round(2 * power), ticks, shown);
         // The strength it holds back jumps to the fingers now and then.
         long beat = whole / 2;
         if (power > 0.2F && beat % 3 != 0) {
             Vector3f to = (beat % 2 == 0 ? index : middle).sub(center);
-            EnergyShapes.arc(poses, buffers, light(VIOLET, power), new Vector3f(radius * (beat % 2 == 0 ? 1 : -1), 0, 0),
-                    to, 0.005F, beat);
+            lightning(new Vector3f(radius * (beat % 2 == 0 ? 1 : -1), 0, 0), to, 0.005F, power, beat);
         }
         poses.popPose();
     }
 
     /** Lightning runs through the open hand for a moment after the sphere has left. */
     private void aftermath() {
-        flash(INDIGO, 0, 6);
+        flash(ConvergenceLook.VIOLET, 0, 6);
         float strength = 1 - ticks / 13;
         if (strength <= 0) {
             return;
@@ -125,12 +117,11 @@ final class HandLights {
         for (int i = 0; i < FINGERS.length - 1; i++) {
             // Each pair of neighbours flickers in its own time.
             if ((beat * 7 + i * 5) % 4 < 2) {
-                EnergyShapes.arc(poses, buffers, light(VIOLET, strength), tip(FINGERS[i]), tip(FINGERS[i + 1]),
-                        0.007F, beat * 31 + i);
+                lightning(tip(FINGERS[i]), tip(FINGERS[i + 1]), 0.007F, strength, beat * 31 + i);
             }
         }
         for (FpPart finger : FINGERS) {
-            glow(tip(finger), light(VIOLET, 0.5F * strength), 0.03F);
+            halo(tip(finger), VIOLET, 0.03F, 0.5F * strength);
         }
     }
 
@@ -138,8 +129,8 @@ final class HandLights {
     private void shimmer() {
         float breath = 0.55F + 0.2F * Mth.sin(ticks * 0.13F);
         Vector3f center = above(tip(FpPart.INDEX), tip(FpPart.MIDDLE), 0.015F);
-        glow(center, light(PALE, breath * grown(ticks - 2)), 0.09F);
-        glow(center, light(PALE, 0.8F * grown(ticks - 2)), 0.02F + 0.006F * Mth.sin(ticks * 0.37F));
+        halo(center, PALE, 0.09F, breath * grown(ticks - 2));
+        halo(center, PALE, 0.02F + 0.006F * Mth.sin(ticks * 0.37F), 0.8F * grown(ticks - 2));
     }
 
     /** A small green sphere that fills the cupped hand. */
@@ -151,7 +142,11 @@ final class HandLights {
         poses.pushPose();
         HandModel.toPalm(poses, hand, left);
         poses.translate(0, 0.07F, -0.09F - radius);
-        EnergyShapes.sphere(poses, buffers, light(DEEP_GREEN, 1), light(GREEN, 1), radius, ticks);
+        EnergyShapes.halo(poses, buffers, GREEN, radius * 2.6F, 0.55F * shown);
+        EnergyShapes.sphere(poses, buffers, EnergyShapes.BODY, DEEP_GREEN, radius, 0.92F * shown, 0.75F * shown);
+        EnergyShapes.sphere(poses, buffers, EnergyShapes.GLOW, GREEN, radius, 0.15F * shown, shown);
+        EnergyShapes.halo(poses, buffers, WHITE, radius * 0.6F * (1 + 0.1F * Mth.sin(ticks * 0.9F)), 0.9F * shown);
+        EnergyShapes.corona(poses, buffers, GREEN, radius, radius * 0.22F, 0.8F * shown);
         poses.popPose();
     }
 
@@ -164,7 +159,7 @@ final class HandLights {
         poses.pushPose();
         HandModel.toPalm(poses, hand, left);
         poses.translate(0, 0.05F, -0.14F);
-        EnergyShapes.glow(poses, buffers, light(color, (1 - age) * (1 - age)), 0.3F + 0.2F * age);
+        halo(new Vector3f(), color, 0.3F + 0.2F * age, (1 - age) * (1 - age));
         poses.popPose();
     }
 
@@ -173,20 +168,25 @@ final class HandLights {
             return;
         }
         float flicker = 1 + 0.12F * Mth.sin(ticks * 2.3F) * Mth.sin(ticks * 1.1F);
-        glow(at, light(color, strength), SPARK * 4.2F * flicker);
-        glow(at, light(color, strength), SPARK * 2 * flicker);
-        glow(at, light(0xFFFFFFFF, strength), SPARK * strength);
+        halo(at, color, SPARK * 4.2F * flicker, strength);
+        halo(at, color, SPARK * 2 * flicker, strength);
+        halo(at, WHITE, SPARK * strength, strength);
     }
 
-    private void glow(Vector3f at, int color, float radius) {
+    /** A round light a little in front of a point of the pose, towards the eyes. */
+    private void halo(Vector3f at, int color, float radius, float strength) {
         poses.pushPose();
         poses.translate(at.x, at.y, at.z);
-        EnergyShapes.glow(poses, buffers, color, radius);
+        Vector3f centre = poses.last().pose().transformPosition(new Vector3f());
+        float distance = centre.length();
+        poses.last().pose().translateLocal(centre.mul(-Math.min(IN_FRONT / distance, 0.5F)));
+        EnergyShapes.halo(poses, buffers, color, radius, strength * shown);
         poses.popPose();
     }
 
-    private int light(int color, float strength) {
-        return EnergyShapes.fade(color, strength * shown);
+    private void lightning(Vector3f from, Vector3f to, float width, float strength, long seed) {
+        EnergyShapes.lightning(poses, buffers, VIOLET, new Vec3(from), new Vec3(to), width, from.distance(to) * 0.15F,
+                strength * shown, ConvergenceLook.seed(seed, 0));
     }
 
     /** From 0 to 1 in the four ticks after it starts. */

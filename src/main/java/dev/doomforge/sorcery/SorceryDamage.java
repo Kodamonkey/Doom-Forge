@@ -11,14 +11,17 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 
 /**
- * The two arcane damage types. Both are datapack entries ({@code data/doomforge/damage_type}).
- * Neither is {@code minecraft:magic}, so Epic Fight's dodge and the DoomForge dash avoid them.
+ * The arcane damage types. They are datapack entries ({@code data/doomforge/damage_type}).
+ * None is {@code minecraft:magic}, so Epic Fight's dodge and the DoomForge dash avoid them.
  */
 public final class SorceryDamage {
     /** Repulsion and other area spells. */
     public static final ResourceKey<DamageType> ARCANE = key("arcane");
     /** The arcane bolt; tagged {@code minecraft:is_projectile}. */
     public static final ResourceKey<DamageType> ARCANE_BOLT = key("arcane_bolt");
+
+    /** Convergence; tagged {@code minecraft:is_projectile} too. */
+    public static final ResourceKey<DamageType> CONVERGENCE = key("convergence");
 
     private SorceryDamage() {
     }
@@ -37,5 +40,10 @@ public final class SorceryDamage {
         // DamageSources.source(key, a, b) builds new DamageSource(holder, direct = a, causing = b),
         // whatever its parameter names say; vanilla arrows pass (arrow, shooter) the same way.
         return level.damageSources().source(ARCANE_BOLT, projectile, owner);
+    }
+
+    /** Damage dealt by Convergence's sphere, credited the same way. */
+    public static DamageSource convergence(Level level, Entity sphere, @Nullable Entity owner) {
+        return level.damageSources().source(CONVERGENCE, sphere, owner);
     }
 }

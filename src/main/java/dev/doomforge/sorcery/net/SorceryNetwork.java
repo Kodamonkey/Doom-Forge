@@ -1,6 +1,7 @@
 package dev.doomforge.sorcery.net;
 
 import dev.doomforge.sorcery.client.ClientSorcery;
+import dev.doomforge.sorcery.client.WorldEffects;
 import dev.doomforge.sorcery.server.ServerSorcery;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -19,9 +20,11 @@ public final class SorceryNetwork {
                         ServerSorcery.onRequest(player, payload);
                     }
                 });
-        // A lambda, not ClientSorcery::onRejected: a method reference would link the client class
+        // Lambdas, not ClientSorcery::onRejected: a method reference would link the client class
         // during register(), which also runs on a dedicated server (D-028).
         registrar.playToClient(SorceryRejectedPayload.TYPE, SorceryRejectedPayload.STREAM_CODEC,
                 (payload, context) -> ClientSorcery.onRejected(payload));
+        registrar.playToClient(SpellBurstPayload.TYPE, SpellBurstPayload.STREAM_CODEC,
+                (payload, context) -> WorldEffects.onBurst(payload));
     }
 }

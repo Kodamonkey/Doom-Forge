@@ -1,15 +1,21 @@
 package dev.doomforge.sorcery.server;
 
 import dev.doomforge.sorcery.ArcaneBolt;
+import dev.doomforge.sorcery.ConvergenceSphere;
+import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryDamage;
 import dev.doomforge.sorcery.SorceryParticles;
 import dev.doomforge.sorcery.SorcerySounds;
+import dev.doomforge.sorcery.core.ConvergenceMath;
+import dev.doomforge.sorcery.core.ConvergenceTuning;
 import dev.doomforge.sorcery.core.RepulsionMath;
 import dev.doomforge.sorcery.core.SorceryTuning;
+import dev.doomforge.sorcery.core.Spell;
 import dev.doomforge.sorcery.core.Vec;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -103,6 +109,50 @@ public final class SpellEffects {
         // The filter is the bolt's own test: living things and their parts, never the caster, never
         // spectators (they are not pickable).
         return ProjectileUtil.getEntityHitResult(caster, eye, end, search, bolt::mayHit, eye.distanceToSqr(end) + 1.0);
+    }
+
+    /**
+     * Launches Convergence's sphere from the hand that made it, owned by the caster.
+     *
+     * @param held ticks charged, at least those it takes to fuse
+     */
+    @Nullable
+    public static ConvergenceSphere launchConvergence(LivingEntity caster, Vec aim, int held, boolean leftHand,
+            ConvergenceTuning t) {
+        if (!(caster.level() instanceof ServerLevel level)) {
+            return null;
+        }
+        Vec3 forward = new Vec3(aim.x(), aim.y(), aim.z()).normalize();
+        Vec3 side = forward.cross(UP);
+        side = side.lengthSqr() < 1.0E-6 ? Vec3.ZERO : side.normalize().scale(leftHand ? -0.3 : 0.3);
+        Vec3 eye = caster.getEyePosition();
+        Vec3 hand = eye.add(forward.scale(0.9)).add(side).add(0, -0.25, 0);
+        HitResult wall = level.clip(new ClipContext(eye, hand, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        if (wall.getType() != HitResult.Type.MISS) {
+            hand = wall.getLocation().subtract(hand.subtract(eye).normalize().scale(0.05));
+        }
+        ConvergenceSphere sphere = ConvergenceSphere.create(level, caster, eye, hand, forward,
+                ConvergenceMath.power(held, t), ConvergenceMath.damage(held, t), t);
+        level.addFreshEntity(sphere);
+        // A player caster already heard it from its own client: playSound(player, ...) excludes them.
+        Player except = caster instanceof Player player ? player : null;
+        level.playSound(except, hand.x, hand.y, hand.z, SorcerySounds.CONVERGENCE_CAST, caster.getSoundSource(),
+                SorcerySounds.CONVERGENCE_CAST_VOLUME, SorcerySounds.CONVERGENCE_CAST_PITCH);
+        return sphere;
+    }
+
+    /** The sounds of the charge, for everyone but the caster, whose client plays them by itself. */
+    public static void convergenceCues(ServerPlayer caster, ConvergenceTuning t) {
+        long start = SorceryAttachments.charge(caster).startOf(Spell.CONVERGENCE);
+        long held = caster.level().getGameTime() - start;
+        if (start < 0 || held > t.fullTicks()) {
+            return;
+        }
+        SorcerySounds.Cue cue = SorcerySounds.convergenceCue((int) held, t);
+        if (cue != null) {
+            caster.level().playSound(caster, caster.getX(), caster.getEyeY(), caster.getZ(), cue.sound(),
+                    caster.getSoundSource(), cue.volume(), cue.pitch());
+        }
     }
 
     /**

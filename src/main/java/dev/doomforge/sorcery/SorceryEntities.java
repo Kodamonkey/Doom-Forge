@@ -20,6 +20,17 @@ public final class SorceryEntities {
                     .updateInterval(10)
                     .build("arcane_bolt"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<ConvergenceSphere>> CONVERGENCE_SPHERE =
+            REGISTRY.register("convergence_sphere",
+                    () -> EntityType.Builder.<ConvergenceSphere>of(ConvergenceSphere::new, MobCategory.MISC)
+                            .sized(0.8F, 0.8F)
+                            .noSave()
+                            .noSummon()
+                            .fireImmune()
+                            .clientTrackingRange(8)
+                            .updateInterval(10)
+                            .build("convergence_sphere"));
+
     private SorceryEntities() {
     }
 }

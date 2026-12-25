@@ -130,7 +130,7 @@ public final class ClientCombat {
         ComboTuning tuning = ServerConfig.combat();
         CombatData data = CombatAttachments.data(player);
         data.applyCuts(MobilityAttachments.state(player).lastDashStart(), ClientSorcery.castCount());
-        Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.chargingBolt());
+        Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.holdingSpell());
         if (pressed) {
             int seq = ++nextSeq;
             if (data.combo.press(now, seq, flags, tuning, false) != PressResult.IGNORED) {

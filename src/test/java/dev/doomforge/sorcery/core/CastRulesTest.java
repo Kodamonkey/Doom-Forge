@@ -31,4 +31,30 @@ class CastRulesTest {
         assertTrue(d.accepted());
         assertEquals(15f, d.cost(), 1e-4);
     }
+
+    @Test void convergenceNeedsBothLightsFused() {
+        SorceryState s = SorceryState.full(T);
+        EnumSet<CastFlag> none = EnumSet.noneOf(CastFlag.class);
+        assertEquals(CastReject.NOT_CHARGED, SorceryService.cast(Spell.CONVERGENCE, 19, s, none, T).reason());
+        assertEquals(100f, s.essence());
+        assertTrue(SorceryService.cast(Spell.CONVERGENCE, 20, s, none, T).accepted());
+        assertEquals(20f, s.essence(), 1e-4);
+        assertEquals(400, s.cooldown(Spell.CONVERGENCE));
+    }
+
+    @Test void convergenceMayStartWithNoChargeButNotWithoutEssence() {
+        EnumSet<CastFlag> none = EnumSet.noneOf(CastFlag.class);
+        assertTrue(CastRules.mayStart(Spell.CONVERGENCE, SorceryState.full(T), none, T).accepted());
+        SorceryState low = new SorceryState(79f, 0, null, 0, Vec.ZERO);
+        assertEquals(CastReject.NO_ESSENCE, CastRules.mayStart(Spell.CONVERGENCE, low, none, T).reason());
+    }
+
+    @Test void nothingIsCastFromInsideFarness() {
+        SorceryState up = new SorceryState(100f, 0, null, 0, Vec.ZERO, true);
+        for (Spell spell : Spell.values()) {
+            assertEquals(CastReject.BUSY, CastRules.decide(spell, 40, up, EnumSet.noneOf(CastFlag.class), T).reason(),
+                    spell.name());
+            assertFalse(CastRules.mayStart(spell, up, EnumSet.noneOf(CastFlag.class), T).accepted(), spell.name());
+        }
+    }
 }

@@ -7,7 +7,8 @@ public enum ComboFlag {
     /** Dead, spectating or otherwise unable to fight. */
     BAD_STATE,
     USING_ITEM,
-    CHARGING_BOLT,
+    /** A bolt or Convergence being charged, or Farness held up: the hands are busy. */
+    HOLDING_SPELL,
     /** Another system holds the player's movement or actions. */
     LOCKED,
     /** The push of a dash is still going on. */

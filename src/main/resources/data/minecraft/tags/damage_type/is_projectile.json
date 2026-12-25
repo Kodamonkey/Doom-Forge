@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "doomforge:arcane_bolt"
+    "doomforge:arcane_bolt",
+    "doomforge:convergence"
   ]
 }

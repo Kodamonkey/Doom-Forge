@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "doomforge:strike"
+    "doomforge:strike",
+    "doomforge:convergence"
   ]
 }
