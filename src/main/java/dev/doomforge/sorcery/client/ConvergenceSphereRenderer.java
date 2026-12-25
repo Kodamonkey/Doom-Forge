@@ -37,7 +37,7 @@ final class ConvergenceSphereRenderer extends EntityRenderer<ConvergenceSphere> 
         super.render(sphere, yaw, partialTick, poses, buffers, light);
     }
 
-    /** From the farthest piece to the nearest one. */
+    /** A tail of its own colour with a bright thread in it, inside a mist of violet. */
     private static void wake(PoseStack poses, MultiBufferSource buffers, float radius, Vec3 motion, float age) {
         double speed = motion.length();
         if (speed < 1.0E-3) {
@@ -45,6 +45,11 @@ final class ConvergenceSphereRenderer extends EntityRenderer<ConvergenceSphere> 
         }
         // Never longer than what it has flown.
         double length = Math.min(WAKE_LENGTH * radius, speed * Math.max(0, age - 1));
+        Vec3 end = motion.scale(-length / speed);
+        float clear = ConvergenceLook.nearFade(poses, radius);
+        EnergyShapes.tail(poses, buffers, EnergyShapes.BODY, ConvergenceLook.VIOLET, end, radius, 0.8F * clear);
+        EnergyShapes.tail(poses, buffers, EnergyShapes.GLOW, ConvergenceLook.LILAC, end.scale(0.8), radius * 0.4F,
+                0.8F * clear);
         for (int i = WAKE_PIECES; i >= 1; i--) {
             float back = (float) i / WAKE_PIECES;
             Vec3 at = motion.scale(-length * back / speed);

@@ -128,6 +128,9 @@ public final class FarnessField {
         }
         // An arrow stuck in a block, or a trident flying back to its owner.
         if (projectile instanceof AbstractArrow arrow && (arrow.inGround || arrow.isNoPhysics())) {
+            if (held != null) {
+                projectile.removeData(SorceryAttachments.HELD_FLIGHT);
+            }
             return;
         }
         Vec motion = held != null ? held.motion() : vec(projectile.getDeltaMovement());

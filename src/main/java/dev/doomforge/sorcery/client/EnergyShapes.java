@@ -29,6 +29,7 @@ public final class EnergyShapes {
     private static final int COLUMNS = 40;
     private static final int RING_PIECES = 48;
     private static final int HALO_PIECES = 24;
+    private static final int TAIL_PIECES = 8;
     /** Pieces of a lightning arc: a power of two, because it is bent by halves. */
     private static final int ARC_PIECES = 16;
 
@@ -159,6 +160,38 @@ public final class EnergyShapes {
 
     private static Vector3f spoke(Vector3f centre, Vector3f right, Vector3f up, float angle, float length) {
         return new Vector3f(centre).fma(Mth.cos(angle) * length, right).fma(Mth.sin(angle) * length, up);
+    }
+
+    /**
+     * The tail of something that flies: as wide as {@code width} at the centre of the pose, a point at
+     * {@code end}. It turns around its axis to face the camera, and is brightest in its middle.
+     */
+    public static void tail(PoseStack poses, MultiBufferSource buffers, RenderType type, int rgb, Vec3 end, float width,
+            float strength) {
+        Matrix4f pose = poses.last().pose();
+        VertexConsumer out = buffers.getBuffer(type);
+        Vector3f[] axis = new Vector3f[TAIL_PIECES + 1];
+        for (int i = 0; i <= TAIL_PIECES; i++) {
+            axis[i] = pose.transformPosition(end.scale((double) i / TAIL_PIECES).toVector3f());
+        }
+        Vector3f along = new Vector3f(axis[TAIL_PIECES]).sub(axis[0]);
+        for (int i = 0; i < TAIL_PIECES; i++) {
+            float from = 1 - (float) i / TAIL_PIECES;
+            float to = 1 - (float) (i + 1) / TAIL_PIECES;
+            Vector3f wide = new Vector3f(along).cross(axis[i]);
+            Vector3f thin = new Vector3f(along).cross(axis[i + 1]);
+            if (wide.lengthSquared() < 1.0E-8F || thin.lengthSquared() < 1.0E-8F) {
+                continue; // Seen from its very end.
+            }
+            wide.normalize(width * from);
+            thin.normalize(width * to);
+            for (int way = -1; way <= 1; way += 2) {
+                vertex(out, axis[i], rgb, strength * from);
+                vertex(out, new Vector3f(axis[i]).fma(way, wide), rgb, 0);
+                vertex(out, new Vector3f(axis[i + 1]).fma(way, thin), rgb, 0);
+                vertex(out, axis[i + 1], rgb, strength * to);
+            }
+        }
     }
 
     /** A thin ring in the pose's XY plane, soft at its edges. Seen from the side it is still a line. */

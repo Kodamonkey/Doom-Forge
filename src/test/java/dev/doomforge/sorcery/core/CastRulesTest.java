@@ -49,8 +49,12 @@ class CastRulesTest {
         assertEquals(CastReject.NO_ESSENCE, CastRules.mayStart(Spell.CONVERGENCE, low, none, T).reason());
     }
 
-    @Test void farnessCannotBeRaisedTwice() {
-        SorceryState up = new SorceryState(50f, 0, null, 0, Vec.ZERO, true);
-        assertEquals(CastReject.BUSY, CastRules.decide(Spell.FARNESS, 0, up, EnumSet.noneOf(CastFlag.class), T).reason());
+    @Test void nothingIsCastFromInsideFarness() {
+        SorceryState up = new SorceryState(100f, 0, null, 0, Vec.ZERO, true);
+        for (Spell spell : Spell.values()) {
+            assertEquals(CastReject.BUSY, CastRules.decide(spell, 40, up, EnumSet.noneOf(CastFlag.class), T).reason(),
+                    spell.name());
+            assertFalse(CastRules.mayStart(spell, up, EnumSet.noneOf(CastFlag.class), T).accepted(), spell.name());
+        }
     }
 }

@@ -2,6 +2,7 @@ package dev.doomforge.sorcery.server;
 
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.anim.net.AnimNetwork;
+import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SpellClips;
 import dev.doomforge.sorcery.SorceryFacts;
@@ -58,7 +59,11 @@ public final class ServerSorcery {
             }
             case CANCEL_CHARGE -> {
                 if (spell == Spell.FARNESS) {
-                    ServerFarness.drop(player);
+                    if (FarnessField.isUp(player)) {
+                        ServerFarness.drop(player);
+                        // Let go on purpose: the hand opens, as its own client already shows.
+                        AnimNetwork.show(player, SpellClips.cast(spell), SpellClips.offHand(player));
+                    }
                 } else {
                     if (SorceryAttachments.charge(player).spell() == spell) {
                         SorceryAttachments.charge(player).clear();
@@ -88,6 +93,11 @@ public final class ServerSorcery {
         if (!decision.accepted()) {
             refuse(player, spell, decision);
             return decision;
+        }
+        SorceryAttachments.ChargeMark mark = SorceryAttachments.charge(player);
+        if (spell == Spell.FARNESS || mark.spell() == Spell.CONVERGENCE) {
+            // One spell in the hands: no charging behind the barrier, nor a sphere while doing something else.
+            mark.clear();
         }
         boolean offHand = SpellClips.offHand(player);
         // Farness is a gesture that lasts: the one of its key being held.

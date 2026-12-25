@@ -1,6 +1,7 @@
 package dev.doomforge.sorcery.server;
 
 import dev.doomforge.anim.net.AnimNetwork;
+import dev.doomforge.anim.net.PlayerAnimPayload;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.AegisGeometry;
 import dev.doomforge.sorcery.FarnessField;
@@ -21,6 +22,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.ExplosionKnockbackEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Farness on the server: who holds it, until when, and the damage it does not let through. */
 public final class ServerFarness {
@@ -127,6 +129,15 @@ public final class ServerFarness {
 
     public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         dropIfServer(event);
+    }
+
+    /** The barrier itself is a synced attachment; its gesture began before this player was looking. */
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof ServerPlayer holder && FarnessField.isUp(holder)
+                && event.getEntity() instanceof ServerPlayer watcher) {
+            PacketDistributor.sendToPlayer(watcher, new PlayerAnimPayload(holder.getId(), SpellClips.charge(Spell.FARNESS),
+                    false, 0, 0, SpellClips.offHand(holder)));
+        }
     }
 
     private static void dropIfServer(PlayerEvent event) {

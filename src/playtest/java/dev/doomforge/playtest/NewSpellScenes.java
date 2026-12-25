@@ -27,6 +27,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Wolf;
@@ -36,6 +37,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -70,9 +72,10 @@ final class NewSpellScenes {
     List<Scene> all() {
         return List.of(farnessArrows("farness-arrows", false), farnessArrows("farness-arrows-orbit", true),
                 farnessFireball(), farnessHusks(), farnessWolf(), farnessRunsOut(), farnessFall(), farnessExplosion(),
-                farnessBlocksSword(), farnessOther(), convergenceTap(), convergenceLine(), convergenceFull(),
+                farnessStuck(), farnessDeath(), farnessBlocksSword(), farnessBlocksSpells(), farnessOther(),
+                farnessSeenLate(), convergenceTap(), convergenceLine(), convergenceFull(),
                 convergenceSide(), convergenceCharge(), convergenceCancelled(), convergenceBlocksSword(),
-                convergenceCarves(), convergenceOther(), convergenceHits(), convergenceAgainstAegis(), convergenceAgainstFarness());
+                convergenceBlocksSpells(), convergenceLeftHanded(), convergencePassesBy(), convergenceCarves(), convergenceOther(), convergenceHits(), convergenceAgainstAegis(), convergenceAgainstFarness());
     }
 
     private float hp() {
@@ -135,7 +138,7 @@ final class NewSpellScenes {
         return new Scene("farness-fireball").at(-10, () -> {
             shots.clear();
             // It bursts beside the player, and the next scenes need this ground.
-            griefing(false);
+            rule(GameRules.RULE_MOBGRIEFING, false);
             a = t.spawn(EntityType.SKELETON, 14, 3, false);
         }).at(0, () -> t.press(SorceryKeys.FARNESS)).at(4, () -> shoot(new LargeFireball(EntityType.FIREBALL,
                 t.server(ServerPlayer::serverLevel)), new Vec3(0, 0.6, 9), 0.9)).at(5, () -> shoot(ArcaneBolt.create(
@@ -146,12 +149,13 @@ final class NewSpellScenes {
                     t.check("and a bolt", bolt > 0.9 && bolt < 1.8, bolt);
                     t.release(SorceryKeys.FARNESS);
                 }).shots(t, 42, 46).at(70, () -> t.check("neither hangs after the drop",
-                        t.server(p -> shots.stream().allMatch(x -> x.isRemoved() || FarnessField.gap(x, p) > 2)), hp())).at(71, () -> griefing(true));
+                        t.server(p -> shots.stream().allMatch(x -> x.isRemoved() || FarnessField.gap(x, p) > 2)), hp()))
+                        .at(71, () -> rule(GameRules.RULE_MOBGRIEFING, true));
     }
 
-    private void griefing(boolean on) {
+    private void rule(GameRules.Key<GameRules.BooleanValue> rule, boolean on) {
         t.server(p -> {
-            p.serverLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING).set(on, p.server);
+            p.serverLevel().getGameRules().getRule(rule).set(on, p.server);
             return null;
         });
     }
@@ -255,6 +259,59 @@ final class NewSpellScenes {
                 }).at(24, this::explode).at(28, () -> t.check("without it, it does", hp() < 20, hp()));
     }
 
+    /** An arrow that ends up in a block while it is held belongs to the block, also after the player has left. */
+    private Scene farnessStuck() {
+        return new Scene("farness-stuck").at(-10, () -> {
+            shots.clear();
+            a = t.spawn(EntityType.SKELETON, 14, 3, false);
+        }).at(0, () -> t.press(SorceryKeys.FARNESS)).at(4, () -> shoot(arrow(), new Vec3(0, 0.4, 8), 1.6)).at(24, () -> {
+            from = t.server(p -> shots.get(0).position());
+            t.server(p -> p.serverLevel().setBlockAndUpdate(BlockPos.containing(from), Blocks.STONE.defaultBlockState()));
+        }).at(30, () -> {
+            t.check("a stuck arrow is no longer held", t.server(p -> !FarnessField.isHeld(shots.get(0))), "");
+            t.release(SorceryKeys.FARNESS);
+        }).at(34, () -> t.server(p -> {
+            p.teleportTo(t.x + 9, t.y, t.z);
+            return p.serverLevel().setBlockAndUpdate(BlockPos.containing(from), Blocks.AIR.defaultBlockState());
+        })).at(60, () -> {
+            double flown = t.server(p -> shots.get(0).position().subtract(from).horizontalDistance());
+            t.check("and falls there when the block goes", flown < 1, flown);
+        });
+    }
+
+    private Scene farnessDeath() {
+        return new Scene("farness-death").at(-10, () -> rule(GameRules.RULE_DO_IMMEDIATE_RESPAWN, true)).at(0, () -> t.press(SorceryKeys.FARNESS)).at(5, () -> {
+            t.check("up", t.server(FarnessField::isUp), "");
+            t.server(p -> p.setGameMode(GameType.SPECTATOR));
+        }).at(10, () -> {
+            t.check("a spectator loses it", t.server(p -> !FarnessField.isUp(p)) && !ClientSorcery.holdingSpell(), "");
+            t.release(SorceryKeys.FARNESS);
+            t.server(p -> p.setGameMode(GameType.SURVIVAL));
+        }).at(40, () -> t.press(SorceryKeys.FARNESS)).at(45, () -> {
+            t.check("up again", t.server(FarnessField::isUp), "");
+            t.server(p -> {
+                p.kill();
+                return null;
+            });
+        }).at(70, () -> {
+            t.check("death takes it down", t.server(p -> p.isAlive() && !FarnessField.isUp(p))
+                    && !FarnessField.isUp(t.player()), "");
+            t.check("and nobody holds the key's spell", !ClientSorcery.holdingSpell(), "");
+            rule(GameRules.RULE_DO_IMMEDIATE_RESPAWN, false);
+            t.release(SorceryKeys.FARNESS);
+        });
+    }
+
+    private Scene farnessBlocksSpells() {
+        return new Scene("farness-blocks-spells").at(-10, () -> a = t.spawn(EntityType.HUSK, 2, 0, false))
+                .at(0, () -> t.press(SorceryKeys.FARNESS)).at(6, () -> t.tap(SorceryKeys.REPULSION)).at(12, () -> {
+                    t.check("no spell from inside", t.health(a) == 20 && t.essence() > 80, t.essence());
+                    t.check("and it stays up", t.server(FarnessField::isUp), "");
+                    t.release(SorceryKeys.FARNESS);
+                }).at(13, () -> t.tap(SorceryKeys.REPULSION)).at(24,
+                        () -> t.check("the others are back as soon as it drops", t.health(a) < 20, t.health(a)));
+    }
+
     private Scene farnessBlocksSword() {
         return new Scene("farness-blocks-sword").at(-10, () -> {
             t.give(0, new ItemStack(Items.IRON_SWORD));
@@ -268,11 +325,18 @@ final class NewSpellScenes {
 
     /** Another player: what everybody else sees, and what a hostile player runs into. */
     private void bringOther(double left, double ahead, float yaw) {
+        bringOther(left, ahead, yaw, () -> {
+        });
+    }
+
+    /** @param beforeSeen what it does while nobody sees it yet */
+    private void bringOther(double left, double ahead, float yaw, Runnable beforeSeen) {
         t.server(p -> {
             other = new FakePlayer(p.serverLevel(), new GameProfile(UUID.fromString("0d00f0a6-0000-4000-8000-000000000001"),
                     "Other"));
             other.moveTo(t.x + left, t.y, t.z + ahead, yaw, 0);
             other.setYHeadRot(yaw);
+            beforeSeen.run();
             p.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(other)));
             p.serverLevel().addNewPlayer(other);
             return null;
@@ -286,11 +350,16 @@ final class NewSpellScenes {
 
     private void askOther(SorceryAction action, Spell spell, int ticks) {
         t.server(p -> {
-            Vec3 look = other.getLookAngle();
-            ServerSorcery.onRequest(other, new SorceryRequestPayload(action, spell, ticks, (float) look.x,
-                    (float) look.y, (float) look.z));
+            request(action, spell, ticks);
             return null;
         });
+    }
+
+    /** On the server thread. */
+    private void request(SorceryAction action, Spell spell, int ticks) {
+        Vec3 look = other.getLookAngle();
+        ServerSorcery.onRequest(other, new SorceryRequestPayload(action, spell, ticks, (float) look.x, (float) look.y,
+                (float) look.z));
     }
 
     private void sendOtherAway() {
@@ -318,6 +387,16 @@ final class NewSpellScenes {
                     t.release(t.mc.options.keyLeft);
                     t.release(t.mc.options.keyUp);
                 }).at(61, this::sendOtherAway);
+    }
+
+    private Scene farnessSeenLate() {
+        return new Scene("farness-seen-late").at(-6, () -> bringOther(0, 4, 180,
+                () -> request(SorceryAction.START_CHARGE, Spell.FARNESS, 0))).during(-5, 30, this::tickOther)
+                .shots(t, 1, 5, 12).at(12, () -> {
+                    t.check("whoever arrives later sees it too",
+                            t.mc.level.players().stream().anyMatch(FarnessField::isUp), "");
+                    askOther(SorceryAction.CANCEL_CHARGE, Spell.FARNESS, 0);
+                }).shots(t, 14, 16, 20).at(31, this::sendOtherAway);
     }
 
     private ConvergenceSphere sphere() {
@@ -433,7 +512,7 @@ final class NewSpellScenes {
     }
 
     private Scene convergenceCharge() {
-        return new Scene("convergence-charge").at(-10, () -> t.orbit(150, 5, 2.6))
+        return new Scene("convergence-charge").at(-10, () -> t.orbit(150, 5, 3.4))
                 .at(0, () -> t.press(SorceryKeys.CONVERGENCE))
                 .shots(t, 1, 3, 6, 9, 11, 13, 15, 17, 18, 19, 20, 21, 22, 24, 28, 34, 40, 41, 44, 48)
                 .at(98, () -> t.check("still held", ClientSorcery.holdingSpell(), ""))
@@ -460,8 +539,49 @@ final class NewSpellScenes {
         }).at(0, () -> t.press(SorceryKeys.CONVERGENCE)).at(8, () -> t.tap(t.mc.options.keyAttack)).at(16, () -> {
             boolean active = CombatAttachments.data(t.player()).combo.active();
             t.check("no sword while it charges", !active && lost(a) == 0, lost(a));
-        }).at(24, () -> t.release(SorceryKeys.CONVERGENCE)).shots(t, 25, 26, 27, 28).at(40, () -> t.check(
+        }).at(24, () -> t.release(SorceryKeys.CONVERGENCE)).shots(t, 25, 26, 27, 28).at(27, () -> {
+            double left = sphere().getX() - t.x;
+            t.check("with the main hand busy it leaves the other one", left > 0.1, left);
+        }).at(40, () -> t.check(
                 "at arm's length it hits too, once", lost(a) > 24 && lost(a) < 34, lost(a)));
+    }
+
+    private Scene convergenceBlocksSpells() {
+        return new Scene("convergence-blocks-spells").at(0, () -> t.press(SorceryKeys.CONVERGENCE))
+                .at(8, () -> t.tap(SorceryKeys.AEGIS)).at(14, () -> {
+                    t.check("no other spell while it charges",
+                            t.server(p -> !SorceryAttachments.state(p).aegisActive()) && t.essence() == 100, t.essence());
+                    t.check("and it goes on charging", ClientSorcery.holdingSpell(), "");
+                    // A client that does not follow the rule loses the charge.
+                    t.server(p -> ServerSorcery.cast(p, Spell.AEGIS, 0, Vec.ZERO));
+                    t.check("the server lets go of it if one is cast anyway",
+                            t.server(p -> SorceryAttachments.charge(p).spell() == null), "");
+                }).at(20, () -> t.release(SorceryKeys.CONVERGENCE));
+    }
+
+    private Scene convergenceLeftHanded() {
+        return new Scene("convergence-left-handed").at(-10, () -> t.mainHand(HumanoidArm.LEFT))
+                .at(0, () -> t.press(SorceryKeys.CONVERGENCE)).at(22, () -> t.release(SorceryKeys.CONVERGENCE))
+                .shots(t, 23, 24, 25).at(26, () -> {
+                    double left = sphere().getX() - t.x;
+                    t.check("leaves the left hand", left > 0.1, left);
+                });
+    }
+
+    /** Whoever takes no harm from it, by a dodge or for being what it is, is not thrown about either. */
+    private Scene convergencePassesBy() {
+        return new Scene("convergence-passes-by").at(-10, () -> {
+            a = t.spawn(EntityType.HUSK, 5, 0, true);
+            t.server(p -> {
+                a.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                a.setInvulnerable(true);
+                from = a.position();
+                return null;
+            });
+        }).at(0, () -> t.press(SorceryKeys.CONVERGENCE)).at(22, () -> t.release(SorceryKeys.CONVERGENCE)).at(36, () -> {
+            double moved = t.server(p -> a.position().distanceTo(from));
+            t.check("no shove without harm", moved < 0.2, moved);
+        });
     }
 
     private void carving(boolean on) {
@@ -496,7 +616,8 @@ final class NewSpellScenes {
     private Scene underFire(String name) {
         return new Scene(name).at(-10, () -> {
             bringOther(0, 9, 180);
-            t.server(p -> p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 2)));
+            // Without its own particles, that would be taken for the spell's.
+            t.server(p -> p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 2, false, false)));
         }).during(-6, 60, this::tickOther)
                 .at(0, () -> askOther(SorceryAction.START_CHARGE, Spell.CONVERGENCE, 0))
                 .at(25, () -> askOther(SorceryAction.CAST, Spell.CONVERGENCE, 25))

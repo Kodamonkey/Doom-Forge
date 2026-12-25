@@ -12,7 +12,6 @@ import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -46,6 +45,8 @@ public class ConvergenceSphere extends Projectile {
     private static final EntityDataAccessor<Float> POWER =
             SynchedEntityData.defineId(ConvergenceSphere.class, EntityDataSerializers.FLOAT);
     private static final double MAX_VIEW_DISTANCE = 160;
+    /** No dust closer than this to a player: so near they are big squares that hide the view. */
+    private static final double CLEAR_OF_EYES = 2.5;
     /** Strength of the shove, on Minecraft's knockback scale, for the weakest and the strongest sphere. */
     private static final double MIN_SHOVE = 1.0;
     private static final double MAX_SHOVE = 1.8;
@@ -229,7 +230,9 @@ public class ConvergenceSphere extends Projectile {
         super.onHitEntity(result);
         Entity target = result.getEntity();
         struck.add(idOf(target));
-        target.hurt(SorceryDamage.convergence(level(), this, getOwner()), damage);
+        if (!target.hurt(SorceryDamage.convergence(level(), this, getOwner()), damage)) {
+            return; // Dodged, blocked or not to be hurt: it goes by without a trace.
+        }
         Vec3 direction = getDeltaMovement().normalize();
         if (target instanceof LivingEntity living) {
             living.knockback(MIN_SHOVE + (MAX_SHOVE - MIN_SHOVE) * power(), -direction.x, -direction.z);
@@ -279,17 +282,19 @@ public class ConvergenceSphere extends Projectile {
         }
     }
 
-    /** Client only: sparks torn off along the way, drawn towards the sphere. */
+    /** Client only: dust torn off along the way, that stays behind. */
     private void spawnTrail(Vec3 motion) {
-        if (tickCount <= TRAIL_AFTER) {
+        // Held off by Farness there is no wake, only dust piling up before the holder's eyes.
+        if (tickCount <= TRAIL_AFTER || FarnessField.isHeld(this)) {
             return;
         }
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 5; i++) {
             Vec3 off = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize()
                     .scale(radius * (0.7 + 0.5 * random.nextFloat()));
             Vec3 at = position().add(motion.scale(random.nextFloat())).add(off);
-            level().addParticle(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, -off.x * 0.06 + motion.x * 0.2,
-                    -off.y * 0.06 + motion.y * 0.2, -off.z * 0.06 + motion.z * 0.2);
+            if (level().hasNearbyAlivePlayer(at.x, at.y, at.z, CLEAR_OF_EYES)) {
+                continue;
+            }
             level().addParticle(SorceryParticles.VIOLET_DUST, at.x, at.y, at.z, 0, 0, 0);
         }
     }

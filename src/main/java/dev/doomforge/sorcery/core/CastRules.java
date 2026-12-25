@@ -18,7 +18,8 @@ public final class CastRules {
         if (flags.contains(CastFlag.LOCKED) || flags.contains(CastFlag.USING_ITEM)) {
             return CastDecision.reject(CastReject.BUSY);
         }
-        if (spell == Spell.FARNESS && state.farnessUp()) return CastDecision.reject(CastReject.BUSY);
+        // Whoever holds the world off does not act on it either, nor raises it twice.
+        if (state.farnessUp()) return CastDecision.reject(CastReject.BUSY);
         if (state.cooldown(spell) > 0) return CastDecision.reject(CastReject.COOLDOWN);
         if (spell == Spell.CONVERGENCE && chargeTicks < t.convergence().fuseTicks()) {
             return CastDecision.reject(CastReject.NOT_CHARGED);

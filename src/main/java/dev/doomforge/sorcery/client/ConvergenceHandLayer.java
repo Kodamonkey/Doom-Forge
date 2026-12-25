@@ -21,9 +21,9 @@ import net.minecraft.world.entity.HumanoidArm;
 /** Convergence being charged, at the hand of any player seen from outside: blue, red, and both in one. */
 final class ConvergenceHandLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     /** From the shoulder to just past the fingers, in blocks. */
-    private static final float FINGERTIPS = 0.82F;
+    private static final float FINGERTIPS = 0.72F;
     private static final float LIGHT_RADIUS = 0.055F;
-    private static final float APART = 0.15F;
+    private static final float APART = 0.11F;
     /** Share of the wait in which the lights turn around each other and join. */
     private static final float JOINING = 0.3F;
 
@@ -57,7 +57,7 @@ final class ConvergenceHandLayer extends RenderLayer<AbstractClientPlayer, Playe
             float power = t.fullTicks() > t.fuseTicks()
                     ? Mth.clamp((held - t.fuseTicks()) / (t.fullTicks() - t.fuseTicks()), 0, 1) : 1;
             float radius = (0.09F + 0.09F * power) * strength;
-            poses.translate(0, 0.08F + radius, 0);
+            poses.translate(0, 0.02F + radius, 0);
             EnergyShapes.halo(poses, buffers, 0xFFFFFF, 0.8F * born + 0.1F, (1 - born) * strength);
             ConvergenceLook.orb(poses, buffers, radius, power, 2 + Math.round(2 * power), held, strength);
             return;

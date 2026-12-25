@@ -3,6 +3,7 @@ package dev.doomforge.sorcery.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.doomforge.sorcery.client.EnergyShapes.Part;
+import it.unimi.dsi.fastutil.HashCommon;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -19,6 +20,9 @@ public final class ConvergenceLook {
     private static final int MAGENTA = 0xF050FF;
     /** Ticks between one set of lightning arcs and the next. */
     private static final int ARC_TICKS = 2;
+    private static final int CURRENTS = 3;
+    /** Blocks between the camera and its surface from which it is seen whole. */
+    private static final float CLEAR_OF_EYES = 3;
 
     private ConvergenceLook() {
     }
@@ -44,18 +48,33 @@ public final class ConvergenceLook {
         EnergyShapes.halo(poses, buffers, VIOLET, radius * 2.6F * beat, 0.55F * strength);
         rings(poses, buffers, radius, ring, time, strength, Part.BEHIND);
         EnergyShapes.sphere(poses, buffers, EnergyShapes.BODY, DEEP, radius, 0.92F * strength, 0.75F * strength);
-        EnergyShapes.sphere(poses, buffers, EnergyShapes.GLOW, VIOLET, radius, 0.25F * strength, strength);
+        EnergyShapes.sphere(poses, buffers, EnergyShapes.GLOW, VIOLET, radius, 0.12F * strength, strength);
+        currents(poses, buffers, radius, time, strength);
         EnergyShapes.halo(poses, buffers, MAGENTA, radius * 0.85F * beat, 0.6F * strength);
         EnergyShapes.halo(poses, buffers, 0xFFFFFF, radius * 0.45F * beat, 0.95F * strength);
         EnergyShapes.corona(poses, buffers, LILAC, radius, radius * 0.22F * beat, 0.8F * strength);
         rings(poses, buffers, radius, ring, time, strength, Part.IN_FRONT);
         for (int i = 0; i < arcs; i++) {
-            long seed = (long) (time / ARC_TICKS) * 31 + i;
+            long seed = seed((long) (time / ARC_TICKS), i);
             RandomSource random = RandomSource.create(seed);
             Vec3 out = randomDirection(random);
             Vec3 bent = out.scale(1.35 + 0.35 * random.nextFloat()).add(randomDirection(random).scale(0.9));
             EnergyShapes.lightning(poses, buffers, MAGENTA, out.scale(radius * 0.95), bent.scale(radius), radius * 0.03F,
                     radius * 0.3F, strength, seed);
+        }
+    }
+
+    /** Light that turns inside, each current at its own pace: it gives the ball its depth. */
+    private static void currents(PoseStack poses, MultiBufferSource buffers, float radius, float time, float strength) {
+        for (int i = 0; i < CURRENTS; i++) {
+            float size = radius * (0.42F + 0.16F * i);
+            poses.pushPose();
+            poses.mulPose(Axis.ZP.rotationDegrees(i * 67));
+            poses.mulPose(Axis.YP.rotationDegrees(time * (19 - 4 * i) * (i % 2 == 0 ? 1 : -1)));
+            poses.mulPose(Axis.XP.rotationDegrees(52 + 9 * Mth.sin(time * 0.21F + i)));
+            EnergyShapes.ring(poses, buffers, i % 2 == 0 ? MAGENTA : VIOLET, size, radius * 0.15F, 0.42F * strength,
+                    Part.WHOLE);
+            poses.popPose();
         }
     }
 
@@ -77,10 +96,15 @@ public final class ConvergenceLook {
         poses.popPose();
     }
 
-    /** Next to the camera it lets the view through: whoever launches it must keep seeing. */
+    /** Neighbouring seeds give Minecraft's random almost the same first number: stirred, each arc goes its own way. */
+    static long seed(long moment, int arc) {
+        return HashCommon.mix(moment * 64 + arc);
+    }
+
+    /** Next to the camera it lets the view through: whoever launches it, or holds it off with Farness, must keep seeing. */
     static float nearFade(PoseStack poses, float radius) {
         float distance = poses.last().pose().transformPosition(new Vector3f()).length();
-        return Mth.clamp((distance - radius) / 1.6F, 0.05F, 1);
+        return Mth.clamp((distance - radius) / CLEAR_OF_EYES, 0.05F, 1);
     }
 
     static Vec3 randomDirection(RandomSource random) {

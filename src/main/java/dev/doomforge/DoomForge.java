@@ -68,6 +68,7 @@ public class DoomForge {
         NeoForge.EVENT_BUS.addListener(ServerFarness::onExplosionKnockback);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onAttack);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onLoggedOut);
+        NeoForge.EVENT_BUS.addListener(ServerFarness::onStartTracking);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onChangedDimension);
         // The aegis (priority 3) runs before the dash's i-frames (2) and Epic Fight's guard (1).
         EpicFightBridge.registerIncomingFilter("doomforge:aegis", 3, AegisDefense::tryBlock);

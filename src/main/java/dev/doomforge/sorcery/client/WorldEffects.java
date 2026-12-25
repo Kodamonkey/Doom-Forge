@@ -30,6 +30,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Vector3f;
 
 /** The light of the spells that belongs to a place and not to an entity: bursts, and the space of Farness. */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
@@ -44,6 +45,8 @@ public final class WorldEffects {
     private static final int HELD_RINGS = 4;
     /** They start this far along the way, so that none is drawn against the holder's own eyes. */
     private static final float FIRST_RING = 0.4F;
+    /** Blocks from the camera at which a ring shows whole: something may hang beside the holder for seconds. */
+    private static final float CLEAR_OF_EYES = 1.8F;
 
     private static final List<Burst> BURSTS = new ArrayList<>();
     /** Ids of the players seen with Farness up in the last tick. */
@@ -154,8 +157,10 @@ public final class WorldEffects {
                 poses.pushPose();
                 poses.translate(at.x, at.y, at.z);
                 face(poses, way);
+                float clear = Mth.clamp((poses.last().pose().transformPosition(new Vector3f()).length() - 0.3F)
+                        / CLEAR_OF_EYES, 0, 1);
                 EnergyShapes.ring(poses, buffers, PALE, size * (0.45F + 0.75F * along), 0.018F,
-                        0.6F * close * Mth.sin(along * Mth.PI), Part.WHOLE);
+                        0.6F * close * clear * Mth.sin(along * Mth.PI), Part.WHOLE);
                 poses.popPose();
             }
         }
@@ -188,12 +193,14 @@ public final class WorldEffects {
         float implosion = 0.22F;
         if (age < implosion) {
             float left = 1 - age / implosion;
-            ConvergenceLook.orb(poses, buffers, b.size * (0.15F + 0.85F * left * left), left, 4, age * b.ticks, 1);
+            // It shrinks off the wall that stopped it, or half of it would be hidden inside.
+            stepBack(poses, b, 1 - left * left);
+            ConvergenceLook.orb(poses, buffers, b.size * (0.15F + 0.85F * left * left), left, 4, age * b.ticks,
+                    ConvergenceLook.nearFade(poses, b.size));
             return;
         }
         float out = (age - implosion) / (1 - implosion);
-        // Off the wall that stopped it, or the ring would be drawn inside its face.
-        poses.translate(-b.facing.x * b.size / 2, -b.facing.y * b.size / 2, -b.facing.z * b.size / 2);
+        stepBack(poses, b, 1);
         float fade = (1 - out) * ConvergenceLook.nearFade(poses, b.size);
         float reach = b.size * (0.3F + 2.9F * easeOut(out));
         EnergyShapes.halo(poses, buffers, ConvergenceLook.VIOLET, b.size * 3.4F, 0.6F * fade * fade);
@@ -208,11 +215,16 @@ public final class WorldEffects {
         arcs(poses, buffers, b, 9, reach * 1.1F, fade, age);
     }
 
+    private static void stepBack(PoseStack poses, Burst b, float share) {
+        Vec3 back = b.facing.scale(-share * b.size / 2);
+        poses.translate(back.x, back.y, back.z);
+    }
+
     private static void arcs(PoseStack poses, MultiBufferSource buffers, Burst b, int count, float reach, float fade,
             float age) {
         long flicker = (long) (age * b.ticks / 2);
         for (int i = 0; i < count; i++) {
-            long seed = b.start * 131 + flicker * 17 + i;
+            long seed = ConvergenceLook.seed(b.start * 31 + flicker, i);
             Vec3 out = ConvergenceLook.randomDirection(RandomSource.create(seed));
             EnergyShapes.lightning(poses, buffers, ConvergenceLook.VIOLET, out.scale(reach * 0.25), out.scale(reach),
                     0.035F * b.size, 0.3F * b.size, fade, seed);

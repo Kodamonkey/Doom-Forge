@@ -113,10 +113,10 @@ public final class ClientSorcery {
             return;
         }
         if (repulsion) {
-            tryCast(player, Spell.REPULSION, 0);
+            tapCast(player, Spell.REPULSION);
         }
         if (aegis) {
-            tryCast(player, Spell.AEGIS, 0);
+            tapCast(player, Spell.AEGIS);
         }
         if (held != null) {
             heldTicks++;
@@ -226,6 +226,8 @@ public final class ClientSorcery {
             case FARNESS -> {
                 send(SorceryAction.CANCEL_CHARGE, held);
                 SpellGestures.cast(player, held);
+                // Not waiting for the server's word, or the next spell would be refused in the meantime.
+                SorceryAttachments.state(player).dropFarness(ServerConfig.sorcery());
                 letGo();
             }
             case AEGIS, REPULSION -> throw new IllegalStateException("Not a held spell: " + held);
@@ -290,6 +292,15 @@ public final class ClientSorcery {
 
     private static Vec3 cameraLook() {
         return new Vec3(Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector()).normalize();
+    }
+
+    /** A spell of a single press. Not with the hands full of Convergence or Farness: only the bolt lets others in. */
+    private static void tapCast(LocalPlayer player, Spell spell) {
+        if (held == null || held == Spell.BOLT) {
+            tryCast(player, spell, 0);
+        } else {
+            fizzle(player);
+        }
     }
 
     private static void tryCast(LocalPlayer player, Spell spell, int chargeTicks) {
