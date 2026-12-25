@@ -311,6 +311,11 @@ final class Playtest {
         tapped.clear();
         mc.getToasts().clear();
         if (current < 0 || tick > scenes.get(current).lastTick()) {
+            if (mc.player.isDeadOrDying()) {
+                mc.player.respawn(); // The scene before ended with a death, and nobody plays from a grave.
+                mc.setScreen(null);
+                return;
+            }
             if (++current >= scenes.size()) {
                 finish();
                 return;

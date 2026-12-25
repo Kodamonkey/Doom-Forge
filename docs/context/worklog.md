@@ -25,6 +25,7 @@ Plantilla:
 **Falló o quedó raro:**
 - Un zombi se quedaba 52 ticks quieto frente al jugador antes de su primer golpe, porque el objetivo de ataque de Minecraft descansa 20 ticks entre un acercamiento y otro. Ahora, a menos de 12 bloques, descansa 4; la escena mide 6 ticks.
 - El juego de pruebas se adelantaba a un servidor lento, y un error en una escena cortaba todas las siguientes. Ahora espera al servidor y sigue con la escena que toca.
+- Repetida la partida completa en dos juegos: 1148 comprobaciones, 18 fallos; esas diez escenas, solas, 0 fallos. La causa de casi todos no era la lentitud: una escena de Vhal acaba con el jugador quemado y la siguiente empezaba con un muerto. Ahora el juego de pruebas lo revive antes. `rival-fall` mataba al jugador antes de que empezara el duelo; corregida. Quedan `farness-wolf` y `bestiary-roof`, que dependen de por dónde camine un mob.
 - La revisión confirmó 26 defectos de código (uno grave: Vhal podía cargar por su puerta y caer a la lava) y señaló 21 detalles de imagen. Se corrigen en las ramas `fix/*`.
 **Sigue:** unir los tres guardianes, el camino y las correcciones; partida completa; el camino entero en un mundo normal; revisión final.
 

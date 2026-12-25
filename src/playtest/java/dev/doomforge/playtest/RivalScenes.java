@@ -725,7 +725,8 @@ final class RivalScenes {
     /** A fall in the middle of the fight is its work too. */
     private Scene fall() {
         return new Scene("rival-fall").at(-10, this::begin).at(0, () -> foe = rival(RivalEntities.RUNE_KNIGHT.get(), 4, 0))
-                .at(50, () -> t.server(p -> {
+                // It is only its work if the two were already fighting.
+                .at(49, () -> t.server(p -> foe.hurt(p.damageSources().playerAttack(p), 0.1F))).at(50, () -> t.server(p -> {
                     mortal(p);
                     p.hurt(p.damageSources().fall(), 30);
                     return null;
