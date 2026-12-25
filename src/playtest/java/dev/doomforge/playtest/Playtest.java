@@ -68,6 +68,8 @@ final class Playtest {
     private static final int SETTLE = 12;
     private static final int WARM_UP = 60;
     private static final int GIVE_UP_AFTER_TICKS = 20 * 1500;
+    /** Opening a saved world may stop at a question nobody answers. */
+    private static final int OPEN_WORLD_TICKS = 1200;
 
     final Minecraft mc = Minecraft.getInstance();
     private final Path out = mc.gameDirectory.toPath().toAbsolutePath().normalize();
@@ -80,6 +82,7 @@ final class Playtest {
     private boolean started;
     private boolean finished;
     private int warmUp;
+    private int opening;
     private int total;
     private int current = -1;
     private int tick;
@@ -106,8 +109,14 @@ final class Playtest {
                 finish();
             } else if (!started) {
                 start();
-            } else if (mc.player != null && mc.level != null && ++warmUp > WARM_UP) {
-                step();
+            } else if (mc.player != null && mc.level != null) {
+                if (++warmUp > WARM_UP) {
+                    step();
+                }
+            } else if (current < 0 && ++opening > OPEN_WORLD_TICKS) {
+                check("the world opens", false, mc.screen == null ? "no screen"
+                        : mc.screen.getClass().getSimpleName() + ": " + mc.screen.getTitle().getString());
+                finish();
             }
         } catch (Throwable t) {
             LOGGER.error("Playtest crashed", t);
@@ -133,6 +142,19 @@ final class Playtest {
         }
         Files.createDirectories(out.resolve("shots"));
         String only = System.getProperty("doomforge.playtest.scenes", "");
+        String world = System.getProperty("doomforge.playtest.world", "");
+        if (!world.isBlank()) {
+            scenes.add(new OldWorldScenes(this).open());
+            copyWorld(Path.of(world), out.resolve("saves").resolve("playtest"));
+            mc.createWorldOpenFlows().openWorld("playtest", () -> {
+                check("the world opens", false, "refused");
+                finish();
+            });
+            return;
+        }
+        if (only.equals(OldWorldScenes.MAKE)) {
+            scenes.add(new OldWorldScenes(this).make());
+        }
         List<Scene> all = new ArrayList<>(new Scenes(this).all());
         all.addAll(new BodyScenes(this).all());
         all.addAll(new SpellScenes(this).all());
@@ -152,6 +174,20 @@ final class Playtest {
                 Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT), new WorldOptions(1, false, false),
                 r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
                         .createWorldDimensions(), new TitleScreen());
+    }
+
+    /** Plays on a copy: the original is only read. */
+    private static void copyWorld(Path from, Path to) throws IOException {
+        try (Stream<Path> files = Files.walk(from)) {
+            for (Path file : files.toList()) {
+                Path copy = to.resolve(from.relativize(file).toString());
+                if (Files.isDirectory(file)) {
+                    Files.createDirectories(copy);
+                } else if (!file.endsWith("session.lock")) {
+                    Files.copy(file, copy);
+                }
+            }
+        }
     }
 
     /** Only the playtest's own folder: the run configuration points the game at build/playtest. */
@@ -176,7 +212,9 @@ final class Playtest {
                 return;
             }
             tick = -SETTLE;
-            reset();
+            if (!scenes.get(current).asLoaded) {
+                reset();
+            }
         }
         if (holdLook && mc.player != null) {
             mc.player.setYRot(0);

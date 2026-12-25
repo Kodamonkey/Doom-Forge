@@ -77,11 +77,14 @@ neoForge {
         }
 
         // Plays every scene in src/playtest and closes. -Pscenes=combo,dash plays only those whose name matches.
+        // -Pworld=folder opens a copy of that saved world and checks that it survived (OldWorldScenes).
         playtest {
             client()
             sourceSet = sourceSets.playtest
             gameDirectory = file('build/playtest')
             systemProperty 'doomforge.playtest.scenes', providers.gradleProperty('scenes').getOrElse('')
+            def world = providers.gradleProperty('world').getOrElse('')
+            systemProperty 'doomforge.playtest.world', world ? file(world).absolutePath : ''
         }
 
         server {

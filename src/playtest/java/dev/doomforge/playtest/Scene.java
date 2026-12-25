@@ -9,6 +9,9 @@ final class Scene {
     final String name;
     final TreeMap<Integer, List<Runnable>> steps = new TreeMap<>();
 
+    /** The world is looked at just as it was opened, not put in order first. */
+    boolean asLoaded;
+
     Scene(String name) {
         this.name = name;
     }
@@ -29,6 +32,11 @@ final class Scene {
         for (int t : ticks) {
             at(t, () -> play.shot("t" + (t < 10 ? "0" : "") + t));
         }
+        return this;
+    }
+
+    Scene asLoaded() {
+        asLoaded = true;
         return this;
     }
 
