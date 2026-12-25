@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "look=armed,sunk=false": {
+      "model": "doomforge:block/ember_trap_heap_armed"
+    },
+    "look=armed,sunk=true": {
+      "model": "doomforge:block/ember_trap_tile_armed"
+    },
+    "look=waking,sunk=false": {
+      "model": "doomforge:block/ember_trap_heap_waking"
+    },
+    "look=waking,sunk=true": {
+      "model": "doomforge:block/ember_trap_tile_waking"
+    },
+    "look=out,sunk=false": {
+      "model": "doomforge:block/ember_trap_heap_out"
+    },
+    "look=out,sunk=true": {
+      "model": "doomforge:block/ember_trap_tile_out"
+    },
+    "look=spent,sunk=false": {
+      "model": "doomforge:block/ember_trap_heap_spent"
+    },
+    "look=spent,sunk=true": {
+      "model": "doomforge:block/ember_trap_tile_spent"
+    }
+  }
+}

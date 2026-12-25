@@ -1,0 +1,43 @@
+{
+  "type": "doomforge:ruin",
+  "ruin": "heart_hollow",
+  "biomes": "#doomforge:has_structure/heart_hollow",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "yields_to": [
+    {
+      "set": "minecraft:villages",
+      "chunks": 6
+    },
+    {
+      "set": "minecraft:pillager_outposts",
+      "chunks": 4
+    },
+    {
+      "set": "minecraft:ruined_portals",
+      "chunks": 3
+    },
+    {
+      "set": "doomforge:sunken_foundry",
+      "chunks": 6
+    },
+    {
+      "set": "doomforge:fallen_forge",
+      "chunks": 8
+    },
+    {
+      "set": "doomforge:fallen_bastion",
+      "chunks": 8
+    },
+    {
+      "set": "doomforge:veiled_tower",
+      "chunks": 8
+    }
+  ]
+}

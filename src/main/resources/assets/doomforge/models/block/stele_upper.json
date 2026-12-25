@@ -1,0 +1,213 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "doomforge:block/stele_side",
+    "front": "doomforge:block/stele",
+    "side": "doomforge:block/stele_side",
+    "glow": "doomforge:block/stele_glow"
+  },
+  "elements": [
+    {
+      "from": [
+        1.5,
+        0,
+        5
+      ],
+      "to": [
+        14.5,
+        8,
+        11
+      ],
+      "faces": {
+        "down": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#front",
+          "uv": [
+            0.0,
+            3.0,
+            6.5,
+            7.0
+          ]
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        8,
+        5.3
+      ],
+      "to": [
+        12.5,
+        11,
+        10.7
+      ],
+      "faces": {
+        "down": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#front",
+          "uv": [
+            1.0,
+            1.5,
+            6.5,
+            3.0
+          ]
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        11,
+        5.6
+      ],
+      "to": [
+        9.5,
+        14,
+        10.4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#front",
+          "uv": [
+            2.5,
+            0.0,
+            5.5,
+            1.5
+          ]
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        0,
+        4.98
+      ],
+      "to": [
+        14.5,
+        8,
+        4.98
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 14,
+        "sky_light": 14,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#glow",
+          "uv": [
+            0.0,
+            3.0,
+            6.5,
+            7.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        8,
+        5.28
+      ],
+      "to": [
+        12.5,
+        11,
+        5.28
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 14,
+        "sky_light": 14,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#glow",
+          "uv": [
+            1.0,
+            1.5,
+            6.5,
+            3.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        11,
+        5.58
+      ],
+      "to": [
+        9.5,
+        14,
+        5.58
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 14,
+        "sky_light": 14,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#glow",
+          "uv": [
+            2.5,
+            0.0,
+            5.5,
+            1.5
+          ]
+        }
+      }
+    }
+  ]
+}

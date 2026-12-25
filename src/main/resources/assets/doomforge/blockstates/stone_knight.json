@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "broken=false,facing=north,half=lower": {
+      "model": "doomforge:block/stone_knight_lower"
+    },
+    "broken=false,facing=north,half=upper": {
+      "model": "doomforge:block/stone_knight_upper"
+    },
+    "broken=false,facing=east,half=lower": {
+      "model": "doomforge:block/stone_knight_lower",
+      "y": 90
+    },
+    "broken=false,facing=east,half=upper": {
+      "model": "doomforge:block/stone_knight_upper",
+      "y": 90
+    },
+    "broken=false,facing=south,half=lower": {
+      "model": "doomforge:block/stone_knight_lower",
+      "y": 180
+    },
+    "broken=false,facing=south,half=upper": {
+      "model": "doomforge:block/stone_knight_upper",
+      "y": 180
+    },
+    "broken=false,facing=west,half=lower": {
+      "model": "doomforge:block/stone_knight_lower",
+      "y": 270
+    },
+    "broken=false,facing=west,half=upper": {
+      "model": "doomforge:block/stone_knight_upper",
+      "y": 270
+    },
+    "broken=true,facing=north,half=lower": {
+      "model": "doomforge:block/stone_knight_lower"
+    },
+    "broken=true,facing=north,half=upper": {
+      "model": "doomforge:block/stone_knight_upper_broken"
+    },
+    "broken=true,facing=east,half=lower": {
+      "model": "doomforge:block/stone_knight_lower",
+      "y": 90
+    },
+    "broken=true,facing=east,half=upper": {
+      "model": "doomforge:block/stone_knight_upper_broken",
+      "y": 90
+    },
+    "broken=true,facing=south,half=lower": {
+      "model": "doomforge:block/stone_knight_lower",
+      "y": 180
+    },
+    "broken=true,facing=south,half=upper": {
+      "model": "doomforge:block/stone_knight_upper_broken",
+      "y": 180
+    },
+    "broken=true,facing=west,half=lower": {
+      "model": "doomforge:block/stone_knight_lower",
+      "y": 270
+    },
+    "broken=true,facing=west,half=upper": {
+      "model": "doomforge:block/stone_knight_upper_broken",
+      "y": 270
+    }
+  }
+}

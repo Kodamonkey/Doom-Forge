@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "#doomforge:has_structure/ruins",
+    "#minecraft:is_jungle"
+  ]
+}

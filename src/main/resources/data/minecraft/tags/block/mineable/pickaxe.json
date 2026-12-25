@@ -6,6 +6,11 @@
     "doomforge:raw_vesperite_block",
     "doomforge:vesperite_block",
     "doomforge:ward_lantern",
-    "doomforge:murk_heart"
+    "doomforge:murk_heart",
+    "doomforge:dark_iron",
+    "doomforge:ember_runes",
+    "doomforge:veiled_runes",
+    "doomforge:stone_knight",
+    "doomforge:stele"
   ]
 }

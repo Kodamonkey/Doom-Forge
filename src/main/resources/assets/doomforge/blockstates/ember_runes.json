@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "doomforge:block/ember_runes_0"
+      },
+      {
+        "model": "doomforge:block/ember_runes_1"
+      },
+      {
+        "model": "doomforge:block/ember_runes_2"
+      }
+    ]
+  }
+}

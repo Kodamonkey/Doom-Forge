@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "doomforge:forge"
+    "doomforge:forge",
+    "doomforge:ember_trap",
+    "doomforge:stele"
   ]
 }

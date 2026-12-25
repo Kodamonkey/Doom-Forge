@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "doomforge:fallen_bastion",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 19,
+    "separation": 7,
+    "salt": 1420713302
+  }
+}
