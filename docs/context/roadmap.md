@@ -49,6 +49,14 @@ Preguntas abiertas para el dueño (salieron de la revisión; el código no las r
 - La Repulsión empuja y hiere a otros jugadores aunque el servidor tenga el PvP apagado. ¿Debe respetar el PvP apagado?
 - La Descarga arcana ahora golpea al dragón del End (a través de sus partes); antes lo atravesaba sin hacerle daño. ¿Está bien así?
 
+Pendientes menores de la revisión final de la Parte 1 (2026-12-25), sin corregir:
+
+- **Antes de la guardia (Parte 2):** el servidor perdona un redondeo de estamina, pero no un atraso. Con lag, un dash pedido justo cuando la barra llega a 3 puede empezar y cortarse. Deducido del código, no reproducido.
+- **Antes de publicar:** nada avisa si Epic Fight sigue instalado junto al mod. Declararlo incompatible choca con la regla 1 de `AGENTS.md`: lo decide el dueño.
+- La escena `aegis-blow` no comprueba la señal de la Égida; hay que mirar su lámina.
+- Con `staminaMax` menor que 3 el dash queda imposible sin aviso; falta decirlo en el comentario de la opción.
+- `Playtest.tap(int)` ya no se usa.
+
 ## Peleas, Parte 1: tareas
 
 | # | Tarea | Estado |

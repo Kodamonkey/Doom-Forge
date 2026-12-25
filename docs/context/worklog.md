@@ -35,6 +35,7 @@ Plantilla:
 **Falló o quedó raro:**
 - `stamina-refused` esperaba ver el valor adelantado de la barra un tick después; en un solo jugador la respuesta del servidor llega antes. Ahora comprueba el gesto, que prueba lo mismo.
 - El mundo del dueño no se abrió. El mundo de prueba viejo está en `build/old-world` y el del servidor, de antes del cambio, en `build/server-world-before`: `gradlew clean` borra los dos.
+- Otro agente revisó toda la rama: nada crítico ni importante, seis detalles menores. Los textos viejos se corrigieron; los otros cinco están en `roadmap.md`.
 **Sigue:** que el dueño juegue `pruebas-peleas-parte-1.md`, y el plan de la Parte 2 (guardia, parry y el zombi que avisa).
 
 ---

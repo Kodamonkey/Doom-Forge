@@ -10,7 +10,7 @@
 
 **Diseño:** `docs/superpowers/specs/2026-12-25-peleas-design.md` (sección 12, Parte 1) y `docs/superpowers/specs/2026-12-21-combate-propio-design.md` (sección 13, pasos 2 y 3; sección 14). Si se contradicen, manda el primero. Base técnica: `docs/context/research/2026-12-25-peleas-base-tecnica.md`, primer capítulo.
 
-**Estado:** escrito el 2026-12-25. Sin construir: espera el visto bueno del dueño **y que confirme que copió `run/saves`**.
+**Estado:** construido y revisado el 2026-12-25, con el visto bueno del dueño y su copia de `run/saves` hecha. Falta que el dueño lo juegue.
 
 ## Restricciones globales
 

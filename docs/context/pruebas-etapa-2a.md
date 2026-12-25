@@ -12,7 +12,7 @@ Lista para el dueño. El código de las Tareas 1 a 6 está hecho, revisado y com
 - la Égida contra una flecha de frente, y sin ella una por la espalda;
 - las dos barras juntas, y que al morir la esencia se llena.
 
-Las pruebas que piden modo batalla solo se pueden hacer con `combatEnabled = false`.
+El modo batalla ya no existe (era de Epic Fight, D-063): salta las pruebas que lo pidan.
 
 ## 1. Esencia y barra verde (Tarea 3)
 
