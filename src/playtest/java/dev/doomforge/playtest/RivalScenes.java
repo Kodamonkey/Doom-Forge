@@ -37,8 +37,10 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -86,7 +88,9 @@ final class RivalScenes {
     private int strikeUntil;
     private int nextStrike;
     private int clock;
+    private int presses;
     private int parries;
+    private boolean reels;
     private int guards;
     private float lowest;
     private String lastBlow;
@@ -108,7 +112,7 @@ final class RivalScenes {
     List<Scene> all() {
         return List.of(knightPoses(), arcanistPoses(), meets(), knightStrikes(), whiteGuard(), arcanistCasts(), ownBolt(),
                 undoes(), punishes(), farness(), unreachable(), leash(), revenge(), fall(), peaceful(), saved(), comes(),
-                config(), duel("rival-duel-knight", false), duel("rival-duel-arcanist", true));
+                items(), config(), duel("rival-duel-knight", false), duel("rival-duel-arcanist", true));
     }
 
     // What every scene needs.
@@ -792,6 +796,27 @@ final class RivalScenes {
         });
     }
 
+    private Scene items() {
+        return new Scene("rival-items").at(-10, () -> {
+            begin();
+            t.give(0, new ItemStack(RivalEntities.RUNE_SWORD.get()));
+            t.give(1, new ItemStack(BuiltInRegistries.ITEM.get(id("rune_knight_spawn_egg"))));
+            t.give(2, new ItemStack(BuiltInRegistries.ITEM.get(id("renegade_arcanist_spawn_egg"))));
+        }).at(5, () -> t.shot("hand")).at(6, () -> t.orbit(150, 10, 3)).at(12, () -> t.shot("held"))
+                .at(13, () -> t.orbit(60, 10, 3)).at(15, () -> t.shot("held-side")).at(16, () -> {
+                    List<String> names = new ArrayList<>();
+                    for (int slot = 0; slot < 3; slot++) {
+                        names.add(t.player().getInventory().getItem(slot).getHoverName().getString());
+                    }
+                    t.check("the sword and the eggs have their names", names.stream().noneMatch(n -> n.contains(".")
+                            || n.equals("Air")), names);
+                });
+    }
+
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath("doomforge", path);
+    }
+
     private Scene config() {
         return new Scene("rival-config").at(0, () -> {
             t.check("the config gives the numbers of the design: knight", RivalConfig.knight().equals(KnightTuning.defaults()),
@@ -815,6 +840,8 @@ final class RivalScenes {
             nextStrike = 0;
             clock = 0;
             parries = 0;
+            presses = 0;
+            reels = false;
             guards = 0;
             lowest = 20;
             lastBlow = null;
@@ -834,8 +861,8 @@ final class RivalScenes {
             over = true;
             release();
             t.check("whoever reads it wins", !me.isDeadOrDying(), String.format(Locale.ROOT,
-                    "%d ticks, lowest health %.1f, %d parries, its guard seen for %d ticks, it has %.0f left; %s", clock, lowest,
-                    parries, guards, t.health(foe), summary()));
+                    "%d ticks, lowest health %.1f, %d parries of %d presses, its guard seen for %d ticks, it has %.0f left; %s", clock, lowest,
+                    parries, presses, guards, t.health(foe), summary()));
             if (me.isDeadOrDying()) {
                 comeBack();
                 t.mc.setScreen(null);
@@ -852,6 +879,8 @@ final class RivalScenes {
         double apart = to.horizontalDistance();
         FoeMove move = FoeMove.of(it);
         boolean staggered = move != null && move.staggered();
+        parries += staggered && !reels && guardUntil + 4 > clock ? 1 : 0;
+        reels = staggered;
         boolean warns = move != null && move.phase(it, 0) == StrikePhase.WINDUP;
         int left = warns ? move.windup() - (int) move.elapsed(it, 0) : 99;
         boolean covered = it.stance().covers();
@@ -863,21 +892,21 @@ final class RivalScenes {
 
         if (warns && left <= 4 && move.power() == BlowPower.NORMAL && close && guardUntil <= clock) {
             guardUntil = clock + left + 3;
-            parries++;
+            presses++;
         } else if (warns && left <= 4 && move.power() != BlowPower.NORMAL && close && dashReady <= clock) {
             dash(move.id().equals(ArcanistBlows.REPULSION) ? keys.keyDown : keys.keyRight);
         } else if (arcanist && dashReady <= clock && boltNear()) {
             dash(keys.keyRight);
         }
         if (guardUntil > clock) {
-            t.press(keys.keyUse);
+            hold(keys.keyUse);
             t.release(keys.keyAttack);
             return;
         }
         t.release(keys.keyUse);
 
         if (strikeUntil > clock) {
-            t.press(keys.keyAttack); // Held: the critical of a full streak.
+            hold(keys.keyAttack); // The critical of a full streak.
         } else {
             t.release(keys.keyAttack);
             // Between two blows of a chain there is no room for one of its own.
@@ -910,6 +939,13 @@ final class RivalScenes {
         t.press(towards);
         t.tap(MobilityKeys.DASH);
         dashReady = clock + 14;
+    }
+
+    /** Pressed once and kept down: pressing again and again closes the window of the parry. */
+    private void hold(net.minecraft.client.KeyMapping key) {
+        if (!key.isDown()) {
+            t.press(key);
+        }
     }
 
     private boolean boltNear() {
