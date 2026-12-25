@@ -1,0 +1,19 @@
+{
+  "structures": [
+    {
+      "structure": "doomforge:sunken_foundry",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 32,
+    "separation": 18,
+    "salt": 740213377,
+    "locate_offset": [
+      8,
+      0,
+      8
+    ]
+  }
+}
