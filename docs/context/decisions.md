@@ -76,6 +76,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-066 | 2026-12-25 | Segunda tanda de la primera versión: lo que el diseño no decía, o cambió, de armas, mobs, rivales, ruinas, mazmorra y Vhal | Asistente (delegado, D-064) | Vigente; los números, pendientes de ver por el dueño |
 | D-067 | 2026-12-25 | Tercera tanda: los tres guardianes, lo que guía el camino y las correcciones de la revisión | Asistente (delegado, D-064) | Vigente; los números, pendientes de ver por el dueño |
 | D-068 | 2026-12-25 | Reglas que salieron de la revisión final de la primera versión | Asistente (delegado, D-064) | Vigente |
+| D-069 | 2026-12-25 | La saga: jugabilidad primero, seis capítulos, entregas que se juegan. Diseño y construcción delegados | Dueño (dirección); asistente (detalle) | Vigente; la Arena espera el juicio del dueño |
 
 ---
 
@@ -879,3 +880,13 @@ Lo decidió el asistente al corregir lo que encontró la revisión final (D-064)
 - **Un rival no se acerca a menos de 1,3 bloques al dar el paso de su golpe.** Más cerca, su cuerpo tapaba la vista de quien se cubre (`MakesBlows.stepsUpTo`).
 - **Vhal golpea por encima de su yunque.** Con él en medio no puede dar el paso de cada golpe, así que alcanza sin moverse lo mismo que alcanzaría dándolo. Antes, quien se quedaba detrás pasaba casi 8 segundos sin recibir nada.
 - **El español vale para todos los países.** Minecraft pasa al inglés, no al español de España, si falta la variante; al compilar se copia el mismo archivo para Argentina, Chile, Ecuador, México, Uruguay y Venezuela.
+
+## D-069 · La saga
+
+El dueño pidió historia, misiones, aliados, parkour, duelos de espada, sigilo, habilidades nuevas y tutoriales. Fijó la prioridad: "lo ultimo que creo que es muy relevante es la jugabilidad, eso sera nuestro fuerto, el movimiento, el movimiento con armas, saltos, dashes, parrys, rolls, secuencias de ataques articulaciones, agilidad, rapidez, timmings, golpes criticos, eso es lo que desafiara a todo!". Y delegó: "sigue hasta terminar el diseño y el plan completo; una vez lo termines comienza el desarrollo nomas".
+
+- **La jugabilidad manda.** `docs/superpowers/specs/saga/nucleo.md` gana a cualquier otro documento de la saga.
+- **Esto cambia D-064,** que dejaba fuera personajes, misiones y refugio: eso valía para la primera versión.
+- **Se entrega por partes que se juegan.** Primero la Arena; si no da ganas de repetir, no se construye encima.
+- Todo lo nuevo del combate va tras un interruptor apagado (`combat.newCore`) hasta cerrar la primera entrega.
+- La mano izquierda (poción, escudo) sigue ganando al clic derecho, como hoy.
