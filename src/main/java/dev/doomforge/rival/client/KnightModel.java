@@ -36,9 +36,9 @@ public class KnightModel<T extends Rival> extends RivalModel<T> {
             case GUARD, AEGIS -> RivalPoses.KNIGHT_GUARD;
             case SHINING -> RivalPoses.KNIGHT_SHINING;
             case BROKEN -> RivalPoses.KNIGHT_BROKEN;
-            case STEP, RETREAT -> RivalPoses.STEP;
+            case STEP, RETREAT, FADING -> RivalPoses.STEP;
             case STARING -> entity.stanceAge() < REACHES_FOR_IT ? RivalPoses.KNIGHT_IDLE : RivalPoses.KNIGHT_DRAWING;
-            case FREE -> entity.drawn() ? RivalPoses.KNIGHT_READY : RivalPoses.KNIGHT_IDLE;
+            case FREE, COURTESY -> entity.drawn() ? RivalPoses.KNIGHT_READY : RivalPoses.KNIGHT_IDLE;
         };
     }
 

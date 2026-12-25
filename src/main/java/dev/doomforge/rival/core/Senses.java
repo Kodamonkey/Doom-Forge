@@ -19,4 +19,9 @@ public record Senses(double distance, boolean sees, boolean front, int swing, in
         boolean careless, boolean incoming, boolean shielded, boolean cornered, boolean clear) {
     /** A blow that begins now is worth answering: it would arrive, or it is this close. */
     public boolean within(double blocks) { return distance < Math.max(blocks, reach); }
+
+    /** The same, for whoever has another way out. */
+    Senses uncornered() {
+        return new Senses(distance, sees, front, swing, lands, reach, careless, incoming, shielded, false, clear);
+    }
 }

@@ -17,6 +17,7 @@ import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.foe.core.StrikeCycle;
 import dev.doomforge.foe.core.StrikePhase;
+import dev.doomforge.foe.core.WaveRing;
 import dev.doomforge.stamina.core.StaminaState;
 import dev.doomforge.stamina.core.StaminaTuning;
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.function.Function;
 
 /**
  * A fight on a flat floor between a rival and a simulated player, tick by tick, with the same rules as the game:
@@ -55,10 +57,18 @@ final class Duel {
     static final double WALK = 0.216;
     private static final double BACKWARDS = 0.2;
     private static final int PAUSE = 10;
+    private static final int FLASK = 3;
+    private static final int DRINK_TICKS = 24;
+    private static final float DRINK = 8;
     private static final int HEAL_EVERY = 80;
     private static final Set<ComboFlag> NONE = EnumSet.noneOf(ComboFlag.class);
 
-    private record Bolt(double[] at, double vx, double vz, float damage, int[] left) {}
+    /** Where a guardian fights: the pillars of the simulated tower stand around this. */
+    private static final Pillars.Place CENTRE = new Pillars.Place(0, 5);
+    private static final double TOWER = 11.5;
+
+    /** @param of the spell it comes from */
+    private record Bolt(String of, double[] at, double vx, double vz, float damage, int[] left) {}
 
     /** Not {@code java.util.Random}: its first numbers for neighbouring seeds are alike. */
     final SplittableRandom random;
@@ -87,6 +97,8 @@ final class Duel {
     long dashStart = -100;
     private long safeUntil = -100;
     private long hurtAt = -100;
+    /** Without guard until then: Oren waits. */
+    private long downUntil = -100;
     private float lastHurt;
     private double flungX;
     private double flungZ;
@@ -106,6 +118,15 @@ final class Duel {
     private double dodgeZ;
     private int side = 1;
     private final List<Bolt> bolts = new ArrayList<>();
+    /** Where the shock of the oath began, and when. */
+    private double[] shock;
+    private long shockAt;
+    private Pillars.Place goingTo;
+    /** Drinks of the flask that are left, as everybody has who gets this far, and ticks until the one in hand is down. */
+    int flask;
+    private int drinking;
+    int oaths;
+    int blinks;
     /** What hurt the player, by blow. */
     final Map<String, Integer> hurtBy = new java.util.TreeMap<>();
     int blocked;
@@ -119,6 +140,23 @@ final class Duel {
     }
 
     Duel(boolean knight, Weapon weapon, float armor, long seed, KnightTuning k, ArcanistTuning a) {
+        this(knight ? c -> new KnightMind(k, c, 1000) : c -> new ArcanistMind(a, c, 1000), knight ? k.body() : a.body(),
+                knight ? 6 : 11, weapon, armor, seed);
+    }
+
+    static Duel oren(OrenTuning t, Weapon weapon, float armor, long seed) {
+        Duel d = new Duel(c -> new OrenMind(t, c, 1000), t.knight().body(), 6, weapon, armor, seed);
+        d.flask = FLASK;
+        return d;
+    }
+
+    static Duel ysra(YsraTuning t, Weapon weapon, float armor, long seed) {
+        Duel d = new Duel(c -> new YsraMind(t, c, 1000), t.arcanist().body(), 9, weapon, armor, seed);
+        d.flask = FLASK;
+        return d;
+    }
+
+    private Duel(Function<Chance, Mind> who, RivalBody body, double away, Weapon weapon, float armor, long seed) {
         random = new SplittableRandom(seed);
         this.weapon = weapon;
         this.armor = armor;
@@ -127,11 +165,11 @@ final class Duel {
         CriticalTuning c = CriticalTuning.defaults();
         criticals = new CriticalTuning(c.streakHits(), c.streakTicks(), profile.apply(c.hit()), c.othersShare(), c.cost(),
                 c.staggerTicks(), c.deepDamage(), c.deepStamina());
-        mind = knight ? new KnightMind(k, () -> (float) random.nextDouble(), now) : new ArcanistMind(a, () -> (float) random.nextDouble(), now);
-        body = knight ? k.body() : a.body();
+        mind = who.apply(() -> (float) random.nextDouble());
+        this.body = body;
         foe = (float) body.health();
         foeArmor = (float) body.armor();
-        fz = knight ? 6 : 11;
+        fz = away;
     }
 
     // What the player can do.
@@ -177,6 +215,12 @@ final class Duel {
         guard.press(now, guards, true);
     }
 
+    boolean drinks() { return drinking > 0; }
+
+    void drink() {
+        if (flask > 0 && drinking == 0 && !combo.active() && !guard.held()) drinking = DRINK_TICKS;
+    }
+
     void lowerGuard() { guard.hold(false); }
 
     // What the player sees.
@@ -199,10 +243,19 @@ final class Duel {
         now++;
         moveX = 0;
         moveZ = 0;
-        style.act(this);
+        if (drinking > 0) {
+            if (--drinking == 0) {
+                health = Math.min(20, health + DRINK);
+                flask--;
+            }
+            walk(-0.3, 0);
+        } else {
+            style.act(this);
+        }
         player();
         rival();
         fly();
+        shake();
         if (now % HEAL_EVERY == 0 && health > 0) health = Math.min(20, health + 1);
     }
 
@@ -256,7 +309,9 @@ final class Duel {
         }
         if (answer.dodges()) return;
         landed++;
-        hurtFoe(weapon.damage * (critical ? criticals.hit() : combos.hit(index)).damageFraction());
+        float share = mind instanceof OrenMind oren ? oren.takes(now) : mind instanceof YsraMind ysra
+                ? ysra.takes(cycle.busy() || staggered()) : 1;
+        hurtFoe(share * weapon.damage * (critical ? criticals.hit() : combos.hit(index)).damageFraction());
         if (!critical) streak.connect(now, criticals);
     }
 
@@ -269,6 +324,8 @@ final class Duel {
     }
 
     private void stagger(int ticks) {
+        if (mind instanceof OrenMind oren) ticks = oren.reels(ticks, now);
+        if (ticks <= 0) return;
         if (cycle.busy()) end(true);
         staggeredUntil = Math.max(staggeredUntil, now + ticks);
         if (ticks >= 60) breaks++;
@@ -289,17 +346,38 @@ final class Duel {
     private Senses senses() {
         return new Senses(distance(), true, front(), combo.active() ? (int) combo.hitStart() : 0,
                 combo.active() ? combo.hit().impactTick() : 0, 3.3 + combos.reachBonus(),
-                false, false, false, false, true);
+                drinking > 0, false, false, mind instanceof YsraMind
+                        && Math.hypot(fx - CENTRE.x(), fz - CENTRE.z()) > TOWER - 1.4 && further(), true);
+    }
+
+    /** Away from the player there is only the edge. */
+    private boolean further() {
+        double d = Math.max(1e-6, distance());
+        return Math.hypot(fx + (fx - x) / d - CENTRE.x(), fz + (fz - z) / d - CENTRE.z()) > TOWER;
     }
 
     private void rival() {
+        float share = foe / (float) body.health();
+        if (mind instanceof OrenMind oren) {
+            oren.told(share, now < downUntil);
+        } else if (mind instanceof YsraMind ysra) {
+            ysra.told(share, false, true);
+            double out = Math.hypot(fx - CENTRE.x(), fz - CENTRE.z());
+            if (out > TOWER) { // She does not walk off her tower.
+                fx = CENTRE.x() + (fx - CENTRE.x()) * TOWER / out;
+                fz = CENTRE.z() + (fz - CENTRE.z()) * TOWER / out;
+            }
+        }
         if (staggered() || cycle.busy()) {
             if (!staggered()) advance();
             mind.endure(now, senses(), staggered());
             return;
         }
         face(30);
+        boolean fading = mind.stance() == Stance.FADING;
         Plan plan = mind.think(now, senses());
+        if (!fading && mind.stance() == Stance.FADING) goingTo = pillar();
+        if (fading && mind.stance() != Stance.FADING) arrive((YsraMind) mind);
         if (plan.dodge() != Plan.Dodge.NONE) {
             double d = Math.max(1e-6, distance());
             double ux = (fx - x) / d;
@@ -366,13 +444,51 @@ final class Duel {
         if (event == StrikeCycle.Event.LANDS) land(blow);
     }
 
+    private Pillars.Place pillar() {
+        List<Pillars.Place> open = Pillars.without(CENTRE);
+        return Pillars.next(open, new Pillars.Place(fx, fz), List.of(new Pillars.Place(x, z)),
+                ((YsraMind) mind).numbers().blink().clear(), () -> (float) random.nextDouble());
+    }
+
+    private void arrive(YsraMind ysra) {
+        if (goingTo == null) return;
+        if (goingTo.to(new Pillars.Place(x, z)) < ysra.numbers().blink().taken()) {
+            stagger(ysra.numbers().blink().lost());
+            return;
+        }
+        fx = goingTo.x();
+        fz = goingTo.z();
+        blinks++;
+        ysra.arrived(now);
+    }
+
+    private void cast(String of, double speed, float damage, double turn) {
+        double d = Math.max(1e-6, distance());
+        double ux = (x - fx) / d;
+        double uz = (z - fz) / d;
+        double c = Math.cos(Math.toRadians(turn));
+        double s = Math.sin(Math.toRadians(turn));
+        bolts.add(new Bolt(of, new double[] {fx, fz}, (ux * c - uz * s) * speed, (ux * s + uz * c) * speed, damage, new int[] {40}));
+    }
+
     private void land(Blow blow) {
         switch (blow.id()) {
+            case OrenBlows.OATH -> {
+                ((OrenMind) mind).swear(now);
+                oaths++;
+                shock = new double[] {fx, fz};
+                shockAt = now;
+            }
+            case YsraBlows.FAN -> {
+                YsraTuning.Fan f = ((YsraMind) mind).numbers().fan();
+                for (int i = -1; i <= 1; i++) {
+                    cast(blow.id(), ((ArcanistMind) mind).tuning().bolts().speed(), f.damage(), i * f.turn());
+                }
+            }
+            case YsraBlows.DARK -> ((YsraMind) mind).darken();
             case ArcanistBlows.BOLT, ArcanistBlows.CHARGED -> {
                 ArcanistTuning t = ((ArcanistMind) mind).tuning();
-                double d = Math.max(1e-6, distance());
-                bolts.add(new Bolt(new double[] {fx, fz}, (x - fx) / d * t.bolts().speed(), (z - fz) / d * t.bolts().speed(),
-                        blow.id().equals(ArcanistBlows.BOLT) ? t.bolts().damage() : t.bolts().chargedDamage(), new int[] {40}));
+                cast(blow.id(), t.bolts().speed(), blow.id().equals(ArcanistBlows.BOLT) ? t.bolts().damage() : t.bolts().chargedDamage(), 0);
             }
             case ArcanistBlows.REPULSION -> {
                 ArcanistTuning.Repulsion r = ((ArcanistMind) mind).tuning().repulsion();
@@ -394,6 +510,20 @@ final class Duel {
         }
     }
 
+    /** The shock of the oath runs along the floor; nobody jumps here, so it has to be left behind or dashed through. */
+    private void shake() {
+        if (shock == null) return;
+        OrenTuning t = ((OrenMind) mind).numbers();
+        WaveRing ring = new WaveRing(t.oath().reach(), t.oath().speed());
+        int tick = (int) (now - shockAt) + 1;
+        if (ring.over(tick)) {
+            shock = null;
+        } else if (ring.touches(tick, Math.hypot(x - shock[0], z - shock[1]), 0.3, 0) && now > safeUntil) {
+            hurt(OrenBlows.shock(t), t.oath().damage(), false);
+            shock = null;
+        }
+    }
+
     private void fly() {
         for (Iterator<Bolt> it = bolts.iterator(); it.hasNext();) {
             Bolt b = it.next();
@@ -401,7 +531,7 @@ final class Duel {
             double sz = b.at[1];
             double t = Math.clamp(((x - sx) * b.vx + (z - sz) * b.vz) / (b.vx * b.vx + b.vz * b.vz), 0, 1);
             if (Math.hypot(x - sx - b.vx * t, z - sz - b.vz * t) < 0.6 && now > safeUntil) {
-                hurt(null, b.damage, false);
+                hurt(b.of, null, b.damage, false);
                 it.remove();
                 continue;
             }
@@ -411,8 +541,10 @@ final class Duel {
         }
     }
 
+    private boolean hurt(Blow blow, float damage, boolean byHand) { return hurt(blow.id(), blow, damage, byHand); }
+
     /** True if it hurt. */
-    private boolean hurt(Blow blow, float damage, boolean byHand) {
+    private boolean hurt(String what, Blow blow, float damage, boolean byHand) {
         if (now <= safeUntil) return false;
         boolean steel = byHand && blow.guardable();
         if (steel && guard.parries(now, guards.parryTicks())) {
@@ -425,7 +557,11 @@ final class Duel {
         }
         guard.update(now, NONE, combo.active(), guards);
         if (steel && guard.up(now, guards)) {
-            if (!breath.spend(GuardMath.cost(damage, 0, guards), stamina)) guard.breakFor(now, guards.breakTicks());
+            float times = mind instanceof OrenMind oren && oren.sworn(now) ? oren.numbers().oath().guardTimes() : 1;
+            if (!breath.spend(GuardMath.cost(damage, 0, guards) * times, stamina)) {
+                guard.breakFor(now, guards.breakTicks());
+                downUntil = now + guards.breakTicks();
+            }
             return false;
         }
         boolean shaken = now - hurtAt < 10;
@@ -434,8 +570,10 @@ final class Duel {
         lastHurt = damage;
         if (!shaken) hurtAt = now;
         health -= taken * share(taken, armor);
+        drinking = 0;
+        double d_ = distance();
         streak.lose();
-        hurtBy.merge(blow == null ? "bolt" : blow.id(), 1, Integer::sum);
+        hurtBy.merge(what + (d_ > 5 ? " far" : ""), 1, Integer::sum);
         return true;
     }
 

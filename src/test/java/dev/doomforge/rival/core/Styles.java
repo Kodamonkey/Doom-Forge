@@ -33,17 +33,36 @@ final class Styles {
         /** Striking would give up what is left of the dash. */
         private long calmUntil;
 
+        /** Has learnt not to turn round while something is on its way. */
+        private final boolean steady;
+
         Reader(int oneFailsIn) {
+            this(oneFailsIn, false);
+        }
+
+        Reader(int oneFailsIn, boolean steady) {
             this.oneFailsIn = oneFailsIn;
+            this.steady = steady;
         }
 
         @Override
         public void act(Duel d) {
+            if (swears(d)) { // Out of its reach, and back in while he is still on his knee.
+                pressAt = Long.MAX_VALUE;
+                d.lowerGuard();
+                d.walk(d.distance() < 5.4 ? -1 : 0, 0);
+                return;
+            }
             watch(d);
             if (d.now >= pressAt) {
                 pressAt = Long.MAX_VALUE;
                 if (dashes) {
-                    if (d.dash(0.2, weave)) calmUntil = d.now + 7;
+                    if (d.dash(0.2, weave)) {
+                        calmUntil = d.now + 7;
+                    } else if (steady && (d.cycle.busy() || d.bolts() > 0)) {
+                        pressAt = d.now + 1; // It has just dashed: as soon as it can.
+                        d.walk(0.3, weave);
+                    }
                 } else {
                     d.raiseGuard();
                     lowerAt = d.now + 9;
@@ -62,6 +81,14 @@ final class Styles {
             } else if (openAt == 0) {
                 openAt = d.now + 3;
             }
+            if (d.flask > 0 && d.health < 10 && !coming && d.now >= calmUntil) {
+                boolean away = d.distance() > 6.5 && !d.cycle.busy() && !d.boltComesWithin(20);
+                if (away || d.staggered() && d.staggeredUntil - d.now > 26) {
+                    d.drink();
+                    return;
+                }
+                if (open && d.dash(-1, 0.2 * weave)) return;
+            }
             Stance stance = d.mind.stance();
             boolean opening = open && d.now >= openAt
                     || magic && !coming && stance != Stance.AEGIS && stance != Stance.STEP;
@@ -79,11 +106,11 @@ final class Styles {
 
         /** Straight at it while its hands are down, sideways while it casts; the dash makes up for its running away. */
         private void chase(Duel d, Stance stance, boolean coming) {
-            if (d.now >= weaveAt) {
+            boolean casts = d.cycle.busy() || d.bolts() > 0;
+            if (d.now >= weaveAt && !(steady && casts)) {
                 weave = -weave;
                 weaveAt = d.now + 14 + d.random.nextInt(10);
             }
-            boolean casts = d.cycle.busy() || d.bolts() > 0;
             if (stance == Stance.AEGIS && d.distance() < 4) {
                 d.walk(-0.3, weave);
             } else if (!casts && !coming && d.distance() > 3.5 && d.distance() < 9 && stance != Stance.AEGIS) {
@@ -97,11 +124,13 @@ final class Styles {
         /** A new warning: decides when to answer it, and how. */
         private void watch(Duel d) {
             Blow blow = d.blow();
+            if (blow != null && !hurts(blow)) return;
             if (blow == null || d.cycle.phase() != StrikePhase.WINDUP) {
                 if (blow == null) seen = null;
                 return;
             }
             if (blow == seen && d.cycle.index() == seenIndex) return;
+            if (steady && blow.power() == BlowPower.MAGIC && d.distance() > 5) return; // Not yet: it may still get closer.
             seen = blow;
             seenIndex = d.cycle.index();
             if (d.random.nextInt(oneFailsIn) == 0) return;
@@ -115,6 +144,14 @@ final class Styles {
             double early = (steel ? 2.5 : bolt ? 0 : 3) + d.random.nextGaussian() * 1.3;
             pressAt = Math.max(reacts, Math.round(lands - early));
         }
+    }
+
+    /** Putting out the light does nothing to anybody. */
+    private static boolean hurts(Blow blow) { return !blow.id().equals(YsraBlows.DARK); }
+
+    /** He is swearing, or has just done it: nothing reaches him and the ground is about to shake. */
+    private static boolean swears(Duel d) {
+        return d.blow() != null && d.blow().id().equals(OrenBlows.OATH) && d.cycle.elapsed() < d.blow().windup() + 11;
     }
 
     /**
@@ -131,8 +168,12 @@ final class Styles {
                 if (d.now >= lowerAt || d.staggered()) d.lowerGuard();
                 return;
             }
+            if (swears(d)) {
+                d.walk(d.distance() < 5.4 ? -1 : 0, 0);
+                return;
+            }
             Blow blow = d.blow();
-            boolean comes = blow != null && d.cycle.phase() == StrikePhase.WINDUP;
+            boolean comes = blow != null && hurts(blow) && d.cycle.phase() == StrikePhase.WINDUP;
             int left = comes ? blow.windup() - d.cycle.elapsed() : 0;
             if (comes && blow.parryable()) {
                 if (left <= 3) {
@@ -142,7 +183,8 @@ final class Styles {
                 return;
             }
             boolean flying = d.boltComesWithin(3) || comes && left <= 1 && d.distance() < 5
-                    && (blow.id().equals(ArcanistBlows.BOLT) || blow.id().equals(ArcanistBlows.CHARGED));
+                    && (blow.id().equals(ArcanistBlows.BOLT) || blow.id().equals(ArcanistBlows.CHARGED)
+                    || blow.id().equals(YsraBlows.FAN));
             if (flying || comes && blow.power() == BlowPower.UNSTOPPABLE && left <= 4
                     || comes && blow.id().equals(ArcanistBlows.REPULSION) && left <= 3) {
                 if (d.dash(0.6, way)) way = -way;
