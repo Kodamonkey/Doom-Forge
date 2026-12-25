@@ -7,6 +7,7 @@ import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.SorcerySounds;
 import dev.doomforge.sorcery.client.SorceryKeys;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.Vec;
@@ -87,6 +88,7 @@ final class DefenseScenes {
             front = t.spawn(EntityType.HUSK, 2, 0, false);
         }).at(0, () -> t.tap(SorceryKeys.AEGIS)).at(4, () -> hurt = t.server(p -> front.doHurtTarget(p)))
                 .shots(t, 3, 5, 6, 7, 9).at(10, () -> t.check("a blow from the front does nothing",
-                        !hurt && t.health(t.server(p -> p)) == 20, hurt + " " + t.server(p -> p.getHealth())));
+                        !hurt && t.health(t.server(p -> p)) == 20, hurt + " " + t.server(p -> p.getHealth())))
+                .at(10, () -> t.check("and the shield is heard to stop it", t.heard(SorcerySounds.AEGIS_BLOCK), ""));
     }
 }

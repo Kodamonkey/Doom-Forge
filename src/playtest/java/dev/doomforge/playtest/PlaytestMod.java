@@ -7,6 +7,7 @@ import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(value = "doomforge_playtest", dist = Dist.CLIENT)
@@ -16,6 +17,7 @@ public final class PlaytestMod {
         // First, because real keys arrive before the tick starts and the mod reads them at its beginning.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ClientTickEvent.Pre e) -> play.tick());
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> play.frame());
+        NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> play.sound(e));
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles e) -> play.turnCamera(e));
         NeoForge.EVENT_BUS.addListener((CalculateDetachedCameraDistanceEvent e) -> play.placeCamera(e));
     }
