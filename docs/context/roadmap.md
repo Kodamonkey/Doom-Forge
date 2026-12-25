@@ -69,6 +69,7 @@ Preguntas abiertas para el dueño (salieron de la revisión; el código no las r
 
 Pendientes menores de la revisión final de la Parte 1 (2026-12-25), sin corregir:
 
+- Un dash con la Égida puesta deja sus partículas delante de los ojos un instante, en primera persona (visto en la lámina `flow-bolt-aegis-dash`, 2026-12-25).
 - **Antes de publicar:** nada avisa si Epic Fight sigue instalado junto al mod. Declararlo incompatible choca con la regla 1 de `AGENTS.md`: lo decide el dueño.
 - Con `staminaMax` menor que 3 el dash queda imposible sin aviso; falta decirlo en el comentario de la opción.
 
