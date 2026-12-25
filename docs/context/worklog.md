@@ -17,6 +17,28 @@ Plantilla:
 
 ---
 
+## 2026-12-25 · Peleas, Parte 1: sin Epic Fight, con estamina propia
+
+**Quién:** Claude (asistente), a pedido del dueño, que hizo antes una copia de sus mundos
+**Qué se hizo:** en la rama `peleas-parte-1`, sin juntar con `main`, un commit por tarea:
+- Estamina propia, con su barra y sus opciones.
+- Un solo lugar decide qué defensa para un golpe: `DefenseListener`.
+- Epic Fight fuera: el puente, la dependencia y el modo batalla.
+- Escenas nuevas: `stamina-*`, `defense-order`, `aegis-blow`, `old-world-open`. `combat-off` y `farness-fall` cambiaron a lo que pasa ahora.
+- Documentos al día. Detalles y razones en D-063.
+**Comprobado** (compilado o visto correr):
+- `./gradlew build` en verde.
+- `runPlaytest` completo: 327 comprobaciones, 0 fallos; miradas las 149 láminas.
+- `runServer` llega a `Done (`, también con su mundo viejo.
+- Un mundo hecho con Epic Fight abre sin él: 10 comprobaciones, 0 fallos. Solo se pierde lo de Epic Fight.
+**Leído, sin comprobar:** nada nuevo.
+**Falló o quedó raro:**
+- `stamina-refused` esperaba ver el valor adelantado de la barra un tick después; en un solo jugador la respuesta del servidor llega antes. Ahora comprueba el gesto, que prueba lo mismo.
+- El mundo del dueño no se abrió. El mundo de prueba viejo está en `build/old-world` y el del servidor, de antes del cambio, en `build/server-world-before`: `gradlew clean` borra los dos.
+**Sigue:** que el dueño juegue `pruebas-peleas-parte-1.md`, y el plan de la Parte 2 (guardia, parry y el zombi que avisa).
+
+---
+
 ## 2026-12-25 · Diseño de las peleas estilo souls
 
 **Quién:** Claude (asistente) y el dueño, en conversación (24 y 25 de diciembre)

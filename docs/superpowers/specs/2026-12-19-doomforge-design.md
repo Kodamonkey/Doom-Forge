@@ -5,6 +5,8 @@
 - **Nombre:** DoomForge, identificador `doomforge` (D-008, elegido por el dueño el 2026-12-20)
 - **Base de hechos:** `docs/context/research/` (investigación verificada del 2026-12-19). Nada de esa investigación se compiló ni se ejecutó; son lecturas de código fuente y documentación.
 
+> **Desde D-063 el mod no usa Epic Fight.** Lo que este documento dice de su puente, su estamina, su modo batalla o su bloqueo de movimiento ya no aplica. Las etiquetas son `doomforge:bypass_dodge` y `doomforge:unblockable`; las defensas se deciden en `DefenseListener`.
+
 ## 1. Intención
 
 Convertir el combate de Minecraft en el de un RPG de acción: el jugador gana porque mejora él, no solo su equipo.

@@ -18,20 +18,20 @@ Las pruebas que piden modo batalla solo se pueden hacer con `combatEnabled = fal
 
 - [ ] `/doomforge debug essence status` dice `essence=100.00/100.00`. No se ve ninguna barra verde.
 - [ ] `/doomforge debug essence set 40`: aparece una barra verde centrada, encima de donde va la barra de estamina. Se llena en unos 15 s y desaparece al llenarse.
-- [ ] Gastar estamina (`/doomforge debug drain 5`, fuera del modo batalla) y repetir el paso anterior: la barra verde queda justo **encima** de la azul, sin taparla.
+- [ ] Gastar estamina (`/doomforge debug drain 5`) y repetir el paso anterior: la barra verde queda justo **encima** de la azul, sin taparla.
 - [ ] `essence set 40`, salir del mundo y volver a entrar: la esencia sigue cerca de 40 (más lo que se recargó).
 - [ ] `essence set 40` y morir (`/kill`): al renacer, `status` dice 100.
 - [ ] F1 oculta la barra.
 
 ## 2. Teclas y Repulsión (Tarea 4)
 
-- [ ] En Opciones → Controles aparece la categoría "DoomForge: hechicería" con V, B y N. Anota si alguna choca con una tecla de Epic Fight.
+- [ ] En Opciones → Controles aparece la categoría "DoomForge: hechicería" con V, B y N. ~~Anota si alguna choca con una tecla de Epic Fight.~~
 - [ ] Rodeado de 3 o 4 zombis, apretar N: salen despedidos hacia afuera y un poco hacia arriba, con un anillo verde y un sonido. La barra verde baja 30.
 - [ ] Apretar N otra vez enseguida: suena el chasquido y no pasa nada (6 s de recarga).
 - [ ] Con un lobo domesticado y un aldeano al lado: la Repulsión no los mueve.
 - [ ] Montado en un cerdo con montura, un strider o un caballo, apretar N: la montura no recibe daño ni sale empujada; los mobs cercanos, sí.
 - [ ] Con la esencia en 20 (`essence set 20`), apretar N: chasquido, no pasa nada.
-- [ ] En modo batalla, en medio de un ataque con espada, apretar N: suena el chasquido, no empuja ni gasta esencia. Al terminar el ataque, sí funciona.
+- ~~En modo batalla, en medio de un ataque con espada, apretar N: suena el chasquido.~~ Ya no hay modo batalla (D-063); la Repulsión corta el tajo (D-057).
 - [ ] Matar a un zombi con la Repulsión: el mensaje de muerte en el chat se lee bien (no muestra una clave como `death.attack.doomforge...`).
 
 ## 3. Descarga arcana (Tarea 5)
@@ -44,7 +44,7 @@ Las pruebas que piden modo batalla solo se pueden hacer con `combatEnabled = fal
 - [ ] Disparar a una pared: el proyectil desaparece con partículas y no rompe nada.
 - [ ] Disparar al cielo: desaparece a unos 40 bloques.
 - [ ] Disparar seguido: como máximo dos disparos por segundo.
-- [ ] **Cámara de Epic Fight:** en tercera persona y modo batalla, disparar hacia donde apunta la cámara. Anota si a veces sale hacia el frente del personaje en vez de hacia la cámara (si pasa, se sube `aimToleranceDegrees` en la configuración).
+- ~~**Cámara de Epic Fight:** en tercera persona y modo batalla, disparar hacia donde apunta la cámara.~~ Ya no está (D-063).
 - [ ] (Opcional, si tienes un mundo en el End) una Descarga contra el dragón le hace daño.
 
 ## 4. Égida (Tarea 6)
@@ -52,7 +52,7 @@ Las pruebas que piden modo batalla solo se pueden hacer con `combatEnabled = fal
 - [ ] Un esqueleto a unos 8 a 10 bloques, de frente. Apretar B justo cuando dispara: aparece el arco verde y la flecha rebota hacia él (a media velocidad; desde más lejos puede caer antes de llegar). Si lo mata, el chat dice que lo mataste tú.
 - [ ] La flecha devuelta que cae al suelo **no** se puede recoger (las flechas de esqueleto nunca se recogen).
 - [ ] Un zombi de frente, pegado a ti: con la Égida arriba no hace daño y suena el escudo agudo. De espaldas al zombi, sí hace daño.
-- [ ] Con la Égida arriba, atacar con la espada en modo batalla: sigue bloqueando mientras dura el ataque.
+- [ ] Con la Égida arriba, atacar con la espada: sigue bloqueando mientras dura el ataque.
 - [ ] Caer desde 10 bloques con la Égida arriba: el daño de caída entra igual.
 - [ ] Un creeper que explota de frente con la Égida arriba: el daño de la explosión entra.
 - [ ] Una bruja te lanza una poción de daño de frente: la poción desaparece con la señal de bloqueo, sin volver hacia la bruja y sin salpicarte (D-041, D-044).
@@ -67,7 +67,7 @@ La barra de estamina de la Etapa 1 también subió unos píxeles.
 - [ ] Gasta esencia y cambia de casilla en la barra rápida: el nombre del objeto se ve entero, debajo de la barra verde.
 - [ ] Con armadura, come una manzana dorada (dos filas de corazones): las barras verde y azul suben y quedan por encima, sin taparla.
 - [ ] Bajo el agua (burbujas) y montado a caballo (corazones del caballo): las barras quedan por encima.
-- [ ] En modo batalla, la barra de estamina propia de Epic Fight (abajo a la derecha) no choca con la verde.
+- ~~En modo batalla, la barra de estamina propia de Epic Fight no choca con la verde.~~ Ya no está (D-063).
 - [ ] Anota si un mensaje breve sobre la barra rápida (por ejemplo "Pulsa Mayús para desmontar") queda tapado por las barras mientras se muestra.
 
 ## 6. Matriz (Tarea 7)

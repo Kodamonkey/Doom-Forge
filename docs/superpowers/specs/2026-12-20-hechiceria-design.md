@@ -5,6 +5,8 @@
 - **Viene de:** backlog "Hechicería tecnológica" (D-026, sección 15 del diseño general `2026-12-19-doomforge-design.md`)
 - **Orden:** el dueño eligió hacerla **antes** de la Etapa 2 (enemigos duelistas). Esto cambia el orden que proponía D-026.
 
+> **Desde D-063 el mod no usa Epic Fight.** Lo que este documento dice de su puente, su estamina, su modo batalla o su bloqueo de movimiento ya no aplica. Las etiquetas son `doomforge:bypass_dodge` y `doomforge:unblockable`; las defensas se deciden en `DefenseListener`.
+
 ## 1. Intención
 
 El dueño quiere poderes de hechicero que mezclan magia y tecnología, inspirados en un villano de cómic que une hechicería y ciencia. Sus palabras: "quiero que la magia salga desde mí". A largo plazo imagina un "mod de industria, pero con magia", con máquinas que crean cosas. Para empezar pidió un concepto más pequeño: **solo la magia que sale del jugador**.

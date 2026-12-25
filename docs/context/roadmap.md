@@ -9,9 +9,9 @@
 | 0. Preparación | Herramientas instaladas, investigación, diseño, plan | **Hecha** (2026-12-19) | | |
 | 1. Movilidad | Doble salto, dash (en el aire y en el suelo) con invulnerabilidad, control aéreo, movimiento ágil en el suelo, estamina | **Hecha** (2026-12-20); el dueño la probó en el juego | Sección 7 del diseño | `docs/superpowers/plans/2026-12-19-etapa-1-movilidad.md` |
 | 2. Hechicería y duelistas | Hechicería (2a), Filo arcano (2b), Caballero rúnico y sistema de duelo (2c), Arcanista renegado (2d), esquive en mobs de Minecraft (2e) (D-037) | En curso (Parte 2a) | `docs/superpowers/specs/2026-12-20-etapa-2-design.md` (incluye `2026-12-20-hechiceria-design.md`, aprobado) | Uno por parte (D-040). 2a: `docs/superpowers/plans/2026-12-21-etapa-2a-hechiceria.md` |
-| Combate propio | Combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos (D-045, D-046) | En curso (paso 1); diseño aprobado (2026-12-21) | `docs/superpowers/specs/2026-12-21-combate-propio-design.md` | Uno por paso. Paso 1: `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md` |
+| Combate propio | Combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos (D-045, D-046) | Pasos 1 a 3 construidos (combo; estamina propia y Epic Fight fuera, 2026-12-25). La guardia, el parry y los enemigos siguen en "Peleas estilo souls"; la cámara de hombro, después | `docs/superpowers/specs/2026-12-21-combate-propio-design.md` | Uno por paso. Paso 1: `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md` |
 | Cuerpo, dos hechizos y equipo | Steve articulado con gestos para cada habilidad; Lejanía y Convergencia con la mano en primera persona; vesperita: herramientas, armas y armadura (D-051, D-053 a D-057) | Construido, revisado y probado por agentes (2026-12-24); falta la opinión del dueño | `docs/superpowers/specs/2026-12-24-cuerpo-hechizos-equipo-design.md` | `docs/superpowers/plans/2026-12-24-cuerpo-hechizos-equipo.md` |
-| Peleas estilo souls | Quitar Epic Fight; guardia, parry y crítico; enemigos que avisan; lápida; Caballero y Arcanista con revancha (D-052, D-058 a D-062) | Diseño aprobado y plan de la Parte 1 escrito (2026-12-25); sin construir | `docs/superpowers/specs/2026-12-25-peleas-design.md` | Uno por parte. Parte 1: `docs/superpowers/plans/2026-12-25-peleas-parte-1.md` |
+| Peleas estilo souls | Quitar Epic Fight (hecho); guardia, parry y crítico; enemigos que avisan; lápida; Caballero y Arcanista con revancha (D-052, D-058 a D-062) | En curso: Parte 1 hecha (2026-12-25); sigue el plan de la Parte 2 | `docs/superpowers/specs/2026-12-25-peleas-design.md` | Uno por parte. Parte 1: `docs/superpowers/plans/2026-12-25-peleas-parte-1.md` |
 | 3. La Bruma | Zonas de niebla, temporizador, Farol de guarda, aparición de mobs, botín | Sin empezar | Sección 9 (a nivel de enfoque) | Por escribir |
 | 4. Primera persona | Indicadores de borde, archivos de punto de vista, opciones de comodidad | Sin empezar | Sección 10 (a nivel de enfoque) | Por escribir |
 
@@ -23,8 +23,8 @@ Peleas estilo souls: mobs difíciles, rápidos e inteligentes que se superan por
 
 | Orden propuesto | Qué | Estado |
 |---|---|---|
-| 1 | Guardia y parry, con postura que se rompe | Sin diseñar en detalle; base en el paso 4 del combate propio (D-046). Resolver antes qué pasa con estamina propia y quitar Epic Fight, que D-046 ponía primero |
-| 2 | Mobs más rápidos y listos, nuevos y de Minecraft: golpes que se leen, esquivan, castigan, se coordinan | Hay diseño de la Etapa 2 (2c Caballero rúnico, 2d Arcanista, 2e mobs de Minecraft) por rehacer sin Epic Fight |
+| 1 | Guardia y parry, con postura que se rompe | Sin diseñar en detalle; base en el paso 4 del combate propio (D-046). La estamina propia y quitar Epic Fight, que iban antes, están hechos (D-063) |
+| 2 | Mobs más rápidos y listos, nuevos y de Minecraft: golpes que se leen, esquivan, castigan, se coordinan | Hay diseño de la Etapa 2 (2c Caballero rúnico, 2d Arcanista, 2e mobs de Minecraft) por rehacer; Epic Fight ya no está |
 | 3 | Espada, magia y dash encadenados sin cortes; Filo arcano (espada encantada con magia, 2b) | Base hecha: las animaciones ya se encadenan (D-057). El Filo arcano, sin empezar. La tecla H está reservada para el Filo arcano |
 | 4 | Jefes y la Bruma | Jefes: idea nueva, sin diseño. Bruma: Etapa 3 |
 
@@ -34,10 +34,11 @@ Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
 
 La Etapa 1 está cerrada (2026-12-20). El dueño eligió seguir con la Etapa 2, ahora "hechicería y duelistas" (D-037).
 
-- **Cambio de rumbo (2026-12-21, D-045, D-046):** DoomForge deja de depender de Epic Fight, de a poco. El diseño del combate propio está escrito y revisado: `docs/superpowers/specs/2026-12-21-combate-propio-design.md`, en la rama `combate-propio`. El dueño lo aprobó el 2026-12-21. **En curso: el paso 1 (combo de espada)**, con el plan `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md`. Orden: combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos, rediseño de enemigos. Las Partes 2b a 2e quedan en pausa hasta el rediseño de enemigos.
+- **Cambio de rumbo (2026-12-21, D-045, D-046):** DoomForge decidió dejar de depender de Epic Fight, y desde el 2026-12-25 ya no lo usa (D-063). El diseño del combate propio está escrito y revisado: `docs/superpowers/specs/2026-12-21-combate-propio-design.md`, en la rama `combate-propio`. El dueño lo aprobó el 2026-12-21. El paso 1 (combo de espada) está construido, con el plan `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md`. Orden: combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos, rediseño de enemigos. Las Partes 2b a 2e quedan en pausa hasta el rediseño de enemigos.
 - **Bloquea el cierre del paso 1:** que el dueño juegue la lista corta de `docs/context/pruebas-combate-paso-1.md` y vea las decisiones D-047 a D-050.
-- **Bloquea el cierre de "Cuerpo, dos hechizos y equipo":** que el dueño juegue `docs/context/pruebas-cuerpo-hechizos-equipo.md`, vea D-053 a D-057 y diga si le importa la rueda de gestos de Epic Fight (tecla Y). Está en la rama `cuerpo-hechizos-equipo`, sin juntar con `main`.
-- **Bloquea lo que sigue:** antes de construir la Parte 1 de las peleas (`docs/superpowers/specs/2026-12-25-peleas-design.md`), que el dueño haga una copia de sus mundos y dé el visto bueno para construir.
+- **Bloquea el cierre de "Cuerpo, dos hechizos y equipo":** que el dueño juegue `docs/context/pruebas-cuerpo-hechizos-equipo.md` y vea D-053 a D-057. Está en la rama `cuerpo-hechizos-equipo`, sin juntar con `main`.
+- **Lo que sigue:** escribir el plan de la Parte 2 de las peleas (guardia, parry y el zombi que avisa; `docs/superpowers/specs/2026-12-25-peleas-design.md`). Nada lo bloquea. La Parte 1 está en la rama `peleas-parte-1`, sin juntar con `main`.
+- **Bloquea el cierre de la Parte 1:** que el dueño juegue `docs/context/pruebas-peleas-parte-1.md` y vea D-063.
 - El dueño aprobó el diseño de la Etapa 2 el 2026-12-20 (`docs/superpowers/specs/2026-12-20-etapa-2-design.md`).
 - El código de las Tareas 1 a 6 de la Parte 2a está hecho y revisado (2026-12-21), incluida la revisión final de toda la rama y sus correcciones.
 - **Bloquea el cierre de la Parte 2a:** las pruebas del dueño en el juego de las Tareas 3 a 7 (la Tarea 7 es la matriz completa), en la lista `docs/context/pruebas-etapa-2a.md`. Se le entregan juntas, después de la revisión final, y no tarea por tarea (D-042).
@@ -47,6 +48,17 @@ Preguntas abiertas para el dueño (salieron de la revisión; el código no las r
 
 - La Repulsión empuja y hiere a otros jugadores aunque el servidor tenga el PvP apagado. ¿Debe respetar el PvP apagado?
 - La Descarga arcana ahora golpea al dragón del End (a través de sus partes); antes lo atravesaba sin hacerle daño. ¿Está bien así?
+
+## Peleas, Parte 1: tareas
+
+| # | Tarea | Estado |
+|---|---|---|
+| 1 | Un mundo hecho con Epic Fight, guardado | Hecha (2026-12-25) |
+| 2 | Reglas de la estamina | Hecha (2026-12-25) |
+| 3 | La estamina en el juego | Hecha y jugada por un agente (2026-12-25); falta que el dueño diga cómo se siente |
+| 4 | Un solo punto de defensas | Hecha y jugada por un agente (2026-12-25) |
+| 5 | Quitar Epic Fight | Hecha; mundo viejo, servidor y partida completa probados por un agente (2026-12-25) |
+| 6 | Documentos y cierre | Hecha (2026-12-25) |
 
 ## Combate propio, paso 1: tareas
 
@@ -96,7 +108,7 @@ Añadido el 2026-12-20 a pedido del dueño: movimiento ágil. En el suelo el per
 
 Ideas que salieron del diseño y quedaron fuera a propósito. Se deciden después de jugar la Etapa 1.
 
-- Animaciones propias de doble salto y dash (requiere Blender y el exportador de Epic Fight).
+- ~~Animaciones propias de doble salto y dash.~~ Hechas el 2026-12-24 (D-053).
 - ~~Ajustes al movimiento en el suelo.~~ Hecho el 2026-12-20 a pedido del dueño (D-035).
 - Sonidos propios en lugar de los de Minecraft.
 
@@ -121,6 +133,5 @@ Ideas aceptadas que todavía no tienen etapa. Cada una pasa por su propia sesió
 
 ## Riesgos que hay que vigilar
 
-- La línea 1.21.1 de Epic Fight no publica desde el 2026-05-31. Los errores que encontremos son permanentes.
 - El ecosistema puede moverse a Minecraft 26.x.
 - La carpeta del proyecto tiene un espacio en el nombre (`mod minecraft`). Si Gradle falla por eso, hay que moverla.

@@ -1,8 +1,8 @@
 # Tecnología y versiones
 
-Última actualización: 2026-12-19.
+Última actualización: 2026-12-25.
 
-**Nivel de certeza:** salvo donde se indica, todo lo de este archivo se **leyó** en fuentes primarias el 2026-12-19 (archivos de la plantilla oficial, metadatos de Maven, API de Modrinth, código fuente de NeoForge). Nada se ha compilado todavía. Cuando algo se compruebe, anótalo en "Comprobado en el workspace". Este archivo manda sobre los valores repetidos en el diseño y en los planes.
+**Nivel de certeza:** salvo donde se indica, todo lo de este archivo se **leyó** en fuentes primarias el 2026-12-19 (archivos de la plantilla oficial, metadatos de Maven, API de Modrinth, código fuente de NeoForge). Lo compilado o visto correr está en "Comprobado en el workspace". Cuando algo se compruebe, anótalo en "Comprobado en el workspace". Este archivo manda sobre los valores repetidos en el diseño y en los planes.
 
 ## Instalado en la máquina de desarrollo
 
@@ -20,13 +20,11 @@
 |---|---|---|
 | Minecraft | `1.21.1` | |
 | NeoForge (desarrollo) | `21.1.268` | Última de la línea 21.1.x en el Maven de NeoForged |
-| NeoForge (mínimo para jugadores) | `[21.1.219,)` | El mínimo que declara Epic Fight |
+| NeoForge (mínimo para jugadores) | `[21.1.219,)` | Lo pedía Epic Fight, que ya no se usa (D-063). Se deja igual: es lo que se declaró siempre. No se probó con una versión anterior a la 21.1.268 |
 | Plugin ModDevGradle | `net.neoforged.moddev` `2.0.150` | El de la plantilla. Existe la 2.0.151 |
 | Gradle wrapper | `9.2.1` | El de la plantilla |
 | Java | `21` | |
 | Parchment | Minecraft `1.21.1`, mapeos `2024.11.17` | Última versión para 1.21.1 |
-| Epic Fight | `21.17.3.1-mc1.21.1-neoforge` | Última publicada (2026-05-31) |
-| Rango de Epic Fight | `[21.17.3.1,21.18)` | Cerrado, porque su API no es estable. **Sin confirmar:** depende de que el jar declare `21.17.3.1` y no `21.17.3`; lo comprueba la Tarea 1 |
 | JUnit | BOM `5.10.2` | Elección conservadora. Comprobado (`./gradlew test`) |
 | Gson, solo en pruebas | `2.10.1` | La que trae Minecraft 1.21.1. Lee las animaciones del mod en `SwordClipsTest` (2026-12-24) |
 
@@ -44,39 +42,6 @@ Lo que hay que saber de la plantilla:
 - Las tareas de ejecución se llaman `runClient`, `runServer`, `runGameTestServer` y `runData`.
 - `runGameTestServer` falla si no hay ninguna prueba de juego registrada. No la uses todavía.
 - El directorio de ejecución es `run/`.
-
-## Dependencia de Epic Fight
-
-```groovy
-repositories {
-    exclusiveContent {
-        forRepository { maven { name = "Modrinth"; url = "https://api.modrinth.com/maven" } }
-        filter { includeGroup "maven.modrinth" }
-    }
-}
-dependencies {
-    implementation "maven.modrinth:epic-fight:21.17.3.1-mc1.21.1-neoforge"
-}
-```
-
-- La versión tiene que ser el número completo. `21.17.3.1` a secas devuelve 404.
-- Usa la 21.17.3.1, no la 21.17.3: la primera arregla un fallo por una dependencia obligatoria no declarada.
-- Modrinth Maven no publica dependencias transitivas. Epic Fight compila contra `architectury`, `creativecore`, `playerrevive` y `simply-swords`. Si al ejecutar aparece una clase faltante de alguno, hay que añadirlo a mano.
-- No hay un jar "solo API": se compila contra el jar completo.
-- Alternativa verificada: `curse.maven:epic-fight-mod-405076:8175609`.
-
-En `neoforge.mods.toml`:
-
-```toml
-[[dependencies.${mod_id}]]
-    modId="epicfight"
-    type="required"
-    versionRange="${epicfight_version_range}"
-    ordering="AFTER"
-    side="BOTH"
-```
-
-Usa `type="required"`. La clave antigua `mandatory=true` que aparece en algunos complementos no es la documentada.
 
 ## Mixins (si algún día hacen falta)
 
@@ -98,8 +63,6 @@ Archivo `src/main/resources/doomforge.mixins.json`, según el generador oficial:
 
 Y en el toml: `[[mixins]] config="${mod_id}.mixins.json"`.
 
-No copies el archivo de mixins de Epic Fight como modelo: tiene `"required": false` y una entrada de mapeo que no existe.
-
 Sin procesador no hay validación al compilar: un mixin mal apuntado falla al abrir el juego.
 
 ## APIs de NeoForge 1.21.1 que usa el diseño
@@ -118,7 +81,7 @@ Todas vistas en el código de la rama 1.21.1 de NeoForge.
 | HUD | `RegisterGuiLayersEvent#registerAbove(...)`; `LayeredDraw.Layer#render(GuiGraphics, DeltaTracker)` |
 | Caída | `LivingFallEvent` (cancelable, `setDistance`, `setDamageMultiplier`) |
 | Niebla | `ViewportEvent.RenderFog` (**hay que cancelarlo para que los valores se apliquen**) y `ViewportEvent.ComputeFogColor` |
-| Daño entrante | `LivingIncomingDamageEvent` (cancelable, `getSource()`, `getEntity()`). Solo servidor. Epic Fight procesa su daño desde este mismo evento con prioridad normal |
+| Daño entrante | `LivingIncomingDamageEvent` (cancelable, `getSource()`, `getEntity()`). Solo servidor. El mod lo escucha en un solo lugar, `DefenseListener` |
 | Enviar mensajes | `PacketDistributor.sendToServer(payload)` (solo cliente) y `PacketDistributor.sendToPlayer(ServerPlayer, payload)`. Los manejadores corren en el hilo principal por defecto |
 | Manejador de red | `IPayloadHandler<T>`: `handle(T payload, IPayloadContext context)` |
 | Comandos | `RegisterCommandsEvent` va en `NeoForge.EVENT_BUS`, no en el bus del mod |
@@ -147,14 +110,17 @@ Las filas desde "Daño entrante" las leyó un revisor en el código de NeoForge 
 | Tipo | Estado |
 |---|---|
 | JUnit sobre el núcleo puro | Lo que usa la Etapa 1. `./gradlew test` |
-| `unitTest { enable() }` de ModDevGradle (Minecraft cargado) | Sin usar. No está verificado que Epic Fight cargue en ese entorno |
+| `unitTest { enable() }` de ModDevGradle (Minecraft cargado) | Sin usar |
 | GameTest | Sin usar |
 
 ## Comprobado en el workspace
 
 - **2026-12-20, primera compilación:** `./gradlew build` terminó con `BUILD SUCCESSFUL in 2m 57s` (**comprobado**). Gradle corrió con el JDK 25 por defecto (Launcher JVM 25.0.5.1); el toolchain compiló con el JDK 21 (daemon hijo). No hizo falta `JAVA_HOME` apuntando al 21, y la ruta con espacio (`mod minecraft`) no dio problemas.
-- **2026-12-20, versión de Epic Fight:** el jar `epic-fight-21.17.3.1-mc1.21.1-neoforge.jar` declara `version = "21.17.3.1"` en su `META-INF/neoforge.mods.toml` (**comprobado**). El rango `[21.17.3.1,21.18)` queda como está. Epic Fight declara NeoForge `[21.1.219,)` y Minecraft `[1.21.1]`.
 - **2026-12-20, plugin ModDevGradle:** la plantilla traía `2.0.151`; se fijó `2.0.150`.
-- **2026-12-20, `./gradlew runServer` (sin EULA):** arrancó con `DoomForge 0.1.0` y Epic Fight cargados, sin `Missing or unsupported mandatory dependencies` ni clases faltantes de `architectury`, `creativecore`, `playerrevive` o `simplyswords`, y llegó a `Done (4.850s)!` (**comprobado**). En este entorno no se creó `run/eula.txt` (ningún agente lo tocó): el servidor de desarrollo de NeoForge no lo exigió. El EULA sigue pendiente para el dueño si el archivo aparece. Cómo se detuvo: `runServer` no termina solo y `stop` no llega por la entrada estándar; se lanzó con `nohup ./gradlew runServer > log &`, se esperó `Done (` en `run/logs/latest.log`, y se terminó por su PID el proceso `java` (JDK 21) hijo del daemon de Gradle cuya línea de comandos contiene `-Dfml.modFolders=doomforge`, y después `./gradlew --stop`. El cierre forzado hace que Gradle informe `BUILD FAILED`; es esperado.
+- **2026-12-20, `./gradlew runServer` (sin EULA):** arrancó con `DoomForge 0.1.0` cargado, sin `Missing or unsupported mandatory dependencies`, y llegó a `Done (4.850s)!` (**comprobado**). En este entorno no se creó `run/eula.txt` (ningún agente lo tocó): el servidor de desarrollo de NeoForge no lo exigió. El EULA sigue pendiente para el dueño si el archivo aparece. Cómo se detuvo: `runServer` no termina solo y `stop` no llega por la entrada estándar; se lanzó con `nohup ./gradlew runServer > log &`, se esperó `Done (` en `run/logs/latest.log`, y se terminó por su PID el proceso `java` (JDK 21) hijo del daemon de Gradle cuya línea de comandos contiene `-Dfml.modFolders=doomforge`, y después `./gradlew --stop`. El cierre forzado hace que Gradle informe `BUILD FAILED`; es esperado.
+- **2026-12-20, APIs de NeoForge:** compilan con estos nombres `PlayerTickEvent.Post`, `LivingFallEvent`, `PlayerFlyableFallEvent`, `LivingIncomingDamageEvent`, `AttachmentType.builder`, `NeoForgeRegistries.ATTACHMENT_TYPES`, `RegisterPayloadHandlersEvent#registrar("1")` con `playToServer`/`playToClient`, `PacketDistributor.sendToPlayer`, `ModConfigSpec`, `Player#mayFly()` e `ItemStack#canElytraFly(LivingEntity)` (**comprobado**).
+- **2026-12-24, retocar animaciones sin reiniciar:** el juego de desarrollo lee los recursos de `build/resources/main`, no de `src`. Se edita el JSON en `src/main/resources`, se corre `.\gradlew processResources` y se aprieta F3+T (**leído**; F3+T no se probó).
+- **2026-12-25, sin Epic Fight** (**comprobado**): compila, `runServer` llega a `Done (` y un mundo hecho con Epic Fight abre sin él. Minecraft no pregunta nada: avisa en el registro (`Tried to load invalid item`, `Ignoring unknown attribute`) y descarta los objetos, efectos y atributos desconocidos. Lo demás se conserva, también lo que comparte caja o cofre con un objeto descartado.
+- **2026-12-25, datos adjuntos sincronizados** (**comprobado**): en un solo jugador, la respuesta del servidor puede llegar dentro del mismo tick en que el cliente predice. Una escena que mire la barra un tick después ya ve el valor del servidor.
 
 Cuando algo de este archivo se confirme compilando o ejecutando, anótalo aquí con la fecha.

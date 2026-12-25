@@ -16,7 +16,7 @@ Lo que se puede medir ya lo comprobó un agente jugando con `./gradlew runPlayte
 - [ ] **Convergencia** (mantener Y, soltar cuando las dos luces se unen). ¿La mano y la esfera tienen la fuerza que imaginabas? Cuesta 80 de esencia y espera 20 segundos: ¿es mucho o poco?
 - [ ] **Los tres de antes** con su gesto: Descarga (mantener V), Égida (B), Repulsión (N).
 - [ ] **Sonidos** de todos. Son todos de Minecraft; no hay ninguno propio todavía.
-- [ ] **La tecla Y** era de la rueda de gestos de Epic Fight, que ahora no se abre. ¿Te importa? (D-055)
+- ~~**La tecla Y** era de la rueda de gestos de Epic Fight.~~ Ya es solo de la Convergencia (D-063).
 
 ## Encadenar
 

@@ -9,18 +9,18 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | ID | Fecha | Decisión | Quién | Estado |
 |---|---|---|---|---|
 | D-001 | 2026-12-19 | Construir sobre mods existentes en vez de desde cero | Dueño | Reemplazada por D-045 |
-| D-002 | 2026-12-19 | Epic Fight como base | Dueño, con recomendación del asistente | Reemplazada por D-045 (sigue vigente hasta que cada pieza tenga su versión propia) |
+| D-002 | 2026-12-19 | Epic Fight como base | Dueño, con recomendación del asistente | Reemplazada por D-045 y D-063 |
 | D-003 | 2026-12-19 | NeoForge y Minecraft 1.21.1 | Asistente | Vigente |
 | D-004 | 2026-12-19 | Peleas jugables en primera y tercera persona | Dueño | Vigente |
 | D-005 | 2026-12-19 | Una sola idea: niebla + enemigos + movilidad + dos cámaras | Dueño | Vigente |
 | D-006 | 2026-12-19 | Orden de etapas: movilidad, enemigos, Bruma, primera persona | Asistente | Vigente |
-| D-007 | 2026-12-19 | Movilidad como sistema propio con un puente a Epic Fight | Asistente | Vigente |
+| D-007 | 2026-12-19 | Movilidad como sistema propio con un puente a Epic Fight | Asistente | Modificada por D-063 (sigue siendo un sistema propio; ya no hay puente) |
 | D-008 | 2026-12-20 | Nombre DoomForge, identificador `doomforge`, paquete `dev.doomforge` (reemplaza al provisional `murkfall`) | Dueño | Vigente |
 | D-009 | 2026-12-19 | Licencia del código GPL-3.0-or-later | Asistente; confirmada por el dueño (2026-12-20) | Vigente |
 | D-010 | 2026-12-19 | Nombres propios: "la Bruma", "Farol de guarda", "duelista" | Asistente | Vigente |
 | D-011 | 2026-12-19 | La Bruma es propia; el mod de niebla existente solo se lee como referencia | Asistente, delegada por el dueño (2026-12-20) | Vigente |
 | D-012 | 2026-12-19 | Ventanas de parry y esquive iguales en ambas cámaras | Asistente | Vigente |
-| D-013 | 2026-12-19 | La movilidad funciona fuera del modo batalla | Asistente | Vigente |
+| D-013 | 2026-12-19 | La movilidad funciona fuera del modo batalla | Asistente | Reemplazada por D-063 (ya no hay modo batalla) |
 | D-014 | 2026-12-19 | No se cancelan ataques con dash, ni se ataca con invulnerabilidad de dash | Asistente | Reemplazada por D-046 (construido en el paso 1) |
 | D-015 | 2026-12-19 | Sin animaciones en la Etapa 1 | Asistente | Vigente |
 | D-016 | 2026-12-19 | Pruebas unitarias solo sobre el núcleo puro en la Etapa 1 | Asistente | Vigente |
@@ -30,7 +30,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-020 | 2026-12-19 | La Bruma es el centro del mundo; el progreso es por habilidad y por equipo | Asistente | Vigente |
 | D-021 | 2026-12-19 | El doble salto exige 3 ticks en el aire | Asistente | Vigente |
 | D-022 | 2026-12-19 | El control aéreo no aumenta la velocidad | Asistente | Modificada por D-036 |
-| D-023 | 2026-12-19 | Invulnerabilidad del dash igual al esquive de Epic Fight | Asistente | Vigente |
+| D-023 | 2026-12-19 | Invulnerabilidad del dash igual al esquive de Epic Fight | Asistente | Modificada por D-063 (mismos golpes excluidos, con etiqueta propia) |
 | D-024 | 2026-12-20 | Se juega en solitario: el ajuste se hace para un jugador | Dueño | Vigente |
 | D-025 | 2026-12-19 | El servidor valida con tolerancia y el rechazo corrige en vez de devolver | Asistente | Modificada por D-030 |
 | D-026 | 2026-12-20 | Hechicería tecnológica (magia con ciencia) al backlog, con poderes y nombres propios | Dueño (idea), asistente (alcance) | Backlog |
@@ -48,7 +48,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-038 | 2026-12-20 | Diseño de hechicería aprobado: magia que sale del jugador, sistema propio (no habilidades de Epic Fight), esencia propia, teclas V, B y N, flechas devueltas por la Égida pasan a ser del jugador | Dueño | Vigente |
 | D-039 | 2026-12-20 | Los duelistas aparecen en todo el Overworld, de día y de noche, raros, nunca con luz de bloques ni en aldeas (antes: sobre todo en la Bruma) | Dueño (pedido), asistente (reglas) | Vigente; diseño aprobado el 2026-12-20 |
 | D-040 | 2026-12-20 | Cada parte de la Etapa 2 tiene su propio plan, escrito justo antes de construirla | Asistente | Vigente |
-| D-041 | 2026-12-21 | La Égida bloquea la magia de vanilla (`magic`, `indirect_magic`) que tiene origen, aunque esté en `bypasses_shield` | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
+| D-041 | 2026-12-21 | La Égida bloquea la magia de vanilla (`magic`, `indirect_magic`) que tiene origen, aunque esté en `bypasses_shield` | Asistente (coordinador) | Modificada por D-063 (etiquetas propias); pendiente de ver por el dueño |
 | D-042 | 2026-12-21 | Las pruebas [Persona] de las Tareas 3 a 7 de la Parte 2a se entregan juntas al dueño después de la revisión final | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
 | D-043 | 2026-12-21 | La Égida mide la dirección entre los centros de los cuerpos; el origen es el proyectil o, si no lo hay, quien causa el daño | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
 | D-044 | 2026-12-21 | Proyectiles desviados por la Égida: flechas y tridentes conservan su regla de recogida; anzuelos y perlas no se desvían; pociones, escupitajo de llama y balas de shulker se destruyen | Asistente (coordinador) | Vigente; pendiente de ver por el dueño |
@@ -62,7 +62,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-052 | 2026-12-24 | El corazón del mod son las peleas estilo souls, ganadas con movilidad y habilidad; es la etapa que sigue | Dueño (la dirección); asistente (el orden) | Vigente; falta el diseño |
 | D-053 | 2026-12-24 | Cuerpo: cómo camina, pega, hace dash y cae | Asistente (delegado, D-051) | Vigente |
 | D-054 | 2026-12-24 | Mano con dedos y gestos de los hechizos | Asistente (delegado, D-051) | Vigente |
-| D-055 | 2026-12-24 | Lejanía y Convergencia: reglas que el diseño no fijaba, y la tecla Y | Asistente (delegado, D-051) | Vigente; la tecla Y espera la confirmación del dueño |
+| D-055 | 2026-12-24 | Lejanía y Convergencia: reglas que el diseño no fijaba, y la tecla Y | Asistente (delegado, D-051) | Modificada por D-063 (la Y es solo de la Convergencia; caer ya no corta la Lejanía) |
 | D-056 | 2026-12-24 | Vesperita, clases de arma y esencia por armadura | Asistente (delegado, D-051) | Vigente |
 | D-057 | 2026-12-24 | Qué corta a qué entre espada, magia y movimiento | Asistente (delegado, D-051) | Vigente; pendiente de ver por el dueño |
 | D-058 | 2026-12-24 | Todos los enemigos se leen; los rivales duros son pocos y nuevos | Dueño | Vigente; el diseño de las peleas está en conversación |
@@ -70,6 +70,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-060 | 2026-12-24 | Al morir, las cosas quedan juntas en una lápida, y un minimapa la muestra | Dueño (el pedido); asistente (detalles, propuestos) | Vigente; el minimapa será propio. Los detalles de la lápida, aprobados con el diseño de las peleas (D-062) |
 | D-061 | 2026-12-24 | Árbol de habilidades: el doble salto, el dash y la magia se ganan en supervivencia; en creativo, un botón los da todos | Dueño (el pedido); asistente (detalles, propuestos) | Vigente; falta su diseño |
 | D-062 | 2026-12-25 | Las peleas se construyen empezando por una completa: parry y zombi que avisa | Dueño (el orden); asistente (el resto del diseño, propuesto) | Vigente; el dueño aprobó el diseño completo el 2026-12-25 |
+| D-063 | 2026-12-25 | Epic Fight fuera del mod; estamina propia y un solo lugar que decide las defensas | Dueño (la salida, D-045, y el plan); asistente (los detalles) | Vigente; los números, pendientes de ver por el dueño |
 
 ---
 
@@ -656,6 +657,23 @@ El dueño eligió el 2026-12-25 el orden de la etapa de peleas: "Parry y zombi q
 **Por qué:** el parry es el corazón de las peleas y solo se puede ajustar contra alguien que avisa. Descartadas: empezar por el duelo (el enemigo más difícil sobre un parry sin ajustar) y construir por capas (media etapa haciendo parry a ciegas).
 **Consecuencia:** cambia el orden de D-046: la cámara detrás del hombro pasa a después de esta etapa (propuesto por el asistente, aprobado con el diseño).
 **Aprobación:** el dueño aprobó el diseño completo el 2026-12-25, con las propuestas del asistente que trae marcadas, incluidas las de D-060 (lápida) y D-061 (el árbol va después de las peleas).
+
+---
+
+## D-063 · Epic Fight fuera, estamina propia y un solo lugar para las defensas
+
+DoomForge ya no usa ni necesita Epic Fight. Es la Parte 1 de las peleas (D-062) y los pasos 2 y 3 de D-046. Plan: `docs/superpowers/plans/2026-12-25-peleas-parte-1.md`, aprobado por el dueño el 2026-12-25.
+
+1. **Estamina propia:** 15 de máximo; el dash cuesta 3 y el doble salto 2; vuelve a 3 por segundo después de 20 ticks sin gastar. Se guarda con el mundo y se llena al morir. La armadura no encarece nada.
+2. **Defensas:** solo `DefenseListener` decide, en este orden: Lejanía, Égida, dash. La Égida va antes para que un golpe en el escudo se vea y se oiga también en medio de un dash. La guardia y el parry se suman ahí.
+3. **Etiquetas propias:** `doomforge:bypass_dodge` (el dash no lo evita) y `doomforge:unblockable` (la Égida no lo para; reúne `unblockable` y `guard_puncture`, que eran de Epic Fight). Están vacías hasta que haya golpes así.
+4. **Se va el modo batalla:** la opción `requireBattleMode`, sus reglas y el motivo de rechazo `WRONG_MODE`. `showStaminaOutsideBattleMode` pasa a llamarse `showStaminaBar`; quien la tuviera cambiada vuelve al valor por defecto.
+5. **Los bloqueos `LOCKED` y `MOVEMENT_LOCKED` se quedan** aunque nada los encienda: los usará el aturdido de la Parte 2.
+
+**Por qué:** la guardia y el parry se construyen sobre un golpe entrante que solo mira nuestro código. La cuenta de la estamina es la de antes en lo que cuesta; la recuperación es pareja en vez de acelerada, para que se pueda leer.
+**Qué se pierde en un mundo viejo** (comprobado abriendo uno sin Epic Fight): sus objetos, en el inventario, en cofres, en cajas de shulker y en manos de los mobs; sus efectos y sus atributos. Nada más: lo de Minecraft y lo de DoomForge sigue ahí, también dentro de la misma caja.
+**Qué cambia al jugar:** los enemigos vuelven a moverse y pegar como en Minecraft hasta la Parte 2, sin contorno, flecha ni barra de vida; el jugador ya no queda aturdido al caer ni al recibir golpes, así que una caída ya no corta la Lejanía.
+**Consecuencia:** nada importa ni declara Epic Fight; lo vigila la primera comprobación de `AGENTS.md`. El mundo viejo de prueba está en `build/old-world` (no va en git; `gradlew clean` lo borra) y se abre con `runPlaytest -Pworld=build/old-world`. Lo creó la escena `old-world-make`, que está en el historial de git (commit `0762c09`).
 
 ---
 

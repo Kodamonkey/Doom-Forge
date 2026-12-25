@@ -14,6 +14,10 @@
 
 Las marcas **(decisión del asistente)** señalan lo que el dueño no dijo: son propuestas que puede corregir. Lo demás lo pidió o lo aprobó el dueño en la conversación del 2026-12-21.
 
+> **Desde D-063 el mod no usa Epic Fight.** Lo que este documento dice de su puente, su estamina, su modo batalla o su bloqueo de movimiento ya no aplica. Las etiquetas son `doomforge:bypass_dodge` y `doomforge:unblockable`; las defensas se deciden en `DefenseListener`.
+>
+> Los pasos 2 y 3 están hechos (2026-12-25), y con ellos terminó la convivencia de la sección 15.
+
 ## 1. Intención
 
 El dueño se cansó de depender de Epic Fight. Sus palabras: "dejémoslo de inspiración, pero cuando hagamos algo, que sea nuestro propio". Eligió un **reemplazo gradual**, con una condición: "que no falten los combos y moverme pegando".

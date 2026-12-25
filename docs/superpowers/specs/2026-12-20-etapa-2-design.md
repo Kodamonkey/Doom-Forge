@@ -7,6 +7,8 @@
 
 > **Reemplazado en parte el 2026-12-25** por `2026-12-25-peleas-design.md` (aprobado): las secciones 8 a 12 (sistema de duelo, Caballero, Arcanista, aparición y mobs de Minecraft). El Filo arcano (sección 7) espera al árbol de habilidades.
 
+> **Desde D-063 el mod no usa Epic Fight.** Lo que este documento dice de su puente, su estamina, su modo batalla o su bloqueo de movimiento ya no aplica. Las etiquetas son `doomforge:bypass_dodge` y `doomforge:unblockable`; las defensas se deciden en `DefenseListener`.
+
 ## 1. Intención
 
 El dueño aprobó la hechicería (tres hechizos que salen del jugador) y pidió, el mismo día, aprovechar el momento para:

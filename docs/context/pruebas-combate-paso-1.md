@@ -14,13 +14,13 @@ Dos partes: lo que solo puede juzgar el dueño y lo que un agente ya comprobó j
 - [ ] **Cambiar de arma** a mitad de un tajo y volver: el siguiente espera un momento (D-047). ¿Molesta?
 - [ ] **Tu perro o un aldeano al lado** no reciben el tajo si no les apuntas (D-048). ¿Está bien así?
 
-Epic Fight todavía pinta un contorno rojo, una flecha y una barra de vida pequeña sobre el enemigo. Es conocido y se va al quitar Epic Fight.
+~~Epic Fight todavía pinta un contorno rojo, una flecha y una barra de vida pequeña sobre el enemigo.~~ Se fueron con Epic Fight (D-063).
 
 ## Lo que ya comprobó un agente jugando
 
 Se repite solo con `./gradlew runPlaytest`; cada punto es una escena.
 
-- Epic Fight callado: la R no hace nada; sin su barra, su modelo ni su cámara. Con `combatEnabled = false` vuelve su modo batalla, y al reactivarlo se va.
+- ~~Epic Fight callado: la R no hace nada; sin su barra, su modelo ni su cámara.~~ Epic Fight ya no está (D-063). Con `combatEnabled = false` la espada pega como en Minecraft, y al reactivarlo vuelve el combo.
 - Los tres golpes hacen su daño y gastan 1 de durabilidad cada uno.
 - Se ven en primera y tercera persona, con armadura, con la mano izquierda, agachado y caminando de lado, con el cuerpo hacia la mira.
 - Un clic durante un golpe se guarda. Tras una pausa el combo vuelve a empezar. Funciona después de morir.

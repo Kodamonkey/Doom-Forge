@@ -1,5 +1,7 @@
 # Programar contra Epic Fight
 
+**Histórico.** DoomForge dejó de usar Epic Fight (D-063). Lo que sigue valiendo de NeoForge y Minecraft está en `tech-stack.md`.
+
 Guía de trabajo para quien toque el paquete `dev.doomforge.compat.epicfight` o diseñe algo que dependa de Epic Fight.
 
 **Versión fijada:** `21.17.3.1-mc1.21.1-neoforge` · identificador `epicfight` · paquete raíz `yesman.epicfight`
