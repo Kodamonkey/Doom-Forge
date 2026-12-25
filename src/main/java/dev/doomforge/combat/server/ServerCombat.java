@@ -159,6 +159,10 @@ public final class ServerCombat {
     private static void land(ServerPlayer player, CombatData data, int hit, ComboTuning tuning, long now) {
         CriticalTuning critical = ServerGuard.critical(player);
         StrikeExecutor.Landed landed = StrikeExecutor.strike(player, hit, data.combo.hit(), tuning, critical);
+        if (landed.hurt()) {
+            Trophies.connected(player);
+        }
+        Trophies.swung(player, hit);
         if (hit == ComboState.CRITICAL) {
             if (landed.hurt() && Abilities.has(player, Ability.DEEP_FINISH)) {
                 Stamina.restore(player, critical.deepStamina());

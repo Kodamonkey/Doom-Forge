@@ -3,6 +3,7 @@
   "values": [
     "doomforge:arcane",
     "doomforge:arcane_bolt",
-    "doomforge:convergence"
+    "doomforge:convergence",
+    "doomforge:arcane_cut"
   ]
 }

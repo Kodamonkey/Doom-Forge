@@ -10,5 +10,5 @@ class StrikeMathTest {
     @Test void secondaryIsHalfWithoutSweep()   { assertEquals(2.25f, StrikeMath.secondaryDamage(4.5f, 0.5f, 0f), 1e-6); }
     @Test void secondaryUsesSweepWhenHigher()  { assertEquals(4.375f, StrikeMath.secondaryDamage(4.5f, 0.5f, 0.75f), 1e-6); }
     @Test void secondaryNeverExceedsHit()      { assertEquals(1.0f, StrikeMath.secondaryDamage(1.0f, 0.5f, 0.75f), 1e-6); }
-    @Test void knockbackAddsHalfPerEnchantLevel() { assertEquals(1.25f, StrikeMath.knockback(H1, 2f), 1e-6); }
+    @Test void knockbackAddsHalfPerEnchantLevel() { assertEquals(1.25f, StrikeMath.knockback(H1.knockback(), 2f), 1e-6); }
 }

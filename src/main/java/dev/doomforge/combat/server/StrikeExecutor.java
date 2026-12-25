@@ -16,6 +16,7 @@ import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.core.Vec;
+import dev.doomforge.sorcery.server.ServerEdge;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -81,6 +82,7 @@ public final class StrikeExecutor {
         if (finisher && Abilities.has(player, Ability.DEEP_FINISH)) {
             hitDamage *= critical.deepDamage();
         }
+        hitDamage += ServerEdge.bonus(player);
         float secondaryDamage = StrikeMath.secondaryDamage(hitDamage,
                 finisher ? critical.othersShare() : tuning.secondaryFraction(),
                 (float) player.getAttributeValue(Attributes.SWEEPING_DAMAGE_RATIO));
@@ -112,9 +114,10 @@ public final class StrikeExecutor {
             if (finisher && target instanceof ServerPlayer defender) {
                 ServerGuard.breakBeforeCritical(defender, player, source);
             }
-            float healthBefore = target.getHealth();
-            Vec3 velocityBefore = target.getDeltaMovement();
-            if (!target.hurt(source, amount)) {
+            float yaw = player.getYRot() * Mth.DEG_TO_RAD;
+            float taken = wound(player, target, source, amount, spec.knockback(), Mth.sin(yaw), -Mth.cos(yaw),
+                    finisher ? critical.staggerTicks() : 0);
+            if (taken < 0) {
                 if (!CombatAttachments.data(player).combo.active()) {
                     break; // Another player's guard threw the blade back.
                 }
@@ -123,26 +126,9 @@ public final class StrikeExecutor {
             }
             rival |= Blows.isRival(player, target);
             if (finisher) {
-                Blows.shake(target);
                 player.crit(target);
             }
-            // Vanilla tells a player where the blow came from along with its own knockback, which strikes skip.
-            target.indicateDamage(player.getX() - target.getX(), player.getZ() - target.getZ());
-            push(player, level, weapon, target, source, spec);
-            if (target instanceof ServerPlayer victim && victim.hurtMarked) {
-                // Like vanilla: the victim's own client moves them; the server keeps its velocity.
-                victim.connection.send(new ClientboundSetEntityMotionPacket(victim));
-                victim.hurtMarked = false;
-                victim.setDeltaMovement(velocityBefore);
-            }
-            EnchantmentHelper.doPostAttackEffects(level, target, source);
-            player.setLastHurtMob(target);
-            float taken = healthBefore - target.getHealth();
-            if (taken > 2.0F) {
-                level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.5), target.getZ(),
-                        (int) (taken * 0.5), 0.1, 0.0, 0.1, 0.2);
-            }
-            healthTaken += Math.max(0, taken);
+            healthTaken += taken;
             if (firstHurt == null) {
                 firstHurt = target;
             }
@@ -166,6 +152,43 @@ public final class StrikeExecutor {
         player.causeFoodExhaustion(0.1F);
         player.awardStat(Stats.DAMAGE_DEALT, Math.round(healthTaken * 10.0F));
         return new Landed(true, rival);
+    }
+
+    /**
+     * Hurts one target with a blow of the weapon in hand and does all that follows from it.
+     *
+     * @param knockback before enchantments, away from ({@code fromX}, {@code fromZ})
+     * @param stagger   ticks, for an ordinary mob
+     * @return the health it lost, or -1 if it could not be hurt
+     */
+    static float wound(ServerPlayer player, LivingEntity target, DamageSource source, float amount, float knockback,
+            double fromX, double fromZ, int stagger) {
+        ServerLevel level = player.serverLevel();
+        float healthBefore = target.getHealth();
+        Vec3 velocityBefore = target.getDeltaMovement();
+        if (!target.hurt(source, amount)) {
+            return -1;
+        }
+        if (stagger > 0) {
+            Blows.shake(target, stagger);
+        }
+        // Vanilla tells a player where the blow came from along with its own knockback, which strikes skip.
+        target.indicateDamage(player.getX() - target.getX(), player.getZ() - target.getZ());
+        push(player, level, target, source, knockback, fromX, fromZ);
+        if (target instanceof ServerPlayer victim && victim.hurtMarked) {
+            // Like vanilla: the victim's own client moves them; the server keeps its velocity.
+            victim.connection.send(new ClientboundSetEntityMotionPacket(victim));
+            victim.hurtMarked = false;
+            victim.setDeltaMovement(velocityBefore);
+        }
+        EnchantmentHelper.doPostAttackEffects(level, target, source);
+        player.setLastHurtMob(target);
+        float taken = Math.max(0, healthBefore - target.getHealth());
+        if (taken > 2.0F) {
+            level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.5), target.getZ(),
+                    (int) (taken * 0.5), 0.1, 0.0, 0.1, 0.2);
+        }
+        return taken;
     }
 
     /** Who the hit reaches: the principal first, then the secondaries. */
@@ -199,7 +222,7 @@ public final class StrikeExecutor {
      * which is not pickable as a whole: its box is far bigger than its body, and only its parts are hit.
      * Players who cannot be harmed (PvP off, own team) must not take the place of a real target.
      */
-    private static boolean canStrike(ServerPlayer player, LivingEntity e) {
+    static boolean canStrike(ServerPlayer player, LivingEntity e) {
         return e != player && e.isAlive() && e.isAttackable() && e.isPickable() && !e.isSpectator() && e != player.getVehicle()
                 && !(e instanceof ArmorStand) && !(e instanceof Player other && !player.canHarmPlayer(other));
     }
@@ -209,11 +232,13 @@ public final class StrikeExecutor {
      * never allies, own pets or villagers. {@code hurt} itself refuses players when PvP is off.
      */
     private static boolean secondaryEligible(ServerPlayer player, LivingEntity e) {
-        if (player.isAlliedTo(e) || e instanceof AbstractVillager
-                || e instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID())) {
-            return false;
-        }
-        return Blows.isRival(player, e);
+        return !isFriend(player, e) && Blows.isRival(player, e);
+    }
+
+    /** Whoever a blow that is not aimed must never hurt. */
+    static boolean isFriend(ServerPlayer player, LivingEntity e) {
+        return player.isAlliedTo(e) || e instanceof AbstractVillager
+                || e instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID());
     }
 
     /** Where the look enters the box, or else the point of the box next to where the look passes it. */
@@ -229,24 +254,23 @@ public final class StrikeExecutor {
     }
 
     /** No block between the two points. Covers a target whose eyes are hidden but whose body is not. */
-    private static boolean clear(ServerPlayer player, ServerLevel level, Vec3 from, Vec3 to) {
+    static boolean clear(ServerPlayer player, ServerLevel level, Vec3 from, Vec3 to) {
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
                 .getType() == HitResult.Type.MISS;
     }
 
-    private static void push(ServerPlayer player, ServerLevel level, ItemStack weapon, LivingEntity target,
-            DamageSource source, HitSpec spec) {
-        float enchanted = EnchantmentHelper.modifyKnockback(level, weapon, target, source,
+    private static void push(ServerPlayer player, ServerLevel level, LivingEntity target, DamageSource source,
+            float knockback, double fromX, double fromZ) {
+        float enchanted = EnchantmentHelper.modifyKnockback(level, player.getMainHandItem(), target, source,
                 (float) player.getAttributeValue(Attributes.ATTACK_KNOCKBACK));
-        float strength = StrikeMath.knockback(spec, enchanted);
+        float strength = StrikeMath.knockback(knockback, enchanted);
         if (strength > 0) {
-            float yaw = player.getYRot() * Mth.DEG_TO_RAD;
-            target.knockback(strength, Mth.sin(yaw), -Mth.cos(yaw));
+            target.knockback(strength, fromX, fromZ);
         }
     }
 
     /** One use per hit that connects, however many targets it reached. */
-    private static void wearWeapon(ServerPlayer player, ItemStack weapon, LivingEntity target) {
+    static void wearWeapon(ServerPlayer player, ItemStack weapon, LivingEntity target) {
         ItemStack before = weapon.copy();
         if (weapon.hurtEnemy(target, player)) {
             weapon.postHurtEnemy(target, player);

@@ -1,7 +1,9 @@
 package dev.doomforge.mobility.client;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.combat.client.ClientPlunge;
 import dev.doomforge.config.ClientConfig;
+import dev.doomforge.config.PlungeConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.FactsReader;
 import dev.doomforge.mobility.MobilityAttachments;
@@ -67,6 +69,9 @@ public final class ClientMobility {
     private static Wall leftWall;
     private static int leavingWall;
 
+    /** What is left each tick of the way a plunge was going. */
+    private static final double PLUNGE_DRIFT = 0.75;
+
     private ClientMobility() {
     }
 
@@ -95,6 +100,10 @@ public final class ClientMobility {
         boolean down = mc.options.keyJump.isDown();
         boolean risingEdge = down && !jumpWasDown;
         jumpWasDown = down;
+        if (MobilityAttachments.state(player).plunging()) {
+            fallStraight(player);
+            return;
+        }
         MobilityFacts facts = FactsReader.read(player);
         MobilityTuning tuning = ServerConfig.tuning();
         Input input = event.getInput();
@@ -142,7 +151,7 @@ public final class ClientMobility {
                 DASH.start(dir, tuning.dashTicks());
             }
             // Only worth waiting for if time is all that is missing.
-            if (decision.reason() != RejectReason.TOO_SOON) {
+            if (decision.reason() != RejectReason.TOO_SOON && decision.reason() != RejectReason.LOCKED) {
                 DASH_PRESS.clear();
             }
         }
@@ -173,6 +182,18 @@ public final class ClientMobility {
         GLIDE.tick(player, FactsReader.read(player), risingEdge, down, DASH.active());
 
         // 4. Ground and air movement: see onMovementInputLate.
+    }
+
+    /** A plunge: nothing the keys ask for happens until the ground. */
+    private static void fallStraight(LocalPlayer player) {
+        JUMP.clear();
+        DASH_PRESS.clear();
+        while (MobilityKeys.DASH.consumeClick()) {
+            // Not kept for later.
+        }
+        dashWasDown = MobilityKeys.DASH.isDown();
+        Vec3 v = player.getDeltaMovement();
+        player.setDeltaMovement(v.x * PLUNGE_DRIFT, -PlungeConfig.tuning().speed(), v.z * PLUNGE_DRIFT);
     }
 
     /** The wall jump goes first; a double jump is there anywhere else. */
@@ -305,13 +326,15 @@ public final class ClientMobility {
             MobilityGestures.dashRefused(player);
         } else if (payload.move() == MobilityMove.GLIDE) {
             GLIDE.onRefused(player, payload.reason());
+        } else if (payload.move() == MobilityMove.PLUNGE) {
+            ClientPlunge.refused(player);
         } else if (payload.move() != MobilityMove.DASH) {
             MobilityGestures.leapRefused(player);
         }
     }
 
     /** Performs the move if the rules allow it. {@code dir} is where a dash goes, or the way out of a wall. */
-    static boolean tryMove(LocalPlayer player, MobilityMove move, Dir dir, MobilityFacts facts) {
+    public static boolean tryMove(LocalPlayer player, MobilityMove move, Dir dir, MobilityFacts facts) {
         Decision decision = decide(player, move, facts);
         if (decision.accepted()) {
             perform(player, move, dir, facts, decision);
@@ -353,6 +376,11 @@ public final class ClientMobility {
                 MobilityGestures.wallJump(player, leftWall.normal());
             }
             case GLIDE -> player.playSound(SoundEvents.PHANTOM_FLAP, 0.5F, 0.7F);
+            case PLUNGE -> {
+                DASH.reset();
+                state.startPlunge(player.getY(), player.fallDistance);
+                player.setDeltaMovement(v.x * PLUNGE_DRIFT, -PlungeConfig.tuning().speed(), v.z * PLUNGE_DRIFT);
+            }
         }
         state.record(move, facts, tuning);
         player.resetFallDistance();

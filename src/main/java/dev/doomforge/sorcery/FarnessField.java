@@ -177,9 +177,9 @@ public final class FarnessField {
         if (!stillUp) {
             double left = FarnessRules.slowdown(gap(projectile, held.holder()), radius());
             onwards = onwards.scale(left);
-            if (left < 0.5 && projectile instanceof ConvergenceSphere sphere) {
+            if (left < 0.5 && projectile instanceof PiercingShot shot) {
                 // Too wide to fall without catching the holder.
-                sphere.collapse();
+                shot.stop();
                 return;
             }
             if (left < 0.5 && projectile.getGravity() == 0) {

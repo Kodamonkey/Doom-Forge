@@ -75,6 +75,8 @@ final class HandLights {
             flash(GREEN, 1.5F, 5);
         } else if (clip.equals(SpellClips.cast(Spell.FARNESS))) {
             flash(PALE, 0, 5);
+        } else if (clip.equals(SpellClips.cast(Spell.ARCANE_EDGE))) {
+            wipe();
         }
     }
 
@@ -157,6 +159,16 @@ final class HandLights {
         EnergyShapes.halo(poses, buffers, WHITE, radius * 0.6F * (1 + 0.1F * Mth.sin(ticks * 0.9F)), 0.9F * shown);
         EnergyShapes.corona(poses, buffers, GREEN, radius, radius * 0.22F, 0.8F * shown);
         poses.popPose();
+    }
+
+    /** Two joined fingers give their light to the blade they run along, and go out at its point. */
+    private void wipe() {
+        float strength = Mth.clamp(ticks / 2, 0, 1) * Mth.clamp((11 - ticks) / 4, 0, 1);
+        if (strength > 0) {
+            Vector3f fingers = above(tip(FpPart.INDEX), tip(FpPart.MIDDLE), 0.01F);
+            halo(fingers, GREEN, 0.14F, 0.7F * strength);
+            halo(fingers, WHITE, 0.035F, strength);
+        }
     }
 
     /** A burst of light before the palm; from behind the hand it shows as a halo around it. */

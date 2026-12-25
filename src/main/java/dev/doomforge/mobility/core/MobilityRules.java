@@ -24,7 +24,7 @@ public final class MobilityRules {
             return Decision.reject(RejectReason.BAD_STATE);
         }
         // 2 (the jump key already does something else in the air: elytra, creative flight)
-        if (!dash && (facts.has(Flag.ELYTRA_EQUIPPED) || facts.has(Flag.MAY_FLY))) {
+        if (!dash && move != MobilityMove.PLUNGE && (facts.has(Flag.ELYTRA_EQUIPPED) || facts.has(Flag.MAY_FLY))) {
             return Decision.reject(RejectReason.BAD_STATE);
         }
         // 3 (only the dash also works on the ground)
@@ -100,6 +100,7 @@ public final class MobilityRules {
             case DASH -> Ability.AIR_DASH;
             case WALL_JUMP -> Ability.WALL_JUMP;
             case GLIDE -> Ability.ASH_GLIDE;
+            case PLUNGE -> Ability.PLUNGE;
         };
     }
 }

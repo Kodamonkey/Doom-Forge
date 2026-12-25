@@ -1,0 +1,119 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "doomforge:item/veiled_needles"
+  },
+  "base": {
+    "parent": "minecraft:item/handheld",
+    "loader": "neoforge:item_layers",
+    "textures": {
+      "layer0": "doomforge:item/veiled_needle",
+      "layer1": "doomforge:item/veiled_needle_glow"
+    },
+    "render_types": {
+      "neoforge:item_unlit": [
+        1
+      ]
+    },
+    "neoforge_data": {
+      "layers": {
+        "1": {
+          "block_light": 15,
+          "sky_light": 0
+        }
+      }
+    },
+    "display": {
+      "thirdperson_righthand": {
+        "rotation": [
+          0,
+          -90,
+          55
+        ],
+        "translation": [
+          0,
+          4.6,
+          0.4
+        ],
+        "scale": [
+          0.95,
+          0.95,
+          0.95
+        ]
+      },
+      "firstperson_righthand": {
+        "rotation": [
+          0,
+          -90,
+          25
+        ],
+        "translation": [
+          1.13,
+          3.6,
+          1.2
+        ],
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ]
+      },
+      "thirdperson_lefthand": {
+        "rotation": [
+          0,
+          90,
+          -55
+        ],
+        "translation": [
+          0,
+          4.6,
+          0.4
+        ],
+        "scale": [
+          0.95,
+          0.95,
+          0.95
+        ]
+      },
+      "firstperson_lefthand": {
+        "rotation": [
+          0,
+          90,
+          -25
+        ],
+        "translation": [
+          1.13,
+          3.6,
+          1.2
+        ],
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ]
+      }
+    }
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "doomforge:item/veiled_needles"
+      }
+    },
+    "ground": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "doomforge:item/veiled_needles"
+      }
+    },
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "doomforge:item/veiled_needles"
+      }
+    }
+  }
+}

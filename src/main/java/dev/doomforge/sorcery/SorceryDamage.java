@@ -23,6 +23,9 @@ public final class SorceryDamage {
     /** Convergence; tagged {@code minecraft:is_projectile} too. */
     public static final ResourceKey<DamageType> CONVERGENCE = key("convergence");
 
+    /** The cut of the Arcane Edge; tagged {@code minecraft:is_projectile} too. */
+    public static final ResourceKey<DamageType> ARCANE_CUT = key("arcane_cut");
+
     private SorceryDamage() {
     }
 
@@ -45,5 +48,10 @@ public final class SorceryDamage {
     /** Damage dealt by Convergence's sphere, credited the same way. */
     public static DamageSource convergence(Level level, Entity sphere, @Nullable Entity owner) {
         return level.damageSources().source(CONVERGENCE, sphere, owner);
+    }
+
+    /** Damage dealt by a cut in flight, credited the same way. */
+    public static DamageSource arcaneCut(Level level, Entity cut, @Nullable Entity owner) {
+        return level.damageSources().source(ARCANE_CUT, cut, owner);
     }
 }

@@ -62,6 +62,7 @@ public final class ServerConfig {
     private static final ModConfigSpec.IntValue CHARGE_SLACK_TICKS;
     private static final FarnessValues FARNESS;
     private static final ConvergenceValues CONVERGENCE;
+    private static final EdgeValues EDGE;
 
     private static final ModConfigSpec.BooleanValue COMBAT_ENABLED;
     private static final List<HitValues> HITS;
@@ -195,6 +196,7 @@ public final class ServerConfig {
                 .defineInRange("chargeSlackTicks", s.chargeSlackTicks(), 0, 20);
         FARNESS = FarnessValues.define(b, s.farness());
         CONVERGENCE = ConvergenceValues.define(b, s.convergence());
+        EDGE = EdgeValues.define(b, s.edge());
         b.pop();
 
         ComboTuning c = ComboTuning.defaults();
@@ -226,6 +228,8 @@ public final class ServerConfig {
         STAMINA_REGEN_PER_SECOND = b.comment("Stamina regained per second.")
                 .defineInRange("staminaRegenPerSecond", (double) st.regenPerSecond(), 0.0, 100.0);
         GuardConfig.define(b);
+        PlungeConfig.define(b);
+        TrophyConfig.define(b);
         b.pop();
 
         b.push("gear");
@@ -276,7 +280,7 @@ public final class ServerConfig {
                 REPULSION_COST.get().floatValue(), REPULSION_COOLDOWN_TICKS.get(), REPULSION_RADIUS.get(),
                 REPULSION_HORIZONTAL.get(), REPULSION_VERTICAL.get(), REPULSION_DAMAGE.get().floatValue(),
                 AIM_TOLERANCE_DEGREES.get(), CHARGE_SLACK_TICKS.get(),
-                FARNESS.read(), CONVERGENCE.read());
+                FARNESS.read(), CONVERGENCE.read(), EDGE.read());
     }
 
     /** The current combat tuning; the built-in defaults until the config file has been loaded. */

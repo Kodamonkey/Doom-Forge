@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * out of range; a receiver must ignore such a message.
  *
  * @param facing where the ring of the flash looks
- * @param size   blocks of radius for Convergence, 1 for the rest
+ * @param size   blocks of radius for Convergence, degrees of tilt for the cut, 1 for the rest
  */
 public record SpellBurstPayload(Kind kind, Vec3 at, Vec3 facing, float size) implements CustomPacketPayload {
     /** Sent by ordinal: only ever append values. */
@@ -24,7 +24,9 @@ public record SpellBurstPayload(Kind kind, Vec3 at, Vec3 facing, float size) imp
         /** Convergence came to its end. */
         COLLAPSE,
         /** Farness stopped a blow. */
-        WARD
+        WARD,
+        /** The cut of the Arcane Edge went through somebody. */
+        CUT
     }
 
     public static final Type<SpellBurstPayload> TYPE = new Type<>(

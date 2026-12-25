@@ -1,6 +1,7 @@
 package dev.doomforge.gear;
 
 import dev.doomforge.DoomForge;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
@@ -8,9 +9,11 @@ import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.component.Unbreakable;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -52,6 +55,15 @@ public final class GearItems {
             armor("vesperite_leggings", ArmorItem.Type.LEGGINGS);
     public static final DeferredItem<ArmorItem> VESPERITE_BOOTS = armor("vesperite_boots", ArmorItem.Type.BOOTS);
 
+    /** The weapons of the guardians, a little above vesperite. */
+    public static final DeferredItem<TrophyItem> OATH = trophy("oath", 4.0F, -2.4F, new Item.Properties());
+    public static final DeferredItem<TrophyItem> VEILED_NEEDLE =
+            trophy("veiled_needle", 2.0F, -1.6F, new Item.Properties());
+    public static final DeferredItem<TrophyItem> ANVILBREAKER =
+            trophy("anvilbreaker", 6.5F, -3.0F, new Item.Properties());
+    public static final DeferredItem<TrophyItem> LAST_BLADE = trophy("last_blade", 5.0F, -2.4F,
+            new Item.Properties().component(DataComponents.UNBREAKABLE, new Unbreakable(true)));
+
     private GearItems() {
     }
 
@@ -59,6 +71,11 @@ public final class GearItems {
     private static DeferredItem<SwordItem> sword(String name, float damage, float speed) {
         return REGISTRY.registerItem(name,
                 p -> new SwordItem(TIER, p.attributes(SwordItem.createAttributes(TIER, damage, speed))));
+    }
+
+    private static DeferredItem<TrophyItem> trophy(String name, float damage, float speed, Item.Properties p) {
+        return REGISTRY.registerItem(name, properties -> new TrophyItem(TIER,
+                properties.attributes(SwordItem.createAttributes(TIER, damage, speed))), p.fireResistant().rarity(Rarity.EPIC));
     }
 
     private static DeferredItem<ArmorItem> armor(String name, ArmorItem.Type type) {

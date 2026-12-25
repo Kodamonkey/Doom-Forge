@@ -1,0 +1,223 @@
+package dev.doomforge.combat.server;
+
+import dev.doomforge.anim.net.AnimNetwork;
+import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatClips;
+import dev.doomforge.combat.CombatDamage;
+import dev.doomforge.combat.CombatData;
+import dev.doomforge.combat.CombatFacts;
+import dev.doomforge.combat.CombatParticles;
+import dev.doomforge.combat.CombatSounds;
+import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.combat.Plunge;
+import dev.doomforge.combat.core.PlungeTuning;
+import dev.doomforge.combat.core.StrikeMath;
+import dev.doomforge.config.PlungeConfig;
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.core.BlowKind;
+import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.mobility.core.MobilityState;
+import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.server.ServerEdge;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.CommonHooks;
+
+/** Server side of the plunge. {@code ServerMobility} decides whether it starts, like any other move. */
+public final class ServerPlunge {
+    /** Ticks held by something in the air before it is given up. */
+    private static final int PATIENCE = 10;
+    /** Someone this near the feet has been landed on, whoever they are; further away only rivals are hurt. */
+    private static final double UNDERFOOT = 0.7;
+    private static final int DUST = 32;
+
+    private ServerPlunge() {
+    }
+
+    /** What the mobility rules do not know: the weapon, the look and the air below. */
+    public static boolean mayStart(ServerPlayer player) {
+        // A press means that whatever was being charged is over.
+        SorceryAttachments.charge(player).clear();
+        PlungeTuning tuning = PlungeConfig.tuning();
+        return ServerConfig.combat().enabled()
+                && !Plunge.busy(CombatFacts.read(player, ServerCombat.holdingSpell(player, player.level().getGameTime())))
+                && tuning.allows(player.getXRot(), Plunge.clearBelow(player, tuning.clearanceFor(true)));
+    }
+
+    /** @param fallen blocks already fallen */
+    public static void start(ServerPlayer player, float fallen) {
+        player.resetLastActionTime();
+        MobilityAttachments.state(player).startPlunge(player.getY(), fallen);
+        CombatAttachments.data(player).combo.cancel();
+        AnimNetwork.show(player, CombatClips.PLUNGE, false);
+        soundToOthers(player, Plunge.DIVE);
+    }
+
+    /** Once per tick, after the player has moved. */
+    public static void tick(ServerPlayer player) {
+        MobilityState state = MobilityAttachments.state(player);
+        if (!state.plunging()) {
+            return;
+        }
+        // Water deep enough to be in it a tick before the ground takes the blow away too.
+        if (Plunge.broken(player)) {
+            giveUp(player);
+        } else if (player.onGround()) {
+            land(player);
+        } else if (state.plungeStuck(player.getY(), PATIENCE)) {
+            giveUp(player);
+        } else {
+            // The server's copy of the player falls on its own too: see ServerMobility.request.
+            player.setDeltaMovement(player.getDeltaMovement().x, -PlungeConfig.tuning().speed(), player.getDeltaMovement().z);
+            player.connection.aboveGroundTickCount = 0;
+        }
+    }
+
+    /** The player touches the ground. True if this fall was a plunge, which hurts whoever is below and not the player. */
+    public static boolean landed(ServerPlayer player) {
+        MobilityState state = MobilityAttachments.state(player);
+        if (state.plunging()) {
+            if (Plunge.broken(player)) {
+                giveUp(player);
+            } else {
+                land(player);
+            }
+            return true;
+        }
+        return state.recovering(player.level().getGameTime()); // Already seen by tick(), a moment before the packet.
+    }
+
+    private static void giveUp(ServerPlayer player) {
+        MobilityAttachments.state(player).endPlunge();
+        player.resetFallDistance();
+        AnimNetwork.stop(player, CombatClips.PLUNGE);
+    }
+
+    private static void land(ServerPlayer player) {
+        PlungeTuning tuning = PlungeConfig.tuning();
+        MobilityState state = MobilityAttachments.state(player);
+        CombatData data = CombatAttachments.data(player);
+        long now = player.level().getGameTime();
+        float share = tuning.share(state.plungeFallen(player.getY()));
+        state.endPlunge();
+        state.recoverUntil(now + tuning.recoveryTicks());
+        player.resetFallDistance();
+        player.setDeltaMovement(Vec3.ZERO);
+        data.combo.interrupt(now, tuning.recoveryTicks());
+        data.guard.breakFor(now, tuning.recoveryTicks());
+        AnimNetwork.stop(player, CombatClips.PLUNGE);
+        AnimNetwork.show(player, CombatClips.PLUNGE_LANDING, false);
+        Plunge.LANDING.forEach(cue -> soundToOthers(player, cue));
+        dust(player.serverLevel(), player.position(), tuning.radius());
+        // The weapon in hand may have changed on the way down, and then there is nothing to strike with.
+        if (!CombatWeapons.isComboWeapon(player.getMainHandItem())) {
+            return;
+        }
+        if (strike(player, tuning, share)) {
+            data.streak.connect(now, ServerGuard.critical(player));
+            ServerCombat.showStreak(player);
+        }
+        Trophies.shakeGround(player);
+    }
+
+    /** Hurts everybody around the feet. True if one of them fights the player. */
+    private static boolean strike(ServerPlayer player, PlungeTuning tuning, float share) {
+        ServerLevel level = player.serverLevel();
+        Vec3 feet = player.position().add(0, 0.2, 0);
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, new AABB(feet, feet).inflate(tuning.radius()),
+                e -> reaches(player, e, feet, tuning));
+        targets.sort(Comparator.comparingDouble(e -> e.getBoundingBox().distanceToSqr(feet)));
+        ItemStack weapon = player.getMainHandItem();
+        DamageSource source = CombatDamage.strike(level, player);
+        float damage = StrikeMath.shareOf((float) player.getAttributeValue(Attributes.ATTACK_DAMAGE), share) + ServerEdge.bonus(player);
+        LivingEntity firstHurt = null;
+        float healthTaken = 0;
+        boolean rival = false;
+        for (LivingEntity target : targets) {
+            // Fires the attack event, so protection mods can refuse this target.
+            if (!CommonHooks.onPlayerAttackTarget(player, target)) {
+                continue;
+            }
+            float base = target == targets.getFirst() ? damage + weapon.getItem().getAttackDamageBonus(target, damage, source) : damage;
+            float amount = EnchantmentHelper.modifyDamage(level, weapon, target, source, base);
+            if (amount <= 0) {
+                continue;
+            }
+            BlowResult answer = Blows.ask(player, target, BlowKind.PLUNGE, 0, false);
+            if (answer == BlowResult.PARRIED) {
+                break;
+            }
+            if (answer != BlowResult.LANDS) {
+                continue;
+            }
+            float taken = StrikeExecutor.wound(player, target, source, amount, tuning.knockback(),
+                    player.getX() - target.getX(), player.getZ() - target.getZ(), tuning.staggerTicks());
+            if (taken < 0) {
+                continue;
+            }
+            rival |= Blows.isRival(player, target);
+            healthTaken += taken;
+            firstHurt = firstHurt == null ? target : firstHurt;
+        }
+        if (firstHurt == null) {
+            return false;
+        }
+        StrikeExecutor.wearWeapon(player, weapon, firstHurt);
+        CombatSounds.CRITICAL_HIT.play(level, player.position());
+        Trophies.connected(player);
+        player.causeFoodExhaustion(0.1F);
+        player.awardStat(Stats.DAMAGE_DEALT, Math.round(healthTaken * 10.0F));
+        return rival;
+    }
+
+    private static boolean reaches(ServerPlayer player, LivingEntity e, Vec3 feet, PlungeTuning tuning) {
+        double distance = Math.sqrt(e.getBoundingBox().distanceToSqr(feet));
+        return tuning.reaches(distance) && StrikeExecutor.canStrike(player, e) && !StrikeExecutor.isFriend(player, e)
+                && (distance <= UNDERFOOT || Blows.isRival(player, e))
+                && (player.hasLineOfSight(e)
+                        || StrikeExecutor.clear(player, player.serverLevel(), player.getEyePosition(), e.getBoundingBox().getCenter()));
+    }
+
+    /** The ground jumps: pieces of it in a ring that opens, and a few sparks where the point went in. */
+    private static void dust(ServerLevel level, Vec3 at, double radius) {
+        BlockPos below = BlockPos.containing(at.x, at.y - 0.2, at.z);
+        BlockState floor = level.getBlockState(below);
+        for (int i = 0; i < DUST; i++) {
+            double angle = 2 * Math.PI * (i + level.random.nextDouble()) / DUST;
+            double x = Math.cos(angle);
+            double z = Math.sin(angle);
+            double out = radius * (0.35 + 0.25 * level.random.nextDouble());
+            if (floor.getRenderShape() != RenderShape.INVISIBLE) {
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, floor), at.x + x * out, at.y + 0.1,
+                        at.z + z * out, 0, x * 1.6, 1.4 + level.random.nextDouble(), z * 1.6, 0.15);
+            }
+            if (i % 4 == 0) {
+                level.sendParticles(ParticleTypes.POOF, at.x + x * radius * 0.7, at.y + 0.05, at.z + z * radius * 0.7, 0, x, 0.05, z, 0.12);
+            }
+        }
+        level.sendParticles(CombatParticles.SPARK.get(), at.x, at.y + 0.15, at.z, 14, 0.15, 0.05, 0.15, 0.3);
+    }
+
+    /** The player hears it from their own client. */
+    private static void soundToOthers(ServerPlayer player, CombatSounds.Cue cue) {
+        player.level().playSound(player, player.getX(), player.getY(), player.getZ(), cue.sound(), SoundSource.PLAYERS,
+                cue.volume(), cue.pitch());
+    }
+}

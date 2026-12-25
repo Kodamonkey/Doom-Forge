@@ -1,6 +1,7 @@
 package dev.doomforge.mobility;
 
 import dev.doomforge.anim.net.AnimNetwork;
+import dev.doomforge.combat.server.ServerPlunge;
 import dev.doomforge.mobility.core.Landing;
 import dev.doomforge.mobility.server.ServerMobility;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,20 +29,24 @@ public final class MobilityTicker {
      */
     public static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            recordLanding(player, event.getDistance(), event.getDamageMultiplier());
+            boolean plunged = ServerPlunge.landed(player);
+            if (plunged) {
+                event.setDamageMultiplier(0);
+            }
+            recordLanding(player, event.getDistance(), event.getDamageMultiplier(), plunged);
         }
     }
 
     public static void onFlyableFall(PlayerFlyableFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            recordLanding(player, event.getDistance(), event.getMultiplier());
+            recordLanding(player, event.getDistance(), event.getMultiplier(), ServerPlunge.landed(player));
         }
     }
 
-    private static void recordLanding(ServerPlayer player, float distance, float multiplier) {
+    private static void recordLanding(ServerPlayer player, float distance, float multiplier, boolean plunged) {
         MobilityAttachments.state(player).land();
         MobilityAttachments.landing(player).time = player.level().getGameTime();
-        if (Landing.isHard(distance, multiplier)) {
+        if (!plunged && Landing.isHard(distance, multiplier)) {
             AnimNetwork.show(player, MobilityClips.HARD_LANDING, false);
         }
     }

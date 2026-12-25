@@ -3,6 +3,7 @@ package dev.doomforge.sorcery;
 import dev.doomforge.sorcery.core.ConvergenceMath;
 import dev.doomforge.sorcery.core.ConvergenceMath.Phase;
 import dev.doomforge.sorcery.core.ConvergenceTuning;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -61,7 +62,15 @@ public final class SorcerySounds {
     private static final Cue FUSION = new Cue(SoundEvents.BEACON_POWER_SELECT, 0.7F, 1.4F);
     private static final Cue FULL = new Cue(SoundEvents.BEACON_ACTIVATE, 0.6F, 1.9F);
 
-    /** One of the sounds that count the charge of Convergence. */
+    /** The light running up the blade, and leaving it: both low. */
+    public static final Cue EDGE_LIGHT = new Cue(SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.7F, 0.6F);
+    public static final Cue EDGE_OUT = new Cue(SoundEvents.BEACON_DEACTIVATE, 0.5F, 0.7F);
+    /** The cut leaving the blade, and going through somebody. */
+    public static final List<Cue> CUT = List.of(new Cue(SoundEvents.TRIDENT_THROW.value(), 0.9F, 0.7F),
+            new Cue(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 1.3F));
+    public static final Cue CUT_HIT = new Cue(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8F, 0.8F);
+
+    /** A sound with its loudness and pitch. */
     public record Cue(SoundEvent sound, float volume, float pitch) {}
 
     /** What is heard at this tick of the charge, or null. */

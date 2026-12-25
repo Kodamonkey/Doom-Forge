@@ -29,7 +29,7 @@ public final class CombatFacts {
         if (holdingSpell) {
             flags.add(ComboFlag.HOLDING_SPELL);
         }
-        if (!player.level().isClientSide() && Stagger.active(player)) {
+        if (!player.level().isClientSide() && Stagger.active(player) || MobilityAttachments.state(player).plunging()) {
             flags.add(ComboFlag.LOCKED);
         }
         if (MobilityAttachments.state(player).dashPushActive(player.level().getGameTime(), ServerConfig.tuning())) {

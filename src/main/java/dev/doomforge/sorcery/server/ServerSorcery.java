@@ -61,7 +61,7 @@ public final class ServerSorcery {
                         }
                     }
                     case FARNESS -> cast(player, spell, 0, Vec.ZERO);
-                    case AEGIS, REPULSION -> {
+                    case AEGIS, REPULSION, ARCANE_EDGE -> {
                     }
                 }
             }
@@ -122,6 +122,7 @@ public final class ServerSorcery {
                 SpellEffects.raiseAegis(player, facing, tuning);
             }
             case FARNESS -> ServerFarness.raise(player, state);
+            case ARCANE_EDGE -> ServerEdge.light(player, state, tuning);
             case CONVERGENCE -> SpellEffects.launchConvergence(player, facing, charge,
                     offHand != (player.getMainArm() == HumanoidArm.LEFT), tuning.convergence());
         }

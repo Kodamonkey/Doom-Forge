@@ -100,13 +100,17 @@ public final class Blows {
 
     /** After a critical or a repulsion lands. Whoever answers to blows sees to its own staggers. */
     public static void shake(LivingEntity target) {
+        shake(target, GuardConfig.critical(WeaponKind.NORMAL).staggerTicks());
+    }
+
+    static void shake(LivingEntity target, int ticks) {
         if (target instanceof Mob && !(target instanceof ReactsToBlows)) {
-            Stagger.apply(target, GuardConfig.critical(WeaponKind.NORMAL).staggerTicks());
+            Stagger.apply(target, ticks);
         }
     }
 
     /** Someone who fights the player: the streak counts only these, and only these are struck without being aimed at. */
-    static boolean isRival(ServerPlayer player, LivingEntity e) {
+    public static boolean isRival(ServerPlayer player, LivingEntity e) {
         return e instanceof Enemy || e instanceof Player
                 || e instanceof Mob mob && mob.getTarget() == player;
     }

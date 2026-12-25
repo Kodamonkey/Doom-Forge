@@ -2,6 +2,9 @@ package dev.doomforge.mobility.core;
 
 /** Per-player, per-flight mobility bookkeeping. Not thread-safe; one instance per side. */
 public final class MobilityState {
+    /** A plunge that falls less than this in a tick is not falling. */
+    private static final double STUCK_FALL = 0.3;
+
     private int airJumpsUsed;
     private int airDashesUsed;
     private int wallJumpsUsed;
@@ -18,6 +21,11 @@ public final class MobilityState {
     private int dashIFrames;
     private boolean dashFromGround;
     private boolean momentum;
+    private boolean plunging;
+    private double plungeTop;
+    private double plungeLastY;
+    private int plungeStuck;
+    private long recoverUntil = Long.MIN_VALUE;
 
     public MobilityState() {}
 
@@ -33,7 +41,7 @@ public final class MobilityState {
             case DOUBLE_JUMP -> airJumpsUsed;
             case DASH -> airDashesUsed;
             case WALL_JUMP -> wallJumpsUsed;
-            case GLIDE -> 0;
+            case GLIDE, PLUNGE -> 0;
         };
     }
 
@@ -50,6 +58,34 @@ public final class MobilityState {
 
     /** In the jump that came out of a dash, until landing. */
     public boolean momentum() { return momentum; }
+
+    /** On the way down in a plunge. It ends with {@link #endPlunge}, not by touching the ground. */
+    public boolean plunging() { return plunging; }
+
+    /** @param fallen blocks already fallen when it starts */
+    public void startPlunge(double y, double fallen) {
+        plunging = true;
+        plungeTop = y + Math.max(0, fallen);
+        plungeLastY = y;
+        plungeStuck = 0;
+    }
+
+    /** Blocks fallen at this height, counted from the top of the fall in which the plunge started. */
+    public double plungeFallen(double y) { return Math.max(0, plungeTop - y); }
+
+    /** Once per tick of the plunge. True if something in the air (a cobweb) has held it for {@code patience} ticks. */
+    public boolean plungeStuck(double y, int patience) {
+        plungeStuck = plungeLastY - y < STUCK_FALL ? plungeStuck + 1 : 0;
+        plungeLastY = y;
+        return plungeStuck >= patience;
+    }
+
+    public void endPlunge() { plunging = false; }
+
+    /** After landing from a plunge, no move until then. */
+    public void recoverUntil(long gameTime) { recoverUntil = gameTime; }
+
+    public boolean recovering(long gameTime) { return gameTime < recoverUntil; }
 
     /** How many times the player has left the ground. */
     public int flight() { return flight; }
@@ -93,6 +129,7 @@ public final class MobilityState {
                 glidingSince = gameTime;
                 return; // Wings hold nothing else back.
             }
+            case PLUNGE -> momentum = false;
         }
         lastMove = move;
         lastMoveTime = gameTime;

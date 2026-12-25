@@ -7,5 +7,7 @@ public enum CastFlag {
     LOCKED,
     USING_ITEM,
     /** The spell is still to be learnt in the tree. */
-    NOT_LEARNED
+    NOT_LEARNED,
+    /** The spell goes into a blade, and there is none in the main hand. */
+    NO_WEAPON
 }

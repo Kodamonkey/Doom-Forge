@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "doomforge:vesperite_greatsword"
+    "doomforge:vesperite_greatsword",
+    "doomforge:anvilbreaker"
   ]
 }

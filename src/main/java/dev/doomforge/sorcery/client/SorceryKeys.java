@@ -25,6 +25,9 @@ public final class SorceryKeys {
     public static final KeyMapping CONVERGENCE = new KeyMapping(
             "key.doomforge.convergence", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY);
 
+    public static final KeyMapping ARCANE_EDGE = new KeyMapping(
+            "key.doomforge.arcane_edge", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
+
     private SorceryKeys() {
     }
 
@@ -35,5 +38,6 @@ public final class SorceryKeys {
         event.register(REPULSION);
         event.register(FARNESS);
         event.register(CONVERGENCE);
+        event.register(ARCANE_EDGE);
     }
 }

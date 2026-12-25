@@ -21,8 +21,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
- * Per-player sorcery data. {@link #STATE} is saved and synced to its owner only, and {@link #FARNESS}
- * is what everybody else sees of it. The state is not copied
+ * Per-player sorcery data. {@link #STATE} is saved and synced to its owner only,, {@link #FARNESS}
+ * and {@link #EDGE} are what everybody else sees of it. The state is not copied
  * on death, so a respawned player starts with full essence and no cooldowns; leaving the End keeps
  * it (NeoForge copies every serialized attachment on a non-death clone).
  *
@@ -37,6 +37,7 @@ public final class SorceryAttachments {
      * Disk format. Every field is lenient and optional with a default, and the state constructor
      * sanitizes the values, so decoding never fails: the End-exit copy does not catch codec errors.
      * Farness is left out on purpose: it is held with a key, and nobody holds it when a world loads.
+     * The Arcane Edge goes out when its caster leaves.
      */
     public static final Codec<SorceryState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.FLOAT.lenientOptionalFieldOf("essence", 0f).forGetter(SorceryState::essence),
@@ -54,7 +55,7 @@ public final class SorceryAttachments {
     /** Upper bound on the cooldown list length read from the wire, so a bad packet cannot allocate much. */
     private static final int MAX_WIRE_COOLDOWNS = 64;
 
-    /** Network format: the fields of {@link #CODEC} in the same order, then Farness. The constructor sanitizes what it reads. */
+    /** Network format: the fields of {@link #CODEC} in the same order, then Farness and the Arcane Edge. The constructor sanitizes what it reads. */
     public static final StreamCodec<RegistryFriendlyByteBuf, SorceryState> STREAM_CODEC = StreamCodec.of(
             (buf, s) -> {
                 buf.writeFloat(s.essence());
@@ -69,6 +70,7 @@ public final class SorceryAttachments {
                 buf.writeDouble(s.aegisFacing().y());
                 buf.writeDouble(s.aegisFacing().z());
                 buf.writeBoolean(s.farnessUp());
+                buf.writeVarInt(s.edgeTicks());
             },
             buf -> {
                 float essence = buf.readFloat();
@@ -83,7 +85,7 @@ public final class SorceryAttachments {
                 }
                 int aegisTicks = buf.readVarInt();
                 Vec facing = new Vec(buf.readDouble(), buf.readDouble(), buf.readDouble());
-                return new SorceryState(essence, regenDelay, cooldowns, aegisTicks, facing, buf.readBoolean());
+                return new SorceryState(essence, regenDelay, cooldowns, aegisTicks, facing, buf.readBoolean(), buf.readVarInt());
             });
 
     public static final Supplier<AttachmentType<SorceryState>> STATE = REGISTRY.register("sorcery_state",
@@ -95,6 +97,10 @@ public final class SorceryAttachments {
 
     /** Farness is up, for everyone who sees the player, also those who arrive later. Not saved. */
     public static final Supplier<AttachmentType<Boolean>> FARNESS = REGISTRY.register("farness",
+            () -> AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
+
+    /** The blade is lit by the Arcane Edge, for everyone who sees the player. Not saved. */
+    public static final Supplier<AttachmentType<Boolean>> EDGE = REGISTRY.register("arcane_edge",
             () -> AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
 
     /** On a projectile held off by Farness, on each side by itself. Not saved. */
@@ -110,6 +116,11 @@ public final class SorceryAttachments {
 
     public static SorceryState state(Player player) {
         return player.getData(STATE);
+    }
+
+    /** Whether everybody sees this player's blade lit. */
+    public static boolean edgeLit(Player player) {
+        return Boolean.TRUE.equals(player.getExistingDataOrNull(EDGE));
     }
 
     public static ChargeMark charge(Player player) {

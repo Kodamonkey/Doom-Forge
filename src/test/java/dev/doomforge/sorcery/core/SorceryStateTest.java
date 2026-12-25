@@ -3,6 +3,7 @@ package dev.doomforge.sorcery.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.EnumSet;
+import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 class SorceryStateTest {
@@ -54,10 +55,10 @@ class SorceryStateTest {
         SorceryState s = new SorceryState(Float.NaN, -3, new int[] {5, -2}, -1, new Vec(Double.NaN, 0, 0));
         assertEquals(0f, s.essence());
         assertEquals(0, s.regenDelay());
-        assertArrayEquals(new int[] {5, 0, 0, 0, 0}, s.cooldownsCopy());
+        assertArrayEquals(Arrays.copyOf(new int[] {5}, Spell.values().length), s.cooldownsCopy());
         assertEquals(0, s.aegisTicks());
         assertEquals(Vec.ZERO, s.aegisFacing());
-        assertEquals(5, new SorceryState(1f, 0, new int[] {1, 2, 3, 4, 5, 6, 7}, 0, Vec.ZERO).cooldownsCopy().length);
+        assertEquals(Spell.values().length, new SorceryState(1f, 0, new int[] {1, 2, 3, 4, 5, 6, 7, 8}, 0, Vec.ZERO).cooldownsCopy().length);
     }
 
     @Test void clampToLowersEssence() {

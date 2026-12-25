@@ -67,6 +67,6 @@ class BoltMathTest {
                 T.aegisTicks(), T.aegisCooldownTicks(), T.aegisConeDegrees(), T.repulsionCost(),
                 T.repulsionCooldownTicks(), T.repulsionRadius(), T.repulsionHorizontal(), T.repulsionVertical(),
                 T.repulsionDamage(), T.aimToleranceDegrees(), T.chargeSlackTicks(),
-                T.farness(), T.convergence());
+                T.farness(), T.convergence(), T.edge());
     }
 }
