@@ -30,9 +30,15 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class FirstPersonCombat {
     private static final float PIXEL = 1.0F / 16.0F;
+    /** Where Minecraft holds an item in this view (ItemInHandRenderer.applyItemArmTransform). */
+    private static final float HAND_X = 0.56F;
+    private static final float HAND_Y = -0.52F;
+    private static final float HAND_Z = -0.72F;
 
     /** The last clip that moved the weapon. A spell may take its place, and then it fades out here. */
     private static ClipPlayback last;
+    /** The last gesture for which the weapon was held out to the hand that makes it. It outlives the gesture to go back. */
+    private static ClipPlayback offered;
 
     private FirstPersonCombat() {
     }
@@ -58,6 +64,21 @@ public final class FirstPersonCombat {
         return last;
     }
 
+    /** What holds the weapon out to the other hand now, or null: a gesture of that hand which moves the weapon too. */
+    private static ClipPlayback offer(LocalPlayer player) {
+        ClipPlayback gesture = PlayerAnimations.gesture(player.getId()).filter(PlayerAnimations.Playing::offHand)
+                .map(PlayerAnimations.Playing::clip).filter(c -> c.clip().firstPerson().containsKey(FpPart.ITEM)).orElse(null);
+        if (gesture != null) {
+            offered = gesture;
+        } else if (offered != null) {
+            offered.stop(AnimClock.ticks());
+            if (offered.finished(AnimClock.ticks())) {
+                offered = null;
+            }
+        }
+        return offered;
+    }
+
     @SubscribeEvent
     public static void onRenderHand(RenderHandEvent event) {
         Minecraft mc = Minecraft.getInstance();
@@ -69,8 +90,17 @@ public final class FirstPersonCombat {
         }
         event.setCanceled(true);
         double now = AnimClock.ticks() + (double) event.getPartialTick();
-        drawArmed(event, player, event.getItemStack(), player.getMainArm() == HumanoidArm.RIGHT, weaponClip(player), now,
-                event.getSwingProgress(), event.getEquipProgress());
+        boolean right = player.getMainArm() == HumanoidArm.RIGHT;
+        int side = right ? 1 : -1;
+        PoseStack poses = event.getPoseStack();
+        poses.pushPose();
+        // Around the hand, arm and all.
+        poses.translate(side * HAND_X, HAND_Y, HAND_Z);
+        apply(poses, offer(player), FpPart.ITEM, side, now);
+        poses.translate(side * -HAND_X, -HAND_Y, -HAND_Z);
+        drawArmed(event, player, event.getItemStack(), right, weaponClip(player), now, event.getSwingProgress(),
+                event.getEquipProgress());
+        poses.popPose();
     }
 
     /**
@@ -93,7 +123,7 @@ public final class FirstPersonCombat {
         // hit that lands. The clip has to stay in view, so it takes over as it fades in.
         float shown = playing == null ? 0.0F
                 : playing.sampleFirstPerson(FpPart.RIGHT_ARM, now).map(Sample::weight).orElse(0.0F);
-        poses.translate(side * 0.56F, -0.52F + lowered * -0.6F * (1.0F - shown), -0.72F);
+        poses.translate(side * HAND_X, HAND_Y + lowered * -0.6F * (1.0F - shown), HAND_Z);
         swingRotation(poses, side, swing);
         apply(poses, playing, FpPart.RIGHT_ARM, side, now);
 
