@@ -13,4 +13,12 @@ class StaminaBarTest {
     @Test void sitsAboveTheItemNameSlot()  { assertEquals(60, StaminaBar.bottomOffset(39)); }
     @Test void staysPutUpToTheItemName()   { assertEquals(60, StaminaBar.bottomOffset(59)); }
     @Test void risesWithTheVanillaRows()   { assertEquals(80, StaminaBar.bottomOffset(79)); }
+
+    /** Vanilla writes the message from 5 to 13 pixels over the height it is told. */
+    @Test void aMessageIsWrittenOverTheHighestBar() {
+        assertEquals(59, StaminaBar.heightForMessage(59, 0), "nothing of ours shows: where it always was");
+        int stamina = StaminaBar.bottomOffset(59) + 5;
+        assertEquals(stamina + 2, StaminaBar.heightForMessage(59, stamina) + 5);
+        assertEquals(100, StaminaBar.heightForMessage(100, stamina), "never lower than the rows ask for");
+    }
 }

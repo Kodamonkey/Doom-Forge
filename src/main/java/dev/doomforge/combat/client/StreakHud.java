@@ -6,6 +6,7 @@ import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.GuardConfig;
+import dev.doomforge.mobility.client.HudRoom;
 import dev.doomforge.mobility.core.StaminaBar;
 import dev.doomforge.stamina.Stamina;
 import net.minecraft.client.DeltaTracker;
@@ -59,6 +60,7 @@ public final class StreakHud {
         boolean ready = hits >= critical.streakHits() && Stamina.state(player).covers(critical.cost());
         int x = graphics.guiWidth() / 2 + LEFT;
         int y = graphics.guiHeight() - StaminaBar.bottomOffset(Math.max(mc.gui.leftHeight, mc.gui.rightHeight)) - 7;
+        HudRoom.taken(graphics.guiHeight() - y);
         for (int i = 0; i < critical.streakHits(); i++) {
             graphics.blitSprite(ready ? FULL : i < hits ? HIT : EMPTY, x + i * STEP, y, SIZE, SIZE);
         }

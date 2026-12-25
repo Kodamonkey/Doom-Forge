@@ -20,4 +20,16 @@ public final class StaminaBar {
     public static int bottomOffset(int vanillaHudHeight) {
         return Math.max(vanillaHudHeight, ITEM_NAME_MIN_HEIGHT) + 1;
     }
+
+    /** Vanilla writes its messages with their lower edge this many pixels over the height of its rows. */
+    private static final int MESSAGE_OVER_ROWS = 5;
+    private static final int MESSAGE_GAP = 2;
+
+    /**
+     * How high the vanilla rows have to say they reach for a message to be written clear of our bars, the highest of
+     * which reaches {@code barsTop} pixels from the bottom; 0 if none shows, and then nothing changes.
+     */
+    public static int heightForMessage(int vanillaHudHeight, int barsTop) {
+        return Math.max(vanillaHudHeight, barsTop + MESSAGE_GAP - MESSAGE_OVER_ROWS);
+    }
 }

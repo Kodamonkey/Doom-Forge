@@ -3,6 +3,7 @@ package dev.doomforge.murk.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.doomforge.DoomForge;
 import dev.doomforge.config.MurkConfig;
+import dev.doomforge.mobility.client.HudRoom;
 import dev.doomforge.mobility.core.StaminaBar;
 import dev.doomforge.murk.MurkAttachments;
 import dev.doomforge.murk.MurkBreath;
@@ -69,6 +70,7 @@ public final class BreathHud {
         float share = Mth.clamp(breath.left() / tuning.maxTicks(), 0, 1);
         int x = (graphics.guiWidth() - WIDTH) / 2;
         int y = graphics.guiHeight() - bottom(mc) - HEIGHT;
+        HudRoom.taken(graphics.guiHeight() - y);
         RenderSystem.enableBlend();
         graphics.blitSprite(FRAME, x, y, WIDTH, HEIGHT);
         int filled = Math.round(LENGTH * share);
