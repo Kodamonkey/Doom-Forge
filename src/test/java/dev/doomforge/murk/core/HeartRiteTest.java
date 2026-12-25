@@ -47,8 +47,29 @@ class HeartRiteTest {
         }
     }
 
+    @Test void aFightNobodyCanWinIsLeftAtOnce() {
+        for (Phase phase : new Phase[] {Phase.RISING, Phase.FIGHT}) {
+            HeartRite rite = new HeartRite(2, phase, 1);
+            assertEquals(Event.SLEEP, rite.abandon());
+            assertEquals(Phase.SEALED, rite.phase());
+            assertEquals(0, rite.wave());
+            assertEquals(Event.NONE, rite.abandon());
+        }
+    }
+
+    @Test void aWaveThatGotLostComesOutAgain() {
+        HeartRite rite = new HeartRite(2, Phase.FIGHT, 1);
+        assertEquals(Event.MARK, rite.again());
+        assertEquals(1, rite.wave());
+        assertEquals(Event.NONE, rite.again());
+        assertEquals(Event.SPAWN, rise(rite));
+        assertEquals(Event.OPEN, rite.tick(true, true, 0));
+        assertEquals(Event.NONE, rite.again());
+    }
+
     @Test void onceOpenItStaysOpen() {
         HeartRite rite = new HeartRite(2, Phase.OPEN, 1);
+        assertEquals(Event.NONE, rite.abandon());
         for (int i = 0; i < 2 * HeartRite.LEFT_ALONE_TICKS; i++) {
             assertEquals(Event.NONE, rite.tick(false, false, 0));
         }

@@ -44,9 +44,7 @@ public final class HeartRite {
         }
         alone = around ? 0 : alone + 1;
         if (alone >= LEFT_ALONE_TICKS) {
-            phase = Phase.SEALED;
-            wave = 0;
-            return Event.SLEEP;
+            return abandon();
         }
         if (phase == Phase.RISING) {
             if (--timer > 0) {
@@ -63,6 +61,21 @@ public final class HeartRite {
         }
         phase = Phase.OPEN;
         return Event.OPEN;
+    }
+
+    /** Nobody can win this fight any more: back to sleep, and next time from the first wave. */
+    public Event abandon() {
+        if (phase == Phase.SEALED || phase == Phase.OPEN) {
+            return Event.NONE;
+        }
+        phase = Phase.SEALED;
+        wave = 0;
+        return Event.SLEEP;
+    }
+
+    /** Some of the wave are missing without having been killed: all of it comes out again. */
+    public Event again() {
+        return phase == Phase.FIGHT ? rise(wave) : Event.NONE;
     }
 
     private Event rise(int next) {

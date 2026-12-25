@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import dev.doomforge.DoomForge;
-import dev.doomforge.config.MurkConfig;
+import dev.doomforge.murk.Murk;
 import dev.doomforge.murk.MurkAttachments;
 import dev.doomforge.murk.MurkView;
 import java.io.IOException;
@@ -16,8 +16,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -99,8 +97,7 @@ public final class MurkBank {
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level == null || mc.getCameraEntity() == null || level.dimension() != Level.OVERWORLD
-                || !MurkConfig.enabled() || level.getDifficulty() == Difficulty.PEACEFUL) {
+        if (level == null || mc.getCameraEntity() == null || !Murk.exists(level)) {
             clear();
             madeFor = null;
             madeIn = null;

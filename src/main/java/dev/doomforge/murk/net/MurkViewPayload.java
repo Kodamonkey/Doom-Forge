@@ -3,6 +3,7 @@ package dev.doomforge.murk.net;
 import dev.doomforge.DoomForge;
 import dev.doomforge.murk.MurkView;
 import dev.doomforge.murk.core.Blotch;
+import dev.doomforge.murk.core.BreathTuning;
 import dev.doomforge.murk.core.Clearings;
 import dev.doomforge.murk.core.Clearings.Spot;
 import dev.doomforge.murk.core.FieldShape;
@@ -14,7 +15,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Server to client: everything it needs to work out by itself where the fog of the Overworld is. Sent whole
+ * Server to client: everything it needs to work out by itself where the fog of the Overworld is and what it does. Sent whole
  * each time: it changes when somebody places a lantern, not every tick.
  */
 public record MurkViewPayload(MurkView view) implements CustomPacketPayload {
@@ -29,6 +30,10 @@ public record MurkViewPayload(MurkView view) implements CustomPacketPayload {
     private static void write(RegistryFriendlyByteBuf buf, MurkViewPayload payload) {
         MurkView view = payload.view;
         buf.writeBoolean(view.golden());
+        buf.writeBoolean(view.enabled());
+        buf.writeVarInt(view.breath().maxTicks());
+        buf.writeVarInt(view.breath().refillTicks());
+        buf.writeVarInt(view.breath().hurtEvery());
         if (view.mist() instanceof MurkField f) {
             buf.writeEnum(Kind.FIELD);
             buf.writeLong(f.seed());
@@ -59,6 +64,8 @@ public record MurkViewPayload(MurkView view) implements CustomPacketPayload {
 
     private static MurkViewPayload read(RegistryFriendlyByteBuf buf) {
         boolean golden = buf.readBoolean();
+        boolean enabled = buf.readBoolean();
+        BreathTuning breath = new BreathTuning(buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
         Mist mist = switch (buf.readEnum(Kind.class)) {
             case NONE -> null;
             case FIELD -> {
@@ -72,7 +79,8 @@ public record MurkViewPayload(MurkView view) implements CustomPacketPayload {
                     buf.readDouble());
         };
         return new MurkViewPayload(new MurkView(mist, new Clearings(buf.readList(
-                b -> new Spot(b.readInt(), b.readInt(), b.readInt(), b.readVarInt(), b.readBoolean()))), golden));
+                b -> new Spot(b.readInt(), b.readInt(), b.readInt(), b.readVarInt(), b.readBoolean()))), golden,
+                enabled, breath));
     }
 
     @Override

@@ -49,7 +49,7 @@ public final class ClientMurk {
     /** Network handler. Runs on the main thread, on a client only. */
     public static void onView(MurkViewPayload payload) {
         ClientLevel now = Minecraft.getInstance().level;
-        if (now != null && now.dimension() == Level.OVERWORLD) {
+        if (now != null) {
             now.setData(MurkAttachments.VIEW, payload.view());
         }
     }

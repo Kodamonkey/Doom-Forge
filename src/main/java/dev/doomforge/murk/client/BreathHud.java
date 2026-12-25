@@ -2,8 +2,8 @@ package dev.doomforge.murk.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.doomforge.DoomForge;
-import dev.doomforge.config.MurkConfig;
 import dev.doomforge.mobility.core.StaminaBar;
+import dev.doomforge.murk.Murk;
 import dev.doomforge.murk.MurkAttachments;
 import dev.doomforge.murk.MurkBreath;
 import dev.doomforge.murk.core.BreathState;
@@ -60,7 +60,7 @@ public final class BreathHud {
         if (mc.options.hideGui || player == null || player.isCreative() || player.isSpectator()) {
             return;
         }
-        BreathTuning tuning = MurkConfig.breath();
+        BreathTuning tuning = Murk.breath(player.level());
         BreathState breath = MurkAttachments.breath(player);
         boolean losing = MurkBreath.isLosing(player);
         if (!losing && breath.isFull(tuning)) {

@@ -5,6 +5,7 @@
     "doomforge:ember_trap",
     "doomforge:foundry_door",
     "doomforge:foundry_door_heart",
-    "doomforge:crucible"
+    "doomforge:crucible",
+    "doomforge:murk_heart"
   ]
 }

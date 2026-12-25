@@ -3,6 +3,7 @@ package dev.doomforge.rival;
 import dev.doomforge.DoomForge;
 import dev.doomforge.grave.GraveSpot;
 import dev.doomforge.progress.Progress;
+import dev.doomforge.progress.WorldSaves;
 import dev.doomforge.progress.core.EmberSource;
 import dev.doomforge.progress.core.Seal;
 import dev.doomforge.ruin.EmberTraps;
@@ -49,6 +50,7 @@ final class Vigil {
         if (arena != null) {
             EmberTraps.spend(level, arena.trap());
         }
+        WorldSaves.soon(level.getServer());
     }
 
     private static List<ServerPlayer> winners(ServerLevel level, @Nullable Arena arena, @Nullable ServerPlayer winner) {

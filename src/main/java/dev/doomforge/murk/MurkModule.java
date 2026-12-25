@@ -17,6 +17,7 @@ public final class MurkModule {
         modBus.addListener(MurkNetwork::register);
         modBus.addListener(MurkWorld::onConfig);
 
+        NeoForge.EVENT_BUS.addListener(MurkWorld::onLoad);
         NeoForge.EVENT_BUS.addListener(MurkWorld::onStarting);
         NeoForge.EVENT_BUS.addListener(MurkWorld::onStopped);
         NeoForge.EVENT_BUS.addListener(MurkWorld::onServerTick);

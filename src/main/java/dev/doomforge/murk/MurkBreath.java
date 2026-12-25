@@ -36,7 +36,7 @@ public final class MurkBreath {
         if (player.level().isClientSide() && !player.isLocalPlayer()) {
             return;
         }
-        BreathTuning tuning = MurkConfig.breath();
+        BreathTuning tuning = Murk.breath(player.level());
         BreathState breath = MurkAttachments.breath(player);
         boolean wasFull = breath.isFull(tuning);
         boolean losing = isLosing(player);
