@@ -45,7 +45,7 @@ Peleas estilo souls: mobs difíciles, rápidos e inteligentes que se superan por
 
 Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
 
-**Lo que sigue:** que el dueño juegue `docs/context/pruebas-primera-version.md` y diga qué cambiar. Nada más bloquea. Todas las ramas están juntas en `main` desde el 2026-12-25, en el computador del dueño; falta subirlo a GitHub, si lo pide.
+**Lo que sigue:** que el dueño juegue `docs/context/pruebas-primera-version.md` y diga qué cambiar. Nada más bloquea. Todas las ramas están juntas en `main` y subidas a GitHub desde el 2026-12-25; las ramas viejas se borraron.
 
 Esa lista reúne lo principal de las anteriores. Las de abajo siguen abiertas, por si el dueño quiere el detalle de una parte.
 
