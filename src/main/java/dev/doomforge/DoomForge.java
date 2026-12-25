@@ -4,9 +4,9 @@ import com.mojang.logging.LogUtils;
 import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.net.CombatNetwork;
+import dev.doomforge.combat.server.DefenseListener;
 import dev.doomforge.combat.server.ServerCombat;
 import dev.doomforge.command.DebugCommand;
-import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.compat.epicfight.EpicFightSilencer;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
@@ -19,14 +19,12 @@ import dev.doomforge.gear.VesperiteArmorItem;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityTicker;
 import dev.doomforge.mobility.net.MobilityNetwork;
-import dev.doomforge.mobility.server.DashInvulnerability;
 import dev.doomforge.sorcery.AegisDeflection;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryEntities;
 import dev.doomforge.sorcery.SorceryTicker;
 import dev.doomforge.sorcery.net.SorceryNetwork;
-import dev.doomforge.sorcery.server.AegisDefense;
 import dev.doomforge.sorcery.server.ServerFarness;
 import dev.doomforge.stamina.Stamina;
 import net.neoforged.bus.api.EventPriority;
@@ -73,11 +71,7 @@ public class DoomForge {
         NeoForge.EVENT_BUS.addListener(VesperiteArmorItem::onEquipmentChange);
         NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, MobilityTicker::onFall);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onFlyableFall);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DashInvulnerability::onIncomingDamage);
-        EpicFightBridge.registerDodgeWindow(DashInvulnerability::blocks);
-        // Farness (4) stops everything that comes from outside, so it goes first.
-        EpicFightBridge.registerIncomingFilter("doomforge:farness", 4, ServerFarness::tryBlock);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ServerFarness::onIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DefenseListener::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, FarnessField::onProjectileImpact);
         NeoForge.EVENT_BUS.addListener(FarnessField::onEntityTickPre);
         NeoForge.EVENT_BUS.addListener(FarnessField::onEntityTickPost);
@@ -87,9 +81,6 @@ public class DoomForge {
         NeoForge.EVENT_BUS.addListener(ServerFarness::onLoggedOut);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onStartTracking);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onChangedDimension);
-        // The aegis (priority 3) runs before the dash's i-frames (2) and Epic Fight's guard (1).
-        EpicFightBridge.registerIncomingFilter("doomforge:aegis", 3, AegisDefense::tryBlock);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, AegisDefense::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, AegisDeflection::onProjectileImpact);
         EpicFightSilencer.register(() -> ServerConfig.combat().enabled());
     }

@@ -1,6 +1,6 @@
 package dev.doomforge.sorcery.server;
 
-import dev.doomforge.compat.epicfight.EpicFightBridge;
+import dev.doomforge.combat.DamageTags;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.AegisGeometry;
 import dev.doomforge.sorcery.SorceryAttachments;
@@ -13,11 +13,10 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /**
- * The aegis stopping damage from the front. It does not look at Epic Fight's movement lock: the
- * shield keeps working while the player attacks (D-038).
+ * The aegis stopping damage from the front, also while the player attacks (D-038). When it counts:
+ * {@code DefenseListener}.
  */
 public final class AegisDefense {
     /** How far from the body centre, at most, the block signal appears. */
@@ -26,8 +25,7 @@ public final class AegisDefense {
     private AegisDefense() {
     }
 
-    /** Decides whether the aegis stops this damage and, if it does, plays the block signal. */
-    public static boolean tryBlock(ServerPlayer player, DamageSource source) {
+    public static boolean stops(ServerPlayer player, DamageSource source) {
         SorceryState state = SorceryAttachments.state(player);
         if (!state.aegisActive()) {
             return false;
@@ -38,21 +36,13 @@ public final class AegisDefense {
                 toSource,
                 source.is(DamageTypeTags.IS_EXPLOSION),
                 unblockable(source));
-        if (!AegisRule.blocks(true, state.aegisFacing(), hit, ServerConfig.sorcery().aegisConeDegrees())) {
-            return false;
-        }
-        SpellEffects.aegisBlockSignal(player, signalPoint(player.getBoundingBox().getCenter(), toSource));
-        return true;
+        return AegisRule.blocks(true, state.aegisFacing(), hit, ServerConfig.sorcery().aegisConeDegrees());
     }
 
-    /**
-     * Fallback for players without an Epic Fight patch. Registered at LOWEST so that Epic Fight's
-     * own listener (normal priority) runs first and still records a "missed" hit for the attacker.
-     */
-    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && tryBlock(player, event.getSource())) {
-            event.setCanceled(true);
-        }
+    /** The signal of a hit it stopped, on the side it came from. */
+    public static void showBlock(ServerPlayer player, DamageSource source) {
+        Vec toSource = AegisGeometry.fromBodyCentre(player, AegisGeometry.damageOrigin(source));
+        SpellEffects.aegisBlockSignal(player, signalPoint(player.getBoundingBox().getCenter(), toSource));
     }
 
     /**
@@ -65,8 +55,8 @@ public final class AegisDefense {
         boolean vanillaMagic = source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC);
         return (source.is(DamageTypeTags.BYPASSES_SHIELD) && !vanillaMagic)
                 || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                || EpicFightBridge.bypassesDodge(source)
-                || EpicFightBridge.isUnblockable(source);
+                || source.is(DamageTags.BYPASS_DODGE)
+                || source.is(DamageTags.UNBLOCKABLE);
     }
 
     /** Between the body centre and the source, no farther than {@link #SIGNAL_DISTANCE}. */

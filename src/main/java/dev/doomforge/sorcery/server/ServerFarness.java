@@ -21,7 +21,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.ExplosionKnockbackEvent;
@@ -81,30 +80,24 @@ public final class ServerFarness {
         }
     }
 
-    /** Decides whether Farness stops this damage and, if it does, shows where it came from. */
-    public static boolean tryBlock(ServerPlayer player, DamageSource source) {
+    /** When it counts: {@code DefenseListener}. */
+    public static boolean stops(ServerPlayer player, DamageSource source) {
         if (!FarnessField.isUp(player)) {
             return false;
         }
-        Vec3 origin = AegisGeometry.damageOrigin(source);
         boolean own = source.getEntity() == player;
-        boolean hasOrigin = origin != null || source.getDirectEntity() != null;
-        if (!FarnessRules.blocks(own, hasOrigin, source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))) {
-            return false;
-        }
+        boolean hasOrigin = AegisGeometry.damageOrigin(source) != null || source.getDirectEntity() != null;
+        return FarnessRules.blocks(own, hasOrigin, source.is(DamageTypeTags.BYPASSES_INVULNERABILITY));
+    }
+
+    /** A ripple where the stopped damage came from. */
+    public static void showBlock(ServerPlayer player, DamageSource source) {
+        Vec3 origin = AegisGeometry.damageOrigin(source);
         if (origin != null) {
             Vec3 centre = player.getBoundingBox().getCenter();
             Vec3 towards = origin.subtract(centre).normalize();
             SpellBurstPayload.send(player, SpellBurstPayload.Kind.WARD, centre.add(towards.scale(RIPPLE_DISTANCE)),
                     towards, 1);
-        }
-        return true;
-    }
-
-    /** For players without an Epic Fight patch; see {@link AegisDefense#onIncomingDamage}. */
-    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && tryBlock(player, event.getSource())) {
-            event.setCanceled(true);
         }
     }
 

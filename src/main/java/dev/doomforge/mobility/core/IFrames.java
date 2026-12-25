@@ -4,9 +4,8 @@ package dev.doomforge.mobility.core;
 public final class IFrames {
     private IFrames() {}
 
-    /** Same filter as Epic Fight's dodge (design 7.5). */
-    public static boolean blocks(boolean inWindow, boolean movementLocked, HitFacts hit) {
-        return inWindow && !movementLocked && hit.hasAttacker()
+    public static boolean blocks(boolean inWindow, HitFacts hit) {
+        return inWindow && hit.hasAttacker()
                 && !hit.explosion() && !hit.magic() && !hit.bypassesArmor()
                 && !hit.bypassesInvulnerability() && !hit.bypassesDodge();
     }

@@ -163,6 +163,7 @@ final class Playtest {
         all.addAll(new FlowScenes(this).all());
         all.addAll(new GearScenes(this).all());
         all.addAll(new StaminaScenes(this).all());
+        all.addAll(new DefenseScenes(this).all());
         for (Scene s : all) {
             if (only.isBlank() || Stream.of(only.split(",")).anyMatch(s.name::contains)) {
                 scenes.add(s);
