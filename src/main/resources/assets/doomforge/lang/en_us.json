@@ -104,7 +104,7 @@
   "guide.doomforge.no_forge": "The ember feels no cold forge within %s blocks",
   "notice.doomforge.ember": "+%s ember",
   "notice.doomforge.embers": "+%s embers",
-  "notice.doomforge.ember.detail": "Spend it on the tree of any forge",
+  "notice.doomforge.ember.detail": "To spend on the tree of any forge",
   "notice.doomforge.seal": "Seal of %s",
   "notice.doomforge.seal.detail": "%s of the 3 seals of the Deep Forge",
   "notice.doomforge.seal.all": "The way down is open at any forge",

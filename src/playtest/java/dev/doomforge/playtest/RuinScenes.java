@@ -15,6 +15,7 @@ import dev.doomforge.ruin.RuinSurvey;
 import dev.doomforge.ruin.StoneKnightBlock;
 import dev.doomforge.ruin.Steles;
 import dev.doomforge.ruin.client.SteleScreen;
+import dev.doomforge.ruin.core.Cell;
 import dev.doomforge.ruin.core.Canvas;
 import dev.doomforge.ruin.core.Mark;
 import dev.doomforge.ruin.core.RuinKind;
@@ -494,6 +495,10 @@ final class RuinScenes {
             int edge = 0;
             for (int x = -c.reach(); x <= c.reach(); x++) {
                 for (int z = -c.reach(); z <= c.reach(); z++) {
+                    for (int y = c.low(); y <= c.high(); y++) {
+                        wet += c.floored(x, z) && y == 0 || c.get(x, y, z) != Cell.NOTHING
+                                ? level.getFluidState(middle.offset(x, y, z)).isEmpty() ? 0 : 1 : 0;
+                    }
                     if (!c.floored(x, z)) {
                         continue;
                     }
@@ -501,7 +506,6 @@ final class RuinScenes {
                     for (int y = -2; y >= -6; y--) {
                         hanging += level.getBlockState(middle.offset(x, y, z)).getCollisionShape(level, floor).isEmpty() ? 1 : 0;
                     }
-                    wet += level.getFluidState(floor.above()).isEmpty() ? 0 : 1;
                     for (Direction side : Direction.Plane.HORIZONTAL) {
                         int ox = x + side.getStepX();
                         int oz = z + side.getStepZ();
@@ -525,7 +529,7 @@ final class RuinScenes {
             return new int[] {hanging, wet, steps, edge};
         });
         t.check("nothing under its floor is empty", bad[0] == 0, bad[0]);
-        t.check("no water in it", bad[1] == 0, bad[1]);
+        t.check("no water or lava in it", bad[1] == 0, bad[1]);
         // A cave of Minecraft may open right beside it, as next to the second tower of seed 42: 13 of 96, down to 15 blocks.
         t.check("the ground comes up to its edge", bad[2] * 7 <= bad[3],
                 bad[2] + " of " + bad[3] + " places with a step of more than three blocks " + stepped);

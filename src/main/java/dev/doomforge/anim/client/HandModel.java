@@ -63,8 +63,9 @@ public final class HandModel {
         }
     }
 
-    private static final Box WIDE_FOREARM = Box.of(3.7F, -12, -1, 3.2F, 0, 1, 0.5F, 10.5F);
-    private static final Box SLIM_FOREARM = Box.of(3.7F, -12, -1, 2.7F, 0, 1, 0.5F, 10.5F);
+    // A hair wider than the palm and up to it, or the dark underside of the palm shows as two holes in the wrist.
+    private static final Box WIDE_FOREARM = Box.of(4.04F, -12, 0, 3.2F, 0, 1, 0.5F, 10.5F);
+    private static final Box SLIM_FOREARM = Box.of(4.04F, -12, 0, 2.7F, 0, 1, 0.5F, 10.5F);
     private static final Box WRIST = Box.of(2.9F, -1.6F, 0.3F, 1.4F, 0.1F, 0.9F, 9.5F, 11);
     private static final Box PALM_BOX = Box.of(4, 0, 3.75F, 1.44F, 0, 1, 8.6F, 12);
     private static final Map<FpPart, Finger> SHAPES = Map.of(

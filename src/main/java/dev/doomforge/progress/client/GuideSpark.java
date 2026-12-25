@@ -17,7 +17,7 @@ final class GuideSpark {
     private static final int LIFE_TICKS = 64;
     private static final double SPEED = 0.7;
     private static final double RISE = 0.11;
-    /** Ticks it is still up against the eyes, where the embers it drops would be big white squares. */
+    /** Ticks it is still up against the eyes, where its embers would be big white squares and its flames would cover the message. */
     private static final int IN_HAND = 4;
     private static final List<GuideSpark> FLYING = new ArrayList<>();
 
@@ -61,8 +61,8 @@ final class GuideSpark {
             Vec3 between = at.add(step.scale(i / 3.0));
             if (age > IN_HAND) {
                 spit(level, between, 0.02);
+                level.addAlwaysVisibleParticle(ParticleTypes.FLAME, true, between.x, between.y, between.z, 0, 0, 0);
             }
-            level.addAlwaysVisibleParticle(ParticleTypes.FLAME, true, between.x, between.y, between.z, 0, 0, 0);
         }
         at = at.add(step);
         if (age % 8 == 1) {

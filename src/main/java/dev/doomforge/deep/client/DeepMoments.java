@@ -3,6 +3,7 @@ package dev.doomforge.deep.client;
 import dev.doomforge.DoomForge;
 import dev.doomforge.deep.Hall;
 import dev.doomforge.deep.net.MomentPayload;
+import dev.doomforge.grave.client.MapHud;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -128,11 +129,16 @@ public final class DeepMoments {
             graphics.fillGradient(0, graphics.guiHeight() / 3, graphics.guiWidth(), graphics.guiHeight(), dark / 2 & 0xFF000000, 0);
         }
         Font font = mc.font;
-        float scale = words ? 1.6F : 2.4F;
+        // From the middle to each side: the last words do not run into the map.
+        int room = graphics.guiWidth() / 2 - 20;
+        if (words) {
+            room = Math.max(60, Math.min(room, (int) MapHud.besides(graphics, delta.getGameTimeDeltaPartialTick(false), y - 9, y + 60) - 4));
+        }
+        float scale = !words ? 2.4F : font.width(text) * 1.6F <= room * 4 && room >= 150 ? 1.6F : 1.25F;
         int colour = Math.max(8, Math.round(alpha * 255)) << 24 | (words ? 0xFFE3A0 : 0xF2DCC0);
         float opened = 1 - (1 - Mth.clamp(t / 18, 0, 1)) * (1 - Mth.clamp(t / 18, 0, 1));
         int widest = 0;
-        var lines = font.split(text, Math.round((graphics.guiWidth() - 40) / scale));
+        var lines = font.split(text, Math.round(room * 2 / scale));
         for (int i = 0; i < lines.size(); i++) {
             int width = font.width(lines.get(i));
             widest = Math.max(widest, Math.round(width * scale));
@@ -142,7 +148,7 @@ public final class DeepMoments {
             graphics.drawString(font, lines.get(i), -width / 2, 0, colour);
             graphics.pose().popPose();
         }
-        int half = Math.round((widest / 2F + 24) * opened);
+        int half = Math.round(Math.min(room, widest / 2F + 24) * opened);
         int under = y + Math.round(lines.size() * (font.lineHeight + 2) * scale) + 3;
         int hot = Math.round(alpha * 230) << 24 | 0xFF8A2B;
         thread(graphics, x, under, half, hot);

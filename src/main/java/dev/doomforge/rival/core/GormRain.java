@@ -28,14 +28,15 @@ public final class GormRain {
      * Where the next one goes: on its victim, or beside them if that floor is taken already.
      *
      * @param x,z    of the victim, from the middle of the hall
+     * @param wayX,wayZ where they are walking to, or zero: that way is left free
      * @param taken  middles of the marks that are still there, as {@code x, z}
      * @param ground null out in the open
      * @return {@code x, z}, or null if there is no room for another
      */
-    public static double[] next(double x, double z, List<double[]> taken, GormGround ground, Chance chance) {
+    public static double[] next(double x, double z, double wayX, double wayZ, List<double[]> taken, GormGround ground, Chance chance) {
         double[] at = {x, z};
         for (int i = 0; i < TRIES; i++) {
-            if (fits(at, taken, ground)) return at;
+            if ((at[0] - x) * wayX + (at[1] - z) * wayZ <= 0 && fits(at, taken, ground)) return at;
             double turn = chance.next() * 2 * Math.PI;
             double far = 2.5 + chance.next() * 4;
             at = new double[] {x + Math.sin(turn) * far, z + Math.cos(turn) * far};

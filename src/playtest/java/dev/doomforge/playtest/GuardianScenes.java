@@ -908,6 +908,8 @@ final class GuardianScenes {
                     && gorm.mood() == Mood.IDLE) && shown().act() == Gorm.Act.SEATED, t.server(p -> gorm.mood() + " " + gorm.getHealth()));
             t.check("in the middle", t.server(p -> gorm.position().distanceTo(in(0, 0))) < 2.5, gorm.position());
             t.check("and his six pillars stand", whole(arena.pillars()) == 6, whole(arena.pillars()));
+        }).at(305, () -> {
+            // Not in the same tick: the picture is taken in the next frame, and this throws away the land.
             t.server(p -> {
                 p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
                 p.removeData(Graves.DATA);
@@ -941,8 +943,7 @@ final class GuardianScenes {
             t.check("in the middle", t.server(p -> gorm.position().distanceTo(in(0, 0))) < 1.5, gorm.position());
             t.check("nothing of his came through the door", hits.stream().noneMatch(h -> h.target() instanceof ServerPlayer), summary());
             t.check("and his six pillars stand", whole(arena.pillars()) == 6, whole(arena.pillars()));
-            end();
-        });
+        }).at(425, this::end);
     }
 
     /** The world is closed in the middle of the fight. */
@@ -969,8 +970,7 @@ final class GuardianScenes {
         }).at(220, () -> {
             t.shot("later");
             t.check("the pillars came back", whole(arena.pillars()) == 6, whole(arena.pillars()));
-            end();
-        });
+        }).at(225, this::end);
     }
 
     /** Somebody has dug under the place where he sits. */

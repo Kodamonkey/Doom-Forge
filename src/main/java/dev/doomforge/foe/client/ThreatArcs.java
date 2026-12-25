@@ -8,6 +8,7 @@ import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.EdgeSight;
 import dev.doomforge.foe.core.StrikePhase;
+import dev.doomforge.mobility.client.HudRoom;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Camera;
@@ -43,6 +44,8 @@ public final class ThreatArcs {
     /** Shares of the width and the height of the screen. */
     private static final float ACROSS = 0.36f;
     private static final float DOWN = 0.32f;
+    /** Pixels from the bottom that the usual rows take with both of our bars over them. */
+    private static final int BARS = 76;
 
     private record Threat(LivingEntity by, FoeMove move) {}
 
@@ -111,7 +114,13 @@ public final class ThreatArcs {
         Vec3 to = threat.by.getPosition(partialTick).subtract(camera.getPosition());
         float bearing = EdgeSight.bearing(to.x, to.z, camera.getYRot());
         float x = graphics.guiWidth() * (0.5f + ACROSS * Mth.sin(bearing * Mth.DEG_TO_RAD));
-        float y = graphics.guiHeight() * (0.5f - DOWN * Mth.cos(bearing * Mth.DEG_TO_RAD));
+        float cos = Mth.cos(bearing * Mth.DEG_TO_RAD);
+        float down = graphics.guiHeight() * DOWN;
+        if (cos < 0) {
+            // Behind, it stays over the hearts and the bars, which are drawn on top of it.
+            down = Math.min(down, Math.max(24, graphics.guiHeight() / 2f - Math.max(BARS, HudRoom.reached()) - 18));
+        }
+        float y = graphics.guiHeight() * 0.5f - down * cos;
         float alpha = Mth.clamp(t / 2, 0, 1) * (0.75f + 0.25f * near);
         float scale = 0.8f + 0.35f * near * near;
         int color = color(threat.move.power());
@@ -124,8 +133,8 @@ public final class ThreatArcs {
         graphics.pose().scale(scale, scale, 1);
         graphics.blit(ARC, -ARC_WIDTH / 2, -ARC_HEIGHT / 2, 0, 0, ARC_WIDTH, ARC_HEIGHT, ARC_WIDTH, ARC_HEIGHT);
         graphics.pose().popPose();
-        // Inside the arc, upright.
-        float in = 17 * scale;
+        // Inside the arc, upright. Closer to it below, where the crosshair is near.
+        float in = (17 - 9 * Math.max(0, -cos)) * scale;
         graphics.pose().translate(-Mth.sin(bearing * Mth.DEG_TO_RAD) * in, Mth.cos(bearing * Mth.DEG_TO_RAD) * in, 0);
         graphics.blit(icon(threat), -ICON / 2, -ICON / 2, 0, 0, ICON, ICON, ICON, ICON);
         graphics.pose().popPose();

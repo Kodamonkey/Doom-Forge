@@ -242,7 +242,7 @@ final class GormDuel {
         if (balls > 0 && now >= ballAt) {
             balls--;
             ballAt = now + GormRain.APART;
-            double[] at = GormRain.next(px, pz, marks.stream().map(m -> new double[] {m.x, m.z}).toList(), ground,
+            double[] at = GormRain.next(px, pz, 0, 0, marks.stream().map(m -> new double[] {m.x, m.z}).toList(), ground,
                     () -> (float) dice.nextDouble());
             if (at != null) marks.add(new Mark(at[0], at[1], now));
         }

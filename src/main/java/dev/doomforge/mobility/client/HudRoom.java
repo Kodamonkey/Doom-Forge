@@ -20,6 +20,7 @@ public final class HudRoom {
     /** Pixels from the bottom of the screen to the top of the highest of our bars in this frame, or 0. */
     private static int top;
     private static int vanillaHeight;
+    private static int reached;
 
     private HudRoom() {
     }
@@ -29,12 +30,18 @@ public final class HudRoom {
         top = Math.max(top, pixelsFromBottom);
     }
 
+    /** Pixels from the bottom of the screen to the top of the highest row or bar, theirs or ours, in the last frame. */
+    public static int reached() {
+        return reached;
+    }
+
     @SubscribeEvent
     public static void register(RegisterGuiLayersEvent event) {
         event.registerBelow(VanillaGuiLayers.OVERLAY_MESSAGE, id("message_room"), (graphics, delta) -> {
             Gui gui = Minecraft.getInstance().gui;
             vanillaHeight = gui.leftHeight;
             gui.leftHeight = StaminaBar.heightForMessage(gui.leftHeight, top);
+            reached = Math.max(top, Math.max(vanillaHeight, gui.rightHeight));
             top = 0;
         });
         event.registerAbove(VanillaGuiLayers.OVERLAY_MESSAGE, id("message_room_end"),

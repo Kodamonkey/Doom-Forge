@@ -20,7 +20,7 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 
-/** Convergence being charged, at the hand of any player seen from outside: blue, red, and both in one. */
+/** What is being charged, at the hand of any player seen from outside: the bolt in green; Convergence blue, red, and both in one. */
 final class ConvergenceHandLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     /** From the shoulder to just past the fingers, in blocks. */
     private static final float FINGERTIPS = 0.72F;
@@ -28,6 +28,8 @@ final class ConvergenceHandLayer extends RenderLayer<AbstractClientPlayer, Playe
     private static final float APART = 0.11F;
     /** Share of the wait in which the lights turn around each other and join. */
     private static final float JOINING = 0.3F;
+    private static final int BOLT = 0x3DDC84;
+    private static final int BOLT_DEEP = 0x0B5A34;
 
     ConvergenceHandLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> renderer) {
         super(renderer);
@@ -37,10 +39,12 @@ final class ConvergenceHandLayer extends RenderLayer<AbstractClientPlayer, Playe
     public void render(PoseStack poses, MultiBufferSource buffers, int light, AbstractClientPlayer player,
             float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float headYaw, float headPitch) {
         PlayerAnimations.Playing playing = PlayerAnimations.gesture(player.getId())
-                .filter(p -> p.id().equals(SpellClips.charge(Spell.CONVERGENCE))).orElse(null);
+                .filter(p -> p.id().equals(SpellClips.charge(Spell.CONVERGENCE)) || p.id().equals(SpellClips.charge(Spell.BOLT)))
+                .orElse(null);
         if (playing == null) {
             return;
         }
+        boolean bolt = playing.id().equals(SpellClips.charge(Spell.BOLT));
         double now = AnimClock.ticks() + (double) partialTick;
         float held = playing.clip().elapsedTicks(now);
         // As strong as the hand seen from inside, which does not fade in again after a dash.
@@ -49,8 +53,27 @@ final class ConvergenceHandLayer extends RenderLayer<AbstractClientPlayer, Playe
         poses.pushPose();
         getParentModel().translateToHand(arm, poses);
         poses.translate(arm == HumanoidArm.RIGHT ? -0.0625F : 0.0625F, FINGERTIPS, 0);
-        EnergyQueue.draw(poses, buffers, (at, out) -> charge(at, out, held, strength, ServerConfig.sorcery().convergence()));
+        EnergyQueue.draw(poses, buffers, (at, out) -> {
+            if (bolt) {
+                bolt(at, out, held, strength);
+            } else {
+                charge(at, out, held, strength, ServerConfig.sorcery().convergence());
+            }
+        });
         poses.popPose();
+    }
+
+    private static void bolt(PoseStack poses, MultiBufferSource buffers, float held, float strength) {
+        float full = Math.max(1, ServerConfig.sorcery().boltChargeTicks());
+        float radius = (0.04F + 0.06F * Mth.clamp(held / full, 0, 1)) * Mth.clamp(held / 3, 0, 1);
+        if (radius <= 0) {
+            return;
+        }
+        poses.translate(0, radius, 0);
+        EnergyShapes.halo(poses, buffers, BOLT, radius * 2.6F, 0.55F * strength);
+        EnergyShapes.sphere(poses, buffers, EnergyShapes.BODY, BOLT_DEEP, radius, 0.92F * strength, 0.75F * strength);
+        EnergyShapes.sphere(poses, buffers, EnergyShapes.GLOW, BOLT, radius, 0.15F * strength, strength);
+        EnergyShapes.halo(poses, buffers, 0xFFFFFF, radius * 0.6F, 0.9F * strength);
     }
 
     private static void charge(PoseStack poses, MultiBufferSource buffers, float held, float strength,

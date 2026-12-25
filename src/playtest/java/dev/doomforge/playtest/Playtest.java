@@ -549,6 +549,7 @@ final class Playtest {
 
     /** Far away at once. The place may not exist yet: {@link #loaded} says when it is there and drawn. */
     void travel(double toX, double toY, double toZ, GameType as) {
+        calm = -MOVES;
         server(p -> {
             p.setGameMode(as);
             p.teleportTo(p.serverLevel(), toX, toY, toZ, 0, 0);
@@ -556,6 +557,8 @@ final class Playtest {
         });
     }
 
+    /** Ticks until the client knows that it is somewhere else. */
+    private static final int MOVES = 12;
     private int calm;
 
     /** The land around the player is there and drawn, and has been for a moment. To be asked every tick. */
@@ -581,6 +584,7 @@ final class Playtest {
 
     /** From this point towards that one, as a spectator and without the interface. Until the next scene. */
     void watch(Vec3 eye, Vec3 at) {
+        calm = -MOVES;
         view(CameraType.FIRST_PERSON);
         mc.options.hideGui = true;
         holdLook = false;

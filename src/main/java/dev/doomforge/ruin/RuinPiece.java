@@ -16,6 +16,7 @@ import java.lang.ref.SoftReference;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -173,9 +174,35 @@ public final class RuinPiece extends StructurePiece implements PieceBeardifierMo
         }
         if (floored) {
             roots(level, pos.setY(middle.getY() + lowest - 1));
-        } else if (Math.abs(top + 1 - middle.getY()) <= AROUND) {
-            around(level, canvas, dx, dz, pos.setY(top), joined);
+        } else {
+            if (beside(canvas, dx, dz)) {
+                top = dam(level, pos.setY(top + 1), surface);
+            }
+            if (Math.abs(top + 1 - middle.getY()) <= AROUND) {
+                around(level, canvas, dx, dz, pos.setY(top), joined);
+            }
         }
+    }
+
+    /** It touches the floor, or a bowl one block deeper. */
+    private static boolean beside(Canvas canvas, int dx, int dz) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            int x = dx + side.getStepX();
+            int z = dz + side.getStepZ();
+            if (canvas.mat(x, -1, z).solid() || canvas.mat(x, -2, z).solid()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A pool that touches a ruin would pour into it: its shore goes up to its surface. Says where the ground is now. */
+    private static int dam(WorldGenLevel level, BlockPos.MutableBlockPos pos, BlockState soil) {
+        while (!level.getFluidState(pos).isEmpty()) {
+            level.setBlock(pos, soil, QUIET);
+            pos.move(0, 1, 0);
+        }
+        return pos.getY() - 1;
     }
 
     /** The topmost block of the ground in this column, looking down from well above the floor. */

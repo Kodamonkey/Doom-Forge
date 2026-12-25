@@ -623,7 +623,7 @@ final class PathScenes {
                 .until(from + 10, "the place is on the map", 100, this::noticed).at(from + 11, () -> {
                     Vec3 at = Vec3.atCenterOf(spark).add(0, 8, 0);
                     t.watch(at.add(38, 26, 38), at);
-                }).at(from + 20, () -> t.shot(place.id())).at(from + 21, () -> {
+                }).until(from + 12, "it is drawn", 2400, t::loaded).at(from + 14, () -> t.shot(place.id())).at(from + 21, () -> {
                     t.view(net.minecraft.client.CameraType.FIRST_PERSON);
                     if (place == PlaceKind.FOUNDRY) {
                         goTo(hall());

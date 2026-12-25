@@ -4,7 +4,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.client.PosesBlows;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Function;
+import javax.annotation.Nullable;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.RenderType;
@@ -50,6 +53,8 @@ abstract class CreatureModel<T extends LivingEntity> extends HierarchicalModel<T
 
     private final ModelPart root;
     private final ModelPart[] parts;
+    /** How each was last drawn alive, for its death to start from there. The model is one for all of them. */
+    private final Map<LivingEntity, float[]> alive = new WeakHashMap<>();
     /** Dead, it is no longer red all over. */
     private boolean dead;
 
@@ -84,22 +89,50 @@ abstract class CreatureModel<T extends LivingEntity> extends HierarchicalModel<T
         }
         float partial = Mth.clamp(age - entity.tickCount, 0, 1);
         dead = entity.deathTime > 3;
-        if (entity.deathTime > 0) {
-            die(entity, entity.deathTime + partial - 1);
+        if (entity.isDeadOrDying()) { // The blow it was making is gone already, before its death counts.
+            float ticks = Math.max(0, entity.deathTime + partial - 1);
+            recall(alive.get(entity), 1 - ease(ticks, 3, 9));
+            die(entity, ticks);
             return;
         }
         live(entity, swing, Math.min(amount, 1), age, headYaw * Mth.DEG_TO_RAD, headPitch * Mth.DEG_TO_RAD);
         FoeMove move = FoeMove.of(entity);
-        if (move == null) {
-            return;
-        }
-        if (move.staggered()) {
+        if (move != null && move.staggered()) {
             stagger(entity, move.slumped(entity, partial), age);
-        } else {
+        } else if (move != null) {
             float struck = move.struck(entity, partial);
             // One pose turns into the other without going through rest.
             float raised = struck >= 0.999f ? 0 : move.raised(entity, partial) / (1 - struck);
             strike(entity, move, raised, struck, partial);
+        }
+        remember(alive.computeIfAbsent(entity, e -> new float[parts.length * 6]));
+    }
+
+    private void remember(float[] to) {
+        int i = 0;
+        for (ModelPart part : parts) {
+            to[i++] = part.xRot;
+            to[i++] = part.yRot;
+            to[i++] = part.zRot;
+            to[i++] = part.x;
+            to[i++] = part.y;
+            to[i++] = part.z;
+        }
+    }
+
+    /** From rest towards how it was last drawn alive. */
+    private void recall(@Nullable float[] from, float weight) {
+        if (from == null || weight <= 0) {
+            return;
+        }
+        int i = 0;
+        for (ModelPart part : parts) {
+            part.xRot += (from[i++] - part.xRot) * weight;
+            part.yRot += (from[i++] - part.yRot) * weight;
+            part.zRot += (from[i++] - part.zRot) * weight;
+            part.x += (from[i++] - part.x) * weight;
+            part.y += (from[i++] - part.y) * weight;
+            part.z += (from[i++] - part.z) * weight;
         }
     }
 

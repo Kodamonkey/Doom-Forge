@@ -51,8 +51,15 @@ public final class RivalClient {
                 c -> new RivalRenderer<>(c, new ArcanistModel<>(c.bakeLayer(ARCANIST)), "renegade_arcanist"));
         SwornPoses.teach();
         event.registerEntityRenderer(RivalEntities.OREN.get(), c -> new OrenRenderer(c, new OrenModel(c.bakeLayer(OREN))));
-        event.registerEntityRenderer(RivalEntities.YSRA.get(), c -> new SwornRenderer<>(c, new YsraModel(c.bakeLayer(YSRA)),
-                "ysra", "shine_blade", Ysra.DIES, 10));
+        event.registerEntityRenderer(RivalEntities.YSRA.get(), c -> new SwornRenderer<Ysra, YsraModel>(c,
+                new YsraModel(c.bakeLayer(YSRA)), "ysra", "shine_blade", Ysra.DIES, 10) {
+            /** It goes with her: when she folds up to be somewhere else, and when she dies. */
+            @Override
+            protected float getShadowRadius(Ysra ysra) {
+                float left = Math.min(1 - ysra.folded(1), 1 - (float) ysra.deathTime / Ysra.DIES);
+                return super.getShadowRadius(ysra) * Math.max(0, left);
+            }
+        });
     }
 
     @SubscribeEvent

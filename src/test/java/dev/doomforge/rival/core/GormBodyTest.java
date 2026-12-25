@@ -78,7 +78,7 @@ class GormBodyTest {
             List<double[]> marks = new ArrayList<>();
             double x = dice.nextDouble(-10, 10), z = dice.nextDouble(-10, 10);
             for (int i = 0; i < GormRain.balls(true); i++) {
-                double[] at = GormRain.next(x, z, marks, HALL, () -> (float) dice.nextDouble());
+                double[] at = GormRain.next(x, z, 0, 0, marks, HALL, () -> (float) dice.nextDouble());
                 if (i == 0) assertNotNull(at);
                 if (at == null) continue;
                 for (double[] other : marks) {
@@ -91,8 +91,27 @@ class GormBodyTest {
     }
 
     @Test
+    void whoeverKeepsWalkingIsNeverUnderOne() {
+        SplittableRandom dice = new SplittableRandom(3);
+        double step = 0.2158;
+        for (int fight = 0; fight < 2000; fight++) {
+            double around = dice.nextDouble(4, 11), start = dice.nextDouble(2 * Math.PI);
+            List<double[]> marks = new ArrayList<>();
+            for (int i = 0; i < GormRain.balls(true); i++) {
+                double turn = start + i * GormRain.APART * step / around, lands = turn + GormRain.FALL * step / around;
+                double x = Math.sin(turn) * around, z = Math.cos(turn) * around;
+                double[] at = GormRain.next(x, z, Math.cos(turn) * step, -Math.sin(turn) * step, marks, null, () -> (float) dice.nextDouble());
+                if (at == null) continue;
+                marks.add(at);
+                double off = Math.hypot(Math.sin(lands) * around - at[0], Math.cos(lands) * around - at[1]);
+                assertTrue(off > GormRain.RADIUS + 0.3, "ball " + i + ", " + off + " blocks away, walking at " + around);
+            }
+        }
+    }
+
+    @Test
     void theFirstBallFallsWhereItsVictimStood() {
-        double[] at = GormRain.next(3, 4, List.of(), HALL, () -> 0.5f);
+        double[] at = GormRain.next(3, 4, 0, 0, List.of(), HALL, () -> 0.5f);
         assertEquals(3, at[0]);
         assertEquals(4, at[1]);
         // On foot there is time to be out from under it.

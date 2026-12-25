@@ -537,7 +537,8 @@ public class Gorm extends Rival implements Guardian {
         }
         Vec3 centre = centre();
         List<double[]> taken = marks.stream().map(m -> new double[] {m.getX() - centre.x, m.getZ() - centre.z}).toList();
-        double[] at = GormRain.next(target.getX() - centre.x, target.getZ() - centre.z, taken, ground, random::nextFloat);
+        Vec3 way = target.getKnownMovement();
+        double[] at = GormRain.next(target.getX() - centre.x, target.getZ() - centre.z, way.x, way.z, taken, ground, random::nextFloat);
         if (at == null) {
             return;
         }

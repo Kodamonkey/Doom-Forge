@@ -104,7 +104,7 @@
   "guide.doomforge.no_forge": "El ascua no siente ninguna fragua apagada en %s bloques",
   "notice.doomforge.ember": "+%s ascua",
   "notice.doomforge.embers": "+%s ascuas",
-  "notice.doomforge.ember.detail": "Gástala en el árbol de cualquier fragua",
+  "notice.doomforge.ember.detail": "Para gastar en el árbol de cualquier fragua",
   "notice.doomforge.seal": "Sello de %s",
   "notice.doomforge.seal.detail": "%s de los 3 sellos de la Fragua Honda",
   "notice.doomforge.seal.all": "El descenso está abierto en cualquier fragua",

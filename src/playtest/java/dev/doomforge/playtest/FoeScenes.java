@@ -843,7 +843,19 @@ final class FoeScenes {
                     t.shot("wrong");
                 }
             }
-        }).at(141, () -> t.check("nothing at the edge for whoever is in sight", seen > 5 && !shotTaken, seen + " " + shotTaken));
+        }).at(141, () -> {
+            t.check("nothing at the edge for whoever is in sight", seen > 5 && !shotTaken, seen + " " + shotTaken);
+            discard(foe);
+            back();
+            shotTaken = false;
+            // Straight behind, where the hearts and the bars are.
+            foe = foe(EntityType.ZOMBIE, -2.1, 0, null);
+        }).during(142, 180, () -> {
+            if (ThreatArcs.shown() > 0 && !shotTaken && shownFor(foe) >= 8) {
+                shotTaken = true;
+                t.shot("behind");
+            }
+        }).at(181, () -> t.check("and one for whoever is right behind", shotTaken, shotTaken));
     }
 
     private static void set(boolean enemies) {

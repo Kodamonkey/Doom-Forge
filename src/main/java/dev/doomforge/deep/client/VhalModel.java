@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** His body, posed by {@link VhalPoser}. The same boxes serve for his shadow, in another colour. */
@@ -33,6 +34,8 @@ final class VhalModel<T extends LivingEntity> extends EntityModel<T> implements 
     private static final float HIPS_HEIGHT = 4;
     private static final float DOOR = 105;
 
+    /** Pixels of his texture around the camera. */
+    private static final float NEAR = 2;
     private final ModelPart root;
     /** From the root to the hand that holds the blade. */
     private final List<ModelPart> toHand;
@@ -45,6 +48,10 @@ final class VhalModel<T extends LivingEntity> extends EntityModel<T> implements 
     private final ModelPart maskLeft;
     private final ModelPart doorRight;
     private final ModelPart doorLeft;
+    private final ModelPart belly;
+    private final ModelPart chest;
+    private final ModelPart head;
+    private final ModelPart forge;
     private final VhalPose pose = new VhalPose();
     /** Multiplied with his colours. */
     int tint = -1;
@@ -53,9 +60,9 @@ final class VhalModel<T extends LivingEntity> extends EntityModel<T> implements 
     VhalModel(ModelPart root) {
         this.root = root;
         hips = root.getChild("hips");
-        ModelPart belly = hips.getChild("belly");
-        ModelPart chest = belly.getChild("chest");
-        ModelPart head = chest.getChild("head");
+        belly = hips.getChild("belly");
+        chest = belly.getChild("chest");
+        head = chest.getChild("head");
         ModelPart armRight = chest.getChild("arm_right");
         ModelPart foreRight = armRight.getChild("fore_right");
         ModelPart armLeft = chest.getChild("arm_left");
@@ -68,6 +75,7 @@ final class VhalModel<T extends LivingEntity> extends EntityModel<T> implements 
         blade = foreRight.getChild("blade");
         maskLeft = head.getChild("mask_left");
         doorRight = chest.getChild("door_right");
+        forge = chest.getChild("forge");
         doorLeft = chest.getChild("door_left");
         joints.put(Joint.HIPS, hips);
         joints.put(Joint.BELLY, belly);
@@ -180,7 +188,31 @@ final class VhalModel<T extends LivingEntity> extends EntityModel<T> implements 
 
     @Override
     public void renderToBuffer(PoseStack poses, VertexConsumer out, int light, int overlay, int colour) {
+        // Leaning over somebody he may have their eyes inside his chest: then only his arms, his weapon and his legs are seen.
+        boolean inside = holdsEye(poses, List.of(root, hips, belly, chest, head), -6, -12, -10, 6, 4, 1)
+                || holdsEye(poses, List.of(root, hips, belly, chest), -13, -20, -10, 13, 1, 15)
+                || holdsEye(poses, List.of(root, hips, belly), -7.5F, -7, -5, 7.5F, 2, 5);
+        trunk(!inside);
         root.render(poses, out, light, overlay, tint == -1 ? colour : FastColor.ARGB32.multiply(colour, tint));
+        trunk(true);
+    }
+
+    private void trunk(boolean seen) {
+        belly.skipDraw = !seen;
+        chest.skipDraw = !seen;
+        head.visible = seen;
+        forge.visible = seen;
+        doorRight.visible = seen;
+        doorLeft.visible = seen;
+    }
+
+    /** The camera, which is where the poses start from, is in that box of the last part of the chain, or almost. */
+    private static boolean holdsEye(PoseStack poses, List<ModelPart> chain, float x0, float y0, float z0, float x1, float y1, float z1) {
+        poses.pushPose();
+        chain.forEach(part -> part.translateAndRotate(poses));
+        Vector3f eye = new Matrix4f(poses.last().pose()).invert().transformPosition(new Vector3f()).mul(16);
+        poses.popPose();
+        return eye.x > x0 - NEAR && eye.x < x1 + NEAR && eye.y > y0 - NEAR && eye.y < y1 + NEAR && eye.z > z0 - NEAR && eye.z < z1 + NEAR;
     }
 
     /** Only the blade, where his hand has it, as if nothing else were lit. */

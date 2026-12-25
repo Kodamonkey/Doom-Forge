@@ -56,8 +56,9 @@ public final class Limb {
         forearm.add(cube(c, c.v + HALF, c.left - middle, half, HALF, c.grow, half, SIDES));
         // The palm or the sole is drawn next to the shoulder's top in the texture.
         forearm.add(cube(c, c.v, c.left - middle, half, HALF, c.grow, half, EnumSet.of(Direction.UP)));
+        // Only the skin closes the ends of the filler: sleeves and armor are see-through in places, and there they are loose plates.
         List<ModelPart.Cube> filler = List.of(cube(c, c.v + HALF - 2, c.left - middle, -2.0F, 4,
-                c.grow - JOINT_SHRINK, -JOINT_SHRINK, EnumSet.allOf(Direction.class)));
+                c.grow - JOINT_SHRINK, -JOINT_SHRINK, c.grow > 0 ? SIDES : EnumSet.allOf(Direction.class)));
 
         ModelPart limb = new ModelPart(upper, Map.of(LOWER, posed(forearm, bend), JOINT, posed(filler, bend)));
         limb.setInitialPose(pose);
