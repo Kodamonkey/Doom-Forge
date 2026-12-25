@@ -201,7 +201,7 @@ final class GearScenes {
                 && CombatWeapons.kind(new ItemStack(GearItems.VESPERITE_SWORD.get())) == WeaponKind.NORMAL
                 && CombatWeapons.kind(new ItemStack(Items.IRON_SWORD)) == WeaponKind.NORMAL, "");
         long combo = items().stream().filter(CombatWeapons::isComboWeapon).count();
-        t.check("three combo weapons, and four of the guardians", combo == 7, combo);
+        t.check("three combo weapons, the sword of the rune knight and four of the guardians", combo == 8, combo);
         long trimmable = items().stream().filter(s -> s.is(ItemTags.TRIMMABLE_ARMOR)).count();
         t.check("four pieces of armor take trims", trimmable == 4, trimmable);
     }

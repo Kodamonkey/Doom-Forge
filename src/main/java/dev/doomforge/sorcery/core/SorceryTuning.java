@@ -40,6 +40,24 @@ public record SorceryTuning(boolean enabled, float maxEssence, float regenPerSec
                 aimToleranceDegrees, chargeSlackTicks, farness, convergence, edge);
     }
 
+    /** For the bolts of somebody who is not a player: as fast and as strong as they say. */
+    public SorceryTuning withBolt(double speed, double range, float fullDamage) {
+        return new SorceryTuning(enabled, maxEssence, regenPerSecond, regenDelayTicks, boltMinCost, boltMaxCost,
+                boltMinDamage, fullDamage, boltChargeTicks, boltCancelTicks, boltCooldownTicks, speed,
+                range, aegisCost, aegisTicks, aegisCooldownTicks, aegisConeDegrees, repulsionCost,
+                repulsionCooldownTicks, repulsionRadius, repulsionHorizontal, repulsionVertical, repulsionDamage,
+                aimToleranceDegrees, chargeSlackTicks, farness, convergence, edge);
+    }
+
+    /** The same for their repulsion. */
+    public SorceryTuning withRepulsion(double radius, double horizontal, double vertical, float damage) {
+        return new SorceryTuning(enabled, maxEssence, regenPerSecond, regenDelayTicks, boltMinCost, boltMaxCost,
+                boltMinDamage, boltMaxDamage, boltChargeTicks, boltCancelTicks, boltCooldownTicks, boltSpeed,
+                boltRange, aegisCost, aegisTicks, aegisCooldownTicks, aegisConeDegrees, repulsionCost,
+                repulsionCooldownTicks, radius, horizontal, vertical, damage,
+                aimToleranceDegrees, chargeSlackTicks, farness, convergence, edge);
+    }
+
     /** Essence cost of a cast; only the bolt depends on its charge. */
     public float cost(Spell spell, int chargeTicks) {
         return switch (spell) {

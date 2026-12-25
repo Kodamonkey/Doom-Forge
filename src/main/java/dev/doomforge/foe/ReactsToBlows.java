@@ -16,4 +16,14 @@ public interface ReactsToBlows {
     /** This player has parried a blow of this mob. The common stagger is applied by the caller. */
     default void onParried(ServerPlayer by) {
     }
+
+    /** Asked right after it has stopped something thrown: the share of its damage that enters all the same, from 0 to 1. */
+    default float letsThrough() {
+        return 0;
+    }
+
+    /** Whether what it has just stopped falls apart against it instead of going on its way. */
+    default boolean undoes(BlowKind kind) {
+        return false;
+    }
 }

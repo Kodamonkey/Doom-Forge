@@ -152,7 +152,7 @@ public final class MurkSpawns extends SimpleJsonResourceReloadListener {
         return around.above();
     }
 
-    static BlockPos ring(RandomSource random, BlockPos around, int nearest, int furthest) {
+    public static BlockPos ring(RandomSource random, BlockPos around, int nearest, int furthest) {
         double angle = random.nextDouble() * Math.PI * 2;
         double distance = nearest + random.nextDouble() * (furthest - nearest);
         return BlockPos.containing(around.getX() + 0.5 + Math.cos(angle) * distance, around.getY(),
@@ -161,7 +161,7 @@ public final class MurkSpawns extends SimpleJsonResourceReloadListener {
 
     /** The closest height, up to {@code reach} blocks up or down, where this mob can stand. Loads nothing. */
     @Nullable
-    static BlockPos ground(ServerLevel level, BlockPos from, EntityType<?> type, int reach) {
+    public static BlockPos ground(ServerLevel level, BlockPos from, EntityType<?> type, int reach) {
         if (!level.isLoaded(from)) {
             return null;
         }
@@ -176,7 +176,7 @@ public final class MurkSpawns extends SimpleJsonResourceReloadListener {
     }
 
     @Nullable
-    static Mob spawn(ServerLevel level, EntityType<?> type, BlockPos at, MobSpawnType reason) {
+    public static Mob spawn(ServerLevel level, EntityType<?> type, BlockPos at, MobSpawnType reason) {
         if (!(type.create(level) instanceof Mob mob)) {
             return null;
         }

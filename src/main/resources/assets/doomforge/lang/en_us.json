@@ -245,5 +245,10 @@
   "item.doomforge.slag_sentinel_spawn_egg": "Slag Sentinel Spawn Egg",
   "item.doomforge.lantern_wraith_spawn_egg": "Lantern Wraith Spawn Egg",
   "death.attack.doomforge.cinder_burst": "%1$s was blown up by a dying %2$s",
-  "death.attack.doomforge.cinder_burst.player": "%1$s was blown up by a dying cinderling while fighting %2$s"
+  "death.attack.doomforge.cinder_burst.player": "%1$s was blown up by a dying cinderling while fighting %2$s",
+  "entity.doomforge.rune_knight": "Rune Knight",
+  "entity.doomforge.renegade_arcanist": "Renegade Arcanist",
+  "item.doomforge.rune_sword": "Rune Sword",
+  "item.doomforge.rune_knight_spawn_egg": "Rune Knight Spawn Egg",
+  "item.doomforge.renegade_arcanist_spawn_egg": "Renegade Arcanist Spawn Egg"
 }

@@ -245,5 +245,10 @@
   "item.doomforge.slag_sentinel_spawn_egg": "Huevo generador de centinela de escoria",
   "item.doomforge.lantern_wraith_spawn_egg": "Huevo generador de ánima del farol",
   "death.attack.doomforge.cinder_burst": "%1$s estaba demasiado cerca de %2$s cuando reventó",
-  "death.attack.doomforge.cinder_burst.player": "%1$s estaba demasiado cerca de un cenizo que reventó mientras luchaba contra %2$s"
+  "death.attack.doomforge.cinder_burst.player": "%1$s estaba demasiado cerca de un cenizo que reventó mientras luchaba contra %2$s",
+  "entity.doomforge.rune_knight": "Caballero rúnico",
+  "entity.doomforge.renegade_arcanist": "Arcanista renegado",
+  "item.doomforge.rune_sword": "Espada rúnica",
+  "item.doomforge.rune_knight_spawn_egg": "Generar caballero rúnico",
+  "item.doomforge.renegade_arcanist_spawn_egg": "Generar arcanista renegado"
 }

@@ -280,7 +280,7 @@ public final class SpellEffects {
      * caster's mount or anything riding along with the caster.
      */
     private static boolean canRepulse(LivingEntity caster, LivingEntity target) {
-        if (target == caster || !target.isAlive() || target.isSpectator()) {
+        if (target == caster || !target.isAlive() || target.isSpectator() || SorceryDamage.spares(caster, target)) {
             return false;
         }
         if (target == caster.getVehicle() || target.hasPassenger(caster)

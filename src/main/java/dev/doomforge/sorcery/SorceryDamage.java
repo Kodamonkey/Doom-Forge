@@ -8,6 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
 
 /**
@@ -53,5 +55,10 @@ public final class SorceryDamage {
     /** Damage dealt by a cut in flight, credited the same way. */
     public static DamageSource arcaneCut(Level level, Entity cut, @Nullable Entity owner) {
         return level.damageSources().source(ARCANE_CUT, cut, owner);
+    }
+
+    /** The spells of a monster go by the others, unless it is fighting them. */
+    public static boolean spares(@Nullable Entity caster, Entity target) {
+        return caster instanceof Enemy && target instanceof Enemy && !(caster instanceof Mob mob && mob.getTarget() == target);
     }
 }

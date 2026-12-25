@@ -1,0 +1,64 @@
+package dev.doomforge.rival.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+class MoodsTest {
+    private static final Moods.Tuning T = Moods.Tuning.defaults();
+    private final Moods moods = new Moods();
+    private long now = 1000;
+
+    private Mood pass(int ticks, boolean target, boolean reaches, boolean shielded, double fromHome) {
+        for (int i = 0; i < ticks; i++) {
+            moods.update(++now, new Moods.Facts(target, reaches, shielded, fromHome, true), T);
+        }
+        return moods.mood();
+    }
+
+    @Test
+    void looksForAWhileBeforeItFights() {
+        assertEquals(Mood.IDLE, pass(5, false, false, false, 0));
+        assertEquals(Mood.STARING, pass(30, true, true, false, 0));
+        assertEquals(Mood.FIGHTING, pass(1, true, true, false, 0));
+    }
+
+    @Test
+    void aBlowWakesIt() {
+        pass(3, true, true, false, 0);
+        moods.provoked(now);
+        assertEquals(Mood.FIGHTING, moods.mood());
+    }
+
+    @Test
+    void hidesFromWhomItCannotReachAndComesBack() {
+        pass(40, true, true, false, 0);
+        assertEquals(Mood.FIGHTING, pass(99, true, false, false, 0));
+        assertEquals(Mood.HIDING, pass(1, true, false, false, 0));
+        assertEquals(Mood.FIGHTING, pass(1, true, true, false, 0));
+    }
+
+    @Test
+    void farnessIsNotBeingOutOfReach() {
+        pass(40, true, true, false, 0);
+        assertEquals(Mood.BESIEGING, pass(400, true, false, true, 0));
+        assertEquals(Mood.FIGHTING, pass(1, true, false, false, 0));
+    }
+
+    @Test
+    void doesNotGoFarFromItsPlace() {
+        pass(40, true, true, false, 10);
+        assertEquals(Mood.RETURNING, pass(1, true, true, false, 24.5));
+        assertEquals(Mood.RETURNING, pass(50, true, true, false, 5));
+        assertEquals(Mood.FIGHTING, pass(1, true, true, false, 1), "It still remembers them.");
+    }
+
+    @Test
+    void goesHomeWhenEverybodyHasLeft() {
+        pass(40, true, true, false, 10);
+        assertEquals(Mood.RETURNING, pass(1, false, false, false, 10));
+        assertEquals(Mood.IDLE, pass(1, false, false, false, 1));
+        pass(300, false, false, false, 0);
+        assertEquals(Mood.STARING, pass(1, true, true, false, 0));
+    }
+}

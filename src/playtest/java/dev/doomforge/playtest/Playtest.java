@@ -518,6 +518,11 @@ final class Playtest {
         return Stamina.state(mc.player).amount();
     }
 
+    /** Nothing else to see here: on to the next scene. */
+    void endScene() {
+        tick = Math.max(tick, scenes.get(current).lastTick());
+    }
+
     void shot(String name) {
         wantedShot = name;
     }
