@@ -7,6 +7,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -69,7 +70,12 @@ public final class DeepMoments {
         shakeBefore = shake;
         shake = shake < 0.02F ? 0 : shake * 0.78F;
         gold = Math.min(GOLD_OVER, gold + (golden ? 1 : 0));
-        if (shown != null && ++age > length()) {
+        if (mc.screen instanceof DeathScreen) {
+            shown = null;
+        }
+        // The last sentence is said once: it waits for whoever has something else open.
+        boolean waits = shown == MomentPayload.Kind.WORDS && mc.screen != null;
+        if (shown != null && !waits && ++age > length()) {
             shown = null;
         }
     }
@@ -104,7 +110,7 @@ public final class DeepMoments {
 
     private static void render(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (shown == null || mc.options.hideGui) {
+        if (shown == null || mc.options.hideGui || mc.screen != null) {
             return;
         }
         float t = age + delta.getGameTimeDeltaPartialTick(false);

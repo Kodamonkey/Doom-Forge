@@ -14,10 +14,13 @@ import dev.doomforge.deep.core.VhalStages.Stage;
 import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.client.PosesBlows;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,6 +34,8 @@ final class VhalModel<T extends LivingEntity> extends EntityModel<T> implements 
     private static final float DOOR = 105;
 
     private final ModelPart root;
+    /** From the root to the hand that holds the blade. */
+    private final List<ModelPart> toHand;
     private final Map<Joint, ModelPart> joints = new EnumMap<>(Joint.class);
     private final ModelPart hips;
     private final ModelPart apron;
@@ -56,6 +61,7 @@ final class VhalModel<T extends LivingEntity> extends EntityModel<T> implements 
         ModelPart armLeft = chest.getChild("arm_left");
         ModelPart legRight = hips.getChild("leg_right");
         ModelPart legLeft = hips.getChild("leg_left");
+        toHand = List.of(root, hips, belly, chest, armRight, foreRight);
         apron = hips.getChild("apron");
         beard = head.getChild("beard");
         hammer = foreRight.getChild("hammer");
@@ -175,6 +181,14 @@ final class VhalModel<T extends LivingEntity> extends EntityModel<T> implements 
     @Override
     public void renderToBuffer(PoseStack poses, VertexConsumer out, int light, int overlay, int colour) {
         root.render(poses, out, light, overlay, tint == -1 ? colour : FastColor.ARGB32.multiply(colour, tint));
+    }
+
+    /** Only the blade, where his hand has it, as if nothing else were lit. */
+    void renderBlade(PoseStack poses, VertexConsumer out, int colour) {
+        poses.pushPose();
+        toHand.forEach(part -> part.translateAndRotate(poses));
+        blade.render(poses, out, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, colour);
+        poses.popPose();
     }
 
     /** Over the horn of his mask; for the Judgement, along the blade he holds level. */
