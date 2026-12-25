@@ -34,6 +34,14 @@ public final class RivalEntities {
                     () -> EntityType.Builder.<RenegadeArcanist>of(RenegadeArcanist::new, MobCategory.MONSTER)
                             .sized(0.6F, 1.95F).eyeHeight(1.7F).clientTrackingRange(8).build("renegade_arcanist"));
 
+    /** The size is that of a rival; {@link Oren#SCALE} and {@link Ysra#SCALE} make them bigger. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Oren>> OREN = REGISTRY.register(
+            "oren", () -> EntityType.Builder.<Oren>of(Oren::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).eyeHeight(1.7F).clientTrackingRange(8).build("oren"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Ysra>> YSRA = REGISTRY.register(
+            "ysra", () -> EntityType.Builder.<Ysra>of(Ysra::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).eyeHeight(1.7F).clientTrackingRange(8).build("ysra"));
+
     /** Iron with runes: worth the same in the hand, and nobody makes one. */
     public static final DeferredItem<SwordItem> RUNE_SWORD = GearItems.REGISTRY.registerItem("rune_sword",
             p -> new SwordItem(Tiers.IRON, p.rarity(Rarity.UNCOMMON)
@@ -43,6 +51,10 @@ public final class RivalEntities {
     public static final DeferredItem<DeferredSpawnEggItem> RENEGADE_ARCANIST_EGG = GearItems.REGISTRY.register(
             "renegade_arcanist_spawn_egg",
             () -> new DeferredSpawnEggItem(RENEGADE_ARCANIST, 0x2B2136, 0x3DDC84, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> OREN_EGG = GearItems.REGISTRY.register(
+            "oren_spawn_egg", () -> new DeferredSpawnEggItem(OREN, 0x2D2C36, 0xE0561B, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> YSRA_EGG = GearItems.REGISTRY.register(
+            "ysra_spawn_egg", () -> new DeferredSpawnEggItem(YSRA, 0xA99BC4, 0x3DDC84, new Item.Properties()));
 
     private RivalEntities() {
     }
@@ -54,6 +66,8 @@ public final class RivalEntities {
     static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(RUNE_KNIGHT.get(), Rival.attributes(KnightTuning.defaults().body()).build());
         event.put(RENEGADE_ARCANIST.get(), Rival.attributes(ArcanistTuning.defaults().body()).build());
+        event.put(OREN.get(), Oren.attributes().build());
+        event.put(YSRA.get(), Ysra.attributes().build());
     }
 
     /** By themselves they only come with {@link RivalSpawner}; this is for whatever else makes monsters appear. */

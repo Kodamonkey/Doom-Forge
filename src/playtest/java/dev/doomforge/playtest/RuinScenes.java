@@ -305,7 +305,7 @@ final class RuinScenes {
         return scene;
     }
 
-    private static void put(ServerLevel level, RuinPiece piece) {
+    static void put(ServerLevel level, RuinPiece piece) {
         BoundingBox box = piece.getBoundingBox();
         ChunkPos.rangeClosed(new ChunkPos(box.minX() >> 4, box.minZ() >> 4), new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4))
                 .forEach(chunk -> piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(),
@@ -390,7 +390,7 @@ final class RuinScenes {
     }
 
     /** The nearest ones, however far, that were really built there. */
-    private static List<RuinPiece> nearest(ServerLevel level, RuinKind kind, BlockPos from, int wanted) {
+    static List<RuinPiece> nearest(ServerLevel level, RuinKind kind, BlockPos from, int wanted) {
         List<RuinPiece> found = new ArrayList<>();
         for (StructureSet set : level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET)) {
             Holder<Structure> structure = set.structures().getFirst().structure();

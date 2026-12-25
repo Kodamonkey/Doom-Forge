@@ -22,7 +22,6 @@ import org.joml.Vector3f;
 /** Draws a rival with its skin, what shines of it, its white guard and the bar of its posture. */
 public class RivalRenderer<T extends Rival, M extends RivalModel<T>> extends MobRenderer<T, M> {
     private static final ResourceLocation STAR = texture("shine_star");
-    private static final ResourceLocation BLADE = texture("shine_blade");
     private static final ResourceLocation BAR = texture("posture_bar");
     /** Ticks in which the white light grows: when it is whole, it parries. */
     private static final float GROWS = 7;
@@ -34,12 +33,17 @@ public class RivalRenderer<T extends Rival, M extends RivalModel<T>> extends Mob
 
     /** @param name of its skin, in {@code textures/rival}; with {@code _glow} after it, what shines */
     public RivalRenderer(EntityRendererProvider.Context context, M model, String name) {
-        super(context, model, 0.5F);
-        skin = texture(name);
-        addLayer(new Glow<>(this, RenderType.eyes(texture(name + "_glow"))));
+        this(context, model, name, "shine_blade");
     }
 
-    private static ResourceLocation texture(String name) {
+    /** @param shine its blade all in white, on the same places of the texture */
+    protected RivalRenderer(EntityRendererProvider.Context context, M model, String name, String shine) {
+        super(context, model, 0.5F);
+        skin = texture(name);
+        addLayer(new Glow<>(this, RenderType.eyes(texture(name + "_glow")), RenderType.eyes(texture(shine))));
+    }
+
+    static ResourceLocation texture(String name) {
         return ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "textures/rival/" + name + ".png");
     }
 
@@ -54,7 +58,7 @@ public class RivalRenderer<T extends Rival, M extends RivalModel<T>> extends Mob
         if (entity.isInvisible() || !entity.isAlive()) {
             return;
         }
-        if (entity.stance() == Stance.SHINING && model instanceof KnightModel<?>) {
+        if (entity.stance() == Stance.SHINING && model.blade() != null) {
             shine(entity, partialTick, pose, buffers);
         }
         if (entity.posture() < 0.995F && entityRenderDispatcher.distanceToSqr(entity) < BAR_SEEN_FROM * BAR_SEEN_FROM) {
@@ -71,7 +75,7 @@ public class RivalRenderer<T extends Rival, M extends RivalModel<T>> extends Mob
         float t = entity.stanceAge() + partialTick;
         float grown = shining(entity, partialTick);
         float burst = Math.max(0, 1 - Math.abs(t - GROWS) / 2.5F);
-        Vector3f at = model.locate(entity, KnightModel.SWORD, 0, 0, Mth.lerp(grown, -4, -22));
+        Vector3f at = model.locate(entity, KnightModel.SWORD, 0, 0, Mth.lerp(grown, -4, -model.bladeLength()));
         float turn = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot) * Mth.DEG_TO_RAD;
         float size = 0.35F + 0.55F * grown + 0.9F * burst + 0.06F * Mth.sin(t * 1.7F);
         pose.pushPose();
@@ -125,12 +129,13 @@ public class RivalRenderer<T extends Rival, M extends RivalModel<T>> extends Mob
 
     /** Eyes and runes, in the dark too, and the blade while it is white. */
     private static final class Glow<T extends Rival, M extends RivalModel<T>> extends RenderLayer<T, M> {
-        private static final RenderType WHITE = RenderType.eyes(BLADE);
         private final RenderType runes;
+        private final RenderType white;
 
-        private Glow(RenderLayerParent<T, M> of, RenderType runes) {
+        private Glow(RenderLayerParent<T, M> of, RenderType runes, RenderType white) {
             super(of);
             this.runes = runes;
+            this.white = white;
         }
 
         @Override
@@ -141,16 +146,16 @@ public class RivalRenderer<T extends Rival, M extends RivalModel<T>> extends Mob
             }
             M model = getParentModel();
             // The runes go out with whoever wears them.
-            float lit = entity.deathTime > 0 ? Math.max(0, 1 - entity.deathTime / 12F)
+            float lit = model.dying > 0 ? 1 - model.dying : entity.deathTime > 0 ? Math.max(0, 1 - entity.deathTime / 12F)
                     : entity.stance() == Stance.BROKEN ? 0.45F : 0.92F + 0.08F * Mth.sin(age * 0.15F);
             model.renderToBuffer(pose, buffers.getBuffer(runes), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     FastColor.ARGB32.colorFromFloat(1, lit, lit, lit));
-            if (entity.stance() == Stance.SHINING && model instanceof KnightModel<?> knight) {
-                float white = shining(entity, partialTick) * 0.85F;
+            if (entity.stance() == Stance.SHINING && model.blade() != null) {
+                float strength = shining(entity, partialTick) * 0.85F;
                 pose.pushPose();
                 model.follow(KnightModel.SWORD, pose);
-                knight.sword.render(pose, buffers.getBuffer(WHITE), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                        FastColor.ARGB32.colorFromFloat(1, white, white, white));
+                model.blade().render(pose, buffers.getBuffer(white), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                        FastColor.ARGB32.colorFromFloat(1, strength, strength, strength));
                 pose.popPose();
             }
         }

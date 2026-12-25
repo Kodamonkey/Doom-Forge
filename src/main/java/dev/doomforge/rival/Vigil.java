@@ -11,6 +11,8 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,6 +26,7 @@ final class Vigil {
     /** Beyond the wall, and above and below the floor, somebody still counts as being in the fight. */
     private static final int MARGIN = 3;
     private static final int HEIGHT = 16;
+    private static final String ARENA = "Arena";
 
     private Vigil() {
     }
@@ -85,6 +88,18 @@ final class Vigil {
             left.setDefaultPickUpDelay();
             level.addFreshEntity(left);
         });
+    }
+
+    static void save(CompoundTag tag, @Nullable Arena arena) {
+        if (arena != null) {
+            Arena.CODEC.encodeStart(NbtOps.INSTANCE, arena).ifSuccess(t -> tag.put(ARENA, t));
+        }
+    }
+
+    /** One that cannot be read is as if it had never had a place. */
+    @Nullable
+    static Arena read(CompoundTag tag) {
+        return tag.contains(ARENA) ? Arena.CODEC.parse(NbtOps.INSTANCE, tag.get(ARENA)).result().orElse(null) : null;
     }
 
     /** Outside the door, so that they get their things back before the fight. */

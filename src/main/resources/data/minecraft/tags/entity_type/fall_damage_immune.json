@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "doomforge:lantern_wraith"
+    "doomforge:lantern_wraith",
+    "doomforge:ysra"
   ]
 }

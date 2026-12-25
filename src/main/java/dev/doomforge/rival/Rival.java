@@ -86,6 +86,8 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     private static final double RUNS = 0.215;
     private static final int DRAWS_AFTER = 12;
     private static final int SHEATHES_AFTER = 60;
+    /** Ticks without a fight after which one that has its place is whole again. */
+    private static final int MENDS_AFTER = 100;
     /** How far a wandering one follows whoever it fights, and from how far it sees them. */
     private static final double ZONE = 40;
     private static final double SIGHT = 24;
@@ -123,6 +125,8 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     @Nullable
     private RivalBody numbers;
     private boolean ready;
+    /** It was saved with nobody left to fight. */
+    private boolean restful;
     private boolean reaches = true;
     private boolean clear = true;
     private boolean cornered;
@@ -174,8 +178,29 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         return BossEvent.BossBarOverlay.PROGRESS;
     }
 
+    /** Another phase: another colour and what it is about, until told otherwise. */
+    protected final void dressBar(BossEvent.BossBarColor color, Component name) {
+        bar.setColor(color);
+        bar.setName(name);
+    }
+
     protected Moods.Tuning moods() {
         return RivalConfig.moods();
+    }
+
+    /** Ticks of looking at whoever it meets before its weapon is out. */
+    protected int drawsAfter() {
+        return DRAWS_AFTER;
+    }
+
+    /** Ticks it goes on waiting for whoever it has lost sight of. */
+    protected int remembers() {
+        return REMEMBERS;
+    }
+
+    /** Blocks beyond which it has lost whoever it fights. */
+    protected double follows() {
+        return ZONE + 4;
     }
 
     /** Whether it waits for whoever it kills. A guardian does not: it has its place already. */
@@ -267,6 +292,11 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
 
     public final Mood mood() {
         return moods.mood();
+    }
+
+    /** Somebody is still in the fight with it. */
+    protected final boolean fighting() {
+        return moods.mood() != Mood.IDLE && moods.mood() != Mood.RETURNING;
     }
 
     public final boolean waiting() {
@@ -365,7 +395,8 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             setHealth(getMaxHealth());
             arm();
         }
-        setHealth(Math.min(getHealth(), getMaxHealth()));
+        setHealth(restful && keepsHome() ? getMaxHealth() : Math.min(getHealth(), getMaxHealth()));
+        restful = false;
         bar.setName(getDisplayName());
     }
 
@@ -423,7 +454,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             seenAt = now;
         }
         boolean there = quarry.isAlive() && !quarry.isRemoved() && quarry.level() == level() && canAttack(quarry)
-                && distance(this, quarry) <= ZONE + 4 && now - seenAt < REMEMBERS;
+                && distance(this, quarry) <= follows() && now - seenAt < remembers();
         quarry = there ? quarry : null;
         if (getTarget() != quarry) {
             setTarget(quarry);
@@ -463,7 +494,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     }
 
     /** As new, with nobody left to fight. */
-    private void recover() {
+    protected void recover() {
         setHealth(getMaxHealth());
         feet.stand();
         mind().rest(level().getGameTime());
@@ -472,6 +503,9 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     private void idle(long now) {
         if (drawn() && moods.age(now) > SHEATHES_AFTER) {
             entityData.set(DRAWN, false);
+        }
+        if (keepsHome() && getHealth() < getMaxHealth() && moods.age(now) > MENDS_AFTER) {
+            recover(); // The fight in which it was wounded ended with the world.
         }
         if (watches != null) {
             getLookControl().setLookAt(watches.x, watches.y + 0.5, watches.z, 10, 30);
@@ -482,7 +516,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     private void stare(LivingEntity target, long now) {
         feet.stand();
         feet.face(target);
-        if (moods.age(now) >= DRAWS_AFTER) {
+        if (moods.age(now) >= drawsAfter()) {
             draw();
         }
     }
@@ -609,8 +643,9 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         }
         entityData.set(POSTURE, mind.posture());
         bar.setProgress(Math.clamp(getHealth() / getMaxHealth(), 0, 1));
-        boolean fighting = moods.mood() != Mood.IDLE && moods.mood() != Mood.RETURNING;
-        if (fighting && getTarget() instanceof ServerPlayer player && !bar.getPlayers().contains(player)) {
+        boolean fighting = fighting();
+        if (fighting && getTarget() instanceof ServerPlayer player && !bar.getPlayers().contains(player)
+                && distance(this, player) <= ZONE + 8) {
             bar.addPlayer(player);
         }
         if (bar.isVisible() != fighting) {
@@ -911,6 +946,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Ready", ready);
+        tag.putBoolean("Restful", !fighting());
         put(tag, "Home", home);
         put(tag, "Watches", watches);
     }
@@ -920,6 +956,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         ready = tag.getBoolean("Ready");
+        restful = tag.getBoolean("Restful");
         home = get(tag, "Home");
         watches = home == null ? null : get(tag, "Watches");
     }

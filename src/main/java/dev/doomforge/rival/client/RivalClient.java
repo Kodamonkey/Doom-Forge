@@ -4,6 +4,7 @@ import dev.doomforge.DoomForge;
 import dev.doomforge.grave.client.MapMarks;
 import dev.doomforge.rival.RivalEntities;
 import dev.doomforge.rival.RivalRecord;
+import dev.doomforge.rival.Ysra;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -20,6 +21,8 @@ public final class RivalClient {
     /** For whoever wears the same body with another skin, too. */
     public static final ModelLayerLocation KNIGHT = layer("rune_knight");
     public static final ModelLayerLocation ARCANIST = layer("renegade_arcanist");
+    private static final ModelLayerLocation OREN = layer("oren");
+    private static final ModelLayerLocation YSRA = layer("ysra");
     private static final String SOURCE = "rival";
 
     /** What the map was told last, to tell it only of changes. */
@@ -36,6 +39,8 @@ public final class RivalClient {
     public static void onLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(KNIGHT, KnightShape::create);
         event.registerLayerDefinition(ARCANIST, ArcanistShape::create);
+        event.registerLayerDefinition(OREN, OrenShape::create);
+        event.registerLayerDefinition(YSRA, YsraShape::create);
     }
 
     @SubscribeEvent
@@ -44,6 +49,10 @@ public final class RivalClient {
                 c -> new RivalRenderer<>(c, new KnightModel<>(c.bakeLayer(KNIGHT)), "rune_knight"));
         event.registerEntityRenderer(RivalEntities.RENEGADE_ARCANIST.get(),
                 c -> new RivalRenderer<>(c, new ArcanistModel<>(c.bakeLayer(ARCANIST)), "renegade_arcanist"));
+        SwornPoses.teach();
+        event.registerEntityRenderer(RivalEntities.OREN.get(), c -> new OrenRenderer(c, new OrenModel(c.bakeLayer(OREN))));
+        event.registerEntityRenderer(RivalEntities.YSRA.get(), c -> new SwornRenderer<>(c, new YsraModel(c.bakeLayer(YSRA)),
+                "ysra", "shine_blade", Ysra.DIES, 10));
     }
 
     @SubscribeEvent

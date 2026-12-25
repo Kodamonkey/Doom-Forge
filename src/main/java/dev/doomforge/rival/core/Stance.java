@@ -17,7 +17,11 @@ public enum Stance {
     /** A quick step aside. */
     STEP,
     /** The long jump backwards of who has been hit too much. */
-    RETREAT;
+    RETREAT,
+    /** The weapon lowered: it waits for whoever is getting up. */
+    COURTESY,
+    /** Folded into its veils, on its way to somewhere else: nothing touches it. */
+    FADING;
 
     /** Whether it stops what comes from the front. */
     public boolean covers() { return this == GUARD || this == SHINING || this == AEGIS; }

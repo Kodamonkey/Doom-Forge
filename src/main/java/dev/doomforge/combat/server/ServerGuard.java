@@ -22,6 +22,7 @@ import dev.doomforge.combat.net.GuardOutcomePayload;
 import dev.doomforge.combat.net.GuardOutcomePayload.Outcome;
 import dev.doomforge.combat.net.GuardPayload;
 import dev.doomforge.config.GuardConfig;
+import dev.doomforge.foe.MakesBlows;
 import dev.doomforge.foe.ReactsToBlows;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.Strikes;
@@ -165,7 +166,8 @@ public final class ServerGuard {
         };
         float discount = Abilities.has(player, Ability.FIRM_GUARD) ? GuardConfig.firmDiscount() : 0.0F;
         LivingEntity attacker = (LivingEntity) source.getEntity();
-        if (Stamina.spendOnGuard(player, GuardMath.cost(damage, discount, tuning))) {
+        float dearer = attacker instanceof MakesBlows own ? own.guardCost() : 1;
+        if (Stamina.spendOnGuard(player, dearer * GuardMath.cost(damage, discount, tuning))) {
             ServerLevel level = player.serverLevel();
             Vec3 at = Blows.contact(player, attacker);
             Blows.sparks(level, at);
