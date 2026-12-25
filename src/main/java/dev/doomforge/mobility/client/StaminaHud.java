@@ -50,6 +50,7 @@ public final class StaminaHud {
         int x = graphics.guiWidth() / 2 - BAR_WIDTH / 2;
         int vanillaHeight = Math.max(mc.gui.leftHeight, mc.gui.rightHeight);
         int y = graphics.guiHeight() - StaminaBar.bottomOffset(vanillaHeight) - BAR_HEIGHT;
+        HudRoom.taken(graphics.guiHeight() - y);
         int filled = Math.round((BAR_WIDTH - 2) * Math.max(0f, Math.min(1f, stamina / max)));
         graphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, COLOR_BORDER);
         graphics.fill(x + 1, y + 1, x + BAR_WIDTH - 1, y + BAR_HEIGHT - 1, COLOR_BACKGROUND);

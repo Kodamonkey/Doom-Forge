@@ -5,6 +5,7 @@ import dev.doomforge.foe.core.Blow;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -29,6 +30,8 @@ public class StrikeGoal extends Goal {
     }
 
     private static final int REPATH = 8;
+    /** Degrees per tick, standing still. */
+    private static final float TURN = 20;
 
     protected final PathfinderMob mob;
     private final double speed;
@@ -92,6 +95,9 @@ public class StrikeGoal extends Goal {
         }
         if (distance <= stopsAt * 0.8) {
             mob.getNavigation().stop();
+            // Only walking turns the body, and it no longer walks: whoever stays at its back would never be faced.
+            float yaw = (float) (Mth.atan2(target.getZ() - mob.getZ(), target.getX() - mob.getX()) * Mth.RAD_TO_DEG) - 90;
+            mob.setYRot(Mth.approachDegrees(mob.getYRot(), yaw, TURN));
         } else if (--repath <= 0) {
             repath = REPATH;
             mob.getNavigation().moveTo(target, speed);

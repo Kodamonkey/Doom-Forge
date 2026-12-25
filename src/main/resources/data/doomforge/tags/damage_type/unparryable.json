@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "doomforge:cinder_burst"
+    "doomforge:cinder_burst",
+    "doomforge:shockwave"
   ]
 }

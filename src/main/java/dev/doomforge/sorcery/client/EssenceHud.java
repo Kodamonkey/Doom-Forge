@@ -3,6 +3,7 @@ package dev.doomforge.sorcery.client;
 import dev.doomforge.DoomForge;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.mobility.client.HudRoom;
 import dev.doomforge.mobility.core.StaminaBar;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryStats;
@@ -74,6 +75,7 @@ public final class EssenceHud {
         int x = graphics.guiWidth() / 2 - BAR_WIDTH / 2;
         int vanillaHeight = Math.max(mc.gui.leftHeight, mc.gui.rightHeight);
         int y = graphics.guiHeight() - EssenceBar.bottomOffset(staminaVisible, vanillaHeight) - BAR_HEIGHT;
+        HudRoom.taken(graphics.guiHeight() - y + (lit ? 3 : 2)); // With what the Arcane Edge puts around it.
         int filled = Math.round((BAR_WIDTH - 2) * Math.max(0f, Math.min(1f, essence / max)));
         graphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, COLOR_BORDER);
         graphics.fill(x + 1, y + 1, x + BAR_WIDTH - 1, y + BAR_HEIGHT - 1, COLOR_BACKGROUND);

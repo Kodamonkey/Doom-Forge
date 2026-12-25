@@ -41,10 +41,14 @@ final class Trophies {
     private Trophies() {
     }
 
-    /** At the moment of the blow, whether it found anybody or not. */
+    /** Whether this hit of the combo throws the arcane cut, with what the player holds now. */
+    static boolean throwsCut(ServerPlayer player, int hit) {
+        return TrophyTuning.throwsCut(hit, ServerEdge.strikes(player), player.getMainHandItem().is(GearItems.LAST_BLADE));
+    }
+
+    /** At the moment of the blow, whether it found anybody or not, unless somebody turned it back. */
     static void swung(ServerPlayer player, int hit) {
-        ItemStack weapon = player.getMainHandItem();
-        if (TrophyTuning.throwsCut(hit, ServerEdge.strikes(player), weapon.is(GearItems.LAST_BLADE))) {
+        if (throwsCut(player, hit)) {
             ArcaneCut.launch(player, player.getLookAngle(), ServerConfig.sorcery().edge().cutDamage(),
                     hit == ComboState.CRITICAL ? CRITICAL_ROLL : THIRD_HIT_ROLL);
         }
@@ -107,7 +111,7 @@ final class Trophies {
                 || !Blows.isRival(player, one) || !CommonHooks.onPlayerAttackTarget(player, one)) {
             return;
         }
-        DamageSource source = CombatDamage.strike(player.serverLevel(), player);
+        DamageSource source = CombatDamage.shockwave(player.serverLevel(), player);
         float amount = EnchantmentHelper.modifyDamage(player.serverLevel(), weapon, one, source, damage);
         if (amount > 0 && Blows.ask(player, one, BlowKind.COMBO) == BlowResult.LANDS) {
             StrikeExecutor.wound(player, one, source, amount, WAVE_KNOCKBACK, centre.x - one.getX(), centre.z - one.getZ(), 0);

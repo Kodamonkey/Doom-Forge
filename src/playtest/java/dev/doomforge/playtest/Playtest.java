@@ -230,6 +230,7 @@ final class Playtest {
         all.addAll(new MurkScenes(this).all());
         all.addAll(new TieScenes(this).all());
         all.addAll(new ArmsScenes(this).all());
+        all.addAll(new FightScenes(this).all());
         all.addAll(new BestiaryScenes(this).all());
         all.addAll(new RivalScenes(this).all());
         all.addAll(new RuinScenes(this).all());

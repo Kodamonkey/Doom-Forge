@@ -24,6 +24,7 @@ import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.server.ServerEdge;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -67,7 +68,11 @@ public final class ServerPlunge {
     public static void start(ServerPlayer player, float fallen) {
         player.resetLastActionTime();
         MobilityAttachments.state(player).startPlunge(player.getY(), fallen);
-        CombatAttachments.data(player).combo.cancel();
+        CombatData data = CombatAttachments.data(player);
+        data.combo.cancel();
+        data.plungedThrough.clear();
+        data.plungeWore = false;
+        data.plungeConnected = false;
         AnimNetwork.show(player, CombatClips.PLUNGE, false);
         soundToOthers(player, Plunge.DIVE);
     }
@@ -81,9 +86,14 @@ public final class ServerPlunge {
         // Water deep enough to be in it a tick before the ground takes the blow away too.
         if (Plunge.broken(player)) {
             giveUp(player);
-        } else if (player.onGround()) {
+            return;
+        }
+        if (player.onGround()) {
             land(player);
-        } else if (state.plungeStuck(player.getY(), PATIENCE)) {
+            return;
+        }
+        strikeThrough(player);
+        if (state.plungeStuck(player.getY(), PATIENCE)) {
             giveUp(player);
         } else {
             // The server's copy of the player falls on its own too: see ServerMobility.request.
@@ -106,6 +116,15 @@ public final class ServerPlunge {
         return state.recovering(player.level().getGameTime()); // Already seen by tick(), a moment before the packet.
     }
 
+    /** Network entry point: the client was held by something and has given it up. The fall itself stays as it is. */
+    public static void onGivenUp(ServerPlayer player) {
+        MobilityState state = MobilityAttachments.state(player);
+        if (state.plunging()) {
+            state.endPlunge();
+            AnimNetwork.stop(player, CombatClips.PLUNGE);
+        }
+    }
+
     private static void giveUp(ServerPlayer player) {
         MobilityAttachments.state(player).endPlunge();
         player.resetFallDistance();
@@ -117,6 +136,7 @@ public final class ServerPlunge {
         MobilityState state = MobilityAttachments.state(player);
         CombatData data = CombatAttachments.data(player);
         long now = player.level().getGameTime();
+        strikeThrough(player);
         float share = tuning.share(state.plungeFallen(player.getY()));
         state.endPlunge();
         state.recoverUntil(now + tuning.recoveryTicks());
@@ -132,19 +152,36 @@ public final class ServerPlunge {
         if (!CombatWeapons.isComboWeapon(player.getMainHandItem())) {
             return;
         }
-        if (strike(player, tuning, share)) {
-            data.streak.connect(now, ServerGuard.critical(player));
-            ServerCombat.showStreak(player);
-        }
+        // Everybody around the feet.
+        Vec3 feet = player.position().add(0, 0.2, 0);
+        strike(player, tuning, share, player.serverLevel().getEntitiesOfClass(LivingEntity.class,
+                new AABB(feet, feet).inflate(tuning.radius()),
+                e -> !data.plungedThrough.contains(e.getId()) && reaches(player, e, feet, tuning)));
         Trophies.shakeGround(player);
     }
 
-    /** Hurts everybody around the feet. True if one of them fights the player. */
-    private static boolean strike(ServerPlayer player, PlungeTuning tuning, float share) {
+    /** Rivals in the air that the fall has gone through since the last tick. Those on the ground wait for the landing. */
+    private static void strikeThrough(ServerPlayer player) {
+        MobilityState state = MobilityAttachments.state(player);
+        double fallen = state.plungeLastY() - player.getY();
+        if (fallen <= 0 || !CombatWeapons.isComboWeapon(player.getMainHandItem())) {
+            return;
+        }
+        Set<Integer> struck = CombatAttachments.data(player).plungedThrough;
+        List<LivingEntity> crossed = player.serverLevel().getEntitiesOfClass(LivingEntity.class,
+                player.getBoundingBox().expandTowards(0, fallen, 0), e -> !e.onGround() && !struck.contains(e.getId())
+                        && StrikeExecutor.canStrike(player, e) && !StrikeExecutor.isFriend(player, e) && Blows.isRival(player, e));
+        if (!crossed.isEmpty()) {
+            crossed.forEach(e -> struck.add(e.getId()));
+            PlungeTuning tuning = PlungeConfig.tuning();
+            strike(player, tuning, tuning.share(state.plungeFallen(player.getY())), crossed);
+        }
+    }
+
+    /** Hurts them, the nearest to the feet first. */
+    private static void strike(ServerPlayer player, PlungeTuning tuning, float share, List<LivingEntity> targets) {
         ServerLevel level = player.serverLevel();
         Vec3 feet = player.position().add(0, 0.2, 0);
-        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, new AABB(feet, feet).inflate(tuning.radius()),
-                e -> reaches(player, e, feet, tuning));
         targets.sort(Comparator.comparingDouble(e -> e.getBoundingBox().distanceToSqr(feet)));
         ItemStack weapon = player.getMainHandItem();
         DamageSource source = CombatDamage.strike(level, player);
@@ -179,15 +216,23 @@ public final class ServerPlunge {
             firstHurt = firstHurt == null ? target : firstHurt;
         }
         if (firstHurt == null) {
-            return false;
+            return;
         }
-        StrikeExecutor.wearWeapon(player, weapon, firstHurt);
+        CombatData data = CombatAttachments.data(player);
         CombatSounds.CRITICAL_HIT.play(level, player.position());
-        Trophies.connected(player);
-        Deeds.done(player, Deed.PLUNGE);
-        player.causeFoodExhaustion(0.1F);
         player.awardStat(Stats.DAMAGE_DEALT, Math.round(healthTaken * 10.0F));
-        return rival;
+        if (!data.plungeWore) {
+            data.plungeWore = true;
+            StrikeExecutor.wearWeapon(player, weapon, firstHurt);
+            Trophies.connected(player);
+            Deeds.done(player, Deed.PLUNGE);
+            player.causeFoodExhaustion(0.1F);
+        }
+        if (rival && !data.plungeConnected) {
+            data.plungeConnected = true;
+            data.streak.connect(level.getGameTime(), ServerGuard.critical(player));
+            ServerCombat.showStreak(player);
+        }
     }
 
     private static boolean reaches(ServerPlayer player, LivingEntity e, Vec3 feet, PlungeTuning tuning) {

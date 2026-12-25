@@ -16,8 +16,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -36,6 +38,8 @@ public final class GroundWave {
     @Nullable
     private final Entity owner;
     private final Vec3 centre;
+    /** Just over the floor there, or in the middle of the owner if that is inside a block. */
+    private final Vec3 source;
     private final WaveRing ring;
     private final ParticleOptions crest;
     private final Consumer<LivingEntity> touch;
@@ -47,6 +51,8 @@ public final class GroundWave {
         this.level = level;
         this.owner = owner;
         this.centre = centre;
+        Vec3 over = centre.add(0, 0.5, 0);
+        source = owner == null || level.noCollision(new AABB(over, over).inflate(0.05)) ? over : owner.getBoundingBox().getCenter();
         this.ring = ring;
         this.crest = crest;
         this.touch = touch;
@@ -93,13 +99,24 @@ public final class GroundWave {
                 new AABB(centre, centre).inflate(radius + 2, 3, radius + 2), e -> e != owner && e.isAlive() && !e.isSpectator())) {
             double distance = Math.hypot(one.getX() - centre.x, one.getZ() - centre.z);
             if (!touched.contains(one)
-                    && ring.touches(tick, distance, one.getBbWidth() * 0.5, one.getY() - centre.y)) {
+                    && ring.touches(tick, distance, one.getBbWidth() * 0.5, one.getY() - centre.y)
+                    && reaches(one)) {
                 touched.add(one);
                 touch.accept(one);
             }
         }
         dust(radius);
         return true;
+    }
+
+    /** Nothing solid between the blow and them. Whoever only stands behind something low is reached over it. */
+    private boolean reaches(LivingEntity one) {
+        return clear(one, one.getBoundingBox().getCenter()) || clear(one, one.getEyePosition());
+    }
+
+    private boolean clear(LivingEntity one, Vec3 to) {
+        return level.clip(new ClipContext(source, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, one))
+                .getType() == HitResult.Type.MISS;
     }
 
     private void dust(double radius) {

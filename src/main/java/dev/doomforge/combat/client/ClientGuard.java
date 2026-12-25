@@ -118,7 +118,7 @@ public final class ClientGuard {
         }
     }
 
-    /** Before the combo moves on: raising the guard cuts the hit in progress. */
+    /** Before the combo moves on: raising the guard cuts the hit in progress and the click that was waiting. */
     static void readButton(Minecraft mc, LocalPlayer player, CombatData data, Set<ComboFlag> flags, long now) {
         GuardTuning tuning = GuardConfig.guard();
         useWasDown = mc.options.keyUse.isDown();
@@ -128,9 +128,7 @@ public final class ClientGuard {
         boolean busy = GuardState.busy(flags, tuning);
         data.guard.hold(down);
         if (pressed && !busy) {
-            if (data.combo.active()) {
-                data.combo.loseWeapon();
-            }
+            data.combo.giveWay();
             data.guard.press(now, tuning, false);
             data.guard.hold(down);
             // Minecraft only reports a hotbar change next tick, and the server would judge the press by the old item.
@@ -211,11 +209,11 @@ public final class ClientGuard {
                 PlayerAnimations.play(player.getId(), CombatClips.REELING, false);
             }
             case BOUNCED -> {
-                data.combo.interrupt(now, payload.ticks());
+                data.combo.interrupt(now, payload.ticks(), payload.seq());
                 PlayerAnimations.play(player.getId(), CombatClips.BOUNCE, false);
             }
             case CUT -> {
-                data.combo.interrupt(now, payload.ticks());
+                data.combo.interrupt(now, payload.ticks(), payload.seq());
                 data.guard.breakFor(now, payload.ticks());
                 heldUntil = now + payload.ticks();
                 data.pose.forget(screen);

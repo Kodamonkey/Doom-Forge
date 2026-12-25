@@ -9,6 +9,8 @@ import java.util.Set;
 public final class ComboState {
     /** Stands for the critical wherever a hit of the combo is named by its number. What follows it is the first hit. */
     public static final int CRITICAL = -1;
+    /** Stands for no press at all where one is named by its number. */
+    public static final int NO_PRESS = 0;
     /** Flags that refuse a press outright; {@link ComboFlag#DASHING} only delays it. */
     private static final Set<ComboFlag> BLOCKING = EnumSet.of(ComboFlag.NO_WEAPON, ComboFlag.BAD_STATE,
             ComboFlag.USING_ITEM, ComboFlag.HOLDING_SPELL, ComboFlag.LOCKED);
@@ -21,6 +23,9 @@ public final class ComboState {
     private HitSpec hit;
     private long hitStart;
     private int activeSeq;
+    /** The hit before that one: the press that started it and when it was over, or would have been. */
+    private int previousSeq;
+    private long previousEnd;
     private boolean buffered;
     private int bufferedSeq;
     private boolean bufferedStartOver;
@@ -145,11 +150,33 @@ public final class ComboState {
      * itself gives no event: the caller knows, and shows it.
      */
     public void interrupt(long now, int extraTicks) {
-        long end = active ? hitStart + hit.durationTicks() : now;
+        stopAt(active ? hitStart + hit.durationTicks() : now, extraTicks);
+    }
+
+    /**
+     * The same, told late, about the hit that the press {@code seq} started. Whatever has started meanwhile is cut
+     * too, but the wait counts from the end of the hit that was stopped, as it does for whoever stopped it.
+     */
+    public void interrupt(long now, int extraTicks, int seq) {
+        if (seq != NO_PRESS && seq == activeSeq) {
+            stopAt(hitStart + hit.durationTicks(), extraTicks);
+        } else if (seq != NO_PRESS && seq == previousSeq) {
+            stopAt(previousEnd, extraTicks);
+        } else {
+            interrupt(now, extraTicks);
+        }
+    }
+
+    private void stopAt(long end, int extraTicks) {
         long until = recoverUntil;
         active = false;
         cancel();
         recoverUntil = Math.max(until, end + extraTicks);
+    }
+
+    /** The guard goes up: it cuts the hit in progress like {@link #loseWeapon}, and what was asked for before it. */
+    public void giveWay() {
+        if (active || buffered || critical != null) loseWeapon();
     }
 
     /**
@@ -200,6 +227,8 @@ public final class ComboState {
     }
 
     private void begin(long now, int seq, HitSpec spec) {
+        previousSeq = activeSeq;
+        previousEnd = hit == null ? now : hitStart + hit.durationTicks();
         hit = spec;
         hitStart = now;
         activeSeq = seq;

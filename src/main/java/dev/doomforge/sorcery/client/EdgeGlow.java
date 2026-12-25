@@ -1,5 +1,6 @@
 package dev.doomforge.sorcery.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -45,20 +46,35 @@ import org.joml.Vector3f;
 /**
  * The light of the Arcane Edge on a blade, in the hand of any player and in this one's own view. It is drawn with the
  * shape of the weapon itself, whichever it is: Minecraft puts the grip of a held weapon in one corner of its
- * picture and the point in the opposite one, and the light fades towards the grip.
+ * picture and the point in the opposite one, and the light leaves the handle and the guard alone. It is strong around
+ * the blade and thin over it: the weapon itself has to be seen.
  */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class EdgeGlow {
     private static final int GREEN = 0x3DDC84;
     /** Dyes the blade with its own lights and shadows. */
     private static final RenderType DYE = type("doomforge_blade_dye", GameRenderer::getPositionTexColorShader,
-            RenderStateShard.TRANSLUCENT_TRANSPARENCY);
+            RenderStateShard.TRANSLUCENT_TRANSPARENCY, RenderStateShard.VIEW_OFFSET_Z_LAYERING);
     /** Adds light in the shape of the blade. */
     private static final RenderType LIGHT = type("doomforge_blade_light", GameRenderer::getRendertypeOutlineShader,
-            RenderStateShard.LIGHTNING_TRANSPARENCY);
+            RenderStateShard.LIGHTNING_TRANSPARENCY, RenderStateShard.VIEW_OFFSET_Z_LAYERING);
+    /** The same, a hair further from the eye than the weapon, which hides whatever falls on itself: only the outline is left. */
+    private static final RenderType HALO = type("doomforge_blade_halo", GameRenderer::getRendertypeOutlineShader,
+            RenderStateShard.LIGHTNING_TRANSPARENCY, new RenderStateShard.LayeringStateShard("doomforge_behind", () -> {
+                RenderSystem.getModelViewStack().pushMatrix().scale(1.004F, 1.004F, 1.004F);
+                RenderSystem.applyModelViewMatrix();
+            }, () -> {
+                RenderSystem.getModelViewStack().popMatrix();
+                RenderSystem.applyModelViewMatrix();
+            }));
     /** Copies of the blade that spill its light around it: how far across, how far along, in blocks of the weapon, and how strong. */
     private static final float[][] SPILL = {
-            {0.035F, 0, 0.32F}, {-0.035F, 0, 0.32F}, {0, 0.045F, 0.26F}, {0.075F, 0, 0.14F}, {-0.075F, 0, 0.14F}, {0, 0.09F, 0.12F}};
+            {0.035F, 0, 0.5F}, {-0.035F, 0, 0.5F}, {0, 0.045F, 0.42F}, {0.075F, 0, 0.22F}, {-0.075F, 0, 0.22F}, {0, 0.09F, 0.18F}};
+    /** The blade starts here on the way from the grip (0) to the point (1), and is lit in full a little further on. */
+    private static final float GUARD = 0.41F;
+    private static final float PAST_GUARD = 0.12F;
+    /** Whole faces of the weapon are cut in pieces of this size, for the light is worked out at their corners. */
+    private static final float PIECE = 0.125F;
     private static final float LIGHTING_TICKS = 7;
     private static final float DYING_TICKS = 8;
     private static final Direction[] SIDES = {null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH,
@@ -81,7 +97,7 @@ public final class EdgeGlow {
     }
 
     private static RenderType type(String name, Supplier<ShaderInstance> shader,
-            RenderStateShard.TransparencyStateShard transparency) {
+            RenderStateShard.TransparencyStateShard transparency, RenderStateShard.LayeringStateShard layering) {
         return RenderType.create(name, DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
                 RenderType.CompositeState.builder()
                         .setShaderState(new RenderStateShard.ShaderStateShard(shader))
@@ -89,7 +105,7 @@ public final class EdgeGlow {
                         .setTransparencyState(transparency)
                         .setWriteMaskState(RenderStateShard.COLOR_WRITE)
                         .setCullState(RenderStateShard.NO_CULL)
-                        .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING)
+                        .setLayeringState(layering)
                         .createCompositeState(false));
     }
 
@@ -147,11 +163,11 @@ public final class EdgeGlow {
         poses.translate(-0.5F, -0.5F, -0.5F);
         Matrix4f pose = poses.last().pose();
         for (BakedModel pass : model.getRenderPasses(stack, true)) {
-            blade(buffers.getBuffer(DYE), pose, pass, 0, 0, 0x6CF5AC, 0.78F * strength, front, true);
-            VertexConsumer light = buffers.getBuffer(LIGHT);
-            blade(light, pose, pass, 0, 0, GREEN, (0.3F + 0.5F * flash) * strength, front, false);
+            blade(buffers.getBuffer(DYE), pose, pass, 0, 0, 0x6CF5AC, 0.4F * strength, front, true);
+            blade(buffers.getBuffer(LIGHT), pose, pass, 0, 0, GREEN, (0.12F + 0.6F * flash) * strength, front, false);
+            VertexConsumer halo = buffers.getBuffer(HALO);
             for (float[] spill : SPILL) {
-                blade(light, pose, pass, spill[0], spill[1], GREEN, spill[2] * (1 + flash) * strength, front, false);
+                blade(halo, pose, pass, spill[0], spill[1], GREEN, spill[2] * (1 + flash) * strength, front, false);
             }
         }
         poses.popPose();
@@ -169,22 +185,48 @@ public final class EdgeGlow {
             List<BakedQuad> quads = model.getQuads(null, side, RANDOM);
             for (BakedQuad quad : quads) {
                 int[] v = quad.getVertices();
-                int stride = v.length / 4;
-                for (int i = 0; i < 4; i++) {
-                    float x = Float.intBitsToFloat(v[i * stride]);
-                    float y = Float.intBitsToFloat(v[i * stride + 1]);
-                    float place = (x + y) / 2;
-                    float lit = Mth.clamp(place * 1.25F, 0, 1) * Mth.clamp((front - place) / 0.4F, 0, 1);
-                    float s = Mth.clamp(strength * lit, 0, 1);
-                    float shade = solid ? 1 : s;
-                    pose.transformPosition(x + dx, y + dy, Float.intBitsToFloat(v[i * stride + 2]), at);
-                    out.addVertex(at.x, at.y, at.z)
-                            .setUv(Float.intBitsToFloat(v[i * stride + 4]), Float.intBitsToFloat(v[i * stride + 5]))
-                            .setColor((rgb >> 16 & 255) / 255F * shade, (rgb >> 8 & 255) / 255F * shade, (rgb & 255) / 255F * shade,
-                                    solid ? s : 1);
+                int down = pieces(v, 0, 1);
+                int over = pieces(v, 1, 2);
+                for (int piece = 0; piece < down * over; piece++) {
+                    float a = piece % down;
+                    float b = piece / down;
+                    if ((mix(v, 0, (a + 0.5F) / down, (b + 0.5F) / over) + mix(v, 1, (a + 0.5F) / down, (b + 0.5F) / over)) / 2
+                            < GUARD - PIECE) {
+                        continue; // The handle.
+                    }
+                    for (int i = 0; i < 4; i++) {
+                        float s = (i == 1 || i == 2 ? a + 1 : a) / down;
+                        float t = (i >= 2 ? b + 1 : b) / over;
+                        float x = mix(v, 0, s, t);
+                        float y = mix(v, 1, s, t);
+                        float place = (x + y) / 2;
+                        float lit = Mth.clamp((place - GUARD) / PAST_GUARD, 0, 1) * Mth.clamp((front - place) / 0.4F, 0, 1);
+                        float shown = Mth.clamp(strength * lit, 0, 1);
+                        float shade = solid ? 1 : shown;
+                        pose.transformPosition(x + dx, y + dy, mix(v, 2, s, t), at);
+                        out.addVertex(at.x, at.y, at.z).setUv(mix(v, 4, s, t), mix(v, 5, s, t))
+                                .setColor((rgb >> 16 & 255) / 255F * shade, (rgb >> 8 & 255) / 255F * shade, (rgb & 255) / 255F * shade,
+                                        solid ? shown : 1);
+                    }
                 }
             }
         }
+    }
+
+    private static int pieces(int[] quad, int from, int to) {
+        float x = value(quad, to, 0) - value(quad, from, 0);
+        float y = value(quad, to, 1) - value(quad, from, 1);
+        return Math.max(1, Mth.ceil(Math.max(Math.abs(x), Math.abs(y)) / PIECE - 1.0E-3F));
+    }
+
+    private static float value(int[] quad, int corner, int which) {
+        return Float.intBitsToFloat(quad[corner * (quad.length / 4) + which]);
+    }
+
+    /** Something of a quad between its corners: {@code s} from the first to the second, {@code t} from the second to the third. */
+    private static float mix(int[] quad, int which, float s, float t) {
+        return Mth.lerp(t, Mth.lerp(s, value(quad, 0, which), value(quad, 1, which)),
+                Mth.lerp(s, value(quad, 3, which), value(quad, 2, which)));
     }
 
     /** Seen from outside: the same place in which {@code ItemInHandLayer} has just drawn the weapon. */

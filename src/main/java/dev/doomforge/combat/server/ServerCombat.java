@@ -61,6 +61,7 @@ public final class ServerCombat {
         CriticalTuning critical = ServerGuard.critical(player);
         if (!data.streak.charged(critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
             reject(player, payload.seq());
+            Stamina.sync(player); // The client already took the cost off its own bar.
             return;
         }
         // This press came earlier and may have started already.
@@ -75,13 +76,14 @@ public final class ServerCombat {
     static void recoil(ServerPlayer player, int ticks, boolean parried) {
         long now = player.level().getGameTime();
         CombatData data = CombatAttachments.data(player);
+        int seq = data.combo.active() ? data.combo.activeSeq() : ComboState.NO_PRESS;
         data.combo.interrupt(now, ticks);
         if (parried) {
             data.guard.breakFor(now, ticks);
         }
         AnimNetwork.show(player, parried ? CombatClips.REELING : CombatClips.BOUNCE, false);
         PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(
-                parried ? GuardOutcomePayload.Outcome.CUT : GuardOutcomePayload.Outcome.BOUNCED, ticks));
+                parried ? GuardOutcomePayload.Outcome.CUT : GuardOutcomePayload.Outcome.BOUNCED, ticks, seq));
     }
 
     /** Tells the player and everyone watching how long the streak is. */
@@ -111,9 +113,13 @@ public final class ServerCombat {
                 case STARTED -> {
                     // Already cut by a dash or a spell, whose clip everyone else is watching.
                     if (ComboEvent.cancelled(events, e.seq())) {
+                        if (e.critical()) {
+                            Stamina.sync(player); // It was never paid for here.
+                        }
                         break;
                     }
                     if (e.critical() && !payCritical(player, data)) {
+                        Stamina.sync(player);
                         data.combo.cancelSeq(e.seq());
                         break;
                     }
@@ -135,7 +141,12 @@ public final class ServerCombat {
                     // Usually the client cut it too, and ignores this; a stun may only be known here.
                     reject(player, e.seq());
                 }
-                case DROPPED -> reject(player, e.seq());
+                case DROPPED -> {
+                    reject(player, e.seq());
+                    if (e.critical()) {
+                        Stamina.sync(player); // It was never paid for here.
+                    }
+                }
                 case ENDED -> {
                 }
             }
@@ -162,7 +173,9 @@ public final class ServerCombat {
         if (landed.hurt()) {
             Trophies.connected(player);
         }
-        Trophies.swung(player, hit);
+        if (!landed.turnedBack()) {
+            Trophies.swung(player, hit);
+        }
         if (hit == ComboState.CRITICAL) {
             if (landed.hurt() && Abilities.has(player, Ability.DEEP_FINISH)) {
                 Stamina.restore(player, critical.deepStamina());

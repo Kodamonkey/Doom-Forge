@@ -1,13 +1,19 @@
 package dev.doomforge.combat.net;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.combat.core.ComboState;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-/** Server to client: how a blow on this player's guard, or this player's own blow on another's, turned out. */
-public record GuardOutcomePayload(Outcome outcome, int ticks) implements CustomPacketPayload {
+/**
+ * Server to client: how a blow on this player's guard, or this player's own blow on another's, turned out.
+ *
+ * @param seq the press that started the player's hit that was stopped, or {@link ComboState#NO_PRESS}. The news may
+ *            arrive when the client is already in the next hit
+ */
+public record GuardOutcomePayload(Outcome outcome, int ticks, int seq) implements CustomPacketPayload {
     public enum Outcome {
         BLOCKED,
         PARRIED,
@@ -26,8 +32,9 @@ public record GuardOutcomePayload(Outcome outcome, int ticks) implements CustomP
             (buf, p) -> {
                 buf.writeEnum(p.outcome);
                 buf.writeVarInt(p.ticks);
+                buf.writeVarInt(p.seq);
             },
-            buf -> new GuardOutcomePayload(buf.readEnum(Outcome.class), buf.readVarInt()));
+            buf -> new GuardOutcomePayload(buf.readEnum(Outcome.class), buf.readVarInt(), buf.readVarInt()));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

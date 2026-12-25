@@ -304,4 +304,56 @@ class ComboStateTest {
         c.interrupt(103, 6); c.cancel();
         assertEquals(STARTED, c.press(105, 2, OK, T, false));
     }
+
+    @Test void aRaisedGuardDropsTheClickThatWaited() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 103);
+        c.interrupt(103, 6);
+        assertEquals(BUFFERED, c.press(106, 2, OK, T, false));
+        c.giveWay();
+        assertEquals(List.of("107 DROPPED 0"), run(c, 107, 130));
+    }
+    @Test void aRaisedGuardShortensNoRecovery() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 103);
+        c.interrupt(103, 6); c.press(106, 2, OK, T, false); c.giveWay();
+        assertEquals(BUFFERED, c.press(110, 3, OK, T, false));
+        assertEquals("114 STARTED 0", run(c, 111, 130).get(1));
+    }
+    @Test void aRaisedGuardBetweenHitsLeavesTheComboAlone() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 109);
+        c.giveWay();
+        c.press(110, 2, OK, T, false);
+        assertEquals(1, c.hitIndex());
+    }
+
+    /** The news that the first hit bounced finds the client in the second: it waits as long as the server does. */
+    @Test void aLateBounceCountsFromTheHitThatWasStopped() {
+        ComboState server = new ComboState();
+        server.press(100, 1, OK, T, true); run(server, 100, 103, OK, true);
+        server.interrupt(103, 6);
+        assertEquals(BUFFERED, server.press(112, 5, OK, T, true));
+        ComboState client = new ComboState();
+        client.press(100, 1, OK, T, false); run(client, 100, 101);
+        client.press(102, 2, OK, T, false); run(client, 102, 110);
+        assertEquals(2, client.activeSeq());
+        client.interrupt(110, 6, 1);
+        assertFalse(client.active());
+        assertEquals(BUFFERED, client.press(112, 5, OK, T, false));
+        assertTrue(run(server, 112, 130, OK, true).contains("114 STARTED 0"));
+        assertTrue(run(client, 112, 130).contains("114 STARTED 0"));
+    }
+    @Test void aLateBounceOfAHitThatIsOverCountsFromItsEndToo() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 110);
+        c.interrupt(111, 6, 1);
+        assertEquals(STARTED, c.press(114, 2, OK, T, false));
+    }
+    @Test void aBounceOfNoKnownHitCountsFromNow() {
+        ComboState c = new ComboState();
+        c.interrupt(100, 6, ComboState.NO_PRESS);
+        assertEquals(BUFFERED, c.press(105, 1, OK, T, false));
+        assertEquals("106 STARTED 0", run(c, 105, 106).getFirst());
+    }
 }
