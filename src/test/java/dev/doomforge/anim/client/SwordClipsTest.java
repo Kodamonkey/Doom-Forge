@@ -21,14 +21,18 @@ class SwordClipsTest {
     @Test void everyHitHasAClipThatFitsIt() throws Exception {
         ComboTuning t = ComboTuning.defaults();
         for (int hit = 0; hit < t.hitCount(); hit++) {
-            String name = CombatClips.hit(hit).substring("doomforge:".length());
-            Clip clip = read("/assets/doomforge/player_animations/" + name + ".json");
+            String name = CombatClips.hit(hit);
+            Clip clip = clip(name);
             HitSpec spec = t.hit(hit);
             assertEquals(spec.durationTicks(), clip.lengthTicks(), name);
             assertEquals(spec.impactTick(), clip.contactTick(), name);
             assertTrue(clip.parts().containsKey(Part.RIGHT_ARM), name);
             assertTrue(clip.firstPerson().containsKey(FpPart.RIGHT_ARM), name);
         }
+    }
+
+    static Clip clip(String id) throws Exception {
+        return read("/assets/doomforge/player_animations/" + id.substring("doomforge:".length()) + ".json");
     }
 
     @SuppressWarnings("unchecked")

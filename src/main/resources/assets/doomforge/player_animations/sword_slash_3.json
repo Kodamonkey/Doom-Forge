@@ -3,34 +3,178 @@
   "contact": 5,
   "layer": "upper",
   "parts": {
-    "right_arm": {
-      "keyframes": [
-        {"tick": 0, "rot": [-140, 0, 10]},
-        {"tick": 3, "rot": [-175, 5, 10], "ease": "ease_out"},
-        {"tick": 5, "rot": [-80, -5, 5], "ease": "ease_in"},
-        {"tick": 7, "rot": [-35, -10, 0], "ease": "ease_out"},
-        {"tick": 12, "rot": [-25, -5, 5], "ease": "ease_in_out"}
-      ]
-    },
-    "body": {
-      "keyframes": [
-        {"tick": 0, "rot": [-3, 0, 0]},
-        {"tick": 3, "rot": [-6, 0, 0], "ease": "ease_out"},
-        {"tick": 5, "rot": [8, 0, 0], "ease": "ease_in"},
-        {"tick": 7, "rot": [9, 0, 0], "ease": "ease_out"},
-        {"tick": 12, "rot": [0, 0, 0], "ease": "ease_in_out"}
-      ]
-    }
+    "root": {"keyframes": [
+      {"tick": 0, "rot": [0, 14, 0], "offset": [0, 0.9, -0.8]},
+      {"tick": 2.8, "rot": [-5, 14, 0], "offset": [0, 0.3, 2.4], "ease": "ease_out"},
+      {"tick": 3.5, "rot": [-4, 10, 0], "offset": [0, 0.3, 1.6]},
+      {"tick": 5, "rot": [6, -6, 0], "offset": [0, 2, -3.4], "ease": "ease_in"},
+      {"tick": 6.5, "rot": [12, -10, 0], "offset": [0, 3.8, -4.2], "ease": "ease_out"},
+      {"tick": 8.5, "rot": [10, -8, 0], "offset": [0, 3.2, -3.6]},
+      {"tick": 12, "rot": [0, 0, 0], "offset": [0, 0.3, 0], "ease": "ease_in_out"}
+    ]},
+    "body": {"keyframes": [
+      {"tick": 0, "rot": [-3, 16, 3]},
+      {"tick": 3, "rot": [-16, 14, 2], "ease": "ease_out"},
+      {"tick": 5, "rot": [14, -6, -2], "ease": "ease_in"},
+      {"tick": 6.8, "rot": [30, -12, -4], "ease": "ease_out"},
+      {"tick": 8.5, "rot": [25, -10, -3], "ease": "ease_in_out"},
+      {"tick": 12, "rot": [2, 0, 0], "ease": "ease_in_out"}
+    ]},
+    "right_arm": {"keyframes": [
+      {"tick": 0, "rot": [-74, 58, 18]},
+      {"tick": 3, "rot": [-176, 10, 14], "ease": "ease_out"},
+      {"tick": 5, "rot": [-74, -4, 6], "ease": "ease_in"},
+      {"tick": 6.4, "rot": [-24, -12, 2], "ease": "ease_out"},
+      {"tick": 8.5, "rot": [-32, -12, 3], "ease": "ease_in_out"},
+      {"tick": 12, "rot": [-24, 0, 5], "ease": "ease_in_out"}
+    ]},
+    "right_forearm": {"keyframes": [
+      {"tick": 0, "rot": [-52, 0, 0]},
+      {"tick": 3.4, "rot": [-86, 0, 0], "ease": "ease_out"},
+      {"tick": 5, "rot": [-14, 0, 0], "ease": "ease_in"},
+      {"tick": 6.2, "rot": [0, 0, 0], "ease": "ease_out"},
+      {"tick": 8.5, "rot": [-12, 0, 0], "ease": "ease_in_out"},
+      {"tick": 12, "rot": [-14, 0, 0], "ease": "ease_in_out"}
+    ]},
+    "left_arm": {"keyframes": [
+      {"tick": 0, "rot": [-40, 0, -22]},
+      {"tick": 3, "rot": [-104, -14, -10], "ease": "ease_out"},
+      {"tick": 5, "rot": [-20, 0, -30], "ease": "ease_in"},
+      {"tick": 6.8, "rot": [42, 0, -38], "ease": "ease_out"},
+      {"tick": 8.5, "rot": [34, 0, -34], "ease": "ease_in_out"},
+      {"tick": 12, "rot": [2, 0, -5], "ease": "ease_in_out"}
+    ]},
+    "left_forearm": {"keyframes": [
+      {"tick": 0, "rot": [-44, 0, 0]},
+      {"tick": 3, "rot": [-30, 0, 0], "ease": "ease_out"},
+      {"tick": 6.8, "rot": [-52, 0, 0], "ease": "ease_in_out"},
+      {"tick": 12, "rot": [-12, 0, 0], "ease": "ease_in_out"}
+    ]},
+    "right_leg": {"keyframes": [
+      {"tick": 0, "rot": [-14.8, 0, 7.2]},
+      {"tick": 0.5, "rot": [-17.1, 0, 5.5]},
+      {"tick": 1, "rot": [-17.1, 0, 4.2]},
+      {"tick": 1.5, "rot": [-15.1, 0, 3.3]},
+      {"tick": 2, "rot": [-11.4, 0, 2.7]},
+      {"tick": 2.5, "rot": [-9.4, 0, 2.4]},
+      {"tick": 3, "rot": [-29.2, 0, 1.1]},
+      {"tick": 3.5, "rot": [-45.1, 0, 0.5]},
+      {"tick": 4, "rot": [-58.3, 0, 0.4]},
+      {"tick": 4.5, "rot": [-59.8, 0, 3.2]},
+      {"tick": 5, "rot": [-53.4, 0, 7]},
+      {"tick": 5.5, "rot": [-69.3, 0, 8.9]},
+      {"tick": 6, "rot": [-76.7, 0, 10.2]},
+      {"tick": 6.5, "rot": [-79, 0, 10.6]},
+      {"tick": 7, "rot": [-77.6, 0, 10.3]},
+      {"tick": 7.5, "rot": [-76, 0, 10]},
+      {"tick": 8, "rot": [-74.2, 0, 9.7]},
+      {"tick": 8.5, "rot": [-72.4, 0, 9.4]},
+      {"tick": 9, "rot": [-71.6, 0, 7.7]},
+      {"tick": 9.5, "rot": [-67.3, 0, 6]},
+      {"tick": 10, "rot": [-60.9, 0, 4.4]},
+      {"tick": 10.5, "rot": [-46.9, 0, 2.3]},
+      {"tick": 11, "rot": [-31.9, 0, 0.8]},
+      {"tick": 11.5, "rot": [-16.6, 0, 0]},
+      {"tick": 12, "rot": [-12.8, 0, 0]}
+    ]},
+    "right_shin": {"keyframes": [
+      {"tick": 0, "rot": [60, 0, 0]},
+      {"tick": 0.5, "rot": [56.1, 0, 0]},
+      {"tick": 1, "rot": [49.4, 0, 0]},
+      {"tick": 1.5, "rot": [40.9, 0, 0]},
+      {"tick": 2, "rot": [30.7, 0, 0]},
+      {"tick": 2.5, "rot": [25.3, 0, 0]},
+      {"tick": 3, "rot": [50.2, 0, 0]},
+      {"tick": 3.5, "rot": [64.7, 0, 0]},
+      {"tick": 4, "rot": [74.3, 0, 0]},
+      {"tick": 4.5, "rot": [77.1, 0, 0]},
+      {"tick": 5, "rot": [58.2, 0, 0]},
+      {"tick": 5.5, "rot": [84.3, 0, 0]},
+      {"tick": 6, "rot": [96.3, 0, 0]},
+      {"tick": 6.5, "rot": [99.9, 0, 0]},
+      {"tick": 7, "rot": [96.5, 0, 0]},
+      {"tick": 7.5, "rot": [93, 0, 0]},
+      {"tick": 8, "rot": [89.3, 0, 0]},
+      {"tick": 8.5, "rot": [85.4, 0, 0]},
+      {"tick": 9, "rot": [95.4, 0, 0]},
+      {"tick": 9.5, "rot": [98.1, 0, 0]},
+      {"tick": 10, "rot": [95, 0, 0]},
+      {"tick": 10.5, "rot": [76.5, 0, 0]},
+      {"tick": 11, "rot": [56.6, 0, 0]},
+      {"tick": 11.5, "rot": [33.9, 0, 0]},
+      {"tick": 12, "rot": [25.7, 0, 0]}
+    ]},
+    "left_leg": {"keyframes": [
+      {"tick": 0, "rot": [-30.7, 0, -4.6]},
+      {"tick": 0.5, "rot": [-31.6, 0, -4.8]},
+      {"tick": 1, "rot": [-32.5, 0, -4.9]},
+      {"tick": 1.5, "rot": [-27.9, 0, -4.5]},
+      {"tick": 2, "rot": [-19, 0, -3.8]},
+      {"tick": 2.5, "rot": [-9.7, 0, -3.1]},
+      {"tick": 3, "rot": [-8.6, 0, -2.7]},
+      {"tick": 3.5, "rot": [-6.5, 0, -2.3]},
+      {"tick": 4, "rot": [-7.9, 0, -2.1]},
+      {"tick": 4.5, "rot": [0.7, 0, -2.7]},
+      {"tick": 5, "rot": [31.6, 0, -10.1]},
+      {"tick": 5.5, "rot": [36.9, 0, -14]},
+      {"tick": 6, "rot": [38.4, 0, -16.5]},
+      {"tick": 6.5, "rot": [38.7, 0, -17.3]},
+      {"tick": 7, "rot": [38.3, 0, -16.4]},
+      {"tick": 7.5, "rot": [38, 0, -15.6]},
+      {"tick": 8, "rot": [37.6, 0, -14.7]},
+      {"tick": 8.5, "rot": [37.2, 0, -13.9]},
+      {"tick": 9, "rot": [35.7, 0, -12.8]},
+      {"tick": 9.5, "rot": [12.9, 0, -10]},
+      {"tick": 10, "rot": [-5.1, 0, -6.3]},
+      {"tick": 10.5, "rot": [-18, 0, -3]},
+      {"tick": 11, "rot": [-21.6, 0, -1.3]},
+      {"tick": 11.5, "rot": [-20.1, 0, -0.5]},
+      {"tick": 12, "rot": [-12.8, 0, 0]}
+    ]},
+    "left_shin": {"keyframes": [
+      {"tick": 0, "rot": [49.2, 0, 0]},
+      {"tick": 0.5, "rot": [54.4, 0, 0]},
+      {"tick": 1, "rot": [61.3, 0, 0]},
+      {"tick": 1.5, "rot": [58.6, 0, 0]},
+      {"tick": 2, "rot": [48.2, 0, 0]},
+      {"tick": 2.5, "rot": [36.3, 0, 0]},
+      {"tick": 3, "rot": [36.9, 0, 0]},
+      {"tick": 3.5, "rot": [37.6, 0, 0]},
+      {"tick": 4, "rot": [45.6, 0, 0]},
+      {"tick": 4.5, "rot": [52.5, 0, 0]},
+      {"tick": 5, "rot": [16, 0, 0]},
+      {"tick": 5.5, "rot": [14.8, 0, 0]},
+      {"tick": 6, "rot": [14.8, 0, 0]},
+      {"tick": 6.5, "rot": [14.8, 0, 0]},
+      {"tick": 7, "rot": [14.8, 0, 0]},
+      {"tick": 7.5, "rot": [14.8, 0, 0]},
+      {"tick": 8, "rot": [14.8, 0, 0]},
+      {"tick": 8.5, "rot": [14.8, 0, 0]},
+      {"tick": 9, "rot": [14.8, 0, 0]},
+      {"tick": 9.5, "rot": [52.2, 0, 0]},
+      {"tick": 10, "rot": [72.9, 0, 0]},
+      {"tick": 10.5, "rot": [77, 0, 0]},
+      {"tick": 11, "rot": [66.6, 0, 0]},
+      {"tick": 11.5, "rot": [50.1, 0, 0]},
+      {"tick": 12, "rot": [25.7, 0, 0]}
+    ]}
   },
   "first_person": {
-    "right_arm": {
-      "keyframes": [
-        {"tick": 0, "rot": [0, 0, 0]},
-        {"tick": 3, "rot": [30, 0, 10], "offset": [-2, 4, 1], "ease": "ease_out"},
-        {"tick": 5, "rot": [-45, 0, 5], "offset": [-4, 1, -3], "ease": "ease_in"},
-        {"tick": 7, "rot": [-65, 0, 5], "offset": [-4, -3, -3], "ease": "ease_out"},
-        {"tick": 12, "rot": [0, 0, 0], "ease": "ease_in_out"}
-      ]
-    }
+    "right_arm": {"keyframes": [
+      {"tick": 0, "rot": [2, -8, -8], "offset": [2, 2, 0]},
+      {"tick": 3, "rot": [28, 0, 4], "offset": [-2, 6, 2], "ease": "ease_out"},
+      {"tick": 5, "rot": [-26, 0, 5], "offset": [-4, 1, -5], "ease": "ease_in"},
+      {"tick": 6.4, "rot": [-42, 0, 5], "offset": [-4, 0.8, -5], "ease": "ease_out"},
+      {"tick": 8.5, "rot": [-38, 0, 5], "offset": [-4, 1.2, -4], "ease": "ease_in_out"},
+      {"tick": 12, "rot": [0, 0, 0], "ease": "ease_in_out"}
+    ]},
+    "item": {"keyframes": [
+      {"tick": 0, "rot": [0, 0, -18]},
+      {"tick": 3.3, "rot": [34, 0, 0], "ease": "ease_out"},
+      {"tick": 5, "rot": [-22, 0, 2], "ease": "ease_in"},
+      {"tick": 6.3, "rot": [-46, 0, 2], "ease": "ease_out"},
+      {"tick": 8.5, "rot": [-38, 0, 2], "ease": "ease_in_out"},
+      {"tick": 12, "rot": [0, 0, 0], "ease": "ease_in_out"}
+    ]}
   }
 }

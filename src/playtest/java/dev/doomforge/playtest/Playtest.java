@@ -2,6 +2,7 @@ package dev.doomforge.playtest;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
+import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.core.SorceryState;
@@ -53,6 +54,7 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.slf4j.Logger;
 
@@ -215,6 +217,8 @@ final class Playtest {
             p.removeAllEffects();
             p.setHealth(p.getMaxHealth());
             p.getFoodData().setFoodLevel(20);
+            // Spending what it lacks, below zero, fills it: scenes in a row would run out and have their dash refused.
+            EpicFightBridge.consumeStamina(p, EpicFightBridge.stamina(p) - EpicFightBridge.maxStamina(p));
             p.setRemainingFireTicks(0);
             p.setData(SorceryAttachments.STATE, SorceryState.full(ServerConfig.sorcery()));
             p.syncData(SorceryAttachments.STATE);
@@ -286,22 +290,26 @@ final class Playtest {
         mc.options.hideGui = true;
     }
 
-    void placeCamera(ViewportEvent.ComputeCameraAngles event) {
+    void turnCamera(ViewportEvent.ComputeCameraAngles event) {
+        if (orbiting && mc.player != null) {
+            event.setYaw(mc.player.getYRot() - orbitYaw);
+            event.setPitch(orbitPitch);
+        }
+    }
+
+    /** Minecraft puts the camera at the eyes and then moves it back; here it starts from the middle of the body. */
+    void placeCamera(CalculateDetachedCameraDistanceEvent event) {
         if (!orbiting || mc.player == null) {
             return;
         }
-        float yaw = mc.player.getYRot() - orbitYaw;
-        Vec3 look = Vec3.directionFromRotation(orbitPitch, yaw);
-        Vec3 at = mc.player.getPosition((float) event.getPartialTick()).add(0, 1.0, 0).subtract(look.scale(orbitDistance));
         try {
             var move = Camera.class.getDeclaredMethod("setPosition", Vec3.class);
             move.setAccessible(true);
-            move.invoke(event.getCamera(), at);
+            move.invoke(event.getCamera(), mc.player.getPosition(event.getCamera().getPartialTickTime()).add(0, 1.0, 0));
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
-        event.setYaw(yaw);
-        event.setPitch(orbitPitch);
+        event.setDistance((float) orbitDistance);
     }
 
     void view(CameraType type) {

@@ -11,14 +11,20 @@ import java.util.Optional;
 public final class ClipPlayback {
     public static final int FADE_IN_TICKS = 1;
     public static final int FADE_OUT_TICKS = 3;
+    /** A clip that owns the whole body gives the legs back to a moving player in this long, after its contact. */
+    private static final float RECOVERY_TICKS = 3;
 
     private final Clip clip;
     private final double startTick;
     private final int targetContact;
     private final int targetDuration;
+    /** Ticks of a loop that went by before it was resumed. */
+    private final float skipped;
     /** What the previous clip was showing when this one started; the fade-in leaves from there. */
     private final Map<Part, Sample> from = new EnumMap<>(Part.class);
     private final Map<FpPart, Sample> fromFirstPerson = new EnumMap<>(FpPart.class);
+    /** How much of the legs the previous clip owned when this one started, or -1 if nothing was showing. */
+    private final float fromLegs;
     /** Ticks after the start at which the pose freezes and the fade-out begins. */
     private float endElapsed;
 
@@ -31,11 +37,18 @@ public final class ClipPlayback {
      * @param previous       the clip this one replaces, or null; its pose blends into the new one
      */
     public ClipPlayback(Clip clip, double startTick, int targetContact, int targetDuration, ClipPlayback previous) {
+        this(clip, startTick, targetContact, targetDuration, previous, 0f);
+    }
+
+    private ClipPlayback(Clip clip, double startTick, int targetContact, int targetDuration, ClipPlayback previous,
+            float skipped) {
+        this.skipped = skipped;
         this.clip = clip;
         this.startTick = startTick;
         this.targetContact = targetContact;
         this.targetDuration = targetDuration;
         this.endElapsed = clip.loop() ? Float.POSITIVE_INFINITY : targetDuration;
+        this.fromLegs = previous == null || previous.finished(startTick) ? -1 : previous.ownedLegs(startTick);
         if (previous != null) {
             for (Part part : Part.values()) {
                 previous.sample(part, startTick).ifPresent(s -> from.put(part, s));
@@ -48,6 +61,11 @@ public final class ClipPlayback {
 
     public Clip clip() { return clip; }
 
+    /** This loop again after another clip cut in, as far along as if it had gone on all the time. */
+    public ClipPlayback resumed(double now, ClipPlayback interruption) {
+        return new ClipPlayback(clip, now, targetContact, targetDuration, interruption, skipped + elapsed(now));
+    }
+
     /** Freezes the pose and starts fading out, unless that already happened. */
     public void stop(double now) {
         endElapsed = Math.min(endElapsed, Math.max(0f, elapsed(now)));
@@ -59,6 +77,23 @@ public final class ClipPlayback {
     public float weight(double now) {
         return finished(now) ? 0f : fadeIn(now) * fadeOut(now);
     }
+
+    /** How much of the clip's legs and hips to show at this walking amount (0 still, 1 sprinting). */
+    public float legShare(double now, float walk) {
+        float owned = ownedLegs(now);
+        return owned + (1f - owned) * Layer.UPPER.legWeight(walk);
+    }
+
+    private float ownedLegs(double now) {
+        float owned = clip.layer() == Layer.FULL ? 1f : 0f;
+        if (owned > 0 && clip.contactTick() >= 0) {
+            owned = Math.clamp(1f - (elapsed(now) - targetContact) / RECOVERY_TICKS, 0f, 1f);
+        }
+        return fromLegs < 0 ? owned : fromLegs + (owned - fromLegs) * fadeIn(now);
+    }
+
+    /** Fading: a new gesture may take over. */
+    public boolean ending(double now) { return elapsed(now) > endElapsed; }
 
     /** Taken at the end tick once the clip is over, so stopping during the fade-in never jumps up. */
     private float fadeIn(double now) {
@@ -73,13 +108,21 @@ public final class ClipPlayback {
     /** Empty if the clip does not move this part or has finished. */
     public Optional<Sample> sample(Part part, double now) {
         Track track = clip.parts().get(part);
-        return track == null ? Optional.empty() : sample(track, track.mode(), from.get(part), now);
+        return track == null ? leftOver(from.get(part), now) : sample(track, track.mode(), from.get(part), now);
     }
 
     /** Like {@link #sample}, for the first-person view, where clips always add to the game's pose. */
     public Optional<Sample> sampleFirstPerson(FpPart part, double now) {
         Track track = clip.firstPerson().get(part);
-        return track == null ? Optional.empty() : sample(track, Mode.ADD, fromFirstPerson.get(part), now);
+        return track == null ? leftOver(fromFirstPerson.get(part), now)
+                : sample(track, Mode.ADD, fromFirstPerson.get(part), now);
+    }
+
+    /** What the previous clip did with a part that this one leaves alone goes away during the fade-in. */
+    private Optional<Sample> leftOver(Sample before, double now) {
+        float in = fadeIn(now);
+        return before == null || in >= 1f || finished(now) ? Optional.empty()
+                : Optional.of(new Sample(before.pose(), before.mode(), before.weight() * (1f - in) * fadeOut(now)));
     }
 
     private Optional<Sample> sample(Track track, Mode mode, Sample before, double now) {
@@ -93,7 +136,7 @@ public final class ClipPlayback {
 
     private float clipTick(double now) {
         float elapsed = Math.min(elapsed(now), endElapsed);
-        return clip.loop() ? ClipSampler.localTick(clip, elapsed)
+        return clip.loop() ? ClipSampler.localTick(clip, skipped + elapsed)
                 : TimeWarp.map(elapsed, clip.contactTick(), clip.lengthTicks(), targetContact, targetDuration);
     }
 

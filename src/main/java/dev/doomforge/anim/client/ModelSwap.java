@@ -4,7 +4,10 @@ import dev.doomforge.DoomForge;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.entity.layers.CapeLayer;
+import net.minecraft.client.renderer.entity.layers.ElytraLayer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.client.renderer.entity.layers.ParrotOnShoulderLayer;
 import net.minecraft.client.resources.PlayerSkin;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -38,10 +41,13 @@ public final class ModelSwap {
         renderer.model = new AnimatedPlayerModel(context.bakeLayer(body), slim);
         for (int i = 0; i < renderer.layers.size(); i++) {
             // Exactly Minecraft's layer: a subclass is another mod's and draws its own way.
-            if (renderer.layers.get(i).getClass() == HumanoidArmorLayer.class) {
+            Class<?> kind = renderer.layers.get(i).getClass();
+            if (kind == HumanoidArmorLayer.class) {
                 renderer.layers.set(i, new HumanoidArmorLayer<>(renderer,
                         new JointedArmorModel(context.bakeLayer(inner), 0.5F),
                         new JointedArmorModel(context.bakeLayer(outer), 1.0F), context.getModelManager()));
+            } else if (kind == CapeLayer.class || kind == ElytraLayer.class || kind == ParrotOnShoulderLayer.class) {
+                renderer.layers.set(i, new TorsoLayer(renderer, renderer.layers.get(i)));
             }
         }
     }

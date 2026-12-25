@@ -1,0 +1,84 @@
+package dev.doomforge.mobility.client;
+
+import dev.doomforge.DoomForge;
+import dev.doomforge.anim.client.PlayerAnimations;
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.mobility.MobilityClips;
+import dev.doomforge.mobility.core.Dir;
+import dev.doomforge.mobility.core.Heading;
+import dev.doomforge.mobility.core.Landing;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerFlyableFallEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/** What the body does in a dash, a double jump and a hard landing. */
+@EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
+public final class MobilityGestures {
+    /** Share of the way to the crosshair that the body turns in each tick of a sideways dash. */
+    private static final float TURN = 0.8F;
+
+    private MobilityGestures() {
+    }
+
+    static void dash(LocalPlayer player, Dir dir) {
+        int push = ServerConfig.tuning().dashTicks();
+        PlayerAnimations.play(player.getId(), MobilityClips.dash(Heading.of(player.getYRot(), dir)), push,
+                MobilityClips.dashDuration(push));
+    }
+
+    static void doubleJump(LocalPlayer player) {
+        PlayerAnimations.play(player.getId(), MobilityClips.DOUBLE_JUMP, false);
+    }
+
+    static void dashRefused(LocalPlayer player) {
+        for (Heading heading : Heading.values()) {
+            PlayerAnimations.stop(player.getId(), MobilityClips.dash(heading));
+        }
+    }
+
+    static void doubleJumpRefused(LocalPlayer player) {
+        PlayerAnimations.stop(player.getId(), MobilityClips.DOUBLE_JUMP);
+    }
+
+    /** Minecraft works out falls on the client too, for the player who plays there. */
+    @SubscribeEvent
+    public static void onFall(LivingFallEvent event) {
+        land(event.getEntity(), event.getDistance(), event.getDamageMultiplier());
+    }
+
+    @SubscribeEvent
+    public static void onFlyableFall(PlayerFlyableFallEvent event) {
+        land(event.getEntity(), event.getDistance(), event.getMultiplier());
+    }
+
+    private static void land(LivingEntity entity, float distance, float multiplier) {
+        // In single player the server's copy of the player comes through here as well.
+        if (entity == Minecraft.getInstance().player && entity.level().isClientSide()
+                && Landing.isHard(distance, multiplier)) {
+            PlayerAnimations.play(entity.getId(), MobilityClips.HARD_LANDING, false);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        if (!player.level().isClientSide()) {
+            return;
+        }
+        if (player.onGround()) {
+            PlayerAnimations.stop(player.getId(), MobilityClips.DOUBLE_JUMP);
+        }
+        // Minecraft turns the body to where it moves, and then a sideways lean would point elsewhere.
+        PlayerAnimations.get(player.getId()).map(PlayerAnimations.Playing::id)
+                .filter(id -> id.equals(MobilityClips.DASH_LEFT) || id.equals(MobilityClips.DASH_RIGHT))
+                .ifPresent(id -> player.yBodyRot += Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot) * TURN);
+    }
+}
