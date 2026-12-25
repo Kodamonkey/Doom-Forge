@@ -1,0 +1,13 @@
+{
+  "type": "doomforge:deep_forge",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "doomforge:deep_forge",
+      "features": false,
+      "lakes": false,
+      "layers": [],
+      "structure_overrides": []
+    }
+  }
+}

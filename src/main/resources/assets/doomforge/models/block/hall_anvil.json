@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "doomforge:block/hall_anvil_top",
+    "side": "doomforge:block/hall_anvil_side"
+  }
+}

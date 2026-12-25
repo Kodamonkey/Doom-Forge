@@ -72,6 +72,7 @@ final class VhalDuel {
     private double boss = 1;
     private boolean charging;
     private boolean struck;
+    private int lastImpactAt;
     private int freeAt;
     private int staggerUntil;
     private int breaks;
@@ -168,9 +169,7 @@ final class VhalDuel {
         }
     }
 
-    private int pendingImpact() {
-        return Math.max(0, cycle.blow().windup() - cycle.elapsed()) + 40 * (cycle.index() < 0 ? 1 : 0);
-    }
+    private int pendingImpact() { return lastImpactAt - now; }
 
     private void decide() {
         VhalMind.Sight sight = new VhalMind.Sight(distance(), swing >= 0, drinkLeft > 0, true, now >= freeAt,
@@ -183,6 +182,7 @@ final class VhalDuel {
         if (order.attack() != null) {
             if (order.move() == VhalMind.Move.JUDGEMENT) stages.judge();
             cycle.begin(order.attack());
+            lastImpactAt = now + order.attack().lastImpact();
             struck = false;
         } else if (order.walk() == VhalMind.Walk.CLOSE_IN && d > 1.5) {
             bx += ux * speed;

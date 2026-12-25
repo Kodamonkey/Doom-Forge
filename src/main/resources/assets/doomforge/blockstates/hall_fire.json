@@ -1,0 +1,196 @@
+{
+  "variants": {
+    "heat=0,x=0,y=0": {
+      "model": "doomforge:block/hall_fire_low_00"
+    },
+    "heat=0,x=0,y=1": {
+      "model": "doomforge:block/hall_fire_low_01"
+    },
+    "heat=0,x=0,y=2": {
+      "model": "doomforge:block/hall_fire_low_02"
+    },
+    "heat=0,x=0,y=3": {
+      "model": "doomforge:block/hall_fire_low_03"
+    },
+    "heat=0,x=1,y=0": {
+      "model": "doomforge:block/hall_fire_low_10"
+    },
+    "heat=0,x=1,y=1": {
+      "model": "doomforge:block/hall_fire_low_11"
+    },
+    "heat=0,x=1,y=2": {
+      "model": "doomforge:block/hall_fire_low_12"
+    },
+    "heat=0,x=1,y=3": {
+      "model": "doomforge:block/hall_fire_low_13"
+    },
+    "heat=0,x=2,y=0": {
+      "model": "doomforge:block/hall_fire_low_20"
+    },
+    "heat=0,x=2,y=1": {
+      "model": "doomforge:block/hall_fire_low_21"
+    },
+    "heat=0,x=2,y=2": {
+      "model": "doomforge:block/hall_fire_low_22"
+    },
+    "heat=0,x=2,y=3": {
+      "model": "doomforge:block/hall_fire_low_23"
+    },
+    "heat=0,x=3,y=0": {
+      "model": "doomforge:block/hall_fire_low_30"
+    },
+    "heat=0,x=3,y=1": {
+      "model": "doomforge:block/hall_fire_low_31"
+    },
+    "heat=0,x=3,y=2": {
+      "model": "doomforge:block/hall_fire_low_32"
+    },
+    "heat=0,x=3,y=3": {
+      "model": "doomforge:block/hall_fire_low_33"
+    },
+    "heat=1,x=0,y=0": {
+      "model": "doomforge:block/hall_fire_high_00"
+    },
+    "heat=1,x=0,y=1": {
+      "model": "doomforge:block/hall_fire_high_01"
+    },
+    "heat=1,x=0,y=2": {
+      "model": "doomforge:block/hall_fire_high_02"
+    },
+    "heat=1,x=0,y=3": {
+      "model": "doomforge:block/hall_fire_high_03"
+    },
+    "heat=1,x=1,y=0": {
+      "model": "doomforge:block/hall_fire_high_10"
+    },
+    "heat=1,x=1,y=1": {
+      "model": "doomforge:block/hall_fire_high_11"
+    },
+    "heat=1,x=1,y=2": {
+      "model": "doomforge:block/hall_fire_high_12"
+    },
+    "heat=1,x=1,y=3": {
+      "model": "doomforge:block/hall_fire_high_13"
+    },
+    "heat=1,x=2,y=0": {
+      "model": "doomforge:block/hall_fire_high_20"
+    },
+    "heat=1,x=2,y=1": {
+      "model": "doomforge:block/hall_fire_high_21"
+    },
+    "heat=1,x=2,y=2": {
+      "model": "doomforge:block/hall_fire_high_22"
+    },
+    "heat=1,x=2,y=3": {
+      "model": "doomforge:block/hall_fire_high_23"
+    },
+    "heat=1,x=3,y=0": {
+      "model": "doomforge:block/hall_fire_high_30"
+    },
+    "heat=1,x=3,y=1": {
+      "model": "doomforge:block/hall_fire_high_31"
+    },
+    "heat=1,x=3,y=2": {
+      "model": "doomforge:block/hall_fire_high_32"
+    },
+    "heat=1,x=3,y=3": {
+      "model": "doomforge:block/hall_fire_high_33"
+    },
+    "heat=2,x=0,y=0": {
+      "model": "doomforge:block/hall_fire_high_00"
+    },
+    "heat=2,x=0,y=1": {
+      "model": "doomforge:block/hall_fire_high_01"
+    },
+    "heat=2,x=0,y=2": {
+      "model": "doomforge:block/hall_fire_high_02"
+    },
+    "heat=2,x=0,y=3": {
+      "model": "doomforge:block/hall_fire_high_03"
+    },
+    "heat=2,x=1,y=0": {
+      "model": "doomforge:block/hall_fire_high_10"
+    },
+    "heat=2,x=1,y=1": {
+      "model": "doomforge:block/hall_fire_high_11"
+    },
+    "heat=2,x=1,y=2": {
+      "model": "doomforge:block/hall_fire_high_12"
+    },
+    "heat=2,x=1,y=3": {
+      "model": "doomforge:block/hall_fire_high_13"
+    },
+    "heat=2,x=2,y=0": {
+      "model": "doomforge:block/hall_fire_high_20"
+    },
+    "heat=2,x=2,y=1": {
+      "model": "doomforge:block/hall_fire_high_21"
+    },
+    "heat=2,x=2,y=2": {
+      "model": "doomforge:block/hall_fire_high_22"
+    },
+    "heat=2,x=2,y=3": {
+      "model": "doomforge:block/hall_fire_high_23"
+    },
+    "heat=2,x=3,y=0": {
+      "model": "doomforge:block/hall_fire_high_30"
+    },
+    "heat=2,x=3,y=1": {
+      "model": "doomforge:block/hall_fire_high_31"
+    },
+    "heat=2,x=3,y=2": {
+      "model": "doomforge:block/hall_fire_high_32"
+    },
+    "heat=2,x=3,y=3": {
+      "model": "doomforge:block/hall_fire_high_33"
+    },
+    "heat=3,x=0,y=0": {
+      "model": "doomforge:block/hall_fire_roaring_00"
+    },
+    "heat=3,x=0,y=1": {
+      "model": "doomforge:block/hall_fire_roaring_01"
+    },
+    "heat=3,x=0,y=2": {
+      "model": "doomforge:block/hall_fire_roaring_02"
+    },
+    "heat=3,x=0,y=3": {
+      "model": "doomforge:block/hall_fire_roaring_03"
+    },
+    "heat=3,x=1,y=0": {
+      "model": "doomforge:block/hall_fire_roaring_10"
+    },
+    "heat=3,x=1,y=1": {
+      "model": "doomforge:block/hall_fire_roaring_11"
+    },
+    "heat=3,x=1,y=2": {
+      "model": "doomforge:block/hall_fire_roaring_12"
+    },
+    "heat=3,x=1,y=3": {
+      "model": "doomforge:block/hall_fire_roaring_13"
+    },
+    "heat=3,x=2,y=0": {
+      "model": "doomforge:block/hall_fire_roaring_20"
+    },
+    "heat=3,x=2,y=1": {
+      "model": "doomforge:block/hall_fire_roaring_21"
+    },
+    "heat=3,x=2,y=2": {
+      "model": "doomforge:block/hall_fire_roaring_22"
+    },
+    "heat=3,x=2,y=3": {
+      "model": "doomforge:block/hall_fire_roaring_23"
+    },
+    "heat=3,x=3,y=0": {
+      "model": "doomforge:block/hall_fire_roaring_30"
+    },
+    "heat=3,x=3,y=1": {
+      "model": "doomforge:block/hall_fire_roaring_31"
+    },
+    "heat=3,x=3,y=2": {
+      "model": "doomforge:block/hall_fire_roaring_32"
+    },
+    "heat=3,x=3,y=3": {
+      "model": "doomforge:block/hall_fire_roaring_33"
+    }
+  }
+}
