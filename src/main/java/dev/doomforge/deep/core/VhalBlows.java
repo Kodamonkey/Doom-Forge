@@ -49,6 +49,8 @@ public final class VhalBlows {
     /** Higher than this over the floor, the Judgement goes by under the feet. */
     public static final double JUDGEMENT_HEIGHT = 0.9;
     private static final double STEP_SPEED = 0.95;
+    /** How far the blade gets without a step. */
+    private static final double CUT = 3.7;
     /** How far behind his target the step ends. */
     private static final double STEP_BEYOND = 2.4;
     /** For what he aims at somebody far away: a blow that touches nobody by itself. */
@@ -85,7 +87,7 @@ public final class VhalBlows {
     }
 
     private Blow cut(String id, int windup, int recovery) {
-        return blow(id, windup, recovery, 3.7, 7).shape(BlowShape.cone(3.7, 120)).advance(1.4);
+        return blow(id, windup, recovery, CUT, 7).shape(BlowShape.cone(CUT, 120)).advance(1.4);
     }
 
     /** Three, four or five cuts; no two of them have the same rhythm. The long rest after them is the time to answer. */
@@ -116,6 +118,17 @@ public final class VhalBlows {
                 .shape(BlowShape.around(60).upTo(JUDGEMENT_HEIGHT)).advance(0));
     }
 
+    /** The same attack with his anvil in between: his feet cannot step forward, so his arms go that much further. */
+    public static Attack over(Attack attack) {
+        return new Attack(attack.blows().stream().map(VhalBlows::over).toList());
+    }
+
+    private static Blow over(Blow blow) {
+        BlowShape s = blow.shape();
+        return s.kind() != BlowShape.Kind.CONE ? blow
+                : blow.shape(new BlowShape(s.kind(), s.reach() + blow.advance(), s.spread(), s.height())).advance(0);
+    }
+
     /** What the shock along the floor does to those it catches. It is jumped, or crossed with a dash. */
     public Blow wave() {
         return blow("vhal_wave", 1, 0, 1, 6).shape(BlowShape.none()).defences(false, false);
@@ -127,9 +140,10 @@ public final class VhalBlows {
                 && blow.shape().kind() == BlowShape.Kind.CONE;
     }
 
-    /** The same cut again, by his shadow. */
+    /** The same cut again, by his shadow, whose arms are never longer than the blade. */
     public Blow echo(Blow last) {
-        return new Blow(last.id(), ECHO_TICKS, 1, 10, 6, last.shape(), 0, last.lunge(), BlowPower.NORMAL, true, true,
+        BlowShape s = last.shape();
+        return new Blow(last.id(), ECHO_TICKS, 1, 10, 6, new BlowShape(s.kind(), Math.min(CUT, s.reach()), s.spread(), s.height()), 0, last.lunge(), BlowPower.NORMAL, true, true,
                 true, last.damage(), 1);
     }
 

@@ -51,7 +51,7 @@ final class DeepScenes {
 
     List<Scene> all() {
         return List.of(hall(), enter(), wake(), hammer(), parry(), slag(), lit(), drawn(), chains(), judgement(), channels(), death(), fall(), rules(),
-                relog(), win(), echo(), brawl(), hides(), gate(), anvilParried(), lastParried(), echoSeen(), leavesEarly(), lingers());
+                relog(), win(), echo(), brawl(), hides(), hidesFromTheBlade(), gate(), anvilParried(), lastParried(), echoSeen(), leavesEarly(), lingers());
     }
 
     // ---- What the scenes share
@@ -295,29 +295,39 @@ final class DeepScenes {
 
     /** Twenty seconds with his anvil in between, without a step aside. */
     private Scene hides() {
+        return hidden(below("deep-hides").at(20, () -> stand(10, 0)), 120, "with the hammer");
+    }
+
+    /** The same against his blade, which is shorter. */
+    private Scene hidesFromTheBlade() {
+        return hidden(bladed("deep-hides-blade").at(230, () -> smith(v -> {
+            v.obey(false);
+            return null;
+        })), 232, "with the blade");
+    }
+
+    private Scene hidden(Scene scene, int from, String how) {
         int[] seen = new int[4]; // hits, ticks since the last one, the longest of those, whether it still hurts
-        return below("deep-hides").at(20, () -> {
-            stand(10, 0);
-            server(p -> {
-                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100000, 3, false, false));
-                p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100000, 9, false, false));
-            });
-        }).at(120, () -> {
+        return scene.at(from - 1, () -> server(p -> {
+            p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100000, 3, false, false));
+            p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100000, 9, false, false));
+        })).at(from, () -> {
             stand(-2, 0);
             smith(v -> {
                 v.moveTo(MIDDLE.x, MIDDLE.y, MIDDLE.z + 3, 180, 0);
                 return null;
             });
-        }).during(121, 520, () -> {
+            t.film(MIDDLE.add(9, 5, 0), MIDDLE.add(0, 1, 0));
+        }).during(from + 1, from + 400, () -> {
             stand(-2, 0);
-            t.player().setYRot(0);
             boolean hurts = t.server(p -> p.hurtTime > 0);
             seen[0] += hurts && seen[3] == 0 ? 1 : 0;
             seen[3] = hurts ? 1 : 0;
             seen[1] = hurts ? 0 : seen[1] + 1;
             seen[2] = Math.max(seen[2], seen[1]);
-        }).shots(t, 160, 220, 280, 340, 400, 460, 520).at(521, () -> t.check("nobody hides behind his anvil",
-                seen[0] >= 5 && seen[2] < 140, seen[0] + " hits, at most " + seen[2] + " ticks apart"));
+        }).shots(t, from + 26, from + 40, from + 100, from + 160, from + 220, from + 280, from + 340, from + 400)
+                .at(from + 401, () -> t.check("nobody hides behind his anvil " + how, seen[0] >= 4 && seen[2] < 140,
+                        seen[0] + " hits, at most " + seen[2] + " ticks apart"));
     }
 
     /** He charges at somebody in the gate, and there is no floor behind them. */

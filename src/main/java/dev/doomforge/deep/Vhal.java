@@ -68,8 +68,10 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
 
@@ -432,7 +434,7 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
                 stages.judgementDue(getHealth() / getMaxHealth())));
         if (order.attack() == null) {
             walk(order.walk(), target);
-        } else if (strikes.start(order.attack(), target)) {
+        } else if (strikes.start(across(target) ? VhalBlows.over(order.attack()) : order.attack(), target)) {
             lastImpactAt = tickCount + order.attack().lastImpact();
             getNavigation().stop();
             if (order.move() == VhalMind.Move.JUDGEMENT) {
@@ -467,6 +469,12 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
     @Override
     public boolean hasLineOfSight(Entity other) {
         return Hall.is(level()) && stages.stage() == Stage.FIGHTING || super.hasLineOfSight(other);
+    }
+
+    /** Something solid stands in the way of his feet: here, only his anvil does. */
+    private boolean across(Entity other) {
+        return level().clip(new ClipContext(position().add(0, 0.5, 0), other.position().add(0, 0.5, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS;
     }
 
     private double flat(Entity other) {

@@ -49,6 +49,28 @@ class VhalBlowsTest {
     }
 
     @Test
+    void overHisAnvilHeReachesAsFarAsIfHeSteppedForward() {
+        List<Attack> all = new ArrayList<>(BLOWS.chains());
+        all.addAll(List.of(BLOWS.anvil(), BLOWS.sweep(), BLOWS.shove(), BLOWS.step(4)));
+        for (Attack attack : all) {
+            Attack over = VhalBlows.over(attack);
+            assertEquals(attack.blows().size(), over.blows().size());
+            for (int i = 0; i < over.blows().size(); i++) {
+                Blow open = attack.blows().get(i), across = over.blows().get(i);
+                if (open.shape().kind() != BlowShape.Kind.CONE) {
+                    assertEquals(open, across);
+                    continue;
+                }
+                assertEquals(0, across.advance(), open.id());
+                assertEquals(open.shape().reach() + open.advance(), across.shape().reach(), 1e-9, open.id());
+                assertEquals(open.shape().spread(), across.shape().spread(), open.id());
+                assertEquals(open.length(), across.length(), open.id());
+            }
+        }
+        assertEquals(BLOWS.charge(), VhalBlows.over(BLOWS.charge()));
+    }
+
+    @Test
     void redOnesCannotBeStoppedAndGreyOnesCan() {
         for (Attack attack : List.of(BLOWS.charge(), BLOWS.judgement())) {
             for (Blow blow : attack.blows()) {

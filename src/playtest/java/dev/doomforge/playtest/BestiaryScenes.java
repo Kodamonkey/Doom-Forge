@@ -705,7 +705,8 @@ final class BestiaryScenes {
             come(BestiaryEntities.SLAG_SENTINEL.get(), 7, -1, true);
             come(BestiaryEntities.LANTERN_WRAITH.get(), 9, 0, true);
             come(BestiaryEntities.STALKER.get(), 9, 3, true);
-        }).shots(t, 20, 50, 90, 150).during(1, 460, () -> most = Math.max(most, over(all.get(2)))).at(461, () -> {
+        }).shots(t, 20, 50, 90, 150).during(1, 660, () -> most = Math.max(most, over(all.get(2)))).at(661, () -> {
+            // So long because the stalker leaves alone whoever looks at it for up to 440 ticks.
             List<String> kinds = onPlayer().stream().map(Hit::kind).distinct().sorted().toList();
             t.check("under a roof all of them reach the player", kinds.containsAll(List.of("cinderling_leap", "slag_hammer",
                     "stalker_rake", "wraith_orbs")), kinds);
