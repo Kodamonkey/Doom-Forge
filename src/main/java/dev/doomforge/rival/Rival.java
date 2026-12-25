@@ -332,7 +332,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     }
 
     private double leash() {
-        return waiting() ? moods().leash() : Math.max(ZONE, moods().leash());
+        return keepsHome() ? moods().leash() : Math.max(ZONE, moods().leash());
     }
 
     /** Its body has better things to do than stroll or look around. */
@@ -457,7 +457,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         }
     }
 
-    /** Its place is its own even with nobody around. */
+    /** Its place is its own even with nobody around, and its leash is short. */
     protected boolean keepsHome() {
         return waiting();
     }
