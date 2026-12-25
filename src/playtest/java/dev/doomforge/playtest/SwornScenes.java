@@ -14,11 +14,13 @@ import dev.doomforge.grave.Graves;
 import dev.doomforge.mobility.client.MobilityKeys;
 import dev.doomforge.progress.Progress;
 import dev.doomforge.progress.ProgressAttachments;
+import dev.doomforge.progress.core.EmberSource;
 import dev.doomforge.progress.core.Seal;
 import dev.doomforge.rival.Arena;
 import dev.doomforge.rival.Oren;
 import dev.doomforge.rival.Rival;
 import dev.doomforge.rival.RivalEntities;
+import dev.doomforge.rival.RivalRecord;
 import dev.doomforge.rival.Ysra;
 import dev.doomforge.rival.client.Blackout;
 import dev.doomforge.rival.core.ArcanistBlows;
@@ -1041,6 +1043,7 @@ final class SwornScenes {
                     @Override
                     protected void registerGoals() {}
                 };
+                p.teleportTo(p.serverLevel(), centre().x, centre().y, centre().z + 7.4, 0, 0);
                 foe.moveTo(centre().x, centre().y, p.getZ() - 1.8, 0, 0);
                 p.serverLevel().addFreshEntity(foe);
                 p.removeAllEffects();
@@ -1048,10 +1051,16 @@ final class SwornScenes {
                 hits.clear();
                 Strikes.of(foe).start(ArcanistBlows.repulsion(SwornConfig.ysra().arcanist()), p);
             });
-        }).during(91, 135, () -> nearest = Math.min(nearest, t.server(p -> p.getY()) - centre().y)).at(108, () -> t.shot("thrown"))
-                .at(118, () -> t.shot("over")).at(126, () -> t.press(keys.keyJump)).at(360, () -> {
+        }).during(91, 350, () -> {
+                    nearest = Math.min(nearest, t.server(p -> p.getY()) - centre().y);
+                    if (t.player().getY() > centre().y + 0.01 && notes.size() < 16) {
+                        notes.add(String.format(Locale.ROOT, "%.2f out, %.2f up", t.player().getZ() - centre().z, t.player().getY() - centre().y));
+                    }
+                }).at(108, () -> t.shot("thrown"))
+                .at(118, () -> t.shot("over")).at(116, () -> t.press(keys.keyJump)).at(360, () -> {
                     t.release(keys.keyJump);
                     notes.add("lowest " + nearest + ", now " + (t.server(p -> p.getY()) - centre().y) + ", health " + t.server(p -> p.getHealth()));
+                    t.check("her Repulsion takes the careless over it", nearest < -10, nearest + " " + notes);
                     t.check("whatever she does, whoever opens the wings lives", !t.player().isDeadOrDying()
                             && t.server(p -> p.getHealth()) > 6, notes);
                 });
@@ -1112,7 +1121,8 @@ final class SwornScenes {
                     t.check("and nobody else comes out", phase() == Phase.OUT, phase());
                     change(p -> p.setGameMode(GameType.SURVIVAL));
                     enter(inside);
-                    before = t.server(p -> ProgressAttachments.of(p).state().embers());
+                    flag = t.server(p -> RivalRecord.victories(p, tower ? EmberSource.YSRA : EmberSource.OREN)) == 0;
+                    before = t.server(p -> ProgressAttachments.of(p).state().earned());
                 }).during(701, 800, this::tough).at(801, () -> change(p -> {
                     foe.setHealth(1);
                     Stagger.apply(foe, 40);
@@ -1121,12 +1131,12 @@ final class SwornScenes {
                 })).at(803, () -> lookAt(shown())).at(815, () -> t.shot("h-falls")).at(840, () -> t.shot("i-falls")).at(875, () -> {
                     t.check("defeated", t.server(p -> !foe.isAlive()), "");
                     t.check("its seal", t.server(p -> Progress.hasSeal(p, seal)), "");
-                    float now = t.server(p -> ProgressAttachments.of(p).state().embers());
+                    float now = t.server(p -> ProgressAttachments.of(p).state().earned());
                     t.check("four embers", now - before == 4, before + " to " + now);
                     ResourceLocation trophy = id(tower ? "veiled_needle" : "oath");
                     String got = t.server(p -> p.serverLevel().getEntitiesOfClass(ItemEntity.class, new AABB(arena.centre()).inflate(20)).stream()
                             .map(i -> i.getItem().toString()).toList() + " " + p.getInventory().items.stream().filter(i -> !i.isEmpty()).toList());
-                    t.check("its trophy, if this version has it", !BuiltInRegistries.ITEM.containsKey(trophy) || got.contains(trophy.getPath()), got);
+                    t.check("its trophy the first time, if this version has it", !flag || !BuiltInRegistries.ITEM.containsKey(trophy) || got.contains(trophy.getPath()), got);
                     t.check("and something else", got.contains("vesperite"), got);
                     t.check("the embers are spent", phase() == Phase.SPENT, phase());
                     t.shot("j-over");

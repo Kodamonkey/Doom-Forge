@@ -29,8 +29,12 @@ public record YsraTuning(ArcanistTuning arcanist, Fan fan, Blink blink, Dark dar
     public static YsraTuning defaults() {
         ArcanistTuning a = ArcanistTuning.defaults();
         ArcanistTuning.Bolts b = a.bolts();
+        ArcanistTuning.Repulsion r = a.repulsion();
         return new YsraTuning(a.withBody(new RivalBody(110, 6, 4, 4.2))
                 .withBolts(new ArcanistTuning.Bolts(6, 11, b.speed(), 7f, 12, 8, 54, 12, 24, 14, 200, 280))
+                // Harder than any other: whoever fights her with their back near the rim goes over it.
+                .withRepulsion(new ArcanistTuning.Repulsion(r.damage(), r.windup(), r.recovery(), r.every(), r.within(),
+                        r.patience(), r.radius(), 2.2, 0.7))
                 .withEscape(new ArcanistTuning.Escape(3, 60, 0.25, 60)),
                 new Fan(6.5f, 18, 18, 16, 120, 200), new Blink(14, 300, 420, 5, 2, 24), new Dark(0.5, 36, 16), 0.6f);
     }
