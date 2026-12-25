@@ -6,6 +6,7 @@ import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.Vec;
 import dev.doomforge.sorcery.server.SpellEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.FishingHook;
@@ -68,12 +69,25 @@ public final class AegisDeflection {
             // keep the original pickup rule so skeleton arrows and drowned tridents stay uncollectable.
             AbstractArrow arrow = projectile instanceof AbstractArrow a ? a : null;
             AbstractArrow.Pickup pickup = arrow != null ? arrow.pickup : null;
+            Entity thrower = projectile.getOwner();
+            double speed = projectile.getDeltaMovement().length();
             projectile.deflect(ProjectileDeflection.REVERSE, player, player, false);
+            if (projectile instanceof ArcaneBolt && thrower instanceof Mob caster && caster.isAlive()) {
+                projectile.setDeltaMovement(backTo(caster, at, speed));
+            }
             if (arrow != null) {
                 arrow.pickup = pickup;
             }
         }
         SpellEffects.aegisBlockSignal(player, at);
+    }
+
+    /** The spell of a creature goes back as fast as it came, to where whoever cast it is going to be. */
+    private static Vec3 backTo(Mob caster, Vec3 from, double speed) {
+        Vec3 chest = caster.getBoundingBox().getCenter();
+        Vec3 step = new Vec3(caster.getX() - caster.xo, 0, caster.getZ() - caster.zo);
+        Vec3 ahead = chest.add(step.scale(chest.distanceTo(from) / Math.max(0.1, speed)));
+        return ahead.subtract(from).normalize().scale(speed);
     }
 
     private static boolean ownedBy(Projectile projectile, Player player) {

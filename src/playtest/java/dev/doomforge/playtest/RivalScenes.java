@@ -326,14 +326,18 @@ final class RivalScenes {
                 since = now();
                 before = t.server(p -> (float) foe.getZ());
             }
+            // Minecraft looks for somebody to attack only now and then.
+            if (since > 0 && !over && now() - since >= 6) {
+                over = true;
+                t.check("a deep tone when it sees the player", t.heard(SoundEvents.BELL_RESONATE), "");
+                t.check("it looks at them first, where it is", mood == Mood.STARING
+                        && Math.abs(t.server(p -> foe.getZ()) - before) < 0.2, mood);
+            }
             if (since > 0 && seen == 0 && t.server(p -> Strikes.of(foe).busy())) {
                 seen = (int) (now() - since);
             }
-        }).at(16, () -> {
-            t.check("a deep tone when it sees the player", t.heard(SoundEvents.BELL_RESONATE), "");
-            t.check("it looks at them first, where it is", t.server(p -> foe.mood()) == Mood.STARING
-                    && Math.abs(t.server(p -> foe.getZ()) - before) < 0.2, t.server(p -> foe.mood()));
         }).shots(t, 14, 24, 32, 44, 60, 75, 90, 110, 128).at(130, () -> {
+            t.check("it saw the player", over, "");
             t.check("no blow before 30 ticks", since > 0 && seen >= 30, seen);
             t.check("its sword is out", shown().drawn(), "");
             t.check("it has the health of its numbers", t.server(p -> foe.getMaxHealth()) == RivalConfig.knight().body().health(),
@@ -426,24 +430,25 @@ final class RivalScenes {
     private Scene ownBolt() {
         return new Scene("rival-own-bolt").at(-10, () -> {
             begin();
-            t.pitch = 0;
+            t.holdLook = false;
+            wins = 0;
         }).at(0, () -> foe = rival(RivalEntities.RENEGADE_ARCANIST.get(), 9, 0)).during(1, 300, () -> {
             tough();
+            lookAt(shown());
             FoeMove move = FoeMove.of(shown());
-            if (!over && move != null && move.id().startsWith("arcanist_") && move.elapsed(shown(), 0) == move.windup() - 1) {
+            if (move != null && move.id().startsWith("arcanist_") && move.elapsed(shown(), 0) == move.windup() - 1) {
                 t.tap(SorceryKeys.AEGIS);
-                seen = 1;
+                seen++;
             }
-            if (!over && hits.stream().anyMatch(h -> h.target() == foe)) {
-                over = true;
-                t.shot("returned");
-                t.check("its own bolt hurts it", true, hits.stream().filter(h -> h.target() == foe).map(Hit::amount).toList());
-                t.endScene();
+            int hurt = (int) hits.stream().filter(h -> h.target() == foe).count();
+            if (hurt > wins) {
+                wins = hurt;
+                t.shot("returned" + hurt);
             }
         }).at(301, () -> {
-            if (!over) {
-                t.check("its own bolt hurts it", false, "aegis raised: " + seen);
-            }
+            long through = hits.stream().filter(h -> h.target() instanceof ServerPlayer).count();
+            t.check("its own bolts come back and hurt it", wins >= 2, wins + " of the " + seen + " times that the Aegis was asked for; "
+                    + through + " bolts got through while it could not be raised");
         });
     }
 
@@ -873,10 +878,7 @@ final class RivalScenes {
         if (clock % 40 == 0 && clock < 800) {
             t.shot("t" + clock);
         }
-        Vec3 to = it.position().add(0, 1.2, 0).subtract(me.getEyePosition());
-        me.setYRot((float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90);
-        me.setXRot((float) -(Mth.atan2(to.y, to.horizontalDistance()) * Mth.RAD_TO_DEG));
-        double apart = to.horizontalDistance();
+        double apart = lookAt(it);
         FoeMove move = FoeMove.of(it);
         boolean staggered = move != null && move.staggered();
         parries += staggered && !reels && guardUntil + 4 > clock ? 1 : 0;
@@ -933,6 +935,15 @@ final class RivalScenes {
         } else if (apart < 1.8) {
             t.press(keys.keyDown);
         }
+    }
+
+    /** @return how far away it is */
+    private double lookAt(Entity it) {
+        var me = t.player();
+        Vec3 to = it.position().add(0, 1.2, 0).subtract(me.getEyePosition());
+        me.setYRot((float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90);
+        me.setXRot((float) -(Mth.atan2(to.y, to.horizontalDistance()) * Mth.RAD_TO_DEG));
+        return to.horizontalDistance();
     }
 
     private void dash(net.minecraft.client.KeyMapping towards) {
