@@ -15,6 +15,17 @@
 
 Diseño: `docs/superpowers/specs/2026-12-19-doomforge-design.md`.
 
+## El corazón del mod y la etapa que sigue (D-052)
+
+Peleas estilo souls: mobs difíciles, rápidos e inteligentes que se superan por habilidad, con parry, y con espada, magia y movimiento fluyendo como una sola cosa. Lo pidió el dueño el 2026-12-24 y manda sobre las demás prioridades. Es lo siguiente después de cerrar "Cuerpo, dos hechizos y equipo". **Falta el diseño**, repasado con el dueño.
+
+| Orden propuesto | Qué | Estado |
+|---|---|---|
+| 1 | Guardia y parry, con postura que se rompe | Sin diseñar en detalle; base en el paso 4 del combate propio (D-046). Resolver antes qué pasa con estamina propia y quitar Epic Fight, que D-046 ponía primero |
+| 2 | Mobs más rápidos y listos, nuevos y de Minecraft: golpes que se leen, esquivan, castigan, se coordinan | Hay diseño de la Etapa 2 (2c Caballero rúnico, 2d Arcanista, 2e mobs de Minecraft) por rehacer sin Epic Fight |
+| 3 | Espada, magia y dash encadenados sin cortes; Filo arcano (espada encantada con magia, 2b) | Sin empezar. La tecla H está reservada para el Filo arcano |
+| 4 | Jefes y la Bruma | Jefes: idea nueva, sin diseño. Bruma: Etapa 3 |
+
 ## Pedido por el dueño, sin diseñar todavía
 
 El dueño lo pidió el 2026-12-24. Cada uno necesita su diseño repasado con el dueño y su plan antes de escribir código (regla 9 de `AGENTS.md`).

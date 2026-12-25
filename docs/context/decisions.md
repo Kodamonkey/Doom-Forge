@@ -58,6 +58,8 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-048 | 2026-12-24 | Combo: mascotas, aldeanos y animales pacíficos solo reciben el golpe si la mira les apunta | Asistente | Vigente; pendiente de ver por el dueño |
 | D-049 | 2026-12-24 | Todo lo que se ve o se juega lo prueba el agente jugando (`runPlaytest`) | Dueño | Vigente |
 | D-050 | 2026-12-24 | Combate propio, paso 1: detalles que el diseño no fijaba | Asistente | Vigente; pendiente de ver por el dueño |
+| D-051 | 2026-12-24 | Aprobado todo lo de cuerpo, dos hechizos y equipo, con los detalles delegados; se trabaja con varios agentes a la vez | Dueño | Vigente |
+| D-052 | 2026-12-24 | El corazón del mod son las peleas estilo souls, ganadas con movilidad y habilidad; es la etapa que sigue | Dueño (la dirección); asistente (el orden) | Vigente; falta el diseño |
 
 ---
 
@@ -479,6 +481,37 @@ Cada función del mod tiene una escena en `src/playtest`. `./gradlew runPlaytest
 
 **Por qué:** salieron al construir, al mirar capturas o en las revisiones. Tomadas por el asistente el 2026-12-24.
 **Consecuencia:** se quitan sin tocar el resto si el dueño prefiere otra cosa.
+
+---
+
+## D-051 · Cuerpo, dos hechizos y equipo: aprobado todo, detalles delegados
+
+El dueño leyó la propuesta `docs/superpowers/specs/2026-12-24-cuerpo-y-dos-hechizos-propuesta.md` y respondió: "Todo nomas, mejora exponencialmente todo, y agrega todo lo que te pedi". Los detalles los decide el asistente y los deja escritos. También pidió "actualiza a ultracode": repartir el trabajo entre varios agentes y revisarlo con otros. Diseño: `docs/superpowers/specs/2026-12-24-cuerpo-hechizos-equipo-design.md`.
+
+**Consecuencia:** en este trabajo no se le pregunta cada detalle; al cerrar se le entregan las decisiones tomadas y solo se le pide lo que depende del gusto.
+
+---
+
+## D-052 · El corazón del mod: peleas estilo souls ganadas con movilidad y habilidad
+
+Palabras del dueño (2026-12-24): "a mí lo que más me interesa son las peleas, onda que en base a la movilidad yo pueda enfrentar mobs difíciles y complicados, estilo un soul, el parry, nuevos mobs o los mismos pero más difíciles, más inteligentes, con mejores dinámicas de peleas, más rápidos, onda que en base a mi habilidad para moverme y pelear y coordinarme pueda superarlos"; "quiero armonía brutal en la movilidad y peleas! espada y magia coordinados y fluidos con el movimiento"; "los mobs deben ser mejorados". El tono general que imagina es un RPG "onda Enshrouded". Es una referencia de sensación: no se usan nombres, arte ni contenido de ese juego ni de otros (regla 8).
+
+Lo que pide, como criterios para el diseño:
+
+1. **Se gana por habilidad:** moverse, leer al rival y coordinarse. La dificultad no puede venir solo de más vida o más daño.
+2. **Parry** con el tiempo justo.
+3. **Mobs mejores, los nuevos y los de Minecraft:** más rápidos, más inteligentes, con dinámicas de pelea propias.
+4. **Espada, magia y movimiento fluyen entre sí** como una sola cosa.
+
+Orden que propone el asistente, sin confirmar por el dueño:
+
+1. Guardia y parry, con una postura que se rompe.
+2. Mobs más rápidos y listos: ataques que se puedan leer, que esquiven, castiguen los errores y se coordinen entre ellos.
+3. Espada, magia y dash encadenados sin cortes.
+4. Jefes y la Bruma, para el lado RPG.
+
+**Por qué:** hoy están las herramientas del jugador, pero no un rival que obligue a usarlas bien.
+**Consecuencia:** es la etapa que sigue a cuerpo, hechizos y equipo, y el criterio para juzgar las demás. Junta el paso 4 (guardia, parry, crítico) y el paso 7 (enemigos) de D-046 con las Partes 2c, 2d y 2e. **Hay que resolver en el diseño** qué pasa con los pasos 2 y 3 de D-046 (estamina propia, quitar Epic Fight), que el dueño había puesto antes de la guardia y el parry para que el aturdido funcione sobre mobs normales. El Filo arcano (2b, espada encantada con magia) entra también aquí: no está hecho. Antes de escribir código, diseño repasado con el dueño y plan (regla 9).
 
 ---
 

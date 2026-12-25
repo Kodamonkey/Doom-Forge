@@ -14,6 +14,10 @@ El dueño del proyecto quiere que pelear en Minecraft se sienta como un RPG de a
 
 Decidió construir sobre mods existentes y entrar donde ellos no han llegado.
 
+## El corazón
+
+**Peleas estilo souls que se ganan por habilidad** (D-052, palabras del dueño en `decisions.md`). El jugador supera mobs difíciles, rápidos e inteligentes porque se mueve, lee, hace parry y encadena espada y magia sin cortes. Todo lo demás (equipo, hechizos, niebla) existe para servir a esas peleas.
+
 ## Los cuatro pilares
 
 | Pilar | Qué aporta | Qué había ya |
