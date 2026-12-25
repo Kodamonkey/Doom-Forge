@@ -15,19 +15,20 @@ CLIPS = {}
 FEET = {"right_foot": [-2.8, 0, 3.4], "left_foot": [2.6, 0, -3.2]}
 BREATH = 40
 
-# How each kind of weapon is held up: R is the right arm, L the left one, F their forearms.
+# How each kind of weapon is held up: R is the right arm, L the left one, F their forearms. In "eyes" the flat of the
+# blade faces the player and stays under the crosshair, so that the next blow is seen coming.
 GUARDS = {
     # The blade across the chest, its point high on the left.
     "normal": {
         "root": [3, 14, 0, 0, 1.7, -0.4], "body": [6, -10, 0],
         "R": [-42, -25, 32], "RF": [-58, -3, 0], "L": [6, 28, -10], "LF": [-103, 0, 0],
-        "eyes": [-4, 8, 14, -4, 2.4, -1], "item": [-6, 65, 30],
+        "eyes": [-4, 8, 14, -4, 1, -1], "item": [-6, 65, 50],
     },
     # A wall: the wide blade lies flat before the face and the left palm holds it from behind.
     "heavy": {
         "root": [3, 14, 0, 0, 2, -0.4], "body": [6, -10, 0],
         "R": [-36, 14, 60], "RF": [-66, -17, 0], "L": [-58, -24, -45], "LF": [-63, 0, 0],
-        "eyes": [-4, 8, 10, -1.5, 1.5, -1.5], "item": [-6, 70, 48],
+        "eyes": [-4, 8, 10, -1.5, 0, -1.5], "item": [-6, 70, 73],
     },
     # Both daggers crossed.
     "light": {
@@ -71,7 +72,10 @@ for kind, guard in GUARDS.items():
 
     # The blow drives the weapon and the shoulders back; the feet hold.
     struck = moved(guard, {"root": [-11, 4, 0, 0, 0.5, 2.4], "body": [-13, 5, 0], "R": [24, 0, 0], "RF": [-12, 0, 0],
-                           "L": [24, 0, 0], "LF": [-12, 0, 0], "eyes": [16, -3, -6, 1.2, -1.2, 4], "item": [12, 0, -8]})
+                           "L": [24, 0, 0], "LF": [-12, 0, 0], "eyes": [9, -3, -6, 1.2, -1.2, 2.2], "item": [10, 0, -6]})
+    if kind == "heavy":
+        # So wide a blade would hide the next blow if it rose.
+        struck.update({"eyes": moved(guard, {"eyes": [4, -2, 1, 0.8, -1.6, 1.8]})["eyes"], "item": moved(guard, {"item": [5, 0, 0]})["item"]})
     CLIPS["guard_%s_block" % kind] = held(guard, [(0, guard, "linear"), (1.3, struck, OUTWARD),
                                                   (3, moved(struck, {"body": [1, 0, 0]}), "linear")], 7)
 

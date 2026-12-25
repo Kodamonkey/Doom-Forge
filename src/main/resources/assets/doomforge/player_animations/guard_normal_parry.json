@@ -473,22 +473,22 @@
   },
   "first_person": {
     "right_arm": {"keyframes": [
-      {"tick": 0, "rot": [-4, 8, 14], "offset": [-4, 2.4, -1]},
-      {"tick": 0.8, "rot": [-12, 16, 20], "offset": [-6, 3, -4], "ease": "ease_out"},
-      {"tick": 2.6, "rot": [-2, -14, -12], "offset": [3, 4, -3], "ease": "ease_out"},
-      {"tick": 5.5, "rot": [-2, -14, -12], "offset": [3, 4, -3]},
-      {"tick": 10, "rot": [-4, 8, 14], "offset": [-4, 2.4, -1], "ease": "ease_in_out"},
-      {"tick": 30, "rot": [-4, 8, 14], "offset": [-4, 2.1, -1], "ease": "ease_in_out"},
-      {"tick": 50, "rot": [-4, 8, 14], "offset": [-4, 2.4, -1], "ease": "ease_in_out"}
+      {"tick": 0, "rot": [-4, 8, 14], "offset": [-4, 1, -1]},
+      {"tick": 0.8, "rot": [-12, 16, 20], "offset": [-6, 1.6, -4], "ease": "ease_out"},
+      {"tick": 2.6, "rot": [-2, -14, -12], "offset": [3, 2.6, -3], "ease": "ease_out"},
+      {"tick": 5.5, "rot": [-2, -14, -12], "offset": [3, 2.6, -3]},
+      {"tick": 10, "rot": [-4, 8, 14], "offset": [-4, 1, -1], "ease": "ease_in_out"},
+      {"tick": 30, "rot": [-4, 8, 14], "offset": [-4, 0.8, -1], "ease": "ease_in_out"},
+      {"tick": 50, "rot": [-4, 8, 14], "offset": [-4, 1, -1], "ease": "ease_in_out"}
     ]},
     "item": {"keyframes": [
-      {"tick": 0, "rot": [-6, 65, 30]},
-      {"tick": 0.8, "rot": [-12, 65, 42], "ease": "ease_out"},
-      {"tick": 2.6, "rot": [-16, 65, -48], "ease": "ease_out"},
-      {"tick": 5.5, "rot": [-16, 65, -48]},
-      {"tick": 10, "rot": [-6, 65, 30], "ease": "ease_in_out"},
-      {"tick": 30, "rot": [-6, 65, 31], "ease": "ease_in_out"},
-      {"tick": 50, "rot": [-6, 65, 30], "ease": "ease_in_out"}
+      {"tick": 0, "rot": [-6, 65, 50]},
+      {"tick": 0.8, "rot": [-12, 65, 62], "ease": "ease_out"},
+      {"tick": 2.6, "rot": [-16, 65, -28], "ease": "ease_out"},
+      {"tick": 5.5, "rot": [-16, 65, -28]},
+      {"tick": 10, "rot": [-6, 65, 50], "ease": "ease_in_out"},
+      {"tick": 30, "rot": [-6, 65, 51], "ease": "ease_in_out"},
+      {"tick": 50, "rot": [-6, 65, 50], "ease": "ease_in_out"}
     ]}
   }
 }
