@@ -1,5 +1,9 @@
 package dev.doomforge.sorcery;
 
+import dev.doomforge.sorcery.core.ConvergenceMath;
+import dev.doomforge.sorcery.core.ConvergenceMath.Phase;
+import dev.doomforge.sorcery.core.ConvergenceTuning;
+import javax.annotation.Nullable;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 
@@ -29,6 +33,52 @@ public final class SorcerySounds {
     public static final SoundEvent AEGIS_BLOCK = SoundEvents.SHIELD_BLOCK;
     public static final float AEGIS_BLOCK_VOLUME = 1.0F;
     public static final float AEGIS_BLOCK_PITCH = 1.4F;
+
+    /** Raising and dropping Farness: the same breath, in and out. */
+    public static final SoundEvent FARNESS_RAISE = SoundEvents.CONDUIT_ACTIVATE;
+    public static final float FARNESS_RAISE_VOLUME = 0.5F;
+    public static final float FARNESS_RAISE_PITCH = 0.6F;
+
+    public static final SoundEvent FARNESS_DROP = SoundEvents.CONDUIT_DEACTIVATE;
+    public static final float FARNESS_DROP_VOLUME = 0.5F;
+    public static final float FARNESS_DROP_PITCH = 0.7F;
+
+    /** Convergence leaving the hand: a dry crack. */
+    public static final SoundEvent CONVERGENCE_CAST = SoundEvents.WARDEN_SONIC_BOOM;
+    public static final float CONVERGENCE_CAST_VOLUME = 0.6F;
+    public static final float CONVERGENCE_CAST_PITCH = 1.7F;
+
+    public static final SoundEvent CONVERGENCE_PIERCE = SoundEvents.LIGHTNING_BOLT_IMPACT;
+    public static final float CONVERGENCE_PIERCE_VOLUME = 0.5F;
+    public static final float CONVERGENCE_PIERCE_PITCH = 1.8F;
+
+    public static final SoundEvent CONVERGENCE_COLLAPSE = SoundEvents.WITHER_BREAK_BLOCK;
+    public static final float CONVERGENCE_COLLAPSE_VOLUME = 0.7F;
+    public static final float CONVERGENCE_COLLAPSE_PITCH = 0.6F;
+
+    private static final Cue BLUE_LIGHT = new Cue(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.5F);
+    private static final Cue RED_LIGHT = new Cue(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 0.75F);
+    private static final Cue FUSION = new Cue(SoundEvents.BEACON_POWER_SELECT, 0.7F, 1.4F);
+    private static final Cue FULL = new Cue(SoundEvents.BEACON_ACTIVATE, 0.6F, 1.9F);
+
+    /** One of the sounds that count the charge of Convergence. */
+    public record Cue(SoundEvent sound, float volume, float pitch) {}
+
+    /** What is heard at this tick of the charge, or null. */
+    @Nullable
+    public static Cue convergenceCue(int heldTicks, ConvergenceTuning t) {
+        if (heldTicks == 0) {
+            return BLUE_LIGHT;
+        }
+        if (heldTicks == t.fullTicks()) {
+            return FULL;
+        }
+        if (heldTicks == t.fuseTicks()) {
+            return FUSION;
+        }
+        return ConvergenceMath.phase(heldTicks, t) == Phase.SECOND_LIGHT
+                && ConvergenceMath.phase(heldTicks - 1, t) == Phase.FIRST_LIGHT ? RED_LIGHT : null;
+    }
 
     private SorcerySounds() {
     }

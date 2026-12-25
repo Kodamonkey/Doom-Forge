@@ -20,6 +20,10 @@ public final class SorceryKeys {
             "key.doomforge.aegis", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
     public static final KeyMapping REPULSION = new KeyMapping(
             "key.doomforge.repulsion", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CATEGORY);
+    public static final KeyMapping FARNESS = new KeyMapping(
+            "key.doomforge.farness", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
+    public static final KeyMapping CONVERGENCE = new KeyMapping(
+            "key.doomforge.convergence", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY);
 
     private SorceryKeys() {
     }
@@ -29,5 +33,7 @@ public final class SorceryKeys {
         event.register(BOLT);
         event.register(AEGIS);
         event.register(REPULSION);
+        event.register(FARNESS);
+        event.register(CONVERGENCE);
     }
 }

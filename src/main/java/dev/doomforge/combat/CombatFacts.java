@@ -13,8 +13,8 @@ public final class CombatFacts {
     private CombatFacts() {
     }
 
-    /** {@code chargingBolt} comes from outside because each side tracks the charge its own way. */
-    public static Set<ComboFlag> read(Player player, boolean chargingBolt) {
+    /** {@code holdingSpell} comes from outside because each side tracks the charges its own way. */
+    public static Set<ComboFlag> read(Player player, boolean holdingSpell) {
         Set<ComboFlag> flags = EnumSet.noneOf(ComboFlag.class);
         if (!CombatWeapons.isComboWeapon(player.getMainHandItem())) {
             flags.add(ComboFlag.NO_WEAPON);
@@ -26,8 +26,8 @@ public final class CombatFacts {
         if (player.isUsingItem()) {
             flags.add(ComboFlag.USING_ITEM);
         }
-        if (chargingBolt) {
-            flags.add(ComboFlag.CHARGING_BOLT);
+        if (holdingSpell) {
+            flags.add(ComboFlag.HOLDING_SPELL);
         }
         if (EpicFightBridge.isMovementLocked(player)) {
             flags.add(ComboFlag.LOCKED);

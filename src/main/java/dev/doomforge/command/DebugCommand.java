@@ -13,12 +13,14 @@ import dev.doomforge.mobility.core.Decision;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.server.ServerMobility;
+import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.core.CastDecision;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.SorceryTuning;
 import dev.doomforge.sorcery.core.Spell;
 import dev.doomforge.sorcery.core.Vec;
+import dev.doomforge.sorcery.server.ServerFarness;
 import dev.doomforge.sorcery.server.ServerSorcery;
 import java.util.Arrays;
 import java.util.Locale;
@@ -59,7 +61,10 @@ public final class DebugCommand {
                         .then(Commands.literal("bolt").executes(context -> cast(context, Spell.BOLT)))
                         .then(Commands.literal("aegis").executes(context -> cast(context, Spell.AEGIS)))
                         .then(Commands.literal("repulsion")
-                                .executes(context -> cast(context, Spell.REPULSION))));
+                                .executes(context -> cast(context, Spell.REPULSION)))
+                        .then(Commands.literal("farness").executes(context -> cast(context, Spell.FARNESS)))
+                        .then(Commands.literal("convergence")
+                                .executes(context -> cast(context, Spell.CONVERGENCE))));
         dispatcher.register(Commands.literal("doomforge").then(debug));
     }
 
@@ -97,11 +102,25 @@ public final class DebugCommand {
         return decision.accepted() ? 1 : 0;
     }
 
-    /** Casts with the player's own look and no charge, through the same path as the network. */
+    /**
+     * Casts with the player's own look and no charge, through the same path as the network. Convergence,
+     * which cannot go uncharged, goes at its strongest. Farness has no key to let go: it stays up until
+     * the essence runs out or it is cast again.
+     */
     private static int cast(CommandContext<CommandSourceStack> context, Spell spell) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         Vec3 look = player.getViewVector(1.0F);
-        CastDecision decision = ServerSorcery.cast(player, spell, 0, new Vec(look.x, look.y, look.z));
+        if (spell == Spell.FARNESS && FarnessField.isUp(player)) {
+            ServerFarness.drop(player);
+            context.getSource().sendSuccess(() -> Component.literal("dropped"), false);
+            return 1;
+        }
+        int charge = 0;
+        if (spell == Spell.CONVERGENCE) {
+            charge = ServerConfig.sorcery().convergence().fullTicks();
+            SorceryAttachments.charge(player).begin(spell, player.level().getGameTime() - charge);
+        }
+        CastDecision decision = ServerSorcery.cast(player, spell, charge, new Vec(look.x, look.y, look.z));
         String text = decision.accepted() ? "accepted" : decision.reason().name();
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return decision.accepted() ? 1 : 0;
@@ -110,9 +129,9 @@ public final class DebugCommand {
     private static int essenceStatus(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         SorceryState state = SorceryAttachments.state(player);
-        String text = String.format(Locale.ROOT, "essence=%.2f/%.2f regenDelay=%d cooldowns=%s aegisTicks=%d",
+        String text = String.format(Locale.ROOT, "essence=%.2f/%.2f regenDelay=%d cooldowns=%s aegisTicks=%d farness=%b",
                 state.essence(), ServerConfig.sorcery().maxEssence(), state.regenDelay(),
-                Arrays.toString(state.cooldownsCopy()), state.aegisTicks());
+                Arrays.toString(state.cooldownsCopy()), state.aegisTicks(), state.farnessUp());
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
     }

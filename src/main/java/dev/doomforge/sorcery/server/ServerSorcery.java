@@ -8,6 +8,8 @@ import dev.doomforge.sorcery.SorceryFacts;
 import dev.doomforge.sorcery.core.AimCheck;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.CastDecision;
+import dev.doomforge.sorcery.core.CastRules;
+import dev.doomforge.sorcery.core.ConvergenceMath;
 import dev.doomforge.sorcery.core.SorceryService;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.SorceryTuning;
@@ -17,6 +19,7 @@ import dev.doomforge.sorcery.net.SorceryAction;
 import dev.doomforge.sorcery.net.SorceryRejectedPayload;
 import dev.doomforge.sorcery.net.SorceryRequestPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -32,18 +35,34 @@ public final class ServerSorcery {
         if (action == null || spell == null) {
             return;
         }
+        long now = player.level().getGameTime();
         switch (action) {
             case START_CHARGE -> {
-                // Only the bolt charges. The mark is read and cleared by the bolt's CAST or by giving up;
-                // a CAST without a fresh START_CHARGE is still capped by the real elapsed time.
-                if (spell == Spell.BOLT) {
-                    SorceryAttachments.charge(player).start = player.level().getGameTime();
-                    AnimNetwork.show(player, SpellClips.charge(spell), SpellClips.offHand(player));
+                switch (spell) {
+                    // The mark is read and cleared by the bolt's CAST or by giving up; a CAST without a
+                    // fresh START_CHARGE is still capped by the real elapsed time.
+                    case BOLT -> startCharge(player, spell, now);
+                    case CONVERGENCE -> {
+                        CastDecision decision = CastRules.mayStart(spell, SorceryAttachments.state(player),
+                                SorceryFacts.read(player), ServerConfig.sorcery());
+                        if (decision.accepted()) {
+                            startCharge(player, spell, now);
+                        } else {
+                            refuse(player, spell, decision);
+                        }
+                    }
+                    case FARNESS -> cast(player, spell, 0, Vec.ZERO);
+                    case AEGIS, REPULSION -> {
+                    }
                 }
             }
             case CANCEL_CHARGE -> {
-                if (spell == Spell.BOLT) {
-                    SorceryAttachments.charge(player).start = -1L;
+                if (spell == Spell.FARNESS) {
+                    ServerFarness.drop(player);
+                } else {
+                    if (SorceryAttachments.charge(player).spell() == spell) {
+                        SorceryAttachments.charge(player).clear();
+                    }
                     AnimNetwork.stop(player, SpellClips.charge(spell));
                 }
             }
@@ -60,24 +79,19 @@ public final class ServerSorcery {
      */
     public static CastDecision cast(ServerPlayer player, Spell spell, int chargeTicks, Vec aim) {
         SorceryTuning tuning = ServerConfig.sorcery();
-        int charge = 0;
-        if (spell == Spell.BOLT) {
-            SorceryAttachments.ChargeMark mark = SorceryAttachments.charge(player);
-            charge = BoltMath.effectiveCharge(chargeTicks, mark.start, player.level().getGameTime(), tuning);
-            mark.start = -1L;
-        }
+        int charge = effectiveCharge(player, spell, chargeTicks, tuning);
         Vec3 look = player.getViewVector(1.0F);
         Vec facing = AimCheck.resolve(aim, new Vec(look.x, look.y, look.z), tuning.aimToleranceDegrees());
 
         SorceryState state = SorceryAttachments.state(player);
         CastDecision decision = SorceryService.cast(spell, charge, state, SorceryFacts.read(player), tuning);
         if (!decision.accepted()) {
-            PacketDistributor.sendToPlayer(player, new SorceryRejectedPayload(spell, decision.reason()));
-            player.syncData(SorceryAttachments.STATE);
-            AnimNetwork.stop(player, SpellClips.charge(spell));
+            refuse(player, spell, decision);
             return decision;
         }
-        AnimNetwork.show(player, SpellClips.cast(spell), SpellClips.offHand(player));
+        boolean offHand = SpellClips.offHand(player);
+        // Farness is a gesture that lasts: the one of its key being held.
+        AnimNetwork.show(player, spell == Spell.FARNESS ? SpellClips.charge(spell) : SpellClips.cast(spell), offHand);
         switch (spell) {
             case BOLT -> SpellEffects.fireBolt(player, facing, BoltMath.damage(charge, tuning), tuning);
             case REPULSION -> SpellEffects.repulse(player, facing, tuning);
@@ -86,10 +100,35 @@ public final class ServerSorcery {
                 state.startAegis(facing, tuning);
                 SpellEffects.raiseAegis(player, facing, tuning);
             }
-            case FARNESS, CONVERGENCE -> {
-            }
+            case FARNESS -> ServerFarness.raise(player, state);
+            case CONVERGENCE -> SpellEffects.launchConvergence(player, facing, charge,
+                    offHand != (player.getMainArm() == HumanoidArm.LEFT), tuning.convergence());
         }
         player.syncData(SorceryAttachments.STATE);
         return decision;
+    }
+
+    private static void startCharge(ServerPlayer player, Spell spell, long now) {
+        SorceryAttachments.charge(player).begin(spell, now);
+        AnimNetwork.show(player, SpellClips.charge(spell), SpellClips.offHand(player));
+    }
+
+    /** The charge the server believes. Spends the mark: each charge is good for one cast. */
+    private static int effectiveCharge(ServerPlayer player, Spell spell, int claimed, SorceryTuning tuning) {
+        if (spell != Spell.BOLT && spell != Spell.CONVERGENCE) {
+            return 0;
+        }
+        SorceryAttachments.ChargeMark mark = SorceryAttachments.charge(player);
+        long start = mark.startOf(spell);
+        long now = player.level().getGameTime();
+        mark.clear();
+        return spell == Spell.BOLT ? BoltMath.effectiveCharge(claimed, start, now, tuning)
+                : ConvergenceMath.effectiveHeld(claimed, start, now, tuning.chargeSlackTicks(), tuning.convergence());
+    }
+
+    private static void refuse(ServerPlayer player, Spell spell, CastDecision decision) {
+        PacketDistributor.sendToPlayer(player, new SorceryRejectedPayload(spell, decision.reason()));
+        player.syncData(SorceryAttachments.STATE);
+        AnimNetwork.stop(player, SpellClips.charge(spell));
     }
 }

@@ -3,7 +3,7 @@ package dev.doomforge.sorcery;
 import net.minecraft.core.particles.DustParticleOptions;
 import org.joml.Vector3f;
 
-/** Arcane green dust, the essence bar colour 0x3DDC84, shared by both sides. */
+/** Dust of the spells, shared by both sides: arcane green, the essence bar colour 0x3DDC84, and violet. */
 public final class SorceryParticles {
     private static final Vector3f ARCANE_GREEN = new Vector3f(0x3D / 255F, 0xDC / 255F, 0x84 / 255F);
 
@@ -11,6 +11,10 @@ public final class SorceryParticles {
     public static final DustParticleOptions ARCANE_DUST = new DustParticleOptions(ARCANE_GREEN, 1.5F);
     /** The bolt's trail and the charge circle in the hand. */
     public static final DustParticleOptions ARCANE_DUST_SMALL = new DustParticleOptions(ARCANE_GREEN, 0.6F);
+
+    /** Torn off by Convergence. */
+    public static final DustParticleOptions VIOLET_DUST =
+            new DustParticleOptions(new Vector3f(0xA0 / 255F, 0x45 / 255F, 0xFF / 255F), 0.5F);
 
     private SorceryParticles() {
     }

@@ -2,17 +2,19 @@ package dev.doomforge.sorcery.core;
 
 import java.util.Arrays;
 
-/** Per-caster sorcery data: essence, regen pause, cooldowns and the aegis window. Mutable. */
+/** Per-caster sorcery data: essence, regen pause, cooldowns, the aegis window and Farness. Mutable. */
 public final class SorceryState {
     private float essence;
     private int regenDelay;
     private final int[] cooldowns;
     private int aegisTicks;
     private Vec aegisFacing;
+    private boolean farnessUp;
     private int castCount;
 
     /** Sanitizes anything stored or received: NaN, negatives, wrong list length, non-finite directions. */
-    public SorceryState(float essence, int regenDelay, int[] cooldowns, int aegisTicks, Vec aegisFacing) {
+    public SorceryState(float essence, int regenDelay, int[] cooldowns, int aegisTicks, Vec aegisFacing,
+            boolean farnessUp) {
         this.essence = Float.isNaN(essence) ? 0f : Math.max(0f, essence);
         this.regenDelay = Math.max(0, regenDelay);
         this.cooldowns = new int[Spell.values().length];
@@ -21,6 +23,12 @@ public final class SorceryState {
         }
         this.aegisTicks = Math.max(0, aegisTicks);
         this.aegisFacing = aegisFacing != null && aegisFacing.isFinite() ? aegisFacing : Vec.ZERO;
+        this.farnessUp = farnessUp;
+    }
+
+    /** With Farness down, as every state read from disk. */
+    public SorceryState(float essence, int regenDelay, int[] cooldowns, int aegisTicks, Vec aegisFacing) {
+        this(essence, regenDelay, cooldowns, aegisTicks, aegisFacing, false);
     }
 
     public static SorceryState full(SorceryTuning t) {
@@ -41,16 +49,29 @@ public final class SorceryState {
 
     public Vec aegisFacing() { return aegisFacing; }
 
+    /** True while the barrier is held up: it drinks essence and nothing gets close. */
+    public boolean farnessUp() { return farnessUp; }
+
     /** Casts booked on this instance. Neither saved nor synced: only good for noticing a new cast. */
     public int castCount() { return castCount; }
 
-    /** One game tick: cooldowns and aegis count down, then regen waits for its pause or adds essence. */
+    /**
+     * One game tick: cooldowns and aegis count down; then Farness drinks, and falls when nothing is left,
+     * or regen waits for its pause or adds essence.
+     */
     public void tick(SorceryTuning t) {
         for (int i = 0; i < cooldowns.length; i++) {
             if (cooldowns[i] > 0) cooldowns[i]--;
         }
         if (aegisTicks > 0) aegisTicks--;
-        if (regenDelay > 0) {
+        if (farnessUp) {
+            essence = Math.max(0f, essence - t.farness().costPerSecond() / 20f);
+            // A crumb of rounding must not buy another tick.
+            if (essence < 1e-3f) {
+                essence = 0f;
+                dropFarness(t);
+            }
+        } else if (regenDelay > 0) {
             regenDelay--;
         } else {
             essence = Math.min(t.maxEssence(), essence + t.regenPerSecond() / 20f);
@@ -68,6 +89,16 @@ public final class SorceryState {
     public void startAegis(Vec facing, SorceryTuning t) {
         aegisFacing = facing.normalized();
         aegisTicks = t.aegisTicks();
+    }
+
+    public void raiseFarness() { farnessUp = true; }
+
+    /** Its cooldown and the regen pause count from here, not from when it was raised. */
+    public void dropFarness(SorceryTuning t) {
+        if (!farnessUp) return;
+        farnessUp = false;
+        cooldowns[Spell.FARNESS.ordinal()] = t.cooldownTicks(Spell.FARNESS);
+        regenDelay = t.regenDelayTicks();
     }
 
     /** Lowers essence to a (possibly smaller) maximum, e.g. after a config change. */

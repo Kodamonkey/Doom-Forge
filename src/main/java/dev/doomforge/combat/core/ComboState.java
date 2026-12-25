@@ -9,7 +9,7 @@ import java.util.Set;
 public final class ComboState {
     /** Flags that refuse a press outright; {@link ComboFlag#DASHING} only delays it. */
     private static final Set<ComboFlag> BLOCKING = EnumSet.of(ComboFlag.NO_WEAPON, ComboFlag.BAD_STATE,
-            ComboFlag.USING_ITEM, ComboFlag.CHARGING_BOLT, ComboFlag.LOCKED);
+            ComboFlag.USING_ITEM, ComboFlag.HOLDING_SPELL, ComboFlag.LOCKED);
 
     private final List<ComboEvent> pending = new ArrayList<>();
     private boolean active;

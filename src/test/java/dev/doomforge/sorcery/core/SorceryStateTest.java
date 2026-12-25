@@ -72,4 +72,44 @@ class SorceryStateTest {
         s.record(Spell.BOLT, 15f, T); s.record(Spell.AEGIS, 25f, T);
         assertEquals(2, s.castCount());
     }
+
+    @Test void farnessDrinksEssenceInsteadOfGainingIt() {
+        SorceryState s = SorceryState.full(T);
+        s.record(Spell.FARNESS, 5f, T);
+        s.raiseFarness();
+        assertTrue(s.farnessUp());
+        for (int i = 0; i < 40; i++) s.tick(T);
+        assertEquals(95f - 24f, s.essence(), 1e-3);
+        assertTrue(s.farnessUp());
+    }
+
+    @Test void farnessDropsByItselfWhenEssenceRunsOut() {
+        SorceryState s = new SorceryState(6f, 0, null, 0, Vec.ZERO, true);
+        for (int i = 0; i < 9; i++) s.tick(T);
+        assertTrue(s.farnessUp());
+        s.tick(T);
+        assertFalse(s.farnessUp());
+        assertEquals(0f, s.essence());
+        assertEquals(20, s.cooldown(Spell.FARNESS));
+        s.tick(T);
+        assertEquals(0f, s.essence());
+    }
+
+    @Test void droppingFarnessStartsItsCooldownAndTheRegenPause() {
+        SorceryState s = new SorceryState(50f, 0, null, 0, Vec.ZERO, true);
+        s.dropFarness(T);
+        assertFalse(s.farnessUp());
+        assertEquals(20, s.cooldown(Spell.FARNESS));
+        for (int i = 0; i < 30; i++) s.tick(T);
+        assertEquals(50f, s.essence(), 1e-4);
+        s.tick(T);
+        assertEquals(50.2f, s.essence(), 1e-4);
+    }
+
+    @Test void droppingWhatIsNotUpChangesNothing() {
+        SorceryState s = SorceryState.full(T);
+        s.dropFarness(T);
+        assertEquals(0, s.cooldown(Spell.FARNESS));
+        assertEquals(0, s.regenDelay());
+    }
 }

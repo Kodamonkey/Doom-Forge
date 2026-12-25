@@ -15,6 +15,9 @@ import dev.doomforge.sorcery.core.Spell;
 import dev.doomforge.sorcery.net.SorceryAction;
 import dev.doomforge.sorcery.net.SorceryRejectedPayload;
 import dev.doomforge.sorcery.net.SorceryRequestPayload;
+import java.util.EnumMap;
+import java.util.Map;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -40,14 +43,20 @@ public final class ClientSorcery {
     private static final double CIRCLE_MIN_RADIUS = 0.05;
     private static final double CIRCLE_MAX_RADIUS = 0.3;
 
-    /** Key states at the previous tick, for rising-edge detection. */
-    private static boolean repulsionWasDown;
-    private static boolean aegisWasDown;
-    private static boolean boltWasDown;
-    /** True between an accepted bolt key press and its release or cancel. */
-    private static boolean charging;
-    /** Ticks since the bolt charge started. */
+    private static final Trigger REPULSION = new Trigger(SorceryKeys.REPULSION);
+    private static final Trigger AEGIS = new Trigger(SorceryKeys.AEGIS);
+    /** The spells that last as long as their key, in the order they win when pressed in the same tick. */
+    private static final Map<Spell, Trigger> HOLDABLE = new EnumMap<>(Map.of(
+            Spell.BOLT, new Trigger(SorceryKeys.BOLT),
+            Spell.FARNESS, new Trigger(SorceryKeys.FARNESS),
+            Spell.CONVERGENCE, new Trigger(SorceryKeys.CONVERGENCE)));
+
+    /** The spell whose key is being held, or null. One at a time. */
+    private static Spell held;
+    /** Ticks since its key went down. */
     private static int heldTicks;
+    /** The server has raised the Farness being held; from then on, its falling ends the hold. */
+    private static boolean farnessSeenUp;
     /** Client ticks since the last accepted local cast; drives the essence bar's visibility. */
     private static int ticksSinceCast = Integer.MAX_VALUE;
     /** Accepted local casts. Never reset: only a change in it means something. */
@@ -60,9 +69,9 @@ public final class ClientSorcery {
         return ticksSinceCast;
     }
 
-    /** True while the bolt key is held and its charge grows. */
-    public static boolean chargingBolt() {
-        return charging;
+    /** True while a bolt or Convergence charges or Farness is held up: the hands are busy. */
+    public static boolean holdingSpell() {
+        return held != null;
     }
 
     /** Goes up by one with every cast accepted here, so the combo can notice a new one. */
@@ -73,11 +82,10 @@ public final class ClientSorcery {
     /** Static state must not leak into the next world. */
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        repulsionWasDown = false;
-        aegisWasDown = false;
-        boltWasDown = false;
-        charging = false;
-        heldTicks = 0;
+        REPULSION.wasDown = false;
+        AEGIS.wasDown = false;
+        HOLDABLE.values().forEach(trigger -> trigger.wasDown = false);
+        letGo();
         ticksSinceCast = Integer.MAX_VALUE;
     }
 
@@ -88,60 +96,40 @@ public final class ClientSorcery {
         }
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        // Same edge rule as the dash (ClientMobility): a real click while the key was up at the
-        // previous tick. Held-key auto-repeat and the re-sync of held keys after a screen closes do
-        // not cast. The click queue is drained every tick so it never piles up.
-        boolean down = SorceryKeys.REPULSION.isDown();
-        boolean clicked = false;
-        while (SorceryKeys.REPULSION.consumeClick()) {
-            clicked = true;
+        // Every key is read every tick, so that no click waits for the next one.
+        boolean repulsion = REPULSION.pressed();
+        boolean aegis = AEGIS.pressed();
+        Spell pressed = null;
+        for (Map.Entry<Spell, Trigger> entry : HOLDABLE.entrySet()) {
+            if (entry.getValue().pressed() && pressed == null) {
+                pressed = entry.getKey();
+            }
         }
-        boolean edge = clicked && !repulsionWasDown;
-        repulsionWasDown = down;
-
-        boolean aegisDown = SorceryKeys.AEGIS.isDown();
-        boolean aegisClicked = false;
-        while (SorceryKeys.AEGIS.consumeClick()) {
-            aegisClicked = true;
-        }
-        boolean aegisEdge = aegisClicked && !aegisWasDown;
-        aegisWasDown = aegisDown;
-
-        boolean boltDown = SorceryKeys.BOLT.isDown();
-        boolean boltClicked = false;
-        while (SorceryKeys.BOLT.consumeClick()) {
-            boltClicked = true;
-        }
-        boolean boltEdge = boltClicked && !boltWasDown;
-        boltWasDown = boltDown;
-
-        if (player == null || mc.screen != null) {
-            // Opening a screen cancels a charge; so does leaving the world (silently).
-            if (charging) {
-                cancelCharge(player);
+        if (player == null || mc.screen != null || !player.isAlive()) {
+            // Opening a screen or dying gives the spell up; so does leaving the world (silently).
+            if (held != null) {
+                giveUp(player);
             }
             return;
         }
-        if (edge) {
-            tryCast(player, Spell.REPULSION);
+        if (repulsion) {
+            tryCast(player, Spell.REPULSION, 0);
         }
-        if (aegisEdge) {
-            tryCast(player, Spell.AEGIS);
+        if (aegis) {
+            tryCast(player, Spell.AEGIS, 0);
         }
-        if (charging) {
+        if (held != null) {
             heldTicks++;
-            if (!boltDown) {
-                releaseBolt(player);
-            } else if (BoltMath.cancelled(heldTicks, ServerConfig.sorcery())) {
-                cancelCharge(player);
+            if (HOLDABLE.get(held).key.isDown()) {
+                keepHolding(player);
             } else {
-                drawChargeCircle(player);
+                release(player);
             }
-        } else if (boltEdge) {
-            startCharge(player);
-            if (charging && !boltDown) {
-                // Pressed and released within one tick: a quick tap fires with no charge.
-                releaseBolt(player);
+        } else if (pressed != null) {
+            startHolding(player, pressed);
+            if (held != null && !HOLDABLE.get(held).key.isDown()) {
+                // Pressed and released within one tick: a quick tap fires a bolt with no charge.
+                release(player);
             }
         }
     }
@@ -155,37 +143,98 @@ public final class ClientSorcery {
         if (player != null) {
             fizzle(player);
         }
-        // The server refused the bolt: drop a charge in progress too (the fizzle above is enough). A
-        // refused aegis or repulsion must not cut short a bolt charge started after it.
-        if (payload.spell() == Spell.BOLT) {
-            charging = false;
-            heldTicks = 0;
-            if (player != null) {
-                SpellGestures.giveUp(player, Spell.BOLT);
-            }
+        // Drop the hold of the refused spell too (the fizzle above is enough). A refused aegis or
+        // repulsion must not cut short a charge started after it.
+        if (payload.spell() == held) {
+            letGo();
+        }
+        if (player != null && HOLDABLE.containsKey(payload.spell())) {
+            SpellGestures.giveUp(player, payload.spell());
         }
     }
 
-    /** Key down: check that a bolt could be cast at all, then tell the server the charge started. */
-    private static void startCharge(LocalPlayer player) {
-        CastDecision decision = CastRules.decide(Spell.BOLT, 0, SorceryAttachments.state(player),
+    /** Key down: check that the spell could be cast at all, then tell the server. */
+    private static void startHolding(LocalPlayer player, Spell spell) {
+        CastDecision decision = CastRules.mayStart(spell, SorceryAttachments.state(player),
                 SorceryFacts.read(player), ServerConfig.sorcery());
         if (!decision.accepted()) {
             fizzle(player);
             return;
         }
-        charging = true;
+        held = spell;
         heldTicks = 0;
-        SpellGestures.charge(player, Spell.BOLT);
-        PacketDistributor.sendToServer(new SorceryRequestPayload(SorceryAction.START_CHARGE, Spell.BOLT, 0, 0, 0, 0));
+        farnessSeenUp = false;
+        SpellGestures.charge(player, spell);
+        send(SorceryAction.START_CHARGE, spell);
+        if (spell == Spell.FARNESS) {
+            // It is cast now and lasts as long as the key.
+            player.playSound(SorcerySounds.FARNESS_RAISE, SorcerySounds.FARNESS_RAISE_VOLUME,
+                    SorcerySounds.FARNESS_RAISE_PITCH);
+            castAccepted();
+        } else if (spell == Spell.CONVERGENCE) {
+            playCue(player);
+        }
     }
 
-    /** Key up: re-check with the reached charge and fire along the camera's look. */
-    private static void releaseBolt(LocalPlayer player) {
-        int charge = reachedCharge(player);
-        charging = false;
+    private static void keepHolding(LocalPlayer player) {
+        SorceryTuning tuning = ServerConfig.sorcery();
+        switch (held) {
+            case BOLT -> {
+                if (BoltMath.cancelled(heldTicks, tuning)) {
+                    giveUp(player);
+                } else {
+                    drawChargeCircle(player);
+                }
+            }
+            case CONVERGENCE -> {
+                if (heldTicks > tuning.convergence().cancelTicks()) {
+                    giveUp(player);
+                } else {
+                    playCue(player);
+                }
+            }
+            case FARNESS -> {
+                boolean up = SorceryAttachments.state(player).farnessUp();
+                if (farnessSeenUp && !up) {
+                    // Out of essence, or the server took it down: nothing left to hold.
+                    SpellGestures.giveUp(player, held);
+                    letGo();
+                }
+                farnessSeenUp = up;
+            }
+            case AEGIS, REPULSION -> throw new IllegalStateException("Not a held spell: " + held);
+        }
+    }
+
+    /** Key up: the bolt and Convergence leave along the camera's look; Farness comes down. */
+    private static void release(LocalPlayer player) {
+        switch (held) {
+            case BOLT -> {
+                int charge = reachedCharge(player);
+                letGo();
+                tryCast(player, Spell.BOLT, charge);
+            }
+            case CONVERGENCE -> {
+                int ticks = heldTicks;
+                if (ticks < ServerConfig.sorcery().convergence().fuseTicks()) {
+                    giveUp(player);
+                } else {
+                    letGo();
+                    tryCast(player, Spell.CONVERGENCE, ticks);
+                }
+            }
+            case FARNESS -> {
+                send(SorceryAction.CANCEL_CHARGE, held);
+                SpellGestures.cast(player, held);
+                letGo();
+            }
+            case AEGIS, REPULSION -> throw new IllegalStateException("Not a held spell: " + held);
+        }
+    }
+
+    private static void letGo() {
+        held = null;
         heldTicks = 0;
-        tryCast(player, Spell.BOLT, charge);
     }
 
     /**
@@ -200,14 +249,24 @@ public final class ClientSorcery {
         return Math.max(0, Math.min(Math.min(heldTicks, tuning.boltChargeTicks()), affordable));
     }
 
-    /** Held too long, a screen opened or the player left: no cast, nothing spent. */
-    private static void cancelCharge(LocalPlayer player) {
-        charging = false;
-        heldTicks = 0;
+    /** Held too long, let go too soon, a screen opened or the player left: no cast, nothing spent. */
+    private static void giveUp(LocalPlayer player) {
         if (player != null) {
-            SpellGestures.giveUp(player, Spell.BOLT);
-            PacketDistributor.sendToServer(new SorceryRequestPayload(SorceryAction.CANCEL_CHARGE, Spell.BOLT, 0, 0, 0, 0));
+            SpellGestures.giveUp(player, held);
+            send(SorceryAction.CANCEL_CHARGE, held);
             fizzle(player);
+        }
+        letGo();
+    }
+
+    private static void send(SorceryAction action, Spell spell) {
+        PacketDistributor.sendToServer(new SorceryRequestPayload(action, spell, 0, 0, 0, 0));
+    }
+
+    private static void playCue(LocalPlayer player) {
+        SorcerySounds.Cue cue = SorcerySounds.convergenceCue(heldTicks, ServerConfig.sorcery().convergence());
+        if (cue != null) {
+            player.playSound(cue.sound(), cue.volume(), cue.pitch());
         }
     }
 
@@ -233,10 +292,6 @@ public final class ClientSorcery {
         return new Vec3(Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector()).normalize();
     }
 
-    private static void tryCast(LocalPlayer player, Spell spell) {
-        tryCast(player, spell, 0);
-    }
-
     private static void tryCast(LocalPlayer player, Spell spell, int chargeTicks) {
         CastDecision decision = CastRules.decide(spell, chargeTicks, SorceryAttachments.state(player),
                 SorceryFacts.read(player), ServerConfig.sorcery());
@@ -251,19 +306,48 @@ public final class ClientSorcery {
                     SorcerySounds.BOLT_CAST_PITCH);
             case AEGIS -> player.playSound(SorcerySounds.AEGIS_RAISE, SorcerySounds.AEGIS_RAISE_VOLUME,
                     SorcerySounds.AEGIS_RAISE_PITCH);
-            case FARNESS, CONVERGENCE -> {
-            }
+            case CONVERGENCE -> player.playSound(SorcerySounds.CONVERGENCE_CAST, SorcerySounds.CONVERGENCE_CAST_VOLUME,
+                    SorcerySounds.CONVERGENCE_CAST_PITCH);
+            case FARNESS -> throw new IllegalStateException("Farness is cast by holding its key");
         }
         SpellGestures.cast(player, spell);
-        ticksSinceCast = 0;
-        castCount++;
+        castAccepted();
         Vector3f aim = Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector();
         PacketDistributor.sendToServer(
                 new SorceryRequestPayload(SorceryAction.CAST, spell, chargeTicks, aim.x(), aim.y(), aim.z()));
     }
 
+    private static void castAccepted() {
+        ticksSinceCast = 0;
+        castCount++;
+    }
+
     /** A short local fizzle; only this player hears it. */
     private static void fizzle(LocalPlayer player) {
         player.playSound(SoundEvents.FIRE_EXTINGUISH, FIZZLE_VOLUME, 1.6F);
+    }
+
+    /**
+     * A key with the edge rule of the dash (ClientMobility): a real click while the key was up at the
+     * previous tick. Held-key auto-repeat and the re-sync of held keys after a screen closes do not cast.
+     */
+    private static final class Trigger {
+        private final KeyMapping key;
+        private boolean wasDown;
+
+        private Trigger(KeyMapping key) {
+            this.key = key;
+        }
+
+        /** Call once per tick: it empties the queue of clicks. */
+        private boolean pressed() {
+            boolean clicked = false;
+            while (key.consumeClick()) {
+                clicked = true;
+            }
+            boolean edge = clicked && !wasDown;
+            wasDown = key.isDown();
+            return edge;
+        }
     }
 }

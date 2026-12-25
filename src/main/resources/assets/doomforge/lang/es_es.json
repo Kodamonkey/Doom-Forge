@@ -4,6 +4,8 @@
   "key.doomforge.arcane_bolt": "Descarga arcana",
   "key.doomforge.aegis": "Égida",
   "key.doomforge.repulsion": "Repulsión",
+  "key.doomforge.farness": "Lejanía",
+  "key.doomforge.convergence": "Convergencia",
   "key.categories.doomforge.sorcery": "DoomForge: hechicería",
   "death.attack.doomforge.arcane": "La fuerza arcana de %2$s destrozó a %1$s",
   "death.attack.doomforge.arcane.player": "Una fuerza arcana destrozó a %1$s mientras luchaba contra %2$s",
@@ -11,8 +13,12 @@
   "death.attack.doomforge.arcane_bolt": "Una descarga arcana de %2$s abatió a %1$s",
   "death.attack.doomforge.arcane_bolt.player": "Una descarga arcana abatió a %1$s mientras luchaba contra %2$s",
   "death.attack.doomforge.arcane_bolt.item": "Una descarga arcana de %2$s, con %3$s en la mano, abatió a %1$s",
+  "death.attack.doomforge.convergence": "La Convergencia de %2$s borró a %1$s",
+  "death.attack.doomforge.convergence.player": "La Convergencia borró a %1$s mientras luchaba contra %2$s",
+  "death.attack.doomforge.convergence.item": "La Convergencia de %2$s, con %3$s en la mano, borró a %1$s",
   "death.attack.doomforge.strike": "%1$s fue abatido por %2$s",
   "death.attack.doomforge.strike.player": "%1$s fue abatido mientras peleaba con %2$s",
   "death.attack.doomforge.strike.item": "%1$s fue abatido por %2$s con %3$s",
-  "entity.doomforge.arcane_bolt": "Descarga arcana"
+  "entity.doomforge.arcane_bolt": "Descarga arcana",
+  "entity.doomforge.convergence_sphere": "Convergencia"
 }

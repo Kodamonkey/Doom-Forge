@@ -5,12 +5,15 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.doomforge.DoomForge;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.core.SorceryState;
+import dev.doomforge.sorcery.core.Spell;
 import dev.doomforge.sorcery.core.Vec;
 import io.netty.handler.codec.DecoderException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -18,7 +21,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
- * Per-player sorcery data. {@link #STATE} is saved and synced to its owner only. It is not copied
+ * Per-player sorcery data. {@link #STATE} is saved and synced to its owner only, and {@link #FARNESS}
+ * is what everybody else sees of it. The state is not copied
  * on death, so a respawned player starts with full essence and no cooldowns; leaving the End keeps
  * it (NeoForge copies every serialized attachment on a non-death clone).
  *
@@ -32,6 +36,7 @@ public final class SorceryAttachments {
     /**
      * Disk format. Every field is lenient and optional with a default, and the state constructor
      * sanitizes the values, so decoding never fails: the End-exit copy does not catch codec errors.
+     * Farness is left out on purpose: it is held with a key, and nobody holds it when a world loads.
      */
     public static final Codec<SorceryState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.FLOAT.lenientOptionalFieldOf("essence", 0f).forGetter(SorceryState::essence),
@@ -49,7 +54,7 @@ public final class SorceryAttachments {
     /** Upper bound on the cooldown list length read from the wire, so a bad packet cannot allocate much. */
     private static final int MAX_WIRE_COOLDOWNS = 64;
 
-    /** Network format, same field order as {@link #CODEC}. The constructor sanitizes what it reads. */
+    /** Network format: the fields of {@link #CODEC} in the same order, then Farness. The constructor sanitizes what it reads. */
     public static final StreamCodec<RegistryFriendlyByteBuf, SorceryState> STREAM_CODEC = StreamCodec.of(
             (buf, s) -> {
                 buf.writeFloat(s.essence());
@@ -63,6 +68,7 @@ public final class SorceryAttachments {
                 buf.writeDouble(s.aegisFacing().x());
                 buf.writeDouble(s.aegisFacing().y());
                 buf.writeDouble(s.aegisFacing().z());
+                buf.writeBoolean(s.farnessUp());
             },
             buf -> {
                 float essence = buf.readFloat();
@@ -77,7 +83,7 @@ public final class SorceryAttachments {
                 }
                 int aegisTicks = buf.readVarInt();
                 Vec facing = new Vec(buf.readDouble(), buf.readDouble(), buf.readDouble());
-                return new SorceryState(essence, regenDelay, cooldowns, aegisTicks, facing);
+                return new SorceryState(essence, regenDelay, cooldowns, aegisTicks, facing, buf.readBoolean());
             });
 
     public static final Supplier<AttachmentType<SorceryState>> STATE = REGISTRY.register("sorcery_state",
@@ -86,7 +92,15 @@ public final class SorceryAttachments {
                     .sync((holder, to) -> holder == to, STREAM_CODEC)
                     .build());
 
-    /** Server only, not saved: game time the bolt charge started, -1 when not charging. */
+    /** Farness is up, for everyone who sees the player, also those who arrive later. Not saved. */
+    public static final Supplier<AttachmentType<Boolean>> FARNESS = REGISTRY.register("farness",
+            () -> AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
+
+    /** On a projectile held off by Farness, on each side by itself. Not saved. */
+    static final Supplier<AttachmentType<FarnessField.HeldFlight>> HELD_FLIGHT = REGISTRY.register("held_flight",
+            () -> AttachmentType.builder(() -> FarnessField.HeldFlight.NONE).build());
+
+    /** Server only, not saved: the spell being charged and since when. */
     public static final Supplier<AttachmentType<ChargeMark>> CHARGE =
             REGISTRY.register("bolt_charge", () -> AttachmentType.builder(() -> new ChargeMark()).build());
 
@@ -101,8 +115,29 @@ public final class SorceryAttachments {
         return player.getData(CHARGE);
     }
 
-    /** Small mutable holder for the start of a bolt charge. */
+    /** Small mutable holder for the start of a charge. One spell at a time. */
     public static final class ChargeMark {
-        public long start = -1L;
+        private Spell spell;
+        private long start;
+
+        public void begin(Spell spell, long now) {
+            this.spell = spell;
+            this.start = now;
+        }
+
+        public void clear() {
+            spell = null;
+        }
+
+        /** The spell being charged, or null. */
+        @Nullable
+        public Spell spell() {
+            return spell;
+        }
+
+        /** Game time the charge of this spell started, -1 when it is not the one being charged. */
+        public long startOf(Spell spell) {
+            return this.spell == spell ? start : -1L;
+        }
     }
 }

@@ -3,6 +3,8 @@ package dev.doomforge.sorcery.client;
 import dev.doomforge.DoomForge;
 import dev.doomforge.sorcery.SorceryEntities;
 import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.PlayerSkin;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -17,5 +19,16 @@ public final class SorceryRenderers {
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(SorceryEntities.ARCANE_BOLT.get(), NoopRenderer::new);
+        event.registerEntityRenderer(SorceryEntities.CONVERGENCE_SPHERE.get(), ConvergenceSphereRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
+        for (PlayerSkin.Model skin : event.getSkins()) {
+            PlayerRenderer renderer = event.getSkin(skin);
+            if (renderer != null) {
+                renderer.addLayer(new ConvergenceHandLayer(renderer));
+            }
+        }
     }
 }

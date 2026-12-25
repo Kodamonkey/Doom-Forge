@@ -32,4 +32,22 @@ class ConvergenceMathTest {
         assertEquals(1f, ConvergenceMath.power(20, odd));
         assertEquals(0f, ConvergenceMath.power(19, odd));
     }
+    @Test void heldTicksAreCappedByRealTime() {
+        assertEquals(25, ConvergenceMath.effectiveHeld(25, 1000, 1030, 2, T));
+        assertEquals(12, ConvergenceMath.effectiveHeld(40, 1000, 1010, 2, T));
+        assertEquals(0, ConvergenceMath.effectiveHeld(40, -1, 1010, 2, T));
+        assertEquals(0, ConvergenceMath.effectiveHeld(-7, 1000, 1010, 2, T));
+        assertEquals(20, ConvergenceMath.effectiveHeld(20, 1000, 1018, 2, T));
+    }
+    @Test void aHoldTooOldCountsAsNone() {
+        assertEquals(100, ConvergenceMath.effectiveHeld(100, 1000, 1000 + 100 + 10, 2, T));
+        assertEquals(0, ConvergenceMath.effectiveHeld(100, 1000, 1000 + 100 + ConvergenceMath.LATE_TICKS + 1, 2, T));
+    }
+    @Test void theSphereGrowsInFlight() {
+        assertEquals(ConvergenceMath.START_RADIUS, ConvergenceMath.radius(0, 1), 1e-6);
+        assertTrue(ConvergenceMath.radius(5, 1) > ConvergenceMath.radius(2, 1));
+        assertEquals(1.6f, ConvergenceMath.radius(200, 1), 1e-6);
+        assertTrue(ConvergenceMath.radius(200, 0) < ConvergenceMath.radius(200, 1));
+        assertTrue(ConvergenceMath.radius(200, 0) > ConvergenceMath.START_RADIUS);
+    }
 }

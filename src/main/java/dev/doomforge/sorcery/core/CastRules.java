@@ -6,6 +6,11 @@ import java.util.Set;
 public final class CastRules {
     private CastRules() {}
 
+    /** Whether the key of a held spell may be pressed: as if it were let go at the first tick that counts. */
+    public static CastDecision mayStart(Spell spell, SorceryState state, Set<CastFlag> flags, SorceryTuning t) {
+        return decide(spell, spell == Spell.CONVERGENCE ? t.convergence().fuseTicks() : 0, state, flags, t);
+    }
+
     public static CastDecision decide(Spell spell, int chargeTicks, SorceryState state,
             Set<CastFlag> flags, SorceryTuning t) {
         if (!t.enabled()) return CastDecision.reject(CastReject.DISABLED);
@@ -13,7 +18,11 @@ public final class CastRules {
         if (flags.contains(CastFlag.LOCKED) || flags.contains(CastFlag.USING_ITEM)) {
             return CastDecision.reject(CastReject.BUSY);
         }
+        if (spell == Spell.FARNESS && state.farnessUp()) return CastDecision.reject(CastReject.BUSY);
         if (state.cooldown(spell) > 0) return CastDecision.reject(CastReject.COOLDOWN);
+        if (spell == Spell.CONVERGENCE && chargeTicks < t.convergence().fuseTicks()) {
+            return CastDecision.reject(CastReject.NOT_CHARGED);
+        }
         float cost = t.cost(spell, chargeTicks);
         if (state.essence() < cost) return CastDecision.reject(CastReject.NO_ESSENCE);
         return CastDecision.accept(cost);
