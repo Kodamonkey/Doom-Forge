@@ -3,7 +3,7 @@
     python tools/player_clips.py [name ...]
 
 The poses below say where the feet are on the ground, down to the lowest edge of the sole; the legs are
-worked out from there, so that no foot floats, sinks or slides when the hips move. The head has no track of
+worked out from there, so that no foot floats, sinks or slides when the hips move. The head needs no track of
 its own: the model keeps it looking where the player does. "eyes" is the first-person view: x right, y up, z towards
 the player, turning the hand with its weapon, and "item" the weapon in the hand, which is the wrist.
 
@@ -90,7 +90,7 @@ def tidy(values):
 def track(keys):
     out = []
     for key in keys:
-        frame = {"tick": tidy([key[0]])[0], "rot": tidy(key[1][:3])}
+        frame = {"tick": int(key[0]) if key[0] == int(key[0]) else round(key[0], 2), "rot": tidy(key[1][:3])}
         if any(tidy(key[1][3:])):
             frame["offset"] = tidy(key[1][3:])
         if len(key) > 2 and key[2] != "linear":
@@ -101,7 +101,7 @@ def track(keys):
 
 def write(name, clip):
     length = clip["length"]
-    parts = {p: track(clip[p]) for p in ("root", "body", "right_arm", "right_forearm", "left_arm",
+    parts = {p: track(clip[p]) for p in ("root", "head", "body", "right_arm", "right_forearm", "left_arm",
                                          "left_forearm") if p in clip}
     if "right_foot" in clip:
         steps = [i / 2 for i in range(2 * length + 1)]
@@ -120,6 +120,8 @@ def write(name, clip):
     if "contact" in clip:
         head["contact"] = clip["contact"]
     head["layer"] = clip["layer"]
+    if "loop_from" in clip:
+        head["loop"], head["loop_from"] = True, clip["loop_from"]
     lines = ["{"] + ["  %s: %s," % (json.dumps(k), json.dumps(v)) for k, v in head.items()]
     for title, tracks in (("parts", parts), ("first_person", {p: track(k) for p, k in clip.get("eyes", {}).items()})):
         if not tracks:
