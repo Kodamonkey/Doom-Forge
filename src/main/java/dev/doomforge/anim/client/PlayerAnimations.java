@@ -118,6 +118,11 @@ public final class PlayerAnimations {
                 .or(() -> Optional.ofNullable(INTERRUPTED.get(entityId)).filter(p -> p.clip.clip().gesture()));
     }
 
+    /** The loop that a spell or a dash has cut into and that goes on after it. */
+    public static Optional<Playing> waiting(int entityId) {
+        return Optional.ofNullable(INTERRUPTED.get(entityId));
+    }
+
     /** Network handler. Runs on the main thread, on a client only. */
     public static void onPayload(PlayerAnimPayload payload) {
         Minecraft mc = Minecraft.getInstance();

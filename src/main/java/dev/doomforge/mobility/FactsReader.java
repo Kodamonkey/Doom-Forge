@@ -43,7 +43,9 @@ public final class FactsReader {
         for (Ability ability : LEARNED) {
             if (knows.test(player, ability)) known.add(ability);
         }
-        return new MobilityFacts(flags, Stamina.state(player).amount(), player.level().getGameTime(), known, null);
+        // The request may have come late: what the client already had by then counts too.
+        float stamina = Stamina.state(player).amount() + (player.level().isClientSide() ? 0.0F : Stamina.late());
+        return new MobilityFacts(flags, stamina, player.level().getGameTime(), known, null);
     }
 
     /**

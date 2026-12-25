@@ -1,14 +1,30 @@
 package dev.doomforge.combat;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.core.WeaponKind;
+import java.util.Locale;
 
 /** Names of the combat animations. */
 public final class CombatClips {
+    /** The arms thrown open: a broken guard, or a hit that was parried. */
+    public static final String REELING = DoomForge.MOD_ID + ":guard_break";
+    /** The blade thrown back by a rival's guard. */
+    public static final String BOUNCE = DoomForge.MOD_ID + ":sword_bounce";
+
     private CombatClips() {
     }
 
-    /** The clip of hit number {@code index} (from 0) of the combo. */
+    /** The clip of hit number {@code index} (from 0) of the combo, or of the critical. */
     public static String hit(int index) {
+        if (index == ComboState.CRITICAL) {
+            return DoomForge.MOD_ID + ":sword_critical";
+        }
         return DoomForge.MOD_ID + ":sword_slash_" + (index + 1);
+    }
+
+    /** The raised guard with this kind of weapon: a loop. */
+    public static String guard(WeaponKind kind) {
+        return DoomForge.MOD_ID + ":guard_" + kind.name().toLowerCase(Locale.ROOT);
     }
 }

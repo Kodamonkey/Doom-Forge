@@ -11,14 +11,19 @@ import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboFlag;
+import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.ComboTuning;
+import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.PressResult;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
+import dev.doomforge.combat.net.CriticalPayload;
+import dev.doomforge.config.GuardConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.sorcery.client.ClientSorcery;
+import dev.doomforge.stamina.Stamina;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
@@ -47,11 +52,18 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class ClientCombat {
+    /** How long after the hit the critical may still come, if the streak fills up late. */
+    private static final int CRITICAL_GRACE_TICKS = 5;
+
     /** Presses taken from Minecraft at the start of this tick. */
     private static int pendingPresses;
     private static int nextSeq;
     /** The attack button was down at the end of the last tick. */
     private static boolean attackWasDown;
+    /** The button is still down since the last hit, which was not a critical. */
+    private static boolean heldSinceHit;
+    /** When the last hit ran its course. */
+    private static long lastEnd;
 
     private ClientCombat() {
     }
@@ -82,6 +94,11 @@ public final class ClientCombat {
         return true;
     }
 
+    /** Counts presses and criticals alike. */
+    private static int nextSeq() {
+        return ++nextSeq;
+    }
+
     /** Before Minecraft reads its keys: the clicks it never gets to see. */
     @SubscribeEvent
     public static void onClientTickPre(ClientTickEvent.Pre event) {
@@ -91,6 +108,7 @@ public final class ClientCombat {
                 pendingPresses++;
             }
         }
+        ClientGuard.takeClicks(mc);
     }
 
     /**
@@ -100,6 +118,7 @@ public final class ClientCombat {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
+        ClientGuard.onUse(mc, event);
         if (event.isAttack() && claimsAttack(mc)) {
             event.setCanceled(true);
             event.setSwingHand(false);
@@ -130,8 +149,9 @@ public final class ClientCombat {
         data.applyCuts(MobilityAttachments.state(player).lastDashStart(), ClientSorcery.castCount(),
                 ClientSorcery.chargeCount(), CombatWeapons.kind(player.getMainHandItem()));
         Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.holdingSpell());
+        ClientGuard.readButton(mc, player, data, flags, now);
         if (pressed) {
-            int seq = ++nextSeq;
+            int seq = nextSeq();
             if (data.combo.press(now, seq, flags, tuning, false) != PressResult.IGNORED) {
                 // Minecraft only reports a hotbar change next tick, and the server would judge the press by the
                 // old item: refuse it, or start a hit of another kind of weapon and then cut it.
@@ -139,6 +159,7 @@ public final class ClientCombat {
                 PacketDistributor.sendToServer(new ComboPressPayload(seq, data.combo.startsOver()));
             }
         }
+        wantCritical(mc, player, data, now);
         List<ComboEvent> events = data.combo.tick(now, flags, tuning, false);
         for (ComboEvent e : events) {
             switch (e.type()) {
@@ -146,7 +167,12 @@ public final class ClientCombat {
                     if (!ComboEvent.cancelled(events, e.seq())) {
                         MobilityAttachments.state(player).endIFrames(player.level().getGameTime());
                     }
-                    HitSpec spec = tuning.hit(e.hit());
+                    if (e.critical()) {
+                        startCritical(player, events, e.seq());
+                    } else {
+                        heldSinceHit = attackWasDown;
+                    }
+                    HitSpec spec = data.combo.hit();
                     PlayerAnimations.play(player.getId(), CombatClips.hit(e.hit()), spec.impactTick(),
                             spec.durationTicks());
                 }
@@ -154,10 +180,44 @@ public final class ClientCombat {
                         CombatSounds.SLASH, SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME,
                         CombatSounds.slashPitch(e.hit(), data.seenKind), false);
                 case CANCELLED -> PlayerAnimations.stop(player.getId(), CombatClips.hit(e.hit()));
-                case ENDED, DROPPED -> {
+                case ENDED -> lastEnd = now;
+                case DROPPED -> {
                 }
             }
         }
+        ClientGuard.update(player, data, CombatFacts.read(player, ClientSorcery.holdingSpell()), now);
+    }
+
+    /**
+     * The attack button, still down from the click of this hit or pressed again during it, asks for the critical
+     * when the hit ends. The streak may fill up a little after, if the server is far away.
+     */
+    private static void wantCritical(Minecraft mc, LocalPlayer player, CombatData data, long now) {
+        if (!attackWasDown) {
+            heldSinceHit = false;
+        } else if (data.combo.active()) {
+            heldSinceHit = data.combo.hitIndex() != ComboState.CRITICAL;
+        }
+        CriticalTuning critical = GuardConfig.critical(data.seenKind);
+        boolean wanted = heldSinceHit && (data.combo.active() || now - lastEnd <= CRITICAL_GRACE_TICKS)
+                && claimsAttack(mc) && CombatAttachments.streak(player) >= critical.streakHits()
+                && Stamina.state(player).covers(critical.cost());
+        data.combo.requestCritical(wanted ? critical.hit() : null, wanted ? nextSeq + 1 : 0);
+    }
+
+    private static void startCritical(LocalPlayer player, List<ComboEvent> events, int seq) {
+        nextSeq = seq;
+        heldSinceHit = false;
+        int instead = 0;
+        for (ComboEvent e : events) {
+            if (e.type() == ComboEvent.Type.DROPPED && !e.critical()) {
+                instead = e.seq();
+            }
+        }
+        PacketDistributor.sendToServer(new CriticalPayload(seq, instead));
+        // Shown now; the server says the same a moment later.
+        Stamina.state(player).spend(GuardConfig.critical(CombatAttachments.data(player).seenKind).cost(),
+                Stamina.tuning(player));
     }
 
     /** Network handler for a refused press. Runs on the main thread, on a client only. */
@@ -173,5 +233,7 @@ public final class ClientCombat {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         pendingPresses = 0;
         attackWasDown = false;
+        heldSinceHit = false;
+        ClientGuard.forget();
     }
 }

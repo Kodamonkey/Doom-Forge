@@ -1,6 +1,8 @@
 package dev.doomforge.sorcery.server;
 
-import dev.doomforge.foe.Stagger;
+import dev.doomforge.combat.server.Blows;
+import dev.doomforge.foe.core.BlowKind;
+import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.sorcery.ArcaneBolt;
 import dev.doomforge.sorcery.ConvergenceSphere;
 import dev.doomforge.sorcery.FarnessField;
@@ -21,7 +23,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -46,8 +47,6 @@ public final class SpellEffects {
     private static final int ARC_COLUMNS = 7;
     private static final double[] ARC_ROWS = {-0.6, -0.2, 0.2};
     private static final double ARC_RADIUS = 1.0;
-    /** Ticks a player's repulsion leaves a mob staggered. */
-    private static final int REPULSION_STAGGER = 10;
 
     private SpellEffects() {
     }
@@ -84,6 +83,7 @@ public final class SpellEffects {
         Vec velocity = dir.scale(t.boltSpeed());
         ArcaneBolt bolt = ArcaneBolt.create(level, caster, new Vec(hand.x, hand.y, hand.z), velocity, damage,
                 t.boltRange());
+        bolt.setCharged(damage >= t.boltMaxDamage() - 1.0E-3F);
         EntityHitResult pointBlank = pointBlankTarget(level, caster, bolt, eye, hand.add(forward.scale(t.boltSpeed())));
         if (pointBlank != null) {
             bolt.setPos(eye);
@@ -180,12 +180,19 @@ public final class SpellEffects {
             if (!RepulsionMath.inRange(fromCaster, radius)) {
                 continue;
             }
-            target.hurt(source, t.repulsionDamage());
+            BlowResult answer = caster instanceof ServerPlayer player ? Blows.ask(player, target, BlowKind.REPULSION)
+                    : BlowResult.LANDS;
+            if (answer == BlowResult.PARRIED) {
+                continue;
+            }
+            if (answer == BlowResult.LANDS) {
+                target.hurt(source, t.repulsionDamage());
+            }
             if (target instanceof Player holder && FarnessField.isUp(holder)) {
                 continue; // Nothing from outside moves whoever holds Farness, like the push of an explosion.
             }
-            if (caster instanceof Player && target instanceof Mob) {
-                Stagger.apply(target, REPULSION_STAGGER);
+            if (caster instanceof Player && answer == BlowResult.LANDS) {
+                Blows.shake(target); // Even if it was just hurt and took no damage: it is thrown all the same.
             }
             // Set after hurt, so it replaces the vanilla knockback that hurt may have added.
             Vec push = RepulsionMath.impulse(fromCaster, facing, t);

@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "#c:potions",
+    "minecraft:milk_bucket",
+    "#c:tools/shield",
+    "#c:tools/bow",
+    "#c:tools/crossbow",
+    "minecraft:shield",
+    "minecraft:bow",
+    "minecraft:crossbow",
+    "minecraft:trident",
+    "#c:tools/spear"
+  ]
+}

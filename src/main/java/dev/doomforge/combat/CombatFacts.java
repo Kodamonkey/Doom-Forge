@@ -2,6 +2,7 @@ package dev.doomforge.combat;
 
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.Stagger;
 import dev.doomforge.mobility.MobilityAttachments;
 import java.util.EnumSet;
 import java.util.Set;
@@ -27,6 +28,9 @@ public final class CombatFacts {
         }
         if (holdingSpell) {
             flags.add(ComboFlag.HOLDING_SPELL);
+        }
+        if (!player.level().isClientSide() && Stagger.active(player)) {
+            flags.add(ComboFlag.LOCKED);
         }
         if (MobilityAttachments.state(player).dashPushActive(player.level().getGameTime(), ServerConfig.tuning())) {
             flags.add(ComboFlag.DASHING);

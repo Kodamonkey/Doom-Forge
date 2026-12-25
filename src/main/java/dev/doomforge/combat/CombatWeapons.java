@@ -27,6 +27,13 @@ public final class CombatWeapons {
     public static final TagKey<Block> WEAPON_BREAKABLE =
             TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "weapon_breakable"));
 
+    /** Blocks that the use button still uses, instead of raising the guard. */
+    public static final TagKey<Block> USE_WITH_WEAPON =
+            TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "use_with_weapon"));
+    /** What the off hand still uses, instead of raising the guard. Food needs no tag: it counts while it can be eaten. */
+    public static final TagKey<Item> OFFHAND_OVER_GUARD =
+            TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "offhand_over_guard"));
+
     private CombatWeapons() {
     }
 

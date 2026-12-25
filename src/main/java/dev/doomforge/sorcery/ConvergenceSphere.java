@@ -1,6 +1,9 @@
 package dev.doomforge.sorcery;
 
+import dev.doomforge.combat.server.Blows;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.core.BlowKind;
+import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.Box;
 import dev.doomforge.sorcery.core.ConvergenceMath;
@@ -234,6 +237,10 @@ public class ConvergenceSphere extends Projectile {
         super.onHitEntity(result);
         Entity target = result.getEntity();
         struck.add(idOf(target));
+        if (getOwner() instanceof ServerPlayer caster
+                && Blows.ask(caster, target, BlowKind.CONVERGENCE) != BlowResult.LANDS) {
+            return;
+        }
         if (!target.hurt(SorceryDamage.convergence(level(), this, getOwner()), damage)) {
             return; // Dodged, blocked or not to be hurt: it goes by without a trace.
         }

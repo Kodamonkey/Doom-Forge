@@ -3,6 +3,7 @@ package dev.doomforge.stamina;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.doomforge.DoomForge;
+import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.config.ProgressConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.progress.Abilities;
@@ -67,13 +68,37 @@ public final class Stamina {
                 base.max() + ProgressConfig.longBreathStamina(), base.regenDelayTicks(), base.regenPerSecond());
     }
 
-    /** Pays and tells the owner at once, or returns false if it is not enough. */
+    /**
+     * Pays for something the client asked for and tells the owner at once, or returns false if it is not enough.
+     * What a request that arrives late may count on is forgiven ({@link #late}).
+     */
     public static boolean spend(ServerPlayer player, float cost) {
-        if (!state(player).spend(cost, tuning(player))) {
+        if (!state(player).spend(cost, ServerConfig.tuning().serverTimingSlack(), tuning(player))) {
             return false;
         }
         sync(player);
         return true;
+    }
+
+    /** What the client may have ahead of the server when it asks for a move. */
+    public static float late() {
+        return StaminaState.late(ServerConfig.tuning().serverTimingSlack(), ServerConfig.stamina());
+    }
+
+    /** Pays for a blow on the guard, with whatever is left if that is less. False if it was not enough. */
+    public static boolean spendOnGuard(ServerPlayer player, float cost) {
+        StaminaState state = state(player);
+        boolean paid = state.spend(cost, tuning(player));
+        if (!paid) {
+            state.drain(tuning(player));
+        }
+        sync(player);
+        return paid;
+    }
+
+    public static void restore(ServerPlayer player, float amount) {
+        state(player).restore(amount, tuning(player));
+        sync(player);
     }
 
     public static void sync(ServerPlayer player) {
@@ -91,7 +116,7 @@ public final class Stamina {
         StaminaState state = state(player);
         boolean wasFull = state.amount() >= tuning.max();
         state.clampTo(tuning);
-        state.tick(tuning);
+        state.tick(!CombatAttachments.data(player).guard.stance(), tuning);
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }

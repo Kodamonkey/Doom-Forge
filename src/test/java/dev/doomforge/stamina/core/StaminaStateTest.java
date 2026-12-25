@@ -47,6 +47,24 @@ class StaminaStateTest {
         var s = new StaminaState(5f, 0);
         assertTrue(s.spend(0f, T)); assertEquals(5f, s.amount()); assertEquals(0, s.regenDelay());
     }
+    @Test void aRequestThatRunsAheadOfTheServerIsPaidWithWhatIsThere() {
+        var s = new StaminaState(2.75f, 0);
+        assertFalse(s.spend(3f, 1, T), "one tick brings 0.15");
+        assertTrue(s.spend(3f, 2, T)); assertEquals(0f, s.amount()); assertEquals(20, s.regenDelay());
+    }
+    @Test void nothingComesBackBehindARaisedGuard() {
+        var s = StaminaState.full(T); s.spend(3f, T);
+        for (int i = 0; i < 60; i++) s.tick(false, T);
+        assertEquals(12f, s.amount());
+        s.tick(T);
+        assertEquals(12.15f, s.amount(), 1e-4);
+    }
+    @Test void drainingEmptiesItAndRestoringStopsAtTheTop() {
+        var s = StaminaState.full(T); s.drain(T);
+        assertEquals(0f, s.amount()); assertEquals(20, s.regenDelay());
+        s.restore(3f, T); assertEquals(3f, s.amount());
+        s.restore(99f, T); assertEquals(15f, s.amount());
+    }
     @Test void cleansBadValues() {
         assertEquals(0f, new StaminaState(Float.NaN, -4).amount());
         assertEquals(0, new StaminaState(Float.NaN, -4).regenDelay());

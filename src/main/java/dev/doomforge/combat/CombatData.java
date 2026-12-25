@@ -1,11 +1,18 @@
 package dev.doomforge.combat;
 
 import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.core.GuardState;
+import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.combat.core.WeaponKind;
 
-/** One player's combo on one side, with what was last seen of the things that cut it short. */
+/** One player's combo and guard on one side, with what was last seen of the things that cut it short. */
 public final class CombatData {
     public final ComboState combo = new ComboState();
+    public final GuardState guard = new GuardState();
+    /** The guard as it is seen. */
+    public final GuardPose pose = new GuardPose();
+    /** Server only: clients read {@link CombatAttachments#streak}. */
+    public final StreakState streak = new StreakState();
     /** Start of the last dash already taken into account. */
     public long seenDashStart = Long.MIN_VALUE;
     /** Number of casts already taken into account. */

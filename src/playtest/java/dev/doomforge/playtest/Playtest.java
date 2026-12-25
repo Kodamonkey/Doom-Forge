@@ -1,7 +1,7 @@
 package dev.doomforge.playtest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
+import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.grave.Graves;
 import dev.doomforge.progress.PlayerProgress;
@@ -44,6 +44,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
@@ -64,6 +65,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import org.slf4j.Logger;
 
 /**
@@ -89,6 +91,7 @@ final class Playtest {
     private final Map<String, List<Path>> shots = new LinkedHashMap<>();
     /** Taken with {@link #orbit}: the sheet shows only their middle, where the player is. */
     private final Set<Path> closeUps = new HashSet<>();
+    private final Set<String> heard = new HashSet<>();
     private final List<KeyMapping> tapped = new ArrayList<>();
     private boolean started;
     private boolean finished;
@@ -234,6 +237,7 @@ final class Playtest {
                 return;
             }
             tick = -SETTLE;
+            forgetSounds();
             if (!scenes.get(current).asLoaded) {
                 reset();
             }
@@ -253,6 +257,19 @@ final class Playtest {
     boolean playing(String prefix) {
         int now = current;
         return now >= 0 && now < scenes.size() && scenes.get(now).name.startsWith(prefix);
+    }
+
+    void sound(PlaySoundEvent event) {
+        heard.add(event.getName());
+    }
+
+    /** Whether this sound has reached the player since the scene started or since {@link #forgetSounds}. */
+    boolean heard(SoundEvent sound) {
+        return heard.contains(sound.getLocation().getPath());
+    }
+
+    void forgetSounds() {
+        heard.clear();
     }
 
     /** Same place, same state, nothing left over from the scene before. */
@@ -293,6 +310,8 @@ final class Playtest {
             // Scenes in a row would run out and have their dash refused.
             p.setData(Stamina.STATE, StaminaState.full(ServerConfig.stamina()));
             Stamina.sync(p);
+            p.removeData(CombatAttachments.DATA);
+            p.setData(CombatAttachments.STREAK, 0);
             p.setRemainingFireTicks(0);
             p.setData(SorceryAttachments.STATE, SorceryState.full(ServerConfig.sorcery()));
             p.syncData(SorceryAttachments.STATE);
@@ -300,6 +319,7 @@ final class Playtest {
             p.teleportTo(level, x, y, z, 0, 0);
             return null;
         });
+        mc.player.removeData(CombatAttachments.DATA);
         mc.player.getInventory().selected = 0;
     }
 
@@ -337,10 +357,6 @@ final class Playtest {
     void tap(KeyMapping key) {
         press(key);
         tapped.add(key);
-    }
-
-    void tap(int glfwKey) {
-        KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(glfwKey));
     }
 
     void press(KeyMapping key) {

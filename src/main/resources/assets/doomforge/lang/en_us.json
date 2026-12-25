@@ -213,5 +213,6 @@
   "forge.doomforge.how.12": "Nameless",
   "forge.doomforge.how.13": "Ancient",
   "forge.doomforge.how.14": "Shattered",
-  "forge.doomforge.how.15": "Lonely"
+  "forge.doomforge.how.15": "Lonely",
+  "tag.item.doomforge.offhand_over_guard": "Off-hand items used instead of guarding"
 }

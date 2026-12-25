@@ -24,21 +24,28 @@ public final class DefenseListener {
             return Defense.NONE;
         }
         return DefenseRule.first(ServerFarness.stops(player, source), AegisDefense.stops(player, source),
-                DashInvulnerability.blocks(player, source));
+                DashInvulnerability.blocks(player, source), ServerGuard.parries(player, source),
+                ServerGuard.blocks(player, source));
     }
 
     /** Game bus, lowest priority: other mods have their say first. */
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        Defense defense = choose(event.getEntity(), event.getSource());
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        DamageSource source = event.getSource();
+        Defense defense = choose(player, source);
         if (defense == Defense.NONE) {
+            ServerGuard.hurt(player, source, event.getAmount());
             return;
         }
         event.setCanceled(true);
-        if (event.getEntity() instanceof ServerPlayer player) {
-            if (defense == Defense.FARNESS) {
-                ServerFarness.showBlock(player, event.getSource());
-            } else if (defense == Defense.AEGIS) {
-                AegisDefense.showBlock(player, event.getSource());
+        switch (defense) {
+            case FARNESS -> ServerFarness.showBlock(player, source);
+            case AEGIS -> AegisDefense.showBlock(player, source);
+            case PARRY -> ServerGuard.parry(player, source);
+            case GUARD -> ServerGuard.block(player, source, event.getAmount());
+            case DASH, NONE -> {
             }
         }
     }
