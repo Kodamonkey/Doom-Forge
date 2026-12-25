@@ -30,10 +30,13 @@ public final class RuinRegistry {
     private static final DeferredRegister<StructurePieceType> PIECES =
             DeferredRegister.create(Registries.STRUCTURE_PIECE, DoomForge.MOD_ID);
 
-    /** No item on purpose: an ember trap without a plan does nothing. */
+    /**
+     * No item on purpose: an ember trap without a plan does nothing. Solid although one walks through it: otherwise
+     * water would wash it away, and what sleeps in it.
+     */
     public static final DeferredBlock<EmberTrapBlock> EMBER_TRAP = BLOCKS.registerBlock("ember_trap", EmberTrapBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.0F, 3600000.0F).noOcclusion()
-                    .noLootTable().sound(SoundType.GRAVEL).pushReaction(PushReaction.BLOCK)
+                    .forceSolidOn().noLootTable().sound(SoundType.GRAVEL).pushReaction(PushReaction.BLOCK)
                     .lightLevel(s -> s.getValue(EmberTrapBlock.LOOK).light()).isValidSpawn((s, l, p, t) -> false));
     public static final DeferredBlock<SteleBlock> STELE = BLOCKS.registerBlock("stele", SteleBlock::new,
             stone().strength(25.0F, 1200.0F).noOcclusion().noLootTable().lightLevel(s -> 5).pushReaction(PushReaction.BLOCK));
@@ -47,6 +50,8 @@ public final class RuinRegistry {
     /** Letters of sorcery. */
     public static final DeferredBlock<Block> VEILED_RUNES = BLOCKS.registerSimpleBlock("veiled_runes",
             stone().strength(3.5F, 6.0F).lightLevel(s -> 13));
+    public static final DeferredBlock<BrazierBlock> BRAZIER = BLOCKS.registerBlock("brazier", BrazierBlock::new,
+            stone().strength(3.0F, 6.0F).sound(SoundType.LANTERN).noOcclusion().lightLevel(s -> 14));
     public static final DeferredBlock<AshBlock> ASH_BLOCK = BLOCKS.registerBlock("ash_block", AshBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_LIGHT_GRAY).strength(0.5F).sound(SoundType.SAND));
     public static final DeferredBlock<RotatedPillarBlock> ASH_ROOT = BLOCKS.registerBlock("ash_root",
@@ -71,7 +76,8 @@ public final class RuinRegistry {
     private static final DeferredItem<?>[] SHOWN = {
         ITEMS.registerSimpleBlockItem(DARK_IRON), ITEMS.registerSimpleBlockItem(EMBER_RUNES),
         ITEMS.registerSimpleBlockItem(VEILED_RUNES), ITEMS.registerSimpleBlockItem(STONE_KNIGHT),
-        ITEMS.registerSimpleBlockItem(STELE), ITEMS.registerSimpleBlockItem(ASH_BLOCK),
+        ITEMS.registerSimpleBlockItem(STELE), ITEMS.registerSimpleBlockItem(BRAZIER),
+        ITEMS.registerSimpleBlockItem(ASH_BLOCK),
         ITEMS.registerSimpleBlockItem(ASH_ROOT), ITEMS.registerSimpleBlockItem(ASH_VEIL)
     };
 

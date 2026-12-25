@@ -382,6 +382,28 @@ def knight():
         for broken in (False, True) for side, y in SIDES for half in ("lower", "upper")}})
 
 
+def brazier():
+    """An iron bowl on a foot of stone, one of its sides broken off, with a low fire. Drawn with what the forge is made of."""
+    textures = {k: f"doomforge:block/{v}" for k, v in {"particle": "forge_iron", "iron": "forge_iron", "stone": "forge_stone",
+                                                       "coals": "forge_coals_lit", "fire": "forge_fire"}.items()}
+    flame = {"origin": [8, 8, 8], "axis": "y", "angle": 45}
+    elements = [
+        box((4, 0, 4), (12, 2, 12), "#stone"), box((6, 2, 6), (10, 5, 10), "#stone"),
+        box((2, 5, 2), (14, 7, 14), "#iron"),
+        box((1, 6, 1), (15, 11, 3), "#iron"), box((1, 6, 3), (3, 11, 15), "#iron"),
+        box((13, 6, 3), (15, 11, 9), "#iron"), box((13, 6, 9), (15, 8.5, 15), "#iron"),
+        box((3, 6, 13), (7, 10, 15), "#iron"), box((7, 6, 13), (13, 8, 15), "#iron"),
+        flat(9, "#coals", glow=15, x0=3, z0=3, x1=13, z1=13),
+        box((3, 8.5, 8), (13, 18, 8), "#fire", glow=15, rotation=flame, uv=[0, 0, 16, 16], skip=("up", "down", "east", "west")),
+        box((8, 8.5, 3), (8, 18, 13), "#fire", glow=15, rotation=flame, uv=[0, 0, 16, 16], skip=("up", "down", "north", "south")),
+    ]
+    write(ASSETS / "models/block/brazier.json", {"parent": "minecraft:block/block", "render_type": "minecraft:cutout",
+                                                 "textures": textures, "elements": elements})
+    write(ASSETS / "models/item/brazier.json", {"parent": "doomforge:block/brazier"})
+    write(ASSETS / "blockstates/brazier.json", {"variants": {
+        "": [{"model": "doomforge:block/brazier"} | ({"y": y} if y else {}) for y in (0, 90, 180, 270)]}})
+
+
 def reading():
     """The stone that is read: its slab, and on its own what glows."""
     w, h = 248, 168
@@ -434,4 +456,5 @@ if __name__ == "__main__":
     trap()
     stele()
     knight()
+    brazier()
     reading()

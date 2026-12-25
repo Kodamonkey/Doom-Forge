@@ -125,6 +125,13 @@ final class FallenForge {
                 }
             }
         }
+        // Something still glows in there: behind the hearth, and high up, where it is seen by night from afar.
+        c.put(x, 1, z - 1, Mat.FIRE);
+        for (int side = 0; side < 4; side++) {
+            for (int y = top - 5; y <= top - 4; y++) {
+                c.put(x + Cell.stepX(side), y, z + Cell.stepZ(side), Mat.FIRE);
+            }
+        }
         c.put(x, 3, z + 1, Mat.RUNE);
         c.put(x - 1, 3, z + 1, Mat.IRON);
         c.put(x + 1, 3, z + 1, Mat.IRON);
@@ -185,6 +192,10 @@ final class FallenForge {
         }
         d.breakDown(1, 3, (x, z) -> Math.hypot(x, z) <= 6.4 || c.mat(x, 1, z) != Mat.BRICK ? Draft.WHOLE : 0.62);
         d.mark(Mark.of(Mark.Kind.FORGE, 0, 1, 0, 2));
+        for (int side = -1; side <= 1; side += 2) {
+            c.put(side * 2, 1, -1, Mat.BRAZIER);
+            c.keep(side * 2, 1, -1);
+        }
         d.leaveFree(0, 0, 5, 2);
         d.leaveFree(0, 0, 7, 2);
         d.mark(Mark.of(Mark.Kind.CHEST, 0, 0, -5, 2, LOOT));

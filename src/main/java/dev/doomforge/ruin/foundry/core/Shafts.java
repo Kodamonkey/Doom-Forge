@@ -43,6 +43,22 @@ final class Shafts {
         }
         Shell.way(upper, s, Side.NORTH, IN + 1, Room.HALF);
         lamps(p, rise + 4);
+        // Low over every landing and at the foot: whoever waits on the stairs shows against them.
+        for (int b = 1; b < rise + 3; b += b % 5 == 1 ? 1 : 4) {
+            for (Side side : Side.values()) {
+                p.onSide(side, -CORE - 3, b, IN + 1, Mat.LAMP);
+                p.onSide(side, CORE + 3, b, IN + 1, Mat.LAMP);
+            }
+        }
+        for (int b = rise + 1; b <= rise + 2; b++) {
+            for (int along = -CORE; along <= CORE; along += CORE) {
+                p.onSide(Side.EAST, along, b, IN + 1, Mat.LAMP);
+                p.onSide(Side.SOUTH, along, b, IN + 1, Mat.LAMP);
+                p.onSide(Side.WEST, along, b, IN + 1, Mat.LAMP);
+            }
+        }
+        p.onSide(Side.NORTH, -IN, rise - 1, IN, Mat.LAMP);
+        p.onSide(Side.NORTH, IN, rise - 1, IN, Mat.LAMP);
     }
 
     static void entrance(Painter p) {
