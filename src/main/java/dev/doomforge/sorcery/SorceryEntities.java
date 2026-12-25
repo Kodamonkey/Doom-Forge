@@ -31,6 +31,17 @@ public final class SorceryEntities {
                             .updateInterval(10)
                             .build("convergence_sphere"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<ArcaneCut>> ARCANE_CUT = REGISTRY.register(
+            "arcane_cut",
+            () -> EntityType.Builder.<ArcaneCut>of(ArcaneCut::new, MobCategory.MISC)
+                    .sized(0.5F, 0.3F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(10)
+                    .build("arcane_cut"));
+
     private SorceryEntities() {
     }
 }

@@ -19,6 +19,7 @@ public final class CastRules {
         if (flags.contains(CastFlag.LOCKED) || flags.contains(CastFlag.USING_ITEM)) {
             return CastDecision.reject(CastReject.BUSY);
         }
+        if (flags.contains(CastFlag.NO_WEAPON)) return CastDecision.reject(CastReject.NO_WEAPON);
         // Whoever holds the world off does not act on it either, nor raises it twice.
         if (state.farnessUp()) return CastDecision.reject(CastReject.BUSY);
         if (state.cooldown(spell) > 0) return CastDecision.reject(CastReject.COOLDOWN);

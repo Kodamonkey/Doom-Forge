@@ -3,6 +3,10 @@
   "values": [
     "doomforge:vesperite_sword",
     "doomforge:vesperite_greatsword",
-    "doomforge:vesperite_daggers"
+    "doomforge:vesperite_daggers",
+    "doomforge:oath",
+    "doomforge:veiled_needle",
+    "doomforge:anvilbreaker",
+    "doomforge:last_blade"
   ]
 }

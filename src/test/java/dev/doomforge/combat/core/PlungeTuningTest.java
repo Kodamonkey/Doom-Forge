@@ -16,7 +16,7 @@ class PlungeTuningTest {
     }
     @Test void neverLosesDamageForABadHeight() { assertEquals(1.5f, T.share(-3), 1e-6); }
     @Test void aCapUnderItsBaseDoesNotWeakenIt() {
-        PlungeTuning low = new PlungeTuning(50f, 2, 1.6, 1.5f, 0.08f, 1f, 2.5, 0.6f, 20, 12, 5, 0.5f);
+        PlungeTuning low = new PlungeTuning(50f, 2, 1.6, 1.5f, 0.08f, 1f, 2.5, 0.6f, 20, 12);
         assertEquals(1.5f, low.share(20), 1e-6);
     }
     @Test void startsOnlyOnTheWayDownLookingDownWithAirBelow() {

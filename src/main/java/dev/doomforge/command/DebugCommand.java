@@ -67,7 +67,9 @@ public final class DebugCommand {
                                 .executes(context -> cast(context, Spell.REPULSION)))
                         .then(Commands.literal("farness").executes(context -> cast(context, Spell.FARNESS)))
                         .then(Commands.literal("convergence")
-                                .executes(context -> cast(context, Spell.CONVERGENCE))));
+                                .executes(context -> cast(context, Spell.CONVERGENCE)))
+                        .then(Commands.literal("arcane_edge")
+                                .executes(context -> cast(context, Spell.ARCANE_EDGE))));
         dispatcher.register(Commands.literal("doomforge").then(debug));
     }
 

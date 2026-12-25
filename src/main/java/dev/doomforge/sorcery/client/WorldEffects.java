@@ -40,6 +40,7 @@ public final class WorldEffects {
     private static final int PIERCE_TICKS = 9;
     private static final int COLLAPSE_TICKS = 18;
     private static final int WARD_TICKS = 9;
+    private static final int CUT_TICKS = 7;
     private static final int RIPPLE_TICKS = 16;
     /** Rings between a body and what it holds off. */
     private static final int HELD_RINGS = 4;
@@ -71,6 +72,7 @@ public final class WorldEffects {
         switch (payload.kind()) {
             case PIERCE -> add(WorldEffects::pierce, PIERCE_TICKS, payload.at(), payload.facing(), payload.size());
             case COLLAPSE -> add(WorldEffects::collapse, COLLAPSE_TICKS, payload.at(), payload.facing(), payload.size());
+            case CUT -> add(WorldEffects::cut, CUT_TICKS, payload.at(), payload.facing(), payload.size());
             case WARD -> add(WorldEffects::ward, WARD_TICKS, payload.at(), payload.facing(), payload.size());
         }
     }
@@ -172,7 +174,7 @@ public final class WorldEffects {
     }
 
     /** Turns the pose so that its Z axis points along {@code way}. */
-    private static void face(PoseStack poses, Vec3 way) {
+    static void face(PoseStack poses, Vec3 way) {
         poses.mulPose(Axis.YP.rotation((float) Mth.atan2(way.x, way.z)));
         poses.mulPose(Axis.XP.rotation((float) -Mth.atan2(way.y, way.horizontalDistance())));
     }
@@ -228,6 +230,20 @@ public final class WorldEffects {
             Vec3 out = ConvergenceLook.randomDirection(RandomSource.create(seed));
             EnergyShapes.lightning(poses, buffers, ConvergenceLook.VIOLET, out.scale(reach * 0.25), out.scale(reach),
                     0.035F * b.size, 0.3F * b.size, fade, seed);
+        }
+    }
+
+    /** A line of light through whoever was cut, tilted as the cut, that opens from its middle and thins out. */
+    private static void cut(PoseStack poses, MultiBufferSource buffers, Burst b, float age) {
+        float fade = 1 - age * age;
+        double reach = 0.5 + 1.1 * easeOut(age);
+        EnergyShapes.halo(poses, buffers, ArcaneCutRenderer.GREEN, 0.9F, 0.6F * fade * fade);
+        face(poses, b.facing);
+        poses.mulPose(Axis.ZP.rotationDegrees(-b.size));
+        for (int way = -1; way <= 1; way += 2) {
+            Vec3 end = new Vec3(way * reach, 0, 0);
+            EnergyShapes.tail(poses, buffers, EnergyShapes.GLOW, ArcaneCutRenderer.GREEN, end, 0.16F * fade, fade);
+            EnergyShapes.tail(poses, buffers, EnergyShapes.GLOW, 0xFFFFFF, end.scale(0.8), 0.05F * fade, fade);
         }
     }
 

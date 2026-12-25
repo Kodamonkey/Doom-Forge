@@ -3,7 +3,7 @@ package dev.doomforge.config;
 import dev.doomforge.combat.core.PlungeTuning;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** The plunge and the ground wave of the weapons that have one; inside the combat section. Part of {@link ServerConfig#SPEC}: until that has loaded, answer with the built-in defaults. */
+/** The plunge; inside the combat section. Part of {@link ServerConfig#SPEC}: until that has loaded, answer with the built-in defaults. */
 public final class PlungeConfig {
     private static ModConfigSpec.DoubleValue pitch;
     private static ModConfigSpec.DoubleValue clearance;
@@ -15,8 +15,6 @@ public final class PlungeConfig {
     private static ModConfigSpec.DoubleValue knockback;
     private static ModConfigSpec.IntValue staggerTicks;
     private static ModConfigSpec.IntValue recoveryTicks;
-    private static ModConfigSpec.DoubleValue waveReach;
-    private static ModConfigSpec.DoubleValue waveDamage;
 
     private PlungeConfig() {
     }
@@ -43,10 +41,6 @@ public final class PlungeConfig {
                 .defineInRange("plungeStaggerTicks", d.staggerTicks(), 0, 200);
         recoveryTicks = b.comment("Ticks after a plunge in which the player can neither move nor strike.")
                 .defineInRange("plungeRecoveryTicks", d.recoveryTicks(), 0, 60);
-        waveReach = b.comment("Blocks that the ground wave of the Anvilbreaker runs, from a critical or a plunge.")
-                .defineInRange("weaponWaveReach", d.waveReach(), 0.0, 16.0);
-        waveDamage = b.comment("Damage of that wave, as a share of the weapon's damage.")
-                .defineInRange("weaponWaveDamage", tidy(d.waveDamage()), 0.0, 10.0);
     }
 
     public static PlungeTuning tuning() {
@@ -55,8 +49,7 @@ public final class PlungeConfig {
         }
         return new PlungeTuning(pitch.get().floatValue(), clearance.get(), speed.get(), baseDamage.get().floatValue(),
                 damagePerBlock.get().floatValue(), maxDamage.get().floatValue(), radius.get(),
-                knockback.get().floatValue(), staggerTicks.get(), recoveryTicks.get(), waveReach.get(),
-                waveDamage.get().floatValue());
+                knockback.get().floatValue(), staggerTicks.get(), recoveryTicks.get());
     }
 
     /** 0.08f as the double 0.08, so the file stays readable. */

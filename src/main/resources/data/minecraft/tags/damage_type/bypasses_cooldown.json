@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "doomforge:strike",
-    "doomforge:convergence"
+    "doomforge:convergence",
+    "doomforge:arcane_cut"
   ]
 }

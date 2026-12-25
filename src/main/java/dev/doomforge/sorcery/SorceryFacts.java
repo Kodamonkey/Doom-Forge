@@ -1,5 +1,6 @@
 package dev.doomforge.sorcery;
 
+import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.core.CastFlag;
@@ -25,6 +26,9 @@ public final class SorceryFacts {
         if (!Abilities.has(player, ability(spell))) {
             flags.add(CastFlag.NOT_LEARNED);
         }
+        if (spell == Spell.ARCANE_EDGE && !CombatWeapons.isComboWeapon(player.getMainHandItem())) {
+            flags.add(CastFlag.NO_WEAPON);
+        }
         return flags;
     }
 
@@ -35,6 +39,7 @@ public final class SorceryFacts {
             case REPULSION -> Ability.REPULSION;
             case FARNESS -> Ability.FARNESS;
             case CONVERGENCE -> Ability.CONVERGENCE;
+            case ARCANE_EDGE -> Ability.ARCANE_EDGE;
         };
     }
 }

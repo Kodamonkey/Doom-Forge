@@ -27,6 +27,7 @@ import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryEntities;
 import dev.doomforge.sorcery.SorceryTicker;
 import dev.doomforge.sorcery.net.SorceryNetwork;
+import dev.doomforge.sorcery.server.ServerEdge;
 import dev.doomforge.sorcery.server.ServerFarness;
 import dev.doomforge.stamina.Stamina;
 import dev.doomforge.bestiary.BestiaryModule;
@@ -100,6 +101,8 @@ public class DoomForge {
         NeoForge.EVENT_BUS.addListener(ServerFarness::onAttack);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onShot);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onLoggedOut);
+        NeoForge.EVENT_BUS.addListener(ServerEdge::onLoggedOut);
+        NeoForge.EVENT_BUS.addListener(ServerEdge::onChangedDimension);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onStartTracking);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onChangedDimension);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, AegisDeflection::onProjectileImpact);

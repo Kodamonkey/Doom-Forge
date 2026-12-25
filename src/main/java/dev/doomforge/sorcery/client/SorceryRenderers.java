@@ -20,6 +20,7 @@ public final class SorceryRenderers {
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(SorceryEntities.ARCANE_BOLT.get(), NoopRenderer::new);
         event.registerEntityRenderer(SorceryEntities.CONVERGENCE_SPHERE.get(), ConvergenceSphereRenderer::new);
+        event.registerEntityRenderer(SorceryEntities.ARCANE_CUT.get(), ArcaneCutRenderer::new);
     }
 
     @SubscribeEvent
@@ -28,6 +29,7 @@ public final class SorceryRenderers {
             PlayerRenderer renderer = event.getSkin(skin);
             if (renderer != null) {
                 renderer.addLayer(new ConvergenceHandLayer(renderer));
+                renderer.addLayer(new EdgeGlow.InHand(renderer));
             }
         }
     }

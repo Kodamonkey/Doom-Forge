@@ -13,18 +13,15 @@ package dev.doomforge.combat.core;
  * @param knockback      push away from the centre, before enchantments
  * @param staggerTicks   how long it staggers an ordinary mob
  * @param recoveryTicks  how long the player stays on the ground afterwards, open and still
- * @param waveReach      blocks that the ground wave of a weapon with one runs, from a plunge or a critical
- * @param waveDamage     damage of that wave, as a share of the weapon's
  */
 public record PlungeTuning(float pitch, double clearance, double speed, float baseDamage, float damagePerBlock,
-        float maxDamage, double radius, float knockback, int staggerTicks, int recoveryTicks, double waveReach,
-        float waveDamage) {
+        float maxDamage, double radius, float knockback, int staggerTicks, int recoveryTicks) {
     /** The server's copy of the player may be this much lower, or have looked down a moment later. */
     private static final double CLEARANCE_SLACK = 0.75;
     private static final float PITCH_SLACK = 10f;
 
     public static PlungeTuning defaults() {
-        return new PlungeTuning(50f, 2, 1.6, 1.5f, 0.08f, 2.5f, 2.5, 0.6f, 20, 12, 5, 0.5f);
+        return new PlungeTuning(50f, 2, 1.6, 1.5f, 0.08f, 2.5f, 2.5, 0.6f, 20, 12);
     }
 
     /** Whether an attack means a plunge: on the way down, looking down, with enough air below. */

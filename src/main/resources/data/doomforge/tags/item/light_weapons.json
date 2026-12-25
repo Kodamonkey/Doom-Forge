@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "doomforge:vesperite_daggers"
+    "doomforge:vesperite_daggers",
+    "doomforge:veiled_needle"
   ]
 }

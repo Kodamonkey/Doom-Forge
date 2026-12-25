@@ -139,11 +139,13 @@ public final class ServerGuard {
 
         LivingEntity attacker = (LivingEntity) source.getEntity();
         Blows.showParry(player.serverLevel(), Blows.contact(player, attacker));
-        Stagger.apply(attacker, tuning.staggerTicks());
+        int stagger = tuning.staggerTicks() + Trophies.longerStagger(player);
+        Stagger.apply(attacker, stagger);
+        Trophies.parried(player);
         if (attacker instanceof ReactsToBlows rival) {
             rival.onParried(player);
         } else if (attacker instanceof ServerPlayer other) {
-            ServerCombat.recoil(other, tuning.staggerTicks(), true);
+            ServerCombat.recoil(other, stagger, true);
         }
     }
 

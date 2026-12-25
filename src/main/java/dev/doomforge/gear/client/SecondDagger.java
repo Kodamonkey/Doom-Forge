@@ -47,7 +47,13 @@ public final class SecondDagger {
     }
 
     private static boolean isPair(ItemStack mainHand, ItemStack offHand) {
-        return mainHand.is(GearItems.VESPERITE_DAGGERS) && offHand.isEmpty() && ServerConfig.combat().enabled();
+        return (mainHand.is(GearItems.VESPERITE_DAGGERS) || mainHand.is(GearItems.VEILED_NEEDLE)) && offHand.isEmpty() && ServerConfig.combat().enabled();
+    }
+
+    /** Whether the second blade is seen in this player's other hand from outside. */
+    public static boolean drawn(AbstractClientPlayer player) {
+        return isPair(player.getMainHandItem(), player.getOffhandItem())
+                && PlayerAnimations.gesture(player.getId()).filter(Playing::offHand).isEmpty();
     }
 
     /** Before the listener that takes over the main hand. */
@@ -96,8 +102,7 @@ public final class SecondDagger {
                 float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw,
                 float headPitch) {
             ItemStack daggers = player.getMainHandItem();
-            boolean casting = PlayerAnimations.gesture(player.getId()).filter(Playing::offHand).isPresent();
-            if (!casting && isPair(daggers, player.getOffhandItem())) {
+            if (drawn(player)) {
                 boolean left = player.getMainArm() == HumanoidArm.RIGHT;
                 renderArmWithItem(player, daggers, left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                         : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, left ? HumanoidArm.LEFT : HumanoidArm.RIGHT,

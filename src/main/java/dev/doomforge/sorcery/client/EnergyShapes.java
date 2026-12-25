@@ -30,6 +30,7 @@ public final class EnergyShapes {
     private static final int RING_PIECES = 48;
     private static final int HALO_PIECES = 24;
     private static final int TAIL_PIECES = 8;
+    private static final int CRESCENT_PIECES = 20;
     /** Pieces of a lightning arc: a power of two, because it is bent by halves. */
     private static final int ARC_PIECES = 16;
 
@@ -229,6 +230,39 @@ public final class EnergyShapes {
 
     private static Vector3f onRing(Matrix4f pose, float angle, float radius, float depth) {
         return pose.transformPosition(new Vector3f(Mth.cos(angle) * radius, Mth.sin(angle) * radius, depth));
+    }
+
+    /**
+     * A crescent in the pose's XZ plane that flies towards +Z, brightest at its front edge and gone at its back. It has
+     * a little height too, so that it is still a line when seen from its own plane.
+     *
+     * @param halfWidth from the middle to each horn
+     * @param bulge     how far the middle goes ahead of the horns
+     * @param thick     from the front edge to the back, in the middle
+     */
+    public static void crescent(PoseStack poses, MultiBufferSource buffers, RenderType type, int rgb, float halfWidth,
+            float bulge, float thick, float height, float strength) {
+        Matrix4f pose = poses.last().pose();
+        VertexConsumer out = buffers.getBuffer(type);
+        for (int i = 0; i < CRESCENT_PIECES; i++) {
+            float a = 2F * i / CRESCENT_PIECES - 1;
+            float b = 2F * (i + 1) / CRESCENT_PIECES - 1;
+            float fromStrength = strength * (1 - a * a * a * a);
+            float toStrength = strength * (1 - b * b * b * b);
+            for (int way = -1; way <= 1; way++) {
+                float back = way == 0 ? thick : thick * 0.25F;
+                vertex(out, onCrescent(pose, a, halfWidth, bulge, 0, 0), rgb, fromStrength);
+                vertex(out, onCrescent(pose, a, halfWidth, bulge, back, way * height), rgb, 0);
+                vertex(out, onCrescent(pose, b, halfWidth, bulge, back, way * height), rgb, 0);
+                vertex(out, onCrescent(pose, b, halfWidth, bulge, 0, 0), rgb, toStrength);
+            }
+        }
+    }
+
+    /** @param across from one horn, -1, to the other, 1 */
+    private static Vector3f onCrescent(Matrix4f pose, float across, float halfWidth, float bulge, float back, float up) {
+        float full = 1 - across * across;
+        return pose.transformPosition(new Vector3f(across * halfWidth, up * full, bulge * (full - 0.5F) - back * full));
     }
 
     /**

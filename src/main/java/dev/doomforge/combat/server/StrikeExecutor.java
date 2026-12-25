@@ -16,6 +16,7 @@ import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.core.Vec;
+import dev.doomforge.sorcery.server.ServerEdge;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -81,6 +82,7 @@ public final class StrikeExecutor {
         if (finisher && Abilities.has(player, Ability.DEEP_FINISH)) {
             hitDamage *= critical.deepDamage();
         }
+        hitDamage += ServerEdge.bonus(player);
         float secondaryDamage = StrikeMath.secondaryDamage(hitDamage,
                 finisher ? critical.othersShare() : tuning.secondaryFraction(),
                 (float) player.getAttributeValue(Attributes.SWEEPING_DAMAGE_RATIO));

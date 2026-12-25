@@ -9,6 +9,7 @@ import dev.doomforge.anim.core.FpPart;
 import dev.doomforge.anim.core.PartPose;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.sorcery.client.EdgeGlow;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -101,6 +102,7 @@ public final class FirstPersonCombat {
         mc.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(player, stack,
                 right ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
                 !right, poses, event.getMultiBufferSource(), event.getPackedLight());
+        EdgeGlow.inOwnHand(player, stack, right, poses, event.getMultiBufferSource(), now);
         poses.popPose();
 
         if (!player.isInvisible()

@@ -78,9 +78,11 @@ public final class ClientPlunge {
             return;
         }
         player.resetFallDistance();
-        if (player.onGround() && player.isAlive()) {
+        if (Plunge.broken(player)) {
+            refused(player);
+        } else if (player.onGround()) {
             land(player, state);
-        } else if (Plunge.broken(player) || state.plungeStuck(player.getY(), PATIENCE)) {
+        } else if (state.plungeStuck(player.getY(), PATIENCE)) {
             refused(player);
         }
     }

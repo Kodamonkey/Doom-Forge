@@ -19,6 +19,7 @@ import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.MobilityState;
 import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.server.ServerEdge;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -45,7 +46,7 @@ public final class ServerPlunge {
     private static final int PATIENCE = 10;
     /** Someone this near the feet has been landed on, whoever they are; further away only rivals are hurt. */
     private static final double UNDERFOOT = 0.7;
-    private static final int DUST = 26;
+    private static final int DUST = 32;
 
     private ServerPlunge() {
     }
@@ -75,12 +76,13 @@ public final class ServerPlunge {
         if (!state.plunging()) {
             return;
         }
-        if (player.onGround() && player.isAlive()) {
+        // Water deep enough to be in it a tick before the ground takes the blow away too.
+        if (Plunge.broken(player)) {
+            giveUp(player);
+        } else if (player.onGround()) {
             land(player);
-        } else if (Plunge.broken(player) || state.plungeStuck(player.getY(), PATIENCE)) {
-            state.endPlunge();
-            player.resetFallDistance();
-            AnimNetwork.stop(player, CombatClips.PLUNGE);
+        } else if (state.plungeStuck(player.getY(), PATIENCE)) {
+            giveUp(player);
         } else {
             // The server's copy of the player falls on its own too: see ServerMobility.request.
             player.setDeltaMovement(player.getDeltaMovement().x, -PlungeConfig.tuning().speed(), player.getDeltaMovement().z);
@@ -92,10 +94,20 @@ public final class ServerPlunge {
     public static boolean landed(ServerPlayer player) {
         MobilityState state = MobilityAttachments.state(player);
         if (state.plunging()) {
-            land(player);
+            if (Plunge.broken(player)) {
+                giveUp(player);
+            } else {
+                land(player);
+            }
             return true;
         }
         return state.recovering(player.level().getGameTime()); // Already seen by tick(), a moment before the packet.
+    }
+
+    private static void giveUp(ServerPlayer player) {
+        MobilityAttachments.state(player).endPlunge();
+        player.resetFallDistance();
+        AnimNetwork.stop(player, CombatClips.PLUNGE);
     }
 
     private static void land(ServerPlayer player) {
@@ -122,6 +134,7 @@ public final class ServerPlunge {
             data.streak.connect(now, ServerGuard.critical(player));
             ServerCombat.showStreak(player);
         }
+        Trophies.shakeGround(player);
     }
 
     /** Hurts everybody around the feet. True if one of them fights the player. */
@@ -133,7 +146,7 @@ public final class ServerPlunge {
         targets.sort(Comparator.comparingDouble(e -> e.getBoundingBox().distanceToSqr(feet)));
         ItemStack weapon = player.getMainHandItem();
         DamageSource source = CombatDamage.strike(level, player);
-        float damage = StrikeMath.shareOf((float) player.getAttributeValue(Attributes.ATTACK_DAMAGE), share);
+        float damage = StrikeMath.shareOf((float) player.getAttributeValue(Attributes.ATTACK_DAMAGE), share) + ServerEdge.bonus(player);
         LivingEntity firstHurt = null;
         float healthTaken = 0;
         boolean rival = false;
@@ -168,6 +181,7 @@ public final class ServerPlunge {
         }
         StrikeExecutor.wearWeapon(player, weapon, firstHurt);
         CombatSounds.CRITICAL_HIT.play(level, player.position());
+        Trophies.connected(player);
         player.causeFoodExhaustion(0.1F);
         player.awardStat(Stats.DAMAGE_DEALT, Math.round(healthTaken * 10.0F));
         return rival;
@@ -194,7 +208,9 @@ public final class ServerPlunge {
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, floor), at.x + x * out, at.y + 0.1,
                         at.z + z * out, 0, x * 1.6, 1.4 + level.random.nextDouble(), z * 1.6, 0.15);
             }
-            level.sendParticles(ParticleTypes.POOF, at.x + x * out, at.y + 0.1, at.z + z * out, 0, x, 0.12, z, 0.16);
+            if (i % 4 == 0) {
+                level.sendParticles(ParticleTypes.POOF, at.x + x * radius * 0.7, at.y + 0.05, at.z + z * radius * 0.7, 0, x, 0.05, z, 0.12);
+            }
         }
         level.sendParticles(CombatParticles.SPARK.get(), at.x, at.y + 0.15, at.z, 14, 0.15, 0.05, 0.15, 0.3);
     }

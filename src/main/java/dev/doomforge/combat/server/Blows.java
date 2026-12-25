@@ -110,7 +110,7 @@ public final class Blows {
     }
 
     /** Someone who fights the player: the streak counts only these, and only these are struck without being aimed at. */
-    static boolean isRival(ServerPlayer player, LivingEntity e) {
+    public static boolean isRival(ServerPlayer player, LivingEntity e) {
         return e instanceof Enemy || e instanceof Player
                 || e instanceof Mob mob && mob.getTarget() == player;
     }

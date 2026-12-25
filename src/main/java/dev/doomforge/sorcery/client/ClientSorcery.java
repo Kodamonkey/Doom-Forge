@@ -49,6 +49,7 @@ public final class ClientSorcery {
 
     private static final Trigger REPULSION = new Trigger(SorceryKeys.REPULSION);
     private static final Trigger AEGIS = new Trigger(SorceryKeys.AEGIS);
+    private static final Trigger ARCANE_EDGE = new Trigger(SorceryKeys.ARCANE_EDGE);
     /** The spells that last as long as their key, in the order they win when pressed in the same tick. */
     private static final Map<Spell, Trigger> HOLDABLE = new EnumMap<>(Map.of(
             Spell.BOLT, new Trigger(SorceryKeys.BOLT),
@@ -95,6 +96,7 @@ public final class ClientSorcery {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         REPULSION.wasDown = false;
         AEGIS.wasDown = false;
+        ARCANE_EDGE.wasDown = false;
         HOLDABLE.values().forEach(trigger -> trigger.wasDown = false);
         letGo();
         ticksSinceCast = Integer.MAX_VALUE;
@@ -110,6 +112,7 @@ public final class ClientSorcery {
         // Every key is read every tick, so that no click waits for the next one.
         boolean repulsion = REPULSION.pressed();
         boolean aegis = AEGIS.pressed();
+        boolean edge = ARCANE_EDGE.pressed();
         Spell pressed = null;
         for (Map.Entry<Spell, Trigger> entry : HOLDABLE.entrySet()) {
             if (entry.getValue().pressed() && pressed == null) {
@@ -128,6 +131,9 @@ public final class ClientSorcery {
         }
         if (aegis) {
             tapCast(player, Spell.AEGIS);
+        }
+        if (edge) {
+            tapCast(player, Spell.ARCANE_EDGE);
         }
         if (held != null) {
             heldTicks++;
@@ -216,7 +222,7 @@ public final class ClientSorcery {
                 }
                 farnessSeenUp = up;
             }
-            case AEGIS, REPULSION -> throw new IllegalStateException("Not a held spell: " + held);
+            case AEGIS, REPULSION, ARCANE_EDGE -> throw new IllegalStateException("Not a held spell: " + held);
         }
     }
 
@@ -244,7 +250,7 @@ public final class ClientSorcery {
                 SorceryAttachments.state(player).dropFarness(SorceryStats.tuning(player));
                 letGo();
             }
-            case AEGIS, REPULSION -> throw new IllegalStateException("Not a held spell: " + held);
+            case AEGIS, REPULSION, ARCANE_EDGE -> throw new IllegalStateException("Not a held spell: " + held);
         }
     }
 
@@ -339,6 +345,8 @@ public final class ClientSorcery {
                     SorcerySounds.AEGIS_RAISE_PITCH);
             case CONVERGENCE -> player.playSound(SorcerySounds.CONVERGENCE_CAST, SorcerySounds.CONVERGENCE_CAST_VOLUME,
                     SorcerySounds.CONVERGENCE_CAST_PITCH);
+            case ARCANE_EDGE -> player.playSound(SorcerySounds.EDGE_LIGHT.sound(), SorcerySounds.EDGE_LIGHT.volume(),
+                    SorcerySounds.EDGE_LIGHT.pitch());
             case FARNESS -> throw new IllegalStateException("Farness is cast by holding its key");
         }
         SpellGestures.cast(player, spell);
@@ -353,12 +361,14 @@ public final class ClientSorcery {
         castCount++;
     }
 
-    /** Every other reason is seen on the bars or in the hand; this one would look like a broken key. */
+    /** Every other reason is seen on the bars or in the hand; these would look like a broken key. */
     private static void explain(LocalPlayer player, Spell spell, CastReject reason) {
         if (reason == CastReject.NOT_LEARNED) {
             player.displayClientMessage(Component.translatable("hint.doomforge.not_learned",
                     Component.translatable("ability.doomforge." + SorceryFacts.ability(spell).name().toLowerCase(Locale.ROOT))),
                     true);
+        } else if (reason == CastReject.NO_WEAPON) {
+            player.displayClientMessage(Component.translatable("hint.doomforge.no_weapon"), true);
         }
     }
 
