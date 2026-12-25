@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "doomforge:ash"
+    },
+    {
+      "item": "doomforge:ash"
+    },
+    {
+      "item": "doomforge:ash"
+    },
+    {
+      "item": "doomforge:ash"
+    },
+    {
+      "tag": "minecraft:coals"
+    }
+  ],
+  "result": {
+    "id": "minecraft:gunpowder",
+    "count": 2
+  }
+}

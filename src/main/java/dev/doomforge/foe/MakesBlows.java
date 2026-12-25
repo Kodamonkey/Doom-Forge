@@ -39,4 +39,9 @@ public interface MakesBlows {
     default int onStagger(int ticks) {
         return ticks;
     }
+
+    /** Degrees it can turn each tick after its target while it warns. A slow one also begins from where it faces. */
+    default float turnPerTick() {
+        return Strikes.TURN_PER_TICK;
+    }
 }

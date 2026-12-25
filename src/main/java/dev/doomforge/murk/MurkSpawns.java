@@ -7,8 +7,10 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.doomforge.DoomForge;
+import dev.doomforge.config.BestiaryConfig;
 import dev.doomforge.murk.core.Band;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,19 +41,27 @@ public final class MurkSpawns extends SimpleJsonResourceReloadListener {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final ResourceLocation DWELLERS = ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "dwellers");
     private static final ResourceLocation WAVES = ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "heart_waves");
-    /** Fights for the heart while the mobs of the fog do not exist. */
+    /** Fights for the heart in place of a mob that is not in the game or is switched off. */
     private static final String STAND_IN = "minecraft:husk";
 
-    /** A pack that lives in the fog: how often it comes compared with the others, and how many at once. */
-    public record Dweller(EntityType<?> type, int weight, int min, int max) {
+    /**
+     * A pack that lives in the fog: how often it comes compared with the others, and how many at once.
+     *
+     * @param with who comes along with them, one entry for each
+     */
+    public record Dweller(EntityType<?> type, int weight, int min, int max, List<EntityType<?>> with) {
+        public Dweller(EntityType<?> type, int weight, int min, int max) {
+            this(type, weight, min, max, List.of());
+        }
     }
 
-    private record DwellerEntry(ResourceLocation type, int weight, int min, int max) {
+    private record DwellerEntry(ResourceLocation type, int weight, int min, int max, List<Band> with) {
         static final Codec<DwellerEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ResourceLocation.CODEC.fieldOf("type").forGetter(DwellerEntry::type),
                 ExtraCodecs.POSITIVE_INT.optionalFieldOf("weight", 1).forGetter(DwellerEntry::weight),
                 ExtraCodecs.POSITIVE_INT.optionalFieldOf("min", 1).forGetter(DwellerEntry::min),
-                ExtraCodecs.POSITIVE_INT.optionalFieldOf("max", 1).forGetter(DwellerEntry::max)
+                ExtraCodecs.POSITIVE_INT.optionalFieldOf("max", 1).forGetter(DwellerEntry::max),
+                BAND.listOf().optionalFieldOf("with", List.of()).forGetter(DwellerEntry::with)
         ).apply(i, DwellerEntry::new));
     }
 
@@ -74,7 +84,7 @@ public final class MurkSpawns extends SimpleJsonResourceReloadListener {
             List<Dweller> found = new ArrayList<>();
             for (DwellerEntry e : entries) {
                 BuiltInRegistries.ENTITY_TYPE.getOptional(e.type)
-                        .ifPresent(t -> found.add(new Dweller(t, e.weight, e.min, Math.max(e.min, e.max))));
+                        .ifPresent(t -> found.add(new Dweller(t, e.weight, e.min, Math.max(e.min, e.max), company(e.with))));
             }
             dwellers = List.copyOf(found);
         });
@@ -93,9 +103,21 @@ public final class MurkSpawns extends SimpleJsonResourceReloadListener {
         }
     }
 
-    /** Those that are in the game. */
+    private static List<EntityType<?>> company(List<Band> bands) {
+        List<EntityType<?>> out = new ArrayList<>();
+        for (Band band : bands) {
+            type(band.type()).ifPresent(t -> out.addAll(Collections.nCopies(band.count(), t)));
+        }
+        return List.copyOf(out);
+    }
+
+    /** Those that are in the game and not switched off. */
     public static List<Dweller> dwellers() {
-        return dwellers;
+        return dwellers.stream().filter(d -> allowed(d.type)).toList();
+    }
+
+    static boolean allowed(EntityType<?> type) {
+        return BestiaryConfig.allows(BuiltInRegistries.ENTITY_TYPE.getKey(type));
     }
 
     /** How many waves a heart has. */
@@ -107,7 +129,7 @@ public final class MurkSpawns extends SimpleJsonResourceReloadListener {
     static List<EntityType<?>> wave(int index) {
         List<Band> wanted = index < waves.size() ? waves.get(index) : List.of();
         List<EntityType<?>> types = new ArrayList<>();
-        for (Band band : Band.present(wanted, id -> type(id).isPresent(), STAND_IN)) {
+        for (Band band : Band.present(wanted, id -> type(id).filter(MurkSpawns::allowed).isPresent(), STAND_IN)) {
             for (int i = 0; i < band.count(); i++) {
                 types.add(type(band.type()).orElse(EntityType.HUSK));
             }

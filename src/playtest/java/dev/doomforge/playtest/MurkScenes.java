@@ -24,6 +24,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -348,7 +349,7 @@ final class MurkScenes {
             count = heart.mobs().size();
             for (var id : heart.mobs()) {
                 if (p.serverLevel().getEntity(id) instanceof Mob mob) {
-                    mob.hurt(p.damageSources().playerAttack(p), 1000);
+                    mob.hurt(p.damageSources().genericKill(), 1000);
                 }
             }
             return null;
@@ -455,8 +456,8 @@ final class MurkScenes {
             move(-45, 0);
         }).at(265, () -> {
             t.check("alone, it sleeps again", phase() == HeartRite.Phase.SEALED, phase());
-            int husks = t.server(p -> p.serverLevel().getEntitiesOfClass(Husk.class, p.getBoundingBox().inflate(90)).size());
-            t.check("and its mobs are gone", husks == 0, husks);
+            int left = t.server(p -> p.serverLevel().getEntitiesOfClass(Monster.class, p.getBoundingBox().inflate(90)).size());
+            t.check("and its mobs are gone", left == 0, left);
         }).at(266, () -> {
             put(at(0, 0, 3), Blocks.AIR.defaultBlockState());
             put(at(0, 0, 3), MurkBlocks.MURK_HEART.get().defaultBlockState());

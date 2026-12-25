@@ -214,5 +214,18 @@
   "forge.doomforge.how.13": "Ancient",
   "forge.doomforge.how.14": "Shattered",
   "forge.doomforge.how.15": "Lonely",
-  "tag.item.doomforge.offhand_over_guard": "Off-hand items used instead of guarding"
+  "tag.item.doomforge.offhand_over_guard": "Off-hand items used instead of guarding",
+  "entity.doomforge.cinderling": "Cinderling",
+  "entity.doomforge.stalker": "Stalker",
+  "entity.doomforge.slag_sentinel": "Slag Sentinel",
+  "entity.doomforge.lantern_wraith": "Lantern Wraith",
+  "entity.doomforge.lantern_orb": "Lantern Orb",
+  "item.doomforge.ash": "Ash",
+  "item.doomforge.vesperite_shard": "Vesperite Shard",
+  "item.doomforge.cinderling_spawn_egg": "Cinderling Spawn Egg",
+  "item.doomforge.stalker_spawn_egg": "Stalker Spawn Egg",
+  "item.doomforge.slag_sentinel_spawn_egg": "Slag Sentinel Spawn Egg",
+  "item.doomforge.lantern_wraith_spawn_egg": "Lantern Wraith Spawn Egg",
+  "death.attack.doomforge.cinder_burst": "%1$s was blown up by a dying %2$s",
+  "death.attack.doomforge.cinder_burst.player": "%1$s was blown up by a dying cinderling while fighting %2$s"
 }

@@ -2,9 +2,12 @@ package dev.doomforge.murk;
 
 import dev.doomforge.config.MurkConfig;
 import dev.doomforge.murk.MurkSpawns.Dweller;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,7 +51,8 @@ public final class MurkDwellers {
             return 0;
         }
         ServerLevel level = player.serverLevel();
-        Set<EntityType<?>> types = kinds.stream().map(Dweller::type).collect(Collectors.toSet());
+        Set<EntityType<?>> types = kinds.stream().flatMap(k -> Stream.concat(Stream.of(k.type()), k.with().stream()))
+                .collect(Collectors.toSet());
         room -= level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(COUNTED),
                 m -> types.contains(m.getType()) && !m.isPersistenceRequired()).size();
         if (room <= 0) {
@@ -57,23 +61,25 @@ public final class MurkDwellers {
         Dweller kind = pick(kinds, level);
         int pack = Math.min(room, kind.min() + level.random.nextInt(kind.max() - kind.min() + 1));
         for (int i = 0; i < TRIES; i++) {
-            BlockPos middle = place(level, MurkSpawns.ring(level.random, player.blockPosition(), NEAREST, FURTHEST), kind);
+            BlockPos middle = place(level, MurkSpawns.ring(level.random, player.blockPosition(), NEAREST, FURTHEST), kind.type());
             if (middle == null || level.hasNearbyAlivePlayer(middle.getX(), middle.getY(), middle.getZ(), NEAREST - 4)) {
                 continue;
             }
+            List<EntityType<?>> all = new ArrayList<>(Collections.nCopies(pack, kind.type()));
+            kind.with().stream().filter(MurkSpawns::allowed).limit(room - pack).forEach(all::add);
             int came = 0;
-            for (int j = 0; j < pack; j++) {
-                BlockPos at = j == 0 ? middle : place(level, middle.offset(level.random.nextInt(5) - 2, 0,
-                        level.random.nextInt(5) - 2), kind);
-                came += at != null && MurkSpawns.spawn(level, kind.type(), at, MobSpawnType.NATURAL) != null ? 1 : 0;
+            for (EntityType<?> type : all) {
+                BlockPos at = came == 0 ? middle : place(level, middle.offset(level.random.nextInt(5) - 2, 0,
+                        level.random.nextInt(5) - 2), type);
+                came += at != null && MurkSpawns.spawn(level, type, at, MobSpawnType.NATURAL) != null ? 1 : 0;
             }
             return came;
         }
         return 0;
     }
 
-    private static BlockPos place(ServerLevel level, BlockPos near, Dweller kind) {
-        BlockPos at = MurkSpawns.ground(level, near, kind.type(), GROUND_REACH);
+    private static BlockPos place(ServerLevel level, BlockPos near, EntityType<?> type) {
+        BlockPos at = MurkSpawns.ground(level, near, type, GROUND_REACH);
         return at != null && Murk.at(level, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5) >= THICK_ENOUGH ? at : null;
     }
 

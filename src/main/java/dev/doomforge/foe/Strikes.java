@@ -51,7 +51,7 @@ public final class Strikes {
             ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "blow_factor");
     /** Ticks between two attacks of the same mob, on top of the rest. */
     private static final int PAUSE = 10;
-    private static final float TURN_PER_TICK = 30;
+    static final float TURN_PER_TICK = 30;
     private static final double GIVE_UP_BEYOND = 12;
     private static final double SPEED_OF_A_STEP = Blow.STEP_TICKS;
     /** Minecraft's own event for the bite of a ravager or a hoglin that hits nobody. */
@@ -99,7 +99,7 @@ public final class Strikes {
         }
         target = at;
         aimedByAi = mob.getTarget() == at;
-        yaw = towardsTarget();
+        yaw = turnPerTick() < TURN_PER_TICK ? mob.getYRot() : towardsTarget();
         cycle.begin(attack);
         Root.STRIKING.hold(mob);
         mob.setDeltaMovement(0, mob.getDeltaMovement().y, 0);
@@ -191,7 +191,7 @@ public final class Strikes {
             begin(cycle.elapsed());
         }
         if (!cycle.locked()) {
-            yaw = Mth.approachDegrees(yaw, towardsTarget(), TURN_PER_TICK);
+            yaw = Mth.approachDegrees(yaw, towardsTarget(), turnPerTick());
         }
         face();
         if (cycle.stepping()) {
@@ -223,6 +223,10 @@ public final class Strikes {
         }
         return target.isAlive() && (!aimedByAi || mob.getTarget() == target)
                 && Turns.distance(mob, target) <= GIVE_UP_BEYOND + cycle.blow().shape().reach();
+    }
+
+    private float turnPerTick() {
+        return mob instanceof MakesBlows m ? m.turnPerTick() : TURN_PER_TICK;
     }
 
     private float towardsTarget() {
