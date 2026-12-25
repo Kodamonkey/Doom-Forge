@@ -120,7 +120,7 @@ final class DungeonScenes {
     }
 
     /** The first place that way where the world has no fog. */
-    private static BlockPos dry(List<Room> rooms, BlockPos from) {
+    static BlockPos dry(List<Room> rooms, BlockPos from) {
         BlockPos at = from;
         while (true) {
             BlockPos here = at;
