@@ -1,0 +1,101 @@
+package dev.doomforge.rival.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.doomforge.rival.core.GormCrust.Way;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.SplittableRandom;
+import org.junit.jupiter.api.Test;
+
+/** His crust, the floor he walks on and what falls on it. */
+class GormBodyTest {
+    private static final GormTuning T = GormTuning.defaults();
+    private static final GormGround HALL = new GormGround(15);
+
+    @Test
+    void littleGetsThroughFromTheFront() {
+        assertEquals(T.shutShare(), GormCrust.share(T, false, Way.PLAIN, false));
+        assertTrue(T.shutShare() < 0.25);
+        for (float more : new float[] {GormCrust.share(T, true, Way.PLAIN, false), GormCrust.share(T, false, Way.PLAIN, true),
+                GormCrust.share(T, false, Way.CRITICAL, false), GormCrust.share(T, false, Way.PLUNGE, false)}) {
+            assertTrue(more >= 3 * T.shutShare(), "" + more);
+        }
+    }
+
+    @Test
+    void openIsNeverWorse() {
+        for (Way way : Way.values()) {
+            for (boolean behind : new boolean[] {false, true}) {
+                assertTrue(GormCrust.share(T, true, way, behind) >= GormCrust.share(T, false, way, behind));
+            }
+        }
+    }
+
+    @Test
+    void behindIsBehind() {
+        assertFalse(GormCrust.behind(1, 0));
+        assertFalse(GormCrust.behind(0, 1));
+        assertFalse(GormCrust.behind(0, 0));
+        assertTrue(GormCrust.behind(-1, 0));
+        assertTrue(GormCrust.behind(-1, 1));
+        assertTrue(GormCrust.behind(-1, -1));
+    }
+
+    @Test
+    void theHallHoldsHim() {
+        assertTrue(HALL.holds(0, 14.5, 1));
+        assertFalse(HALL.holds(0, 15, 1));
+        assertFalse(HALL.holds(13, 13, 1));
+        SplittableRandom dice = new SplittableRandom(1);
+        for (int i = 0; i < 2000; i++) {
+            double x = dice.nextDouble(-30, 30), z = dice.nextDouble(-30, 30);
+            double[] in = HALL.within(x, z, 1);
+            assertTrue(HALL.holds(in[0], in[1], 1), x + " " + z);
+            if (HALL.holds(x, z, 1)) assertEquals(0, Math.hypot(in[0] - x, in[1] - z), 1e-6);
+        }
+    }
+
+    /** He is two blocks wide and has to go between any two of them, and between them and the wall. */
+    @Test
+    void thereIsRoomAroundEveryPillar() {
+        for (double[] foot : GormGround.sixPillars()) {
+            for (int i = 0; i < 64; i++) {
+                double x = foot[0] + Math.sin(i * Math.PI / 32) * 4.2, z = foot[1] + Math.cos(i * Math.PI / 32) * 4.2;
+                assertTrue(HALL.holds(x, z, 1), "beside " + foot[0] + " " + foot[1]);
+                assertTrue(GormGround.sixPillars().stream().noneMatch(p -> GormGround.touches(x - p[0], z - p[1], 1)));
+            }
+        }
+    }
+
+    @Test
+    void theRainLeavesAWayThrough() {
+        SplittableRandom dice = new SplittableRandom(2);
+        for (int fight = 0; fight < 200; fight++) {
+            List<double[]> marks = new ArrayList<>();
+            double x = dice.nextDouble(-10, 10), z = dice.nextDouble(-10, 10);
+            for (int i = 0; i < GormRain.balls(true); i++) {
+                double[] at = GormRain.next(x, z, marks, HALL, () -> (float) dice.nextDouble());
+                if (i == 0) assertNotNull(at);
+                if (at == null) continue;
+                for (double[] other : marks) {
+                    assertTrue(Math.hypot(at[0] - other[0], at[1] - other[1]) >= 2 * GormRain.RADIUS + 1.2);
+                }
+                assertTrue(HALL.holds(at[0], at[1], 0));
+                marks.add(at);
+            }
+        }
+    }
+
+    @Test
+    void theFirstBallFallsWhereItsVictimStood() {
+        double[] at = GormRain.next(3, 4, List.of(), HALL, () -> 0.5f);
+        assertEquals(3, at[0]);
+        assertEquals(4, at[1]);
+        // On foot there is time to be out from under it.
+        assertTrue(GormRain.FALL * 0.216 > 2 * GormRain.RADIUS);
+    }
+}
