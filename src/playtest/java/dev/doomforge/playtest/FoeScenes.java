@@ -120,6 +120,9 @@ final class FoeScenes {
                 gallery("foe-warnings-beasts", new Foe(EntityType.HOGLIN, null, 3, 6, false),
                         new Foe(EntityType.ZOGLIN, null, 3, 6, false), new Foe(EntityType.RAVAGER, null, 2.6, 7, false),
                         new Foe(EntityType.BLAZE, null, 1.8, 5, false)),
+                gallery("foe-warnings-blazes", new Foe(EntityType.BLAZE, null, 1.8, 5, false), new Foe(EntityType.BLAZE, null, 1.8, 5, false),
+                        new Foe(EntityType.BLAZE, null, 1.8, 5, false), new Foe(EntityType.BLAZE, null, 1.8, 5, false),
+                        new Foe(EntityType.BLAZE, null, 1.8, 5, false), new Foe(EntityType.BLAZE, null, 1.8, 5, false)),
                 sequence(), spam(), dash(), stepBack(), stagger(), creeper(), group(), lowFloor(), pillar(), others(), leap(), bow(),
                 cues(), chain(), ownGroup(), defences(), arc(), off(), wave());
     }
