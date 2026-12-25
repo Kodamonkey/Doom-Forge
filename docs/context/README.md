@@ -16,6 +16,7 @@ Esta carpeta es la memoria compartida del proyecto. La leen y la escriben person
 | `pruebas-cuerpo-hechizos-equipo.md` | Cuerpo, hechizos nuevos y equipo: qué juzga el dueño | Al probar; se cierra con esa etapa |
 | `pruebas-etapa-2a.md` | Lista de pruebas en el juego de la Parte 2a para el dueño | Al probar; se marca y se cierra con la Parte 2a |
 | `pruebas-peleas-parte-1.md` | Peleas, Parte 1 (sin Epic Fight, estamina propia): qué juzga el dueño | Al probar; se cierra con esa parte |
+| `pruebas-primera-version.md` | **La lista vigente:** la primera versión de principio a fin, qué juzga el dueño y qué decide | Al probar; se cierra con la primera versión |
 | `research/` | Investigación completa del 2026-12-19, con fuentes y veredictos | No se edita; es un registro |
 
 Fuera de esta carpeta:

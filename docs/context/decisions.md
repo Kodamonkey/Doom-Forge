@@ -74,6 +74,8 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-064 | 2026-12-25 | Construir la primera versión completa, de principio a fin, sin parar entre partes; el diseño queda delegado | Dueño (el pedido y la dirección); asistente (el diseño) | Vigente; el diseño, pendiente de ver por el dueño |
 | D-065 | 2026-12-25 | Cimientos de la primera versión: lo que el diseño no decía de enemigos, guardia, movimiento, fragua, Bruma, lápida y mapa | Asistente (delegado, D-064) | Vigente |
 | D-066 | 2026-12-25 | Segunda tanda de la primera versión: lo que el diseño no decía, o cambió, de armas, mobs, rivales, ruinas, mazmorra y Vhal | Asistente (delegado, D-064) | Vigente; los números, pendientes de ver por el dueño |
+| D-067 | 2026-12-25 | Tercera tanda: los tres guardianes, lo que guía el camino y las correcciones de la revisión | Asistente (delegado, D-064) | Vigente; los números, pendientes de ver por el dueño |
+| D-068 | 2026-12-25 | Reglas que salieron de la revisión final de la primera versión | Asistente (delegado, D-064) | Vigente |
 
 ---
 
@@ -808,3 +810,72 @@ Lo decidieron los agentes que la construyeron, y el asistente al unirla. Los nú
 - Las lápidas de quienes mata un guardián quedan en la entrada.
 
 **Por qué quedan escritas:** cambian números que el dueño leyó en el diseño, o parecen errores si no se sabe que son a propósito.
+
+## D-067 · Tercera tanda: guardianes, camino y correcciones
+
+Lo decidieron los agentes que la construyeron, y el asistente al unirla. Los números están en la configuración, salvo donde se dice.
+
+**Oren**
+
+- Vida 160 (el diseño decía 140): con 140, un buen jugador simulado lo vencía en 60 segundos, el mínimo pedido. Con 160 son 68, y quien juega sin fallos sigue saliendo ileso.
+- Su placa deja pasar el 25 % del daño mientras está de pie. Se le vence con parry, no cambiando golpes.
+- Mientras clava la espada nada lo hiere; después queda de rodillas y abierto. Bajo juramento no hace golpes rojos ni guardia brillante: el juramento invita al parry. Vuelve a los 20 segundos de acabar.
+- Sus primeros tajos son los del Caballero rúnico: lo aprendido con él sirve aquí.
+
+**Ysra**
+
+- Sus velos dejan pasar el 60 % del daño, salvo cuando conjura o está aturdida. Quien la espera donde va a aparecer la deja tambaleando.
+- Apagar la luz no se puede interrumpir, pero mientras lo hace recibe el daño entero.
+- Su Repulsión empuja más que la del Arcanista (no está en la configuración) porque con menos nunca pasaba el borde de la torre.
+- Espera 60 segundos a quien cae y sigue vivo; después vuelve a estar entera.
+
+**Gorm**
+
+- Sus golpes sobre la coraza cerrada entran al 15 %; por la espalda, 60 %; crítico 50 %; picada 80 %; abierto, 100 %. Nunca más de 30 por golpe. Se le abre con los pilares: el parry solo le aparta el brazo.
+- Los pilares crecen de nuevo si la pelea se corta, y esperan a quien esté encima.
+- Solo pelea con quien está en su sala, y solo ellos pueden herirlo.
+
+**Los tres**
+
+- Salir del mundo a mitad de la pelea la termina: el guardián vuelve entero.
+- Quien pelea con un guardián es solo suyo: otro rival no se mete, salvo que lo golpees. Antes, el caballero de la puerta del bastión seguía al jugador hasta el duelo con Oren.
+- Apagado en la configuración, su trampa no despierta nunca, y su sello no se puede ganar en ese mundo.
+
+**El camino**
+
+- La brasa guía elige al guardián por distancia, sellos y habilidades. Gorm cuenta como 1,6 veces más lejos. Busca en segundo plano, hasta 6000 bloques; antes una sola pregunta podía congelar el juego un segundo.
+- Los lugares vencidos siguen en el mapa, apagados. Quien ya tenía habilidades al estrenar esta versión no recibe consejos de principiante.
+- La pregunta de Minecraft por "ajustes experimentales" al crear un mundo se deja: viene de tener una dimensión propia, y no se encontró una forma limpia de evitarla.
+
+**Correcciones que cambian una regla**
+
+- La Descarga hiere aunque acabes de dar un golpe; también la del Arcanista y el orbe devuelto.
+- La onda del Rompeyunques se cubre pero no se para. Las ondas por el suelo no cruzan paredes.
+- La picada también golpea a quien vuela y atraviesas al caer.
+- El parry a Vhal corta también lo que su golpe iba a hacer en el suelo. En su tercera forma descansa 40 ticks tras cada cadena, un descanso que se ve.
+- Cuando el final ha terminado, quien se quede en la sala vuelve a su sitio si baja otro jugador.
+- En Pacífico, un corazón de la Bruma se duerme y empieza de nuevo. Una oleada cuyos mobs se pierden sale otra vez: no cuenta como ganada.
+- El servidor decide la niebla que ve cada jugador.
+- La Fundición cede ante aldeas, puestos de saqueadores y portales. En un mundo ya empezado, las que aún no se generaron pueden cambiar de sitio.
+- Los rivales y guardianes tienen su propia barra de vida, con la postura debajo.
+
+## D-068 · Reglas que salieron de la revisión final
+
+Lo decidió el asistente al corregir lo que encontró la revisión final (D-064).
+
+- **El abanico de Ysra es un solo golpe.** De cerca llegaban sus tres descargas a la vez (19,5 de daño). La Descarga sigue hiriendo aunque acabes de recibir otro golpe (D-067), pero dos descargas del mismo monstruo casi seguidas cuentan como una. Las del jugador no cambian.
+- **Ysra no se deja matar desde la escalera.** Espera a quien cayó, pero si la hieren desde abajo y lo ve, contesta. Volver al borde después de una caída larga no la cura.
+- **Nadie entierra a Gorm.** Si pasa un segundo por debajo de su propio suelo, la escoria tapa el hoyo y lo sube, a él y a quien esté dentro.
+- **Apagar las ruinas o la Fundición en la configuración solo afecta a tierra nueva.** Las que ya están siguen en el mapa y el Ascua guía las encuentra.
+- **El Corazón de Bruma se rompe con el arma en la mano,** menos mientras quede quien lo guarde: ahí el clic es para pelear.
+- **El árbol dice de dónde salen las ascuas** cuando te faltan.
+- **Un blaze no se eleva mientras avisa su golpe de cerca.** Antes podía avisar y pegar por encima de tu cabeza.
+- **La escoria de Gorm nunca cae delante de quien camina.** Si el sitio donde estás ya tiene marca, la siguiente cae a un lado o detrás. Antes podía caer justo donde ibas a pisar.
+- **El arco que avisa de un golpe por la espalda va por encima de los corazones y las barras,** nunca debajo.
+- **La Descarga que alguien carga se ve en su mano desde fuera,** como ya pasaba con la Convergencia.
+- **Un estanque junto a una ruina no se derrama dentro.** La orilla que la toca sube hasta la superficie del agua o la lava.
+- **Donde hay una ruina no nace una laguna de lava.** Una laguna puede empezar en el trozo de mundo vecino y meterse en una ruina ya construida; ni la orilla ni los bloques de la ruina lo evitan. Se reemplazan los dos archivos de Minecraft que las colocan (`lake_lava_surface` y `lake_lava_underground`), iguales salvo por el filtro `doomforge:clear_of_ruins`. Si otro mod también reemplaza esos archivos, vale solo uno de los dos. Solo vale para tierra nueva.
+- **La luz que avisa si un golpe se para o se esquiva va al lado de la cabeza** del Caballero y de Oren, del lado de la espada. Encima, a distancia de espada, la tapaba su barra de vida.
+- **Un rival no se acerca a menos de 1,3 bloques al dar el paso de su golpe.** Más cerca, su cuerpo tapaba la vista de quien se cubre (`MakesBlows.stepsUpTo`).
+- **Vhal golpea por encima de su yunque.** Con él en medio no puede dar el paso de cada golpe, así que alcanza sin moverse lo mismo que alcanzaría dándolo. Antes, quien se quedaba detrás pasaba casi 8 segundos sin recibir nada.
+- **El español vale para todos los países.** Minecraft pasa al inglés, no al español de España, si falta la variante; al compilar se copia el mismo archivo para Argentina, Chile, Ecuador, México, Uruguay y Venezuela.

@@ -145,4 +145,17 @@ Las filas desde "Daño entrante" las leyó un revisor en el código de NeoForge 
   - *Dibujo:* `RenderType.eyes` en una capa se dibuja aunque el cuerpo devuelva null en `getRenderType`. En primera persona, lo que se dibuja sobre el objeto necesita `endBatch()` antes.
   - *Pruebas:* pedir un trabajo al servidor desde otro trabajo del servidor lo congela. `KeyMapping.click` en cada tick cuenta como una pulsación nueva cada vez.
 
+- **2026-12-25, tercera tanda y correcciones.** Igual que arriba: "(leído)" es lo visto en las fuentes; el resto está **comprobado**.
+  - *Configuración:* el archivo del servidor conserva los valores que escribió una versión anterior: un número nuevo no llega a un mundo ya hecho ni a `build/playtest/config`. Bórralo ahí antes de medir.
+  - *IA:* `MoveControl.strafe` solo acepta suelo de tipo `WALKABLE` a la altura de los pies: sobre losas, senderos, tierra labrada, arena de almas, barro o junto al agua deja el paso lateral y camina de frente. `HurtByTargetGoal` ignora un golpe recibido en el tick 0 del mob (deducido). El orden es navegación, `customServerAiStep`, `MoveControl` (leído).
+  - *Entidades:* `Attributes.SCALE` cambia a la vez caja, ojos y dibujo. Quien reaparece lejos descarga el lugar de su muerte, y el mob vuelve como otro objeto de Java: la referencia vieja queda congelada.
+  - *Bloques:* `forceSolidOn()` evita que el agua se lleve un bloque sin colisión. `FallingBlockEntity.fall` con `disableDrop()` no deja nada en el suelo.
+  - *Clic derecho:* con un arma del combo en la mano, la guardia se queda el clic salvo sobre los bloques de la etiqueta `doomforge:use_with_weapon`. Un bloque nuevo que se use con clic derecho tiene que entrar ahí.
+  - *Mundo:* preguntar por una estructura nuestra cuesta de 40 a 130 ms, a veces 1 s; `findValidGenerationPoint` funciona en `Util.backgroundExecutor()`, y `chunkScanner().scanChunk` dice si un chunk guardado la tiene sin cargarlo. `LevelEvent.Load` del mundo normal llega antes de que un mundo nuevo tenga punto de inicio (leído).
+  - *Decoración entre chunks:* las lagunas se ponen en un paso anterior al de las estructuras, pero solo dentro de cada chunk: la laguna de un chunk vecino puede llegar cuando la estructura ya puso su parte, y reemplaza también su aire. `features_cannot_replace` solo protege bloques. Un `PlacementFilter` sí puede mirar `getAllReferences()` de los chunks de alrededor antes de colocar.
+  - *Mundo experimental:* al crear un mundo sale "Warning! These settings are using experimental features", siempre. Una vez aceptado, NeoForge lo guarda y ese mundo no vuelve a preguntar (leído).
+  - *Servidor:* `BlockableEventLoop.tell` pone en cola; `execute` corre en el acto si ya está en ese hilo (leído).
+  - *Dibujo:* poner `deathTime` y `hurtTime` a cero mientras se dibuja quita la caída de lado y el tinte rojo de un jefe que muere.
+  - *Pruebas:* `AdvancementsScreen`, `KeyBindsScreen` y `CreateWorldScreen` pausan el servidor de un solo jugador: la escena tiene que esperar dentro de `until(...)`.
+
 Cuando algo de este archivo se confirme compilando o ejecutando, anótalo aquí con la fecha.

@@ -17,6 +17,31 @@ Plantilla:
 
 ---
 
+## 2026-12-25 · Primera versión, tercera tanda y cierre: guardianes, camino y revisión final
+
+**Quién:** Claude Code, con agentes constructores y revisores
+**Qué se hizo:** unidos en `primera-version` Oren, Ysra y Gorm; el camino (Ascua guía, marcas del mapa, consejos, logros); las correcciones de la revisión anterior; y las de la revisión final. Reglas nuevas en D-067 y D-068. Lista para el dueño: `pruebas-primera-version.md`.
+**Comprobado** (compilado o visto correr):
+- 954 pruebas unitarias; compilación y comprobaciones de las reglas 1 a 3 limpias.
+- `runServer` hasta `Done (5.585s)` con el código final (d09bce0).
+- Partida completa en dos juegos a la vez con 5a899ee: 1565 comprobaciones, 2 fallos (abajo). Después cambiaron dos cosas y se repitieron sus escenas: Vhal junto a su yunque (106 comprobaciones, 0 fallos) y hasta dónde se acercan los rivales al golpear (todos los duelos y guardianes: 318, 0 fallos). La partida completa no se repitió con esos dos cambios.
+- Mundo normal, semilla 42, con sus ruinas y el camino por tramos: 122 comprobaciones, 0 fallos (el código de 5a899ee).
+- El mundo viejo de prueba abre sin perder nada: 10 comprobaciones, 0 fallos.
+- Las 436 láminas de la partida final, miradas por seis agentes en páginas de contacto y a tamaño completo donde algo parecía raro: nada roto; siete detalles señalados, uno del mod (abajo).
+**Falló o quedó raro:**
+- Detrás del yunque de Vhal se podían pasar 155 ticks sin recibir un golpe. Corregido.
+- Un Corazón de Bruma tenía lava dentro. El primer arreglo, subir la orilla, no servía: la laguna venía del chunk vecino, después de excavar. Ahora no nace donde hay una ruina. La prueba solo miraba agua; ahora también lava.
+- La luz de aviso del Caballero y de Oren quedaba, de cerca, detrás de la barra de vida.
+- Oren daba su paso hasta tocar al jugador (0,8 bloques) y su cuerpo tapaba la cámara de quien se cubría. Los rivales se detienen a 1,3.
+- La escoria de Gorm podía caer delante de quien camina.
+- `bestiary-roof` duraba menos de lo que el Acechador puede esperar. Alargada; tres repeticiones bien.
+- `gorm-blows`, sola, falló una vez 19 de 22. Se cree que su sala se descargó y volvió con otro Gorm; no está demostrado. La escena ahora espera a que la sala esté lista y no ha vuelto a pasar.
+- Con dos juegos a la vez pueden fallar a ratos `foundry-jets`, `sworn-ceremony` y `farness-wolf`. En `foundry-upper`, a veces la foto sale antes de que se dibuje la sala de al lado y se ve cielo por la puerta.
+**Nadie lo ha comprobado:** los sonidos, la dificultad con una persona, dos jugadores de verdad, el camino entero en una sola sesión, el modo extremo y la subida a pie a la torre.
+**Sigue:** el juicio del dueño.
+
+---
+
 ## 2026-12-25 · Primera versión, segunda tanda: armas, bestiario, rivales, ruinas, mazmorra y final
 
 **Quién:** Claude Code, con seis agentes constructores y cinco revisores que no habían construido nada de esto
@@ -26,7 +51,7 @@ Plantilla:
 - Un zombi se quedaba 52 ticks quieto frente al jugador antes de su primer golpe, porque el objetivo de ataque de Minecraft descansa 20 ticks entre un acercamiento y otro. Ahora, a menos de 12 bloques, descansa 4; la escena mide 6 ticks.
 - El juego de pruebas se adelantaba a un servidor lento, y un error en una escena cortaba todas las siguientes. Ahora espera al servidor y sigue con la escena que toca.
 - Repetida la partida completa en dos juegos: 1148 comprobaciones, 18 fallos; esas diez escenas, solas, 0 fallos. La causa de casi todos no era la lentitud: una escena de Vhal acaba con el jugador quemado y la siguiente empezaba con un muerto. Ahora el juego de pruebas lo revive antes. `rival-fall` mataba al jugador antes de que empezara el duelo; corregida. Quedan `farness-wolf` y `bestiary-roof`, que dependen de por dónde camine un mob.
-- La revisión confirmó 26 defectos de código (uno grave: Vhal podía cargar por su puerta y caer a la lava) y señaló 21 detalles de imagen. Se corrigen en las ramas `fix/*`.
+- La revisión confirmó 31 defectos de código y descartó 4 (aquí se escribió 26 por error; uno grave: Vhal podía cargar por su puerta y caer a la lava) y señaló 21 detalles de imagen. Se corrigen en las ramas `fix/*`.
 **Sigue:** unir los tres guardianes, el camino y las correcciones; partida completa; el camino entero en un mundo normal; revisión final.
 
 ---
