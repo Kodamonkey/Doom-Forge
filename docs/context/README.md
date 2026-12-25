@@ -50,6 +50,7 @@ Archivos generados a partir de una investigación con verificación adversarial:
 | `2026-12-20-etapa-2.md` | Etapa 2: mobs propios con Epic Fight, guardia y parry en mobs, ataque especial del arma, aparición de día, rebote de proyectiles, esencia. Formato distinto: cada tema trae sus correcciones del verificador primero |
 | `2026-12-21-animaciones-y-combate-fluido.md` | Moverse mientras atacas (regla `stiffComboAttacks` y sus trampas) y animaciones de hechizos: capas, máscaras, formato de clips propios, modo normal y primera persona |
 | `2026-12-21-combate-propio-base-tecnica.md` | Base técnica del combate propio sin Epic Fight: animar el modelo de Steve (cambio de modelo con una línea de *access transformer*), cámara detrás del hombro, clics, golpes, guardia y parry, y cómo convivir con Epic Fight mientras se reemplaza |
+| `2026-12-25-peleas-base-tecnica.md` | Peleas estilo souls, sin Epic Fight: quitarlo del mod, orden de las defensas, cómo pega cada mob de Minecraft y cómo hacer que avise, animar mobs, turnos en grupo, lápida y revancha, rivales, pruebas automáticas de peleas. En español y ya corregido por sus verificadores; al final, los choques resueltos |
 
 Cómo usarlos:
 

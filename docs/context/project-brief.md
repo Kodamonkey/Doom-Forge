@@ -42,7 +42,7 @@ Jugadores de Minecraft Java que ya usan o quieren usar Epic Fight y buscan comba
 
 - No reemplaza el combate de Epic Fight.
 - No es un sistema anti-trampas.
-- No es un mod de construcción de base, NPCs o árbol de habilidades. Eso queda para después de las cuatro etapas.
+- No es un mod de construcción de base ni NPCs. Eso queda para después de las cuatro etapas. (El árbol de habilidades estaba en esta lista; el dueño lo pidió el 2026-12-24, D-061.)
 - No usa nombres, arte ni contenido de juegos existentes.
 
 ## Glosario

@@ -5,6 +5,8 @@
 - **Reemplaza:** la sección 8 ("Etapa 2: enemigos duelistas") del diseño general `2026-12-19-doomforge-design.md`, que estaba a nivel de enfoque.
 - **Incluye:** el diseño de hechicería ya aprobado, `2026-12-20-hechiceria-design.md`, como Parte 2a. Ese documento sigue valiendo tal cual, salvo lo que cambia la sección 6 de este.
 
+> **Reemplazado en parte el 2026-12-25** por `2026-12-25-peleas-design.md` (aprobado): las secciones 8 a 12 (sistema de duelo, Caballero, Arcanista, aparición y mobs de Minecraft). El Filo arcano (sección 7) espera al árbol de habilidades.
+
 ## 1. Intención
 
 El dueño aprobó la hechicería (tres hechizos que salen del jugador) y pidió, el mismo día, aprovechar el momento para:

@@ -17,6 +17,21 @@ Plantilla:
 
 ---
 
+## 2026-12-25 · Diseño de las peleas estilo souls
+
+**Quién:** Claude (asistente) y el dueño, en conversación (24 y 25 de diciembre)
+**Qué se hizo:** sin tocar código.
+- Decisiones del dueño: D-058 a D-062 (todos avisan y pocos duelan, revancha, lápida, minimapa propio, árbol de habilidades y con qué se empieza, orden de construcción).
+- Base técnica: `research/2026-12-25-peleas-base-tecnica.md`, de siete lectores y dos verificadores.
+- Diseño: `docs/superpowers/specs/2026-12-25-peleas-design.md`. Lo revisaron cuatro lectores; sus 31 hallazgos se resolvieron en el texto.
+**Comprobado** (compilado o visto correr): nada; no hubo código.
+**Leído, sin comprobar:** toda la base técnica. Las cuentas de equilibrio de los rivales son cálculos de un revisor.
+**Falló o quedó raro:** la primera versión premiaba aporrear: el empujón impedía que el zombi avisara y bloquear golpes rompía la postura del Caballero. Corregido en el diseño (secciones 7.1, 10.1 y 10.2).
+- El dueño aprobó el diseño el 25 de diciembre.
+**Sigue:** el plan de la Parte 1 (`superpowers:writing-plans`). Construirla espera el visto bueno del dueño y una copia de sus mundos.
+
+---
+
 ## 2026-12-24 · Cuerpo articulado, dos hechizos y equipo propio
 
 **Quién:** Claude (asistente), con varios agentes a la vez, a pedido del dueño (D-051)

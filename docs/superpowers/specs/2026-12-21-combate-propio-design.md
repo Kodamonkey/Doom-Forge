@@ -10,6 +10,8 @@
   - Las Partes 2b a 2e de la Etapa 2 quedan en pausa y se rediseñan sobre este sistema (sección 13, paso 7).
   - La Parte 2a (hechicería) sigue valiendo; solo se le agregan gestos (paso 6).
 
+> **Cambiado en parte el 2026-12-25** por `2026-12-25-peleas-design.md` (aprobado): su sección 6 ajusta la guardia, el parry y el crítico; su sección 12 reemplaza el orden de los pasos 5 y 7.
+
 Las marcas **(decisión del asistente)** señalan lo que el dueño no dijo: son propuestas que puede corregir. Lo demás lo pidió o lo aprobó el dueño en la conversación del 2026-12-21.
 
 ## 1. Intención

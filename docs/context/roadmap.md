@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Última actualización: 2026-12-24.
+Última actualización: 2026-12-25.
 
 ## Estado general
 
@@ -11,6 +11,7 @@
 | 2. Hechicería y duelistas | Hechicería (2a), Filo arcano (2b), Caballero rúnico y sistema de duelo (2c), Arcanista renegado (2d), esquive en mobs de Minecraft (2e) (D-037) | En curso (Parte 2a) | `docs/superpowers/specs/2026-12-20-etapa-2-design.md` (incluye `2026-12-20-hechiceria-design.md`, aprobado) | Uno por parte (D-040). 2a: `docs/superpowers/plans/2026-12-21-etapa-2a-hechiceria.md` |
 | Combate propio | Combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos (D-045, D-046) | En curso (paso 1); diseño aprobado (2026-12-21) | `docs/superpowers/specs/2026-12-21-combate-propio-design.md` | Uno por paso. Paso 1: `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md` |
 | Cuerpo, dos hechizos y equipo | Steve articulado con gestos para cada habilidad; Lejanía y Convergencia con la mano en primera persona; vesperita: herramientas, armas y armadura (D-051, D-053 a D-057) | Construido, revisado y probado por agentes (2026-12-24); falta la opinión del dueño | `docs/superpowers/specs/2026-12-24-cuerpo-hechizos-equipo-design.md` | `docs/superpowers/plans/2026-12-24-cuerpo-hechizos-equipo.md` |
+| Peleas estilo souls | Quitar Epic Fight; guardia, parry y crítico; enemigos que avisan; lápida; Caballero y Arcanista con revancha (D-052, D-058 a D-062) | Diseño aprobado (2026-12-25); plan de la Parte 1 por escribir | `docs/superpowers/specs/2026-12-25-peleas-design.md` | Uno por parte. El primero, solo la Parte 1 |
 | 3. La Bruma | Zonas de niebla, temporizador, Farol de guarda, aparición de mobs, botín | Sin empezar | Sección 9 (a nivel de enfoque) | Por escribir |
 | 4. Primera persona | Indicadores de borde, archivos de punto de vista, opciones de comodidad | Sin empezar | Sección 10 (a nivel de enfoque) | Por escribir |
 
@@ -18,7 +19,7 @@ Diseño: `docs/superpowers/specs/2026-12-19-doomforge-design.md`.
 
 ## El corazón del mod y la etapa que sigue (D-052)
 
-Peleas estilo souls: mobs difíciles, rápidos e inteligentes que se superan por habilidad, con parry, y con espada, magia y movimiento fluyendo como una sola cosa. Lo pidió el dueño el 2026-12-24 y manda sobre las demás prioridades. Es lo siguiente, ahora que "Cuerpo, dos hechizos y equipo" está construido. **Falta el diseño**, repasado con el dueño.
+Peleas estilo souls: mobs difíciles, rápidos e inteligentes que se superan por habilidad, con parry, y con espada, magia y movimiento fluyendo como una sola cosa. Lo pidió el dueño el 2026-12-24 y manda sobre las demás prioridades. Es lo siguiente, ahora que "Cuerpo, dos hechizos y equipo" está construido. El diseño está aprobado; su sección 12 trae el orden, que reemplaza a la tabla de abajo.
 
 | Orden propuesto | Qué | Estado |
 |---|---|---|
@@ -36,7 +37,7 @@ La Etapa 1 está cerrada (2026-12-20). El dueño eligió seguir con la Etapa 2, 
 - **Cambio de rumbo (2026-12-21, D-045, D-046):** DoomForge deja de depender de Epic Fight, de a poco. El diseño del combate propio está escrito y revisado: `docs/superpowers/specs/2026-12-21-combate-propio-design.md`, en la rama `combate-propio`. El dueño lo aprobó el 2026-12-21. **En curso: el paso 1 (combo de espada)**, con el plan `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md`. Orden: combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos, rediseño de enemigos. Las Partes 2b a 2e quedan en pausa hasta el rediseño de enemigos.
 - **Bloquea el cierre del paso 1:** que el dueño juegue la lista corta de `docs/context/pruebas-combate-paso-1.md` y vea las decisiones D-047 a D-050.
 - **Bloquea el cierre de "Cuerpo, dos hechizos y equipo":** que el dueño juegue `docs/context/pruebas-cuerpo-hechizos-equipo.md`, vea D-053 a D-057 y diga si le importa la rueda de gestos de Epic Fight (tecla Y). Está en la rama `cuerpo-hechizos-equipo`, sin juntar con `main`.
-- **Bloquea lo que sigue:** diseñar con el dueño la etapa de peleas (tabla de arriba, D-052). Lo primero a resolver es si el parry va antes o después de la estamina propia y de quitar Epic Fight, que D-046 ponía primero.
+- **Bloquea lo que sigue:** antes de construir la Parte 1 de las peleas (`docs/superpowers/specs/2026-12-25-peleas-design.md`), que el dueño haga una copia de sus mundos y dé el visto bueno para construir.
 - El dueño aprobó el diseño de la Etapa 2 el 2026-12-20 (`docs/superpowers/specs/2026-12-20-etapa-2-design.md`).
 - El código de las Tareas 1 a 6 de la Parte 2a está hecho y revisado (2026-12-21), incluida la revisión final de toda la rama y sus correcciones.
 - **Bloquea el cierre de la Parte 2a:** las pruebas del dueño en el juego de las Tareas 3 a 7 (la Tarea 7 es la matriz completa), en la lista `docs/context/pruebas-etapa-2a.md`. Se le entregan juntas, después de la revisión final, y no tarea por tarea (D-042).
@@ -106,6 +107,8 @@ Ideas aceptadas que todavía no tienen etapa. Cada una pasa por su propia sesió
 | Idea | Qué es | Cuándo | Detalle |
 |---|---|---|---|
 | ~~Hechicería tecnológica~~ | Pasó a la Etapa 2 el 2026-12-20 (D-037, D-038) | | |
+| Árbol de habilidades | En supervivencia, el doble salto, el dash y la magia se ganan; un botón en creativo da todo | Después de la etapa de peleas (propuesto) | D-061 |
+| Minimapa propio | Mapa en pantalla con el estilo del mod: muestra la lápida, el rival que te espera y, más adelante, jefes y la Bruma | Después de la etapa de peleas (propuesto) | D-060 |
 | Hechicería, más adelante | Paso de fase (teletransporte), constructos invocados, armadura con núcleo, guantelete como mejora, y la industria con magia (máquinas que fabrican) que el dueño imagina a largo plazo | Después de la Etapa 2 | D-026, D-037 |
 
 ## Antes de escribir el plan de cada etapa futura

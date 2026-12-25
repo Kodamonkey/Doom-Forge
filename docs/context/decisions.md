@@ -65,6 +65,11 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-055 | 2026-12-24 | Lejanía y Convergencia: reglas que el diseño no fijaba, y la tecla Y | Asistente (delegado, D-051) | Vigente; la tecla Y espera la confirmación del dueño |
 | D-056 | 2026-12-24 | Vesperita, clases de arma y esencia por armadura | Asistente (delegado, D-051) | Vigente |
 | D-057 | 2026-12-24 | Qué corta a qué entre espada, magia y movimiento | Asistente (delegado, D-051) | Vigente; pendiente de ver por el dueño |
+| D-058 | 2026-12-24 | Todos los enemigos se leen; los rivales duros son pocos y nuevos | Dueño | Vigente; el diseño de las peleas está en conversación |
+| D-059 | 2026-12-24 | El rival que te mata te espera ahí, con la vida llena, para la revancha | Dueño | Vigente; el diseño de las peleas está en conversación |
+| D-060 | 2026-12-24 | Al morir, las cosas quedan juntas en una lápida, y un minimapa la muestra | Dueño (el pedido); asistente (detalles, propuestos) | Vigente; el minimapa será propio. Los detalles de la lápida, aprobados con el diseño de las peleas (D-062) |
+| D-061 | 2026-12-24 | Árbol de habilidades: el doble salto, el dash y la magia se ganan en supervivencia; en creativo, un botón los da todos | Dueño (el pedido); asistente (detalles, propuestos) | Vigente; falta su diseño |
+| D-062 | 2026-12-25 | Las peleas se construyen empezando por una completa: parry y zombi que avisa | Dueño (el orden); asistente (el resto del diseño, propuesto) | Vigente; el dueño aprobó el diseño completo el 2026-12-25 |
 
 ---
 
@@ -590,6 +595,67 @@ Orden que propone el asistente, sin confirmar por el dueño:
 
 **Por qué:** salió de la revisión del conjunto. Antes, cargar un hechizo o saltar a mitad de un tajo borraba la animación, pero el golpe hacía daño igual. Es la base de "espada, magia y movimiento como una sola cosa" (D-052).
 **Consecuencia:** un clip nuevo pasa por `PlayerAnimations.start`, que aplica estas reglas. La mano de un hechizo se pide con `PlayerAnimations.gesture`, no con `get`. Escenas en `FlowScenes`.
+
+---
+
+## D-058 · Todos los enemigos se leen, pocos son un duelo
+
+El dueño eligió el 2026-12-24 dónde vive la dificultad de las peleas (D-052): **todos** los enemigos avisan sus golpes y son más listos; los rivales duros de verdad son **pocos y nuevos**.
+
+**Por qué:** hay con quién practicar y a quién temer. Descartadas: que cualquier zombi sea un duelo (salir de noche o buscar minerales se vuelve agotador) y que solo cambien los enemigos nuevos (el resto del mundo se sentiría igual).
+**Consecuencia:** la Parte 2e del diseño de la Etapa 2 (solo un esquive al azar en mobs de Minecraft) se queda corta: esos mobs también necesitan una preparación visible antes de pegar, sin la cual el parry es adivinar. El resto del diseño sigue en conversación con el dueño.
+
+---
+
+## D-059 · El rival que te mata te espera para la revancha
+
+El dueño eligió el 2026-12-24: un rival duro que mata al jugador se queda donde lo mató, con la vida llena, hasta que el jugador vuelva.
+
+**Por qué:** se mejora con práctica (D-052), y eso pide poder repetir la pelea. Descartadas por ahora: rivales con ruinas propias (se guarda como idea para los jefes) y un objeto que los convoque.
+**Consecuencia:** reemplaza, solo para ese caso, la "Desaparición" de la sección 11 del diseño de la Etapa 2 (desaparecían como cualquier monstruo). Un rival que no te mató sigue desapareciendo si te alejas.
+
+---
+
+## D-060 · Lápida al morir, visible en un minimapa
+
+Pedido del dueño (2026-12-24): que al morir "las cosas queden todas juntas", en una lápida o algo así, y tener un minimapa para verla. Responde a la pregunta de con qué se vuelve a la revancha (D-059).
+
+Detalles propuestos por el asistente, sin confirmar: vale para cualquier muerte; no se vence; solo la abre su dueño; al tocarla, todo vuelve a su lugar de una vez, con la armadura puesta, para poder pelear en el acto; si la muerte fue en el vacío o en lava, aparece en el último suelo firme.
+
+**Minimapa: propio** (dueño, 2026-12-24: "hagamos uno personalizado [...] para que esté a tono con el mod mío y mis ideas"). Descartados: instalar uno existente (Xaero's Minimap y JourneyMap marcan solos el lugar de la muerte; leído, sin comprobar) y una brújula sin mapa.
+
+Propuesto por el asistente, sin confirmar: el minimapa es un proyecto con su propio diseño y va después de las peleas. Mientras tanto la lápida se encuentra por una columna de luz y un mensaje con el lugar.
+
+---
+
+## D-061 · Árbol de habilidades
+
+Pedido del dueño (2026-12-24), al hablar de qué se gana al vencer a un rival: "comenzar a crear el árbol de habilidades, por ejemplo todo eso del doble jump, dash, magias, podríamos ir ganándolas"; "tener en modo creativo un botón para tenerlas todas, lo anterior aplica solo survival"; "así también hace sentido lo de los enemigos". Lo imagina "estilo enshrouded": es una referencia de estructura y sensación; nombres, arte, distribución y contenido son propios (regla 8).
+
+**Por qué:** da un motivo para buscar a los rivales duros (D-058, D-059) y el tono RPG que pide D-052.
+**Consecuencia:** cambia el resumen del proyecto, que dejaba el árbol para después de las cuatro etapas. Hoy todo está disponible desde el principio; en supervivencia dejará de estarlo.
+
+Propuesto por el asistente, sin confirmar: el árbol es un proyecto con su propio diseño y va justo después de las peleas, que ya se construyen preguntando "¿este jugador tiene esta habilidad?".
+
+**Con qué se empieza** (dueño, 2026-12-25): "lo justo para pelear": combo, guardia, parry y dash en el suelo. Lo aéreo (dash en el aire, doble salto) y toda la magia se ganan. Los enemigos comunes y los rivales se miden contra ese equipo inicial: toda pelea tiene que poder ganarse solo con eso.
+
+**Abierto:** cómo se ganan los puntos.
+
+---
+
+## D-062 · Una pelea completa primero
+
+El dueño eligió el 2026-12-25 el orden de la etapa de peleas: "Parry y zombi que avisa primero; lo pruebas y luego sigo con el resto". Diseño: `docs/superpowers/specs/2026-12-25-peleas-design.md`.
+
+1. Quitar Epic Fight y estamina propia (ya estaba en D-046).
+2. Guardia, parry, racha y crítico, con el zombi que avisa. **Aquí se para** y el dueño juega.
+3. Los demás monstruos y los turnos en grupo.
+4. Lápida, Caballero rúnico y revancha.
+5. Arcanista renegado.
+
+**Por qué:** el parry es el corazón de las peleas y solo se puede ajustar contra alguien que avisa. Descartadas: empezar por el duelo (el enemigo más difícil sobre un parry sin ajustar) y construir por capas (media etapa haciendo parry a ciegas).
+**Consecuencia:** cambia el orden de D-046: la cámara detrás del hombro pasa a después de esta etapa (propuesto por el asistente, aprobado con el diseño).
+**Aprobación:** el dueño aprobó el diseño completo el 2026-12-25, con las propuestas del asistente que trae marcadas, incluidas las de D-060 (lápida) y D-061 (el árbol va después de las peleas).
 
 ---
 
