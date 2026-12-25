@@ -289,6 +289,11 @@ public final class ServerConfig {
                 SECONDARY_DAMAGE.get().floatValue(), COMBAT_SLACK_TICKS.get());
     }
 
+    /** The combat switch alone, for those who ask on every tick. */
+    public static boolean combatEnabled() {
+        return !SPEC.isLoaded() || COMBAT_ENABLED.get();
+    }
+
     /** The combo as this kind of weapon plays it. For a player's hit use {@code CombatWeapons.tuning}. */
     public static ComboTuning combat(WeaponKind kind) {
         WeaponProfile profile = !SPEC.isLoaded() ? WeaponProfile.defaults(kind) : switch (kind) {

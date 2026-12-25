@@ -60,15 +60,6 @@ public final class StrikeCycle {
         return attack != null && tick > blow().windup() - Blow.STEP_TICKS && tick <= blow().windup();
     }
 
-    /** Ticks left until the attack can no longer hit; negative after that. */
-    public int untilLastImpact() {
-        int left = -tick + blow().windup() + active - 1;
-        for (int i = index + 1; i < attack.blows().size(); i++) {
-            left += attack.blows().get(i - 1).recovery() + attack.blows().get(i).windup() + attack.blows().get(i).active() - 1;
-        }
-        return left;
-    }
-
     /** A leap has touched the ground: the rest begins on the next tick. */
     public void endActive() {
         if (phase() == StrikePhase.ACTIVE) active = tick - blow().windup() + 1;

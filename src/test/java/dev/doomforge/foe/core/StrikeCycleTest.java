@@ -106,17 +106,6 @@ class StrikeCycleTest {
     }
 
     @Test
-    void knowsHowLongItStaysDangerous() {
-        StrikeCycle cycle = new StrikeCycle();
-        cycle.begin(FoeKind.VINDICATOR.attack(10, 20, REACH));
-        assertEquals(20, cycle.untilLastImpact());
-        play(cycle, 15);
-        assertEquals(5, cycle.untilLastImpact());
-        play(cycle, 7);
-        assertTrue(cycle.untilLastImpact() < 0);
-    }
-
-    @Test
     void aCutAttackIsOver() {
         StrikeCycle cycle = new StrikeCycle();
         cycle.begin(FoeKind.ZOMBIE.attack(14, 16, REACH));

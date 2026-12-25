@@ -1,0 +1,131 @@
+package dev.doomforge.foe;
+
+import dev.doomforge.foe.core.GroupTurns;
+import dev.doomforge.foe.core.RingRule;
+import java.util.EnumSet;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Waits for its turn around the player, looking at them. For any walking mob that asks for its turn with
+ * {@link Turns#ask}; meanwhile it goes on asking. Give it a priority above the goal that approaches and strikes.
+ */
+public final class WaitTurnGoal extends Goal {
+    /** Neighbours closer than this, in degrees around the player, push each other apart. */
+    private static final double ELBOW_ROOM = 40;
+    private static final int KEEP_WAY_TICKS = 25;
+    private static final double LOOK_AHEAD = 0.9;
+    private static final double SLACK = 1;
+
+    private final PathfinderMob mob;
+    private int way = 1;
+    private int keepWay;
+
+    public WaitTurnGoal(PathfinderMob mob) {
+        this.mob = mob;
+        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    /** The player it waits for, or null when it need not wait or cannot. */
+    @Nullable
+    private ServerPlayer waitsFor(double slack) {
+        if (!(mob.getTarget() instanceof ServerPlayer player) || mob.isPassenger() || Strikes.of(mob).busy()
+                || !Turns.mustWait(mob, player)) {
+            return null;
+        }
+        GroupTurns turns = Turns.of(player);
+        return turns.reachable(mob.level().getGameTime())
+                && Turns.distance(mob, player) <= RingRule.outer(turns.rank(mob.getId())) + slack ? player : null;
+    }
+
+    @Override
+    public boolean canUse() {
+        return waitsFor(0) != null;
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        return waitsFor(SLACK) != null;
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
+    public void start() {
+        mob.getNavigation().stop();
+        way = mob.getRandom().nextBoolean() ? 1 : -1;
+        keepWay = 0;
+    }
+
+    @Override
+    public void stop() {
+        mob.setXxa(0);
+        mob.setZza(0);
+        if (mob.getTarget() != null && !Stagger.active(mob)) {
+            mob.getNavigation().moveTo(mob.getTarget(), 1);
+        }
+    }
+
+    @Override
+    public void tick() {
+        if (!(mob.getTarget() instanceof ServerPlayer player)) {
+            return;
+        }
+        Turns.ask(mob, player, false); // Nobody else does it for the ones whose goal of striking gives way to this one.
+        mob.getLookControl().setLookAt(player, 30, 30);
+        mob.setXxa(0); // Minecraft leaves the last sideways step on.
+        mob.setZza(0);
+        float yaw = (float) (Mth.atan2(player.getZ() - mob.getZ(), player.getX() - mob.getX()) * Mth.RAD_TO_DEG) - 90;
+        mob.setYRot(Mth.approachDegrees(mob.getYRot(), yaw, 20));
+        if (!mob.onGround() || !walkable(mob.position())) {
+            return;
+        }
+        GroupTurns turns = Turns.of(player);
+        if (--keepWay <= 0) {
+            int away = turns.away(mob.getId(), ELBOW_ROOM);
+            way = away != 0 ? away : way;
+            keepWay = KEEP_WAY_TICKS;
+        }
+        double distance = Turns.distance(mob, player);
+        int rank = turns.rank(mob.getId());
+        RingRule.Step step = RingRule.step(distance, rank, way);
+        if (!fits(step, yaw)) {
+            way = -way;
+            keepWay = KEEP_WAY_TICKS;
+            step = RingRule.step(distance, rank, way);
+            if (!fits(step, yaw)) {
+                return;
+            }
+        }
+        if (step != RingRule.Step.STAY) {
+            mob.getMoveControl().strafe(step.forward(), step.around());
+        }
+    }
+
+    /** There is ground to stand on and room for its body where the step goes. */
+    private boolean fits(RingRule.Step step, float yaw) {
+        if (step == RingRule.Step.STAY) {
+            return true;
+        }
+        Vec3 ahead = Vec3.directionFromRotation(0, yaw);
+        // Facing the player, its left is the way in which the angle around them grows.
+        Vec3 to = ahead.scale(step.forward()).add(new Vec3(ahead.z, 0, -ahead.x).scale(step.around()));
+        to = to.normalize().scale(LOOK_AHEAD);
+        return walkable(mob.position().add(to)) && mob.level().noCollision(mob, mob.getBoundingBox().move(to));
+    }
+
+    private boolean walkable(Vec3 at) {
+        return WalkNodeEvaluator.getPathTypeStatic(mob, BlockPos.containing(at.x, mob.getBlockY(), at.z))
+                == PathType.WALKABLE;
+    }
+}

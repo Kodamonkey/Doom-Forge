@@ -1,0 +1,42 @@
+package dev.doomforge.foe;
+
+import dev.doomforge.foe.core.Blow;
+import javax.annotation.Nullable;
+import net.minecraft.sounds.SoundEvent;
+
+/**
+ * Optional, for a mob of our own that strikes through {@link Strikes}: what it adds to its blows. All of it happens
+ * on the server.
+ */
+public interface MakesBlows {
+    /** The warning of a blow begins, also of the second and later ones of a chain. */
+    default void onBlowStart(Blow blow) {
+    }
+
+    /** Every tick from the start of the warning to the end of the rest; {@code elapsed} counts from 1. */
+    default void onBlowTick(Blow blow, int elapsed) {
+    }
+
+    /**
+     * The blow lands: the moment to loose a shot, raise a wave or shake the ground.
+     *
+     * @param hurt it hurt somebody. Blows with a longer active time go on hitting after this
+     */
+    default void onBlowImpact(Blow blow, boolean hurt) {
+    }
+
+    /** The attack is over, or {@code cut} by a parry, a stagger or for lack of a target. */
+    default void onBlowsOver(boolean cut) {
+    }
+
+    /** What is heard when the warning begins, over the sound of its power; null for the common one. */
+    @Nullable
+    default SoundEvent blowSound(Blow blow) {
+        return null;
+    }
+
+    /** Somebody tries to stagger it. Returns for how many ticks it allows it; 0 or less to shrug it off. */
+    default int onStagger(int ticks) {
+        return ticks;
+    }
+}
