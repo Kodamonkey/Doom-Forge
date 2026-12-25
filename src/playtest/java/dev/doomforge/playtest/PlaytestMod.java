@@ -17,6 +17,8 @@ public final class PlaytestMod {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ClientTickEvent.Pre e) -> play.tick());
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> play.frame());
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles e) -> play.turnCamera(e));
-        NeoForge.EVENT_BUS.addListener((CalculateDetachedCameraDistanceEvent e) -> play.placeCamera(e));
+        // Last: an orbit has the last word over the mod's own camera.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,
+                (CalculateDetachedCameraDistanceEvent e) -> play.placeCamera(e));
     }
 }
