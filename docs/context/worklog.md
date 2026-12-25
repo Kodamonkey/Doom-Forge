@@ -27,8 +27,9 @@ Plantilla:
 **Comprobado** (compilado o visto correr): nada; no hubo código.
 **Leído, sin comprobar:** toda la base técnica. Las cuentas de equilibrio de los rivales son cálculos de un revisor.
 **Falló o quedó raro:** la primera versión premiaba aporrear: el empujón impedía que el zombi avisara y bloquear golpes rompía la postura del Caballero. Corregido en el diseño (secciones 7.1, 10.1 y 10.2).
-- El dueño aprobó el diseño el 25 de diciembre.
-**Sigue:** el plan de la Parte 1 (`superpowers:writing-plans`). Construirla espera el visto bueno del dueño y una copia de sus mundos.
+- El dueño aprobó el diseño el 25 de diciembre y pidió el plan de la Parte 1, sin construir.
+- Plan: `docs/superpowers/plans/2026-12-25-peleas-parte-1.md`, seis tareas. Lo revisaron tres lectores contra el código, el juego y los diseños; sus 11 hallazgos distintos están corregidos. El más importante: el aturdido de caída que corta la Lejanía es de Epic Fight y se va con él.
+**Sigue:** que el dueño apruebe el plan, elija cómo construirlo y copie sus mundos (`run/saves`). Los objetos de Epic Fight que haya en ellos desaparecerán.
 
 ---
 
