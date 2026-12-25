@@ -38,15 +38,10 @@ class MobilityRulesTest {
         for (Side side : Side.values())
             assertEquals(BAD_STATE, MobilityRules.decide(DASH, new MobilityState(), facts(15f, 100, GROUNDED, flag), T, side).reason());
     }
-    @ParameterizedTest @EnumSource(value = Flag.class, names = {"ELYTRA_EQUIPPED","MAY_FLY","NATIVE_AIR_JUMP"})
+    @ParameterizedTest @EnumSource(value = Flag.class, names = {"ELYTRA_EQUIPPED","MAY_FLY"})
     void doubleJumpYieldsToOtherAirJumpSources(Flag flag) {
         assertEquals(BAD_STATE, MobilityRules.decide(DOUBLE_JUMP, airborne(5), facts(15f, 100, flag), T, CLIENT).reason());
         assertTrue(MobilityRules.decide(DASH, airborne(5), facts(15f, 100, flag), T, CLIENT).accepted());
-    }
-    @Test void battleModeRequirement() {
-        var strict = T.withRequireBattleMode(true);
-        assertEquals(WRONG_MODE, MobilityRules.decide(DASH, airborne(5), facts(15f, 100), strict, CLIENT).reason());
-        assertTrue(MobilityRules.decide(DASH, airborne(5), facts(15f, 100, BATTLE_MODE), strict, CLIENT).accepted());
     }
     @Test void doubleJumpStillRejectedOnGround() {
         assertEquals(ON_GROUND, MobilityRules.decide(DOUBLE_JUMP, airborne(5), facts(15f, 100, GROUNDED), T, CLIENT).reason());
@@ -78,7 +73,7 @@ class MobilityRulesTest {
         assertEquals(TOO_SOON, MobilityRules.decide(DASH, s, facts(15f, 112, GROUNDED), T, SERVER).reason());
         assertTrue(MobilityRules.decide(DASH, s, facts(15f, 113, GROUNDED), T, SERVER).accepted());
         // Slack larger than the cooldown: never below 0, so the next tick is fine.
-        var tight = new MobilityTuning(false, 1, 1, 0, 3, 5, 2.0f, 3.0f, 0.42, 0.8, 1, 0.25, 8, 0.5, 3);
+        var tight = new MobilityTuning(1, 1, 0, 3, 5, 2.0f, 3.0f, 0.42, 0.8, 1, 0.25, 8, 0.5, 3);
         var t = new MobilityState(); t.record(DASH, 100, tight, true);
         assertTrue(MobilityRules.decide(DASH, t, facts(15f, 101, GROUNDED), tight, SERVER).accepted());
     }

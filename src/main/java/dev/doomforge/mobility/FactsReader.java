@@ -1,6 +1,5 @@
 package dev.doomforge.mobility;
 
-import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.mobility.core.Flag;
 import dev.doomforge.mobility.core.MobilityFacts;
 import dev.doomforge.stamina.Stamina;
@@ -29,15 +28,12 @@ public final class FactsReader {
         if (player.isFallFlying()) flags.add(Flag.GLIDING);
         if (player.isSpectator()) flags.add(Flag.SPECTATOR);
         if (player.getItemBySlot(EquipmentSlot.CHEST).canElytraFly(player)) flags.add(Flag.ELYTRA_EQUIPPED);
-        if (EpicFightBridge.isBattleMode(player)) flags.add(Flag.BATTLE_MODE);
-        if (EpicFightBridge.isMovementLocked(player)) flags.add(Flag.MOVEMENT_LOCKED);
-        if (EpicFightBridge.hasNativeAirJump(player)) flags.add(Flag.NATIVE_AIR_JUMP);
         return new MobilityFacts(flags, Stamina.state(player).amount(), player.level().getGameTime());
     }
 
     /**
      * Cheap per-tick check for landing detection: same result as the GROUNDED, IN_FLUID, CLIMBING
-     * or RIDING flags of {@link #read}, using vanilla calls only (no Epic Fight lookups).
+     * or RIDING flags of {@link #read}, without reading the rest.
      */
     public static boolean groundedForTick(Player player) {
         return player.onGround() || player.isInWater() || player.isInLava()

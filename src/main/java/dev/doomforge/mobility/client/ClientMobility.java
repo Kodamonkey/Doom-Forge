@@ -3,8 +3,6 @@ package dev.doomforge.mobility.client;
 import dev.doomforge.DoomForge;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
-import dev.doomforge.compat.epicfight.EpicFightBridge;
-import dev.doomforge.compat.epicfight.client.EpicFightClientBridge;
 import dev.doomforge.mobility.FactsReader;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.AirControl;
@@ -72,8 +70,8 @@ public final class ClientMobility {
         if (player == null || event.getEntity() != player) {
             return;
         }
-        // Read the key, not event.getInput().jumping: Epic Fight zeroes the latter while it blocks
-        // movement, which would fake a rising edge when an attack ends.
+        // Read the key, not event.getInput().jumping: another mod may clear the latter for a while,
+        // which would fake a rising edge when it stops.
         boolean down = mc.options.keyJump.isDown();
         boolean risingEdge = down && !jumpWasDown;
         jumpWasDown = down;
@@ -84,7 +82,7 @@ public final class ClientMobility {
 
         MobilityTuning tuning = ServerConfig.tuning();
         Input input = event.getInput();
-        float yaw = EpicFightClientBridge.forwardYaw(player);
+        float yaw = player.getYRot();
 
         // A dash ends on entering a fluid, and an air dash also on landing (D-031, D-033).
         // Both end with the normal EXIT clamp.
@@ -114,8 +112,8 @@ public final class ClientMobility {
             }
         }
 
-        // 2. Sustained push. An Epic Fight action (an attack) cuts the dash.
-        if (EpicFightBridge.isMovementLocked(player)) {
+        // 2. Sustained push. Whatever locks the movement cuts the dash.
+        if (facts.has(Flag.MOVEMENT_LOCKED)) {
             DASH.stop();
         }
         Vec3 v = player.getDeltaMovement();
@@ -142,7 +140,7 @@ public final class ClientMobility {
      * 3. Responsive ground movement (D-035) and air control (D-036).
      *
      * <p>A second listener at the lowest priority, so it runs after onMovementInput (after the dash
-     * step) and after Epic Fight's own listener on this event, which can zero or rewrite the input.
+     * step) and after other mods' listeners on this event, which can rewrite the input.
      * It has to run inside this event: LocalPlayer.aiStep fires it, then scales the impulses by 0.2
      * for item use, and then LivingEntity.aiStep jumps and travels. No later client hook comes before
      * travel, so the velocity is set here and the remaining vanilla steps are reproduced exactly.
@@ -198,7 +196,7 @@ public final class ClientMobility {
         }
         boolean hasInput = strafe * strafe + up * up + forward * forward >= 1.0E-7F;
         // Knockback is left alone in the air too, so a hit still pushes.
-        if (player.hurtTime > 0 || !AirControl.allowed(facts, ServerConfig.tuning(), DASH.active(), hasInput)) {
+        if (player.hurtTime > 0 || !AirControl.allowed(facts, DASH.active(), hasInput)) {
             return;
         }
         Dir groundAccel = GroundMotion.inputVector(strafe, up, forward,

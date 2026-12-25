@@ -94,8 +94,8 @@ public final class ClientCombat {
     }
 
     /**
-     * Holding the button on a block makes Minecraft attack it every tick without a click. High priority:
-     * Epic Fight listens at normal priority and skips cancelled events.
+     * Holding the button on a block makes Minecraft attack it every tick without a click. High priority,
+     * so that other mods find it already cancelled.
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {

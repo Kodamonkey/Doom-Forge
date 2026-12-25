@@ -9,7 +9,7 @@ public enum ComboFlag {
     USING_ITEM,
     /** A bolt or Convergence being charged, or Farness held up: the hands are busy. */
     HOLDING_SPELL,
-    /** Another system holds the player's movement or actions. */
+    /** Something holds the player's movement or actions. Nothing sets it until stuns exist. */
     LOCKED,
     /** The push of a dash is still going on. */
     DASHING

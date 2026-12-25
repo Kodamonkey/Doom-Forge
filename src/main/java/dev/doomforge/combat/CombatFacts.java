@@ -1,7 +1,6 @@
 package dev.doomforge.combat;
 
 import dev.doomforge.combat.core.ComboFlag;
-import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import java.util.EnumSet;
@@ -28,9 +27,6 @@ public final class CombatFacts {
         }
         if (holdingSpell) {
             flags.add(ComboFlag.HOLDING_SPELL);
-        }
-        if (EpicFightBridge.isMovementLocked(player)) {
-            flags.add(ComboFlag.LOCKED);
         }
         if (MobilityAttachments.state(player).dashPushActive(player.level().getGameTime(), ServerConfig.tuning())) {
             flags.add(ComboFlag.DASHING);

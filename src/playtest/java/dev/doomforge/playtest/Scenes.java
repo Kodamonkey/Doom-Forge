@@ -2,7 +2,6 @@ package dev.doomforge.playtest;
 
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.core.ComboState;
-import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.MobilityKeys;
@@ -28,7 +27,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import org.lwjgl.glfw.GLFW;
 
 /** Everything the mod does that a player can see. Add a scene with every new feature. */
 final class Scenes {
@@ -48,21 +46,11 @@ final class Scenes {
     }
 
     List<Scene> all() {
-        return List.of(epicFightQuiet(), comboFirstPerson(), comboThirdPerson(), comboArmor(), comboLeftHanded(),
+        return List.of(comboFirstPerson(), comboThirdPerson(), comboArmor(), comboLeftHanded(),
                 comboCrouching(), comboStrafing(), comboStartsOver(), comboSparesFriends(), comboRightAfterDrawing(), swordOnBlocks(),
                 swordFromMining(), swordInCreative(), dashGround(), dashCutsHit(), doubleJump(), dashAir(), boltTap(),
                 boltCharged(), boltCancelledThenSword(), repulsion(), repulsionCutsHit(), aegis(), bars(),
                 deathResets(), combatOff());
-    }
-
-    private Scene epicFightQuiet() {
-        return new Scene("epicfight-quiet").at(0, () -> {
-            t.give(0, new ItemStack(Items.IRON_SWORD));
-            t.tap(GLFW.GLFW_KEY_R);
-        }).at(5, () -> t.tap(GLFW.GLFW_KEY_R)).at(12, () -> {
-            t.check("R does not enter battle mode", !EpicFightBridge.isBattleMode(t.player()), "");
-            t.check("camera stays in first person", keys.getCameraType().isFirstPerson(), keys.getCameraType());
-        }).shots(t, 12);
     }
 
     /** Sword in hand, a husk ahead if asked, and clicks for exactly one whole combo. */
@@ -387,10 +375,15 @@ final class Scenes {
     private Scene combatOff() {
         return new Scene("combat-off").at(-10, () -> {
             t.give(0, new ItemStack(Items.IRON_SWORD));
+            a = t.spawn(EntityType.HUSK, 2.3, 0, false);
             combatEnabled(false);
-        }).at(0, () -> t.tap(GLFW.GLFW_KEY_R)).at(10, () -> t.check("R enters Epic Fight's battle mode again",
-                EpicFightBridge.isBattleMode(t.player()), "")).shots(t, 10).at(12, () -> combatEnabled(true))
-                .at(24, () -> t.check("turning the combo on leaves battle mode", !EpicFightBridge.isBattleMode(t.player()), ""))
-                .shots(t, 24);
+        }).at(0, () -> {
+            before = t.health(a);
+            click();
+        }).shots(t, 2, 4).at(5, () -> {
+            t.check("the sword hits as in Minecraft", t.health(a) < before, t.health(a));
+            t.check("without the combo", !combo().active(), "");
+        }).at(12, () -> combatEnabled(true)).at(30, this::click)
+                .at(33, () -> t.check("the combo is back", combo().active(), "")).shots(t, 33).at(44, () -> { });
     }
 }

@@ -115,11 +115,10 @@ class AirControlTest {
     }
 
     @Test void allowedOnlyAirborneWithInput() {
-        assertTrue(AirControl.allowed(facts(15f, 0), T, false, true));
-        assertFalse(AirControl.allowed(facts(15f, 0, GROUNDED), T, false, true));
-        assertFalse(AirControl.allowed(facts(15f, 0, MOVEMENT_LOCKED), T, false, true));
-        assertFalse(AirControl.allowed(facts(15f, 0), T, true, true));
-        assertFalse(AirControl.allowed(facts(15f, 0), T, false, false));
-        assertFalse(AirControl.allowed(facts(15f, 0), T.withRequireBattleMode(true), false, true));
+        assertTrue(AirControl.allowed(facts(15f, 0), false, true));
+        assertFalse(AirControl.allowed(facts(15f, 0, GROUNDED), false, true));
+        assertFalse(AirControl.allowed(facts(15f, 0, MOVEMENT_LOCKED), false, true));
+        assertFalse(AirControl.allowed(facts(15f, 0), true, true));
+        assertFalse(AirControl.allowed(facts(15f, 0), false, false));
     }
 }

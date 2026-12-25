@@ -4,13 +4,12 @@ package dev.doomforge.mobility.core;
 public final class AirControl {
     private AirControl() {}
 
-    /** Air control applies: airborne, none of the blocking flags, battle-mode gate passed, no dash running, input pressed. */
-    public static boolean allowed(MobilityFacts facts, MobilityTuning tuning, boolean dashActive, boolean hasInput) {
+    /** Air control applies: airborne, none of the blocking flags, no dash running, input pressed. */
+    public static boolean allowed(MobilityFacts facts, boolean dashActive, boolean hasInput) {
         if (dashActive || !hasInput) return false;
-        if (facts.has(Flag.GROUNDED) || facts.has(Flag.IN_FLUID) || facts.has(Flag.CLIMBING)
+        return !(facts.has(Flag.GROUNDED) || facts.has(Flag.IN_FLUID) || facts.has(Flag.CLIMBING)
                 || facts.has(Flag.RIDING) || facts.has(Flag.FLYING) || facts.has(Flag.GLIDING)
-                || facts.has(Flag.SPECTATOR) || facts.has(Flag.MOVEMENT_LOCKED)) return false;
-        return !tuning.requireBattleMode() || facts.has(Flag.BATTLE_MODE);
+                || facts.has(Flag.SPECTATOR) || facts.has(Flag.MOVEMENT_LOCKED));
     }
 
     /**

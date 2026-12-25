@@ -20,7 +20,6 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class ServerConfig {
     public static final ModConfigSpec SPEC;
 
-    private static final ModConfigSpec.BooleanValue REQUIRE_BATTLE_MODE;
     private static final ModConfigSpec.IntValue MAX_AIR_JUMPS;
     private static final ModConfigSpec.IntValue MAX_AIR_DASHES;
     private static final ModConfigSpec.IntValue MIN_TICKS_BETWEEN_MOVES;
@@ -110,8 +109,6 @@ public final class ServerConfig {
         MobilityTuning d = MobilityTuning.defaults();
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.push("mobility");
-        REQUIRE_BATTLE_MODE = b.comment("Only allow double jump and dash in Epic Fight battle mode. Ignored while combatEnabled is on: nobody enters that mode then.")
-                .define("requireBattleMode", d.requireBattleMode());
         MAX_AIR_JUMPS = b.comment("Double jumps per flight. 0 disables the double jump.")
                 .defineInRange("maxAirJumps", d.maxAirJumps(), 0, 3);
         MAX_AIR_DASHES = b.comment("Dashes per flight started in the air. 0 disables the air dash; the ground dash is not limited by charges.")
@@ -201,7 +198,7 @@ public final class ServerConfig {
 
         ComboTuning c = ComboTuning.defaults();
         b.push("combat");
-        COMBAT_ENABLED = b.comment("Use DoomForge's own sword combo. Off: Minecraft and Epic Fight fight as they always did.")
+        COMBAT_ENABLED = b.comment("Use DoomForge's own sword combo. Off: the sword works as in Minecraft.")
                 .define("combatEnabled", c.enabled());
         List<HitValues> hits = new ArrayList<>();
         for (int i = 0; i < c.hitCount(); i++) {
@@ -245,8 +242,7 @@ public final class ServerConfig {
             return MobilityTuning.defaults();
         }
         return new MobilityTuning(
-                // Nobody can enter Epic Fight's battle mode while DoomForge's combat is on.
-                REQUIRE_BATTLE_MODE.get() && !COMBAT_ENABLED.get(), MAX_AIR_JUMPS.get(), MAX_AIR_DASHES.get(),
+                MAX_AIR_JUMPS.get(), MAX_AIR_DASHES.get(),
                 MIN_TICKS_BETWEEN_MOVES.get(), MIN_AIR_TICKS.get(), SERVER_TIMING_SLACK.get(),
                 DOUBLE_JUMP_COST.get().floatValue(), DASH_COST.get().floatValue(),
                 DOUBLE_JUMP_VELOCITY.get(), DASH_SPEED.get(), DASH_TICKS.get(), DASH_EXIT_SPEED.get(),

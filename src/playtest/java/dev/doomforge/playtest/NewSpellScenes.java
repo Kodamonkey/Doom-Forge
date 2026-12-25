@@ -245,7 +245,7 @@ final class NewSpellScenes {
             return null;
         })).at(34, () -> {
             t.check("a fall still hurts", hp() < 20, hp());
-            t.check("and the stun of it breaks the spell", t.server(p -> !FarnessField.isUp(p)), "");
+            t.check("and Farness stays up", t.server(p -> FarnessField.isUp(p)), "");
             t.release(SorceryKeys.FARNESS);
         });
     }

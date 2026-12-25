@@ -153,9 +153,6 @@ final class Playtest {
             });
             return;
         }
-        if (only.equals(OldWorldScenes.MAKE)) {
-            scenes.add(new OldWorldScenes(this).make());
-        }
         List<Scene> all = new ArrayList<>(new Scenes(this).all());
         all.addAll(new BodyScenes(this).all());
         all.addAll(new SpellScenes(this).all());

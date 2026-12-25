@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * The arcane damage types. They are datapack entries ({@code data/doomforge/damage_type}).
- * None is {@code minecraft:magic}, so Epic Fight's dodge and the DoomForge dash avoid them.
+ * None is {@code minecraft:magic}, so the dash avoids them.
  */
 public final class SorceryDamage {
     /** Repulsion and other area spells. */

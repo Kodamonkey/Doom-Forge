@@ -7,7 +7,6 @@ import dev.doomforge.combat.net.CombatNetwork;
 import dev.doomforge.combat.server.DefenseListener;
 import dev.doomforge.combat.server.ServerCombat;
 import dev.doomforge.command.DebugCommand;
-import dev.doomforge.compat.epicfight.EpicFightSilencer;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.gear.GearAttributes;
@@ -82,6 +81,5 @@ public class DoomForge {
         NeoForge.EVENT_BUS.addListener(ServerFarness::onStartTracking);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onChangedDimension);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, AegisDeflection::onProjectileImpact);
-        EpicFightSilencer.register(() -> ServerConfig.combat().enabled());
     }
 }

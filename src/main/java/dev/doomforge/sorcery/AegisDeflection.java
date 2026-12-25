@@ -28,7 +28,7 @@ public final class AegisDeflection {
     private AegisDeflection() {
     }
 
-    /** Game bus, priority HIGH: runs before Epic Fight's own impact listener (NORMAL). */
+    /** Game bus, priority HIGH: other mods find the impact already cancelled. */
     public static void onProjectileImpact(ProjectileImpactEvent event) {
         if (!(event.getRayTraceResult() instanceof EntityHitResult hit) || !(hit.getEntity() instanceof Player player)) {
             return;

@@ -1,30 +1,24 @@
 package dev.doomforge.mobility.core;
 
 /** Tunable numbers for mobility; the config layer builds one of these. */
-public record MobilityTuning(boolean requireBattleMode, int maxAirJumps, int maxAirDashes,
+public record MobilityTuning(int maxAirJumps, int maxAirDashes,
         int minTicksBetweenMoves, int minAirTicks, int serverTimingSlack,
         float doubleJumpCost, float airDashCost, double doubleJumpVelocity,
         double dashSpeed, int dashTicks, double dashExitSpeed, int dashIFrameTicks,
         double airResponsiveness, int groundDashCooldownTicks) {
 
     public static MobilityTuning defaults() {
-        return new MobilityTuning(false, 1, 1, 4, 3, 2, 2.0f, 3.0f, 0.42, 0.8, 6, 0.25, 8, 0.5, 15);
-    }
-
-    public MobilityTuning withRequireBattleMode(boolean value) {
-        return new MobilityTuning(value, maxAirJumps, maxAirDashes, minTicksBetweenMoves, minAirTicks,
-                serverTimingSlack, doubleJumpCost, airDashCost, doubleJumpVelocity, dashSpeed, dashTicks,
-                dashExitSpeed, dashIFrameTicks, airResponsiveness, groundDashCooldownTicks);
+        return new MobilityTuning(1, 1, 4, 3, 2, 2.0f, 3.0f, 0.42, 0.8, 6, 0.25, 8, 0.5, 15);
     }
 
     public MobilityTuning withCharges(int maxAirJumps, int maxAirDashes) {
-        return new MobilityTuning(requireBattleMode, maxAirJumps, maxAirDashes, minTicksBetweenMoves, minAirTicks,
+        return new MobilityTuning(maxAirJumps, maxAirDashes, minTicksBetweenMoves, minAirTicks,
                 serverTimingSlack, doubleJumpCost, airDashCost, doubleJumpVelocity, dashSpeed, dashTicks,
                 dashExitSpeed, dashIFrameTicks, airResponsiveness, groundDashCooldownTicks);
     }
 
     public MobilityTuning withMinTicks(int minTicksBetweenMoves) {
-        return new MobilityTuning(requireBattleMode, maxAirJumps, maxAirDashes, minTicksBetweenMoves, minAirTicks,
+        return new MobilityTuning(maxAirJumps, maxAirDashes, minTicksBetweenMoves, minAirTicks,
                 serverTimingSlack, doubleJumpCost, airDashCost, doubleJumpVelocity, dashSpeed, dashTicks,
                 dashExitSpeed, dashIFrameTicks, airResponsiveness, groundDashCooldownTicks);
     }
