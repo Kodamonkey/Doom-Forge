@@ -6,6 +6,7 @@ import dev.doomforge.foe.GroundWave;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.StrikeGoal;
 import dev.doomforge.foe.Strikes;
+import dev.doomforge.foe.Turns;
 import dev.doomforge.foe.WaitTurnGoal;
 import dev.doomforge.foe.client.ThreatArcs;
 import dev.doomforge.foe.core.Attack;
@@ -28,6 +29,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,7 +46,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
@@ -116,7 +120,7 @@ final class FoeScenes {
                 gallery("foe-warnings-beasts", new Foe(EntityType.HOGLIN, null, 3, 6, false),
                         new Foe(EntityType.ZOGLIN, null, 3, 6, false), new Foe(EntityType.RAVAGER, null, 2.6, 7, false),
                         new Foe(EntityType.BLAZE, null, 1.8, 5, false)),
-                sequence(), spam(), dash(), stepBack(), stagger(), creeper(), group(), pillar(), others(), leap(), bow(),
+                sequence(), spam(), dash(), stepBack(), stagger(), creeper(), group(), lowFloor(), pillar(), others(), leap(), bow(),
                 cues(), chain(), ownGroup(), defences(), arc(), off(), wave());
     }
 
@@ -471,6 +475,59 @@ final class FoeScenes {
             String where = t.server(p -> pack.stream().map(m -> String.format("%.1f", m.distanceTo(p))).toList().toString());
             t.check("the others stay near", t.server(p -> pack.stream().allMatch(m -> m.distanceTo(p) < 7)), where);
         });
+    }
+
+    /** The ones that wait walk around the player on a village path or on slabs as they do on grass, which comes first. */
+    private Scene lowFloor() {
+        Map<BlockPos, BlockState> old = new HashMap<>();
+        Map<Integer, Vec3> last = new HashMap<>();
+        double[] walked = new double[2];
+        Scene scene = new Scene("foe-low-floor").at(-10, () -> {
+            night();
+            old.clear();
+            t.orbit(20, 50, 9);
+        });
+        List<Block> floors = List.of(Blocks.GRASS_BLOCK, Blocks.DIRT_PATH, Blocks.STONE_SLAB);
+        for (int i = 0; i < floors.size(); i++) {
+            Block floor = floors.get(i);
+            int at = i * 200;
+            scene.at(at, () -> {
+                t.server(p -> {
+                    pack.forEach(Entity::discard);
+                    return null;
+                });
+                pack.clear();
+                last.clear();
+                walked[0] = 0;
+                walked[1] = 0;
+                t.server(p -> {
+                    BlockPos feet = BlockPos.containing(t.x, t.y, t.z);
+                    BlockPos.betweenClosed(feet.offset(-9, -1, -9), feet.offset(9, -1, 9)).forEach(b -> {
+                        old.putIfAbsent(b.immutable(), p.serverLevel().getBlockState(b));
+                        p.serverLevel().setBlock(b, floor.defaultBlockState(), 2);
+                    });
+                    return null;
+                });
+                for (int j = 0; j < 6; j++) {
+                    pack.add(foe(EntityType.ZOMBIE, 5 + j % 2 * 2, j * 1.2 - 3, null));
+                }
+            }).during(at + 60, at + 195, () -> t.server(p -> {
+                for (Mob m : pack) {
+                    Vec3 before = last.put(m.getId(), m.position());
+                    double apart = Math.hypot(m.getX() - p.getX(), m.getZ() - p.getZ());
+                    if (before != null && !Strikes.of(m).busy() && Turns.mustWait(m, p) && apart > 3 && apart < 5.2) {
+                        walked[0] += before.distanceTo(m.position()) > 0.01 ? 1 : 0;
+                        walked[1]++;
+                    }
+                }
+                return null;
+            })).at(at + 90, () -> t.shot("floor" + at)).at(at + 196, () -> t.check("they walk around on " + floor,
+                    walked[1] > 100 && walked[0] / walked[1] > 0.6, walked[0] + " of " + walked[1] + " ticks"));
+        }
+        return scene.at(floors.size() * 200, () -> t.server(p -> {
+            old.forEach((b, state) -> p.serverLevel().setBlock(b, state, 2));
+            return null;
+        }));
     }
 
     /** Nobody walks around a player who cannot be reached. */

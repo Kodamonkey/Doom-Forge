@@ -1,14 +1,12 @@
 package dev.doomforge.rival;
 
+import dev.doomforge.foe.Footing;
 import dev.doomforge.rival.core.Plan;
 import dev.doomforge.rival.core.RivalBody;
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
-import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 
 /** The steps of a rival: around its opponent, away and aside, at a real speed and never off a ledge or into fire. */
@@ -49,6 +47,19 @@ final class RivalFeet extends MoveControl {
         strafe((float) (forward / length), (float) (left / length));
         double attribute = Math.max(1.0E-3, rival.getAttributeBaseValue(Attributes.MOVEMENT_SPEED));
         speedModifier = blocksPerSecond / 20 / (GRIP * attribute);
+    }
+
+    /** Minecraft's own asks about the block its feet are in: on a slab or a path it finds a wall and walks straight ahead. */
+    @Override
+    public void tick() {
+        if (operation != Operation.STRAFE) {
+            super.tick();
+            return;
+        }
+        operation = Operation.WAIT;
+        rival.setSpeed((float) (speedModifier * rival.getAttributeValue(Attributes.MOVEMENT_SPEED)));
+        rival.setZza(strafeForwards);
+        rival.setXxa(strafeRight);
     }
 
     boolean dodging() {
@@ -101,7 +112,7 @@ final class RivalFeet extends MoveControl {
         rival.setXxa(0);
         rival.setZza(0);
         face(target);
-        if (!rival.onGround()) {
+        if (!rival.onGround() && !rival.isInWater()) {
             return;
         }
         if (--keepWay <= 0) {
@@ -140,17 +151,7 @@ final class RivalFeet extends MoveControl {
     /** There is room for its body and ground to stand on that way. */
     private boolean fits(double forward, double left, double length) {
         Vec3 to = step(forward, left, length);
-        return walkable(rival.position().add(to)) && rival.level().noCollision(rival, rival.getBoundingBox().move(to));
-    }
-
-    /** Also one step up or down. */
-    private boolean walkable(Vec3 at) {
-        BlockPos pos = BlockPos.containing(at.x, rival.getBlockY(), at.z);
-        return standable(pos) || standable(pos.below());
-    }
-
-    private boolean standable(BlockPos pos) {
-        return WalkNodeEvaluator.getPathTypeStatic(rival, pos) == PathType.WALKABLE;
+        return Footing.at(rival, rival.position().add(to), 1) && Footing.room(rival, to);
     }
 
     /** No way back: neither straight nor to either side. */
