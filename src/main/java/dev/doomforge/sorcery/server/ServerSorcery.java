@@ -2,6 +2,7 @@ package dev.doomforge.sorcery.server;
 
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.anim.net.AnimNetwork;
+import dev.doomforge.progress.Abilities;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SpellClips;
@@ -9,6 +10,7 @@ import dev.doomforge.sorcery.SorceryFacts;
 import dev.doomforge.sorcery.core.AimCheck;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.CastDecision;
+import dev.doomforge.sorcery.core.CastReject;
 import dev.doomforge.sorcery.core.CastRules;
 import dev.doomforge.sorcery.core.ConvergenceMath;
 import dev.doomforge.sorcery.core.SorceryService;
@@ -43,13 +45,15 @@ public final class ServerSorcery {
                     // The mark is read and cleared by the bolt's CAST or by giving up; a CAST without a
                     // fresh START_CHARGE is still capped by the real elapsed time.
                     case BOLT -> {
-                        if (!FarnessField.isUp(player)) { // No charging behind the barrier.
+                        if (!Abilities.has(player, SorceryFacts.ability(spell))) {
+                            refuse(player, spell, CastDecision.reject(CastReject.NOT_LEARNED));
+                        } else if (!FarnessField.isUp(player)) { // No charging behind the barrier.
                             startCharge(player, spell, now);
                         }
                     }
                     case CONVERGENCE -> {
                         CastDecision decision = CastRules.mayStart(spell, SorceryAttachments.state(player),
-                                SorceryFacts.read(player), ServerConfig.sorcery());
+                                SorceryFacts.read(player, spell), ServerConfig.sorcery());
                         if (decision.accepted()) {
                             startCharge(player, spell, now);
                         } else {
@@ -93,7 +97,7 @@ public final class ServerSorcery {
         Vec facing = AimCheck.resolve(aim, new Vec(look.x, look.y, look.z), tuning.aimToleranceDegrees());
 
         SorceryState state = SorceryAttachments.state(player);
-        CastDecision decision = SorceryService.cast(spell, charge, state, SorceryFacts.read(player), tuning);
+        CastDecision decision = SorceryService.cast(spell, charge, state, SorceryFacts.read(player, spell), tuning);
         if (!decision.accepted()) {
             refuse(player, spell, decision);
             return decision;

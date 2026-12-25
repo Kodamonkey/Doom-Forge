@@ -2,7 +2,6 @@ package dev.doomforge.sorcery.client;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.config.ClientConfig;
-import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.core.StaminaBar;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryStats;
@@ -58,7 +57,7 @@ public final class EssenceHud {
             return;
         }
         boolean staminaVisible = StaminaBar.visible(ClientConfig.showStaminaBar(), Stamina.state(player).amount(),
-                ServerConfig.stamina().max());
+                Stamina.tuning(player).max());
         int x = graphics.guiWidth() / 2 - BAR_WIDTH / 2;
         int vanillaHeight = Math.max(mc.gui.leftHeight, mc.gui.rightHeight);
         int y = graphics.guiHeight() - EssenceBar.bottomOffset(staminaVisible, vanillaHeight) - BAR_HEIGHT;

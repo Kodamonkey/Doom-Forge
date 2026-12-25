@@ -57,4 +57,20 @@ class CastRulesTest {
             assertFalse(CastRules.mayStart(spell, up, EnumSet.noneOf(CastFlag.class), T).accepted(), spell.name());
         }
     }
+
+    @Test void nothingIsCastBeforeLearningIt() {
+        EnumSet<CastFlag> flags = EnumSet.of(CastFlag.NOT_LEARNED);
+        for (Spell spell : Spell.values()) {
+            assertEquals(CastReject.NOT_LEARNED, CastRules.decide(spell, 40, SorceryState.full(T), flags, T).reason(),
+                    spell.name());
+            assertEquals(CastReject.NOT_LEARNED, CastRules.mayStart(spell, SorceryState.full(T), flags, T).reason(),
+                    spell.name());
+        }
+    }
+
+    @Test void notKnowingASpellIsToldBeforeItsCooldownOrItsPrice() {
+        SorceryState spent = new SorceryState(0f, 0, new int[] {9, 9, 9, 9, 9}, 0, Vec.ZERO);
+        assertEquals(CastReject.NOT_LEARNED,
+                CastRules.decide(Spell.BOLT, 0, spent, EnumSet.of(CastFlag.NOT_LEARNED), T).reason());
+    }
 }

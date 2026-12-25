@@ -2,7 +2,6 @@ package dev.doomforge.mobility.client;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.config.ClientConfig;
-import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.core.StaminaBar;
 import dev.doomforge.stamina.Stamina;
 import net.minecraft.client.DeltaTracker;
@@ -44,7 +43,7 @@ public final class StaminaHud {
             return;
         }
         float stamina = Stamina.state(player).amount();
-        float max = ServerConfig.stamina().max();
+        float max = Stamina.tuning(player).max();
         if (!StaminaBar.visible(ClientConfig.showStaminaBar(), stamina, max)) {
             return;
         }

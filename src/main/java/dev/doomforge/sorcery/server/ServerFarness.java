@@ -63,7 +63,7 @@ public final class ServerFarness {
         if (!FarnessField.isUp(player)) {
             return;
         }
-        if (!state.farnessUp() || !ServerConfig.sorcery().enabled() || !SorceryFacts.read(player).isEmpty()) {
+        if (!state.farnessUp() || !ServerConfig.sorcery().enabled() || !SorceryFacts.read(player, Spell.FARNESS).isEmpty()) {
             drop(player);
             return;
         }

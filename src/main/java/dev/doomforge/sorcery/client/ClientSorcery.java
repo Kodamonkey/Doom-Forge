@@ -10,6 +10,7 @@ import dev.doomforge.sorcery.SorcerySounds;
 import dev.doomforge.sorcery.SorceryStats;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.CastDecision;
+import dev.doomforge.sorcery.core.CastReject;
 import dev.doomforge.sorcery.core.CastRules;
 import dev.doomforge.sorcery.core.SorceryTuning;
 import dev.doomforge.sorcery.core.Spell;
@@ -17,10 +18,12 @@ import dev.doomforge.sorcery.net.SorceryAction;
 import dev.doomforge.sorcery.net.SorceryRejectedPayload;
 import dev.doomforge.sorcery.net.SorceryRequestPayload;
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -150,6 +153,7 @@ public final class ClientSorcery {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
             fizzle(player);
+            explain(player, payload.spell(), payload.reason());
         }
         // Drop the hold of the refused spell too (the fizzle above is enough). A refused aegis or
         // repulsion must not cut short a charge started after it.
@@ -164,9 +168,10 @@ public final class ClientSorcery {
     /** Key down: check that the spell could be cast at all, then tell the server. */
     private static void startHolding(LocalPlayer player, Spell spell) {
         CastDecision decision = CastRules.mayStart(spell, SorceryAttachments.state(player),
-                SorceryFacts.read(player), ServerConfig.sorcery());
+                SorceryFacts.read(player, spell), ServerConfig.sorcery());
         if (!decision.accepted()) {
             fizzle(player);
+            explain(player, spell, decision.reason());
             return;
         }
         held = spell;
@@ -314,9 +319,10 @@ public final class ClientSorcery {
 
     private static void tryCast(LocalPlayer player, Spell spell, int chargeTicks) {
         CastDecision decision = CastRules.decide(spell, chargeTicks, SorceryAttachments.state(player),
-                SorceryFacts.read(player), ServerConfig.sorcery());
+                SorceryFacts.read(player, spell), ServerConfig.sorcery());
         if (!decision.accepted()) {
             fizzle(player);
+            explain(player, spell, decision.reason());
             if (HOLDABLE.containsKey(spell)) {
                 // Its charge is over all the same: the hand comes down, here and for everyone else.
                 SpellGestures.giveUp(player, spell);
@@ -345,6 +351,15 @@ public final class ClientSorcery {
     private static void castAccepted() {
         ticksSinceCast = 0;
         castCount++;
+    }
+
+    /** Every other reason is seen on the bars or in the hand; this one would look like a broken key. */
+    private static void explain(LocalPlayer player, Spell spell, CastReject reason) {
+        if (reason == CastReject.NOT_LEARNED) {
+            player.displayClientMessage(Component.translatable("hint.doomforge.not_learned",
+                    Component.translatable("ability.doomforge." + SorceryFacts.ability(spell).name().toLowerCase(Locale.ROOT))),
+                    true);
+        }
     }
 
     /** A short local fizzle; only this player hears it. */
