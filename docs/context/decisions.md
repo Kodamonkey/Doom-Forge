@@ -71,6 +71,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-061 | 2026-12-24 | Árbol de habilidades: el doble salto, el dash y la magia se ganan en supervivencia; en creativo, un botón los da todos | Dueño (el pedido); asistente (detalles, propuestos) | Vigente; falta su diseño |
 | D-062 | 2026-12-25 | Las peleas se construyen empezando por una completa: parry y zombi que avisa | Dueño (el orden); asistente (el resto del diseño, propuesto) | Vigente; el dueño aprobó el diseño completo el 2026-12-25 |
 | D-063 | 2026-12-25 | Epic Fight fuera del mod; estamina propia y un solo lugar que decide las defensas | Dueño (la salida, D-045, y el plan); asistente (los detalles) | Vigente; los números, pendientes de ver por el dueño |
+| D-064 | 2026-12-25 | Construir la primera versión completa, de principio a fin, sin parar entre partes; el diseño queda delegado | Dueño (el pedido y la dirección); asistente (el diseño) | Vigente; el diseño, pendiente de ver por el dueño |
 
 ---
 
@@ -689,3 +690,14 @@ Qué se decidió, en una o dos frases.
 ```
 
 Y una fila en la tabla del principio.
+
+## D-064 · La primera versión completa, delegada
+
+Pedido del dueño (2026-12-25): "continua hasta terminar todo el mod. Propon mejoras, y crea un mod con core, con ideas creativas y originales siguiendo mi intencion de hacer un Soul + enshrouded + Valheim, desde el movimiento MUY AGIL, hasta las habilidades hechiceria, armas, etc. No es necesario hacerlo gigante, pero si que esta primera version tenga un sentido de principio a fin. Esto incluye agregar mobs, y un MOB final mas dificil que la dragona, ruinas, mazmorras, etc."
+
+**Qué cambia:**
+
+- El diseño es `docs/superpowers/specs/2026-12-25-primera-version-design.md`. Lo escribió el asistente y el dueño todavía no lo vio: todo se puede corregir.
+- Se salta la parada que las peleas tenían después de la Parte 2 para que el dueño ajustara el parry. Las partes 2 a 5 se construyen seguidas, junto con el árbol, la Bruma, las ruinas, la mazmorra y el final.
+- La regla "una etapa, un plan, repasado con el dueño" se cumple con un solo plan para toda la versión, sin el repaso previo.
+- El árbol, el minimapa y la cámara detrás del hombro, que iban después de las peleas, entran en esta versión (cierra lo abierto en D-060 y D-061).
