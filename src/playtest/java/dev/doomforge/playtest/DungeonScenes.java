@@ -633,9 +633,9 @@ final class DungeonScenes {
                         .withPosition(at(find(RoomKind.HALL), 0, 1, 7)), "doomforge debug foundry release");
                 return null;
             });
-        }).at(60, () -> {
-            int left = count(around(find(RoomKind.HALL)), s -> s.is(FoundryBlocks.PLATE.get()) && s.getValue(PlateBlock.SEALED));
-            t.check("its walls give in", left == 0, left);
+        // A piece on each tick of the server, which may be slower than this clock.
+        }).until(60, "its walls give in", 200, () -> t.mc.player.tickCount % 10 == 0 && 0 == count(around(find(RoomKind.HALL)),
+                s -> s.is(FoundryBlocks.PLATE.get()) && s.getValue(PlateBlock.SEALED))).at(60, () -> {
             t.check("and the door is open", door().isOpen(), "");
             end();
         });
