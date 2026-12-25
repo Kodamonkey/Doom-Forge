@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "doomforge:item/ember_flask_3"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "doomforge:empty": 0.01
+      },
+      "model": "doomforge:item/ember_flask_2"
+    },
+    {
+      "predicate": {
+        "doomforge:empty": 0.5
+      },
+      "model": "doomforge:item/ember_flask_1"
+    },
+    {
+      "predicate": {
+        "doomforge:empty": 1.0
+      },
+      "model": "doomforge:item/ember_flask_0"
+    }
+  ]
+}
