@@ -1,6 +1,7 @@
 package dev.doomforge.playtest;
 
 import dev.doomforge.config.MurkConfig;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.murk.Murk;
 import dev.doomforge.murk.MurkAttachments;
 import dev.doomforge.murk.MurkBlocks;
@@ -25,8 +26,14 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 /** The fog, its lantern and its heart. The test world is flat and low, so the fog is put there by hand. */
 final class MurkScenes {
@@ -39,6 +46,7 @@ final class MurkScenes {
     private float health;
     private float breath;
     private int count;
+    private long before;
 
     MurkScenes(Playtest t) {
         this.t = t;
@@ -46,7 +54,7 @@ final class MurkScenes {
 
     List<Scene> all() {
         return List.of(field(), edge(), inside(), night(), climb(), lantern(), breath(), death(), heart(),
-                heartLeftAlone(), dwellers(), golden());
+                heartLeftAlone(), heartNotWon(), heartWither(), settings(), early(), dwellers(), golden());
     }
 
     private Scene scene(String name) {
@@ -407,6 +415,7 @@ final class MurkScenes {
         }).at(108, () -> {
             t.check("and it opens", phase() == HeartRite.Phase.OPEN, phase());
             t.shot("e-open");
+            before = System.currentTimeMillis();
         }).at(125, () -> t.shot("f-open")).during(126, 260, () -> {
             if (t.server(p -> p.serverLevel().getBlockState(pos[0]).is(MurkBlocks.MURK_HEART))) {
                 t.press(t.mc.options.keyAttack);
@@ -418,6 +427,8 @@ final class MurkScenes {
             safe(false);
             boolean broken = t.server(p -> p.serverLevel().getBlockState(pos[0]).isAir());
             t.check("now it breaks", broken, broken);
+            t.check("and what was won is on disk, in case the game dies now", written("level.dat") > before
+                    && written("data/doomforge_murk.dat") > before, written("level.dat") - before);
             t.check("and the fog is gone", thickness(0, 1.6) == 0 && thickness(60, 1.6) == 0, thickness(60, 1.6));
             int ingots = t.server(p -> p.getInventory().countItem(dev.doomforge.gear.GearItems.VESPERITE_INGOT.get())
                     + p.serverLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(8)).stream()
@@ -437,6 +448,17 @@ final class MurkScenes {
             }
             end();
         });
+    }
+
+    /** When a file of the world was last written. */
+    private long written(String file) {
+        return t.server(p -> p.server.getWorldPath(LevelResource.ROOT).resolve(file).toFile().lastModified());
+    }
+
+    /** From 0, or -1 while it sleeps. */
+    private int wave() {
+        return t.server(p -> heartAt(p).phase() == HeartRite.Phase.SEALED ? -1
+                : heartAt(p).saveWithoutMetadata(p.registryAccess()).getInt("wave"));
     }
 
     private void difficulty(Difficulty difficulty) {
@@ -465,13 +487,109 @@ final class MurkScenes {
         }).at(320, () -> {
             t.check("it wakes up again", phase() == HeartRite.Phase.FIGHT, phase());
             difficulty(Difficulty.PEACEFUL);
-        }).at(350, () -> {
-            t.check("peace does not win the fight", phase() == HeartRite.Phase.FIGHT, phase());
-        }).at(550, () -> {
-            t.check("it puts the heart to sleep", phase() == HeartRite.Phase.SEALED, phase());
+        }).at(324, () -> {
+            t.check("peace puts it to sleep, it does not win the fight", phase() == HeartRite.Phase.SEALED, phase());
             difficulty(Difficulty.NORMAL);
+        }).at(330, () -> t.check("and it starts again from the first wave", wave() == 0, wave())).at(331, () -> {
             put(at(0, 0, 3), Blocks.AIR.defaultBlockState());
             safe(false);
+            end();
+        });
+    }
+
+    /** Mobs that are missing, as after the game died in the middle of the fight, have not been killed. */
+    private Scene heartNotWon() {
+        return scene("murk-heart-not-won").at(-11, () -> {
+            safe(true);
+            put(at(0, 0, 3), MurkBlocks.MURK_HEART.get().defaultBlockState());
+        }).at(45, () -> {
+            t.check("it woke up", phase() == HeartRite.Phase.FIGHT, phase());
+            t.server(p -> {
+                heartAt(p).mobs().forEach(id -> p.serverLevel().getEntity(id).discard());
+                return null;
+            });
+        }).at(80, () -> t.check("nobody won anything", wave() == 0, wave())).at(200, () -> {
+            int out = t.server(p -> (int) heartAt(p).mobs().stream().filter(id -> p.serverLevel().getEntity(id) != null).count());
+            t.check("the same wave came out again", wave() == 0 && phase() == HeartRite.Phase.FIGHT && out == 3,
+                    wave() + " " + phase() + " " + out);
+            killWave();
+        }).at(212, () -> {
+            t.check("and killing it does count", wave() == 1, wave());
+            put(at(0, 0, 3), Blocks.AIR.defaultBlockState());
+            safe(false);
+            end();
+        });
+    }
+
+    private Scene heartWither() {
+        return scene("murk-heart-wither").at(0, () -> {
+            put(at(0, 0, 3), MurkBlocks.MURK_HEART.get().defaultBlockState());
+            for (EntityType<?> type : List.of(EntityType.WITHER, EntityType.ENDER_DRAGON)) {
+                boolean can = t.server(p -> p.serverLevel().getBlockState(at(0, 0, 3))
+                        .canEntityDestroy(p.serverLevel(), at(0, 0, 3), type.create(p.serverLevel())));
+                t.check("it withstands " + type.toShortString(), !can, can);
+            }
+            put(at(0, 0, 3), Blocks.AIR.defaultBlockState());
+            end();
+        });
+    }
+
+    private static <T> ModConfigSpec.ConfigValue<T> setting(String name) {
+        return ServerConfig.SPEC.getValues().get("murk." + name);
+    }
+
+    /**
+     * An administrator changes the file while people play. Both sides read the same settings here, but a client on a
+     * dedicated server keeps those of when it joined: it has to go by what the server says.
+     */
+    private Scene settings() {
+        return scene("murk-settings").at(-11, () -> {
+            see(8);
+            fog(0, 80);
+        }).at(20, () -> {
+            setting("enabled").set(false);
+            t.check("a client only believes the server", Murk.at(t.mc.level, t.x, t.y + 1.6, t.z) > 0.9,
+                    Murk.at(t.mc.level, t.x, t.y + 1.6, t.z));
+            ServerConfig.SPEC.save();
+        }).at(40, () -> {
+            t.check("then both know there is none", thickness(0, 1.6) == 0 && Murk.at(t.mc.level, t.x, t.y + 1.6, t.z) == 0, "");
+            t.shot("off");
+            setting("enabled").set(true);
+            setting("breathSeconds").set(100);
+            ServerConfig.SPEC.save();
+        }).at(100, () -> {
+            t.check("and back again", thickness(0, 1.6) > 0.9 && Murk.at(t.mc.level, t.x, t.y + 1.6, t.z) > 0.9, "");
+            t.check("with a shorter breath", left() < 2000 && left() > 1900, left());
+            t.shot("on-with-less-breath");
+            setting("breathSeconds").set(300);
+            ServerConfig.SPEC.save();
+        }).at(105, this::end);
+    }
+
+    /** What the other levels find when they load, before any land is made. */
+    private static double early = -1;
+    private static BlockPos somewhere;
+
+    private static void onLoad(LevelEvent.Load event) {
+        if (somewhere != null && event.getLevel() instanceof ServerLevel level && level.dimension() == Level.NETHER) {
+            early = Murk.born(somewhere.getX(), somewhere.getZ());
+        }
+    }
+
+    /** The land around the spawn is made before the server says it is starting. */
+    private Scene early() {
+        return scene("murk-early").at(0, () -> {
+            for (int i = 0; somewhere == null && i < 4000; i++) {
+                int far = 400 + i * 4;
+                BlockPos pos = new BlockPos((int) (far * Math.cos(i)), 64, (int) (far * Math.sin(i)));
+                somewhere = Murk.born(pos.getX(), pos.getZ()) > 0.9 ? pos : null;
+            }
+            t.check("this world has fog", somewhere != null, somewhere);
+            NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, MurkScenes::onLoad);
+            t.leaveAndComeBack();
+        }).at(20, () -> {
+            t.check("it is there before the first land", early > 0.9, early);
+            somewhere = null;
             end();
         });
     }

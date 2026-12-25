@@ -145,7 +145,9 @@ final class FireRooms {
             for (int c = -5; c <= 5; c += 10) {
                 p.fill(a, 0, c, a, h - 1, c, Mat.BRICK);
                 p.set(a, 0, c, Mat.PLATE);
-                p.set(a, 2, c, Mat.LAMP_COLD);
+                // Low and lit: what is black shows against them.
+                p.set(a, 1, c, Mat.LAMP);
+                p.set(a, 2, c, Mat.LAMP);
                 p.set(a, 5, c, Mat.LAMP_COLD);
                 p.set(a, h - 1, c, Mat.PLATE);
                 for (Side side : Side.values()) {
@@ -162,6 +164,14 @@ final class FireRooms {
                     p.onSide(side, along, b, W + 1, mouth ? Mat.GRATE : Mat.PLATE);
                     p.onSide(side, along, b, W + 2, mouth ? Mat.LAMP_COLD : s.wall);
                 }
+            }
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            for (int b = 1; b <= 2; b++) {
+                p.set(-4, b, side * (W + 1), Mat.LAMP);
+                p.set(4, b, side * (W + 1), Mat.LAMP);
+                p.set(side * (W + 1), b, -3, Mat.LAMP);
+                p.set(side * (W + 1), b, 6, Mat.LAMP);
             }
         }
         // Just enough to find the way in.

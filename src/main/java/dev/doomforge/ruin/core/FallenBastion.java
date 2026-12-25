@@ -45,6 +45,7 @@ final class FallenBastion {
         tower(first, tallFirst, height);
         tower(second, !tallFirst, height);
         knights();
+        braziers();
         d.wear(0, 0.06);
         d.rubble(0, 0.34);
         Spot entrance = new Spot(0, 0, 23);
@@ -178,6 +179,21 @@ final class FallenBastion {
         }
     }
 
+    /** Between the knights, where no tower took their place. Whoever comes by night sees who else is in there. */
+    private void braziers() {
+        for (int i : new int[] {1, 3, 4, 6, 7, 9}) {
+            double a = Math.PI / 2 + i * 2 * Math.PI / KNIGHTS;
+            int x = (int) Math.round(KNIGHTS_AT * Math.cos(a));
+            int z = (int) Math.round(KNIGHTS_AT * Math.sin(a));
+            if (!c.solid(x, 0, z) && !c.solid(x, 1, z)) {
+                c.put(x, -1, z, Mat.POLISHED);
+                c.put(x, 0, z, Mat.BRAZIER);
+                c.keep(x, 0, z);
+                d.leaveFree(x, 1, z, 0);
+            }
+        }
+    }
+
     /**
      * A round tower on the wall, with a door to the yard and steps along its inside to the walk and to its top. The
      * tall one still has its last floor, with whoever guards the chest; the other ends at the height of the wall.
@@ -215,6 +231,13 @@ final class FallenBastion {
                     if (c.solid(x, y, z)) {
                         c.put(x, y, z, Mat.BARS);
                     }
+                }
+            }
+        }
+        if (tall) { // Its watch lights never went out: by night it is seen from afar.
+            for (int side = 0; side < 4; side++) {
+                for (int y = top - 4; y <= top - 3; y++) {
+                    c.put(cx + 5 * Cell.stepX(side), y, cz + 5 * Cell.stepZ(side), Mat.FIRE);
                 }
             }
         }

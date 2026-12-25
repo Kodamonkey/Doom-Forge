@@ -2,9 +2,9 @@ package dev.doomforge.ruin.foundry;
 
 import dev.doomforge.config.MurkConfig;
 import dev.doomforge.murk.Murk;
+import dev.doomforge.ruin.foundry.core.Depth;
 import dev.doomforge.ruin.foundry.core.FoundryLayout;
 import dev.doomforge.ruin.foundry.core.Room;
-import dev.doomforge.ruin.foundry.core.RoomKind;
 import dev.doomforge.ruin.foundry.core.Rooms;
 import dev.doomforge.ruin.foundry.core.Side;
 import java.util.ArrayList;
@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
@@ -29,11 +30,6 @@ record FoundrySite(List<Room> rooms, BlockPos origin, BlockPos gate) {
     private static final int LAYOUTS = 16;
     /** Blocks the ground under the building may go up and down. */
     private static final int STEEP = 9;
-    /** Rock left over the highest thing of a room. */
-    private static final int COVER = 7;
-    private static final int LEAST_RISE = 12;
-    /** Longer than this, going down is a walk. */
-    private static final int MOST_RISE = 52;
     /** Between the lowest thing and the bottom of the world. */
     private static final int UNDER = 8;
 
@@ -84,28 +80,11 @@ record FoundrySite(List<Room> rooms, BlockPos origin, BlockPos gate) {
     }
 
     private static Optional<FoundrySite> fit(Ground land, FoundryLayout layout, int x, int z, int ground) {
-        int roof = Integer.MAX_VALUE;
-        for (Room room : layout.rooms()) {
-            if (room.kind() == RoomKind.ENTRANCE || room.lower()) {
-                continue;
-            }
-            for (Room.Cell2 cell : room.cells()) {
-                for (int i = 0; i < 5; i++) {
-                    // Its middle and its corners.
-                    int px = x + cell.x() * Room.PITCH + (i == 0 ? 0 : (i & 1) * 2 - 1) * Room.HALF;
-                    int pz = z + cell.z() * Room.PITCH + (i == 0 ? 0 : (i - 1 >> 1) * 2 - 1) * Room.HALF;
-                    int over = land.at(px, pz);
-                    roof = Math.min(roof, over - 1 - COVER);
-                    if (ground - (roof - Rooms.box(room).maxY()) > MOST_RISE) {
-                        return Optional.empty();
-                    }
-                }
-            }
+        OptionalInt deep = Depth.floor(layout.rooms(), ground, (dx, dz) -> land.at(x + dx, z + dz));
+        if (deep.isEmpty()) {
+            return Optional.empty();
         }
-        // Every room of the upper floor is as high as the others.
-        int top = layout.rooms().stream().filter(r -> r.kind() != RoomKind.ENTRANCE && !r.lower())
-                .mapToInt(r -> Rooms.box(r).maxY()).max().orElseThrow();
-        int floor = Math.min(ground - LEAST_RISE, roof - top);
+        int floor = deep.getAsInt();
         int bottom = layout.rooms().stream().mapToInt(r -> Rooms.box(r).minY()).min().orElseThrow();
         if (layout.rooms().stream().anyMatch(room -> foggy(Rooms.box(room), x, floor, z))) {
             return Optional.empty();

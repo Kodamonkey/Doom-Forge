@@ -1,6 +1,7 @@
 package dev.doomforge.progress.client;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.grave.client.MapHud;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.core.Seal;
 import dev.doomforge.progress.net.NoticePayload;
@@ -26,6 +27,8 @@ final class Notices {
     /** Advice takes longer to read than news, and waits until there are none. */
     private static final int HINT_TICKS = 170;
     private static final int HINT_WIDTH = 230;
+    /** Between the words and the end of the band, at least. */
+    private static final int AIR = 4;
     private static final Deque<NoticePayload> WAITING = new ArrayDeque<>();
     private static final Deque<NoticePayload> HINTS = new ArrayDeque<>();
     private static final Ui HUD = new Ui();
@@ -108,9 +111,15 @@ final class Notices {
         ui.graphics.pose().translate(0, 0, 250);
         boolean seals = notice.kind() == NoticePayload.Kind.SEAL;
         int art = seals ? Ui.SEAL + 6 : 14;
-        int half = Math.min(x - 4, Math.max(Math.round(ui.font.width(notice.title()) * titleScale(ui, notice)),
-                ui.font.width(notice.detail())) / 2 + 46);
-        renderBand(ui, x, y, half, art + 38, alpha);
+        // As if it were as tall as it can be: the map must not make it jump.
+        int room = Math.min(x - 4, (int) MapHud.besides(ui.graphics, ui.partial, y, y + art + 58)) - AIR;
+        int words = ui.font.width(notice.title());
+        float scale = words <= room ? 2 : words * 1.5F <= room * 2 ? 1.5F : 1;
+        List<FormattedCharSequence> title = ui.font.split(notice.title(), (int) (room * 2 / scale));
+        List<FormattedCharSequence> detail = ui.font.split(notice.detail(), room * 2);
+        int half = Math.min(room + AIR, Math.max(Math.round(widest(ui, title) * scale), widest(ui, detail)) / 2 + 46);
+        int under = art + 23 + (title.size() - 1) * Ui.LINE;
+        renderBand(ui, x, y, half, under + 5 + detail.size() * Ui.LINE, alpha);
         ui.glow(x, y + art / 2 + 2, 70, 0xFF7A2A, alpha * 0.6F);
         ui.graphics.setColor(1, 1, 1, alpha);
         if (seals) {
@@ -122,8 +131,12 @@ final class Notices {
             ui.ember(x - 4, y + 4, true);
         }
         ui.graphics.setColor(1, 1, 1, 1);
-        ui.big(notice.title(), x, y + art + 3, titleScale(ui, notice), Ui.withAlpha(Ui.GOLD, alpha));
-        ui.centred(notice.detail(), x, y + art + 23, Ui.withAlpha(Ui.BONE, alpha));
+        if (scale > 1) {
+            ui.big(notice.title(), x, y + art + (scale == 2 ? 3 : 5), scale, Ui.withAlpha(Ui.GOLD, alpha));
+        } else {
+            ui.centredParagraph(notice.title(), x, y + art + 7, room * 2, Ui.withAlpha(Ui.GOLD, alpha));
+        }
+        ui.centredParagraph(notice.detail(), x, y + under, room * 2, Ui.withAlpha(Ui.BONE, alpha));
         ui.graphics.pose().popPose();
     }
 
@@ -135,20 +148,19 @@ final class Notices {
             return;
         }
         int x = ui.width / 2;
-        int most = Math.min(HINT_WIDTH, ui.width - 40);
+        int room = Math.min(x - 4, (int) MapHud.besides(ui.graphics, ui.partial, y, y + 50)) - AIR;
+        int most = Math.min(HINT_WIDTH, room * 2);
         List<FormattedCharSequence> lines = ui.font.split(hint.detail(), most);
-        int text = lines.stream().mapToInt(ui.font::width).max().orElse(0);
         ui.graphics.pose().pushPose();
         ui.graphics.pose().translate(0, 0, 250);
-        renderBand(ui, x, y, Math.min(x - 2, Math.max(text, ui.font.width(hint.title())) / 2 + 60), 19 + lines.size() * Ui.LINE, alpha);
+        renderBand(ui, x, y, Math.min(room + AIR, Math.max(widest(ui, lines), ui.font.width(hint.title())) / 2 + 60), 19 + lines.size() * Ui.LINE, alpha);
         ui.centred(hint.title(), x, y + 5, Ui.withAlpha(Ui.GOLD, alpha));
         ui.centredParagraph(hint.detail(), x, y + 17, most, Ui.withAlpha(Ui.BONE, alpha));
         ui.graphics.pose().popPose();
     }
 
-    /** Twice as large if it fits. */
-    private static float titleScale(Ui ui, NoticePayload notice) {
-        return ui.font.width(notice.title()) * 2 <= ui.width - 40 ? 2 : 1;
+    private static int widest(Ui ui, List<FormattedCharSequence> lines) {
+        return lines.stream().mapToInt(ui.font::width).max().orElse(0);
     }
 
     /** A dark band that fades towards its sides, between two threads of hot metal. */

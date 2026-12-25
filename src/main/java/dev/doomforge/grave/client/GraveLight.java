@@ -53,6 +53,8 @@ public final class GraveLight {
     private static final float THINNEST = 0.024F;
     /** Closer than this the light fades, or it would fill the eyes of whoever comes for it. */
     private static final double CLEAR = 6;
+    /** Blocks the foot of a very distant one goes down. */
+    private static final double SUNK = 12;
     private static final float SCALE = 1.2F;
     private static final double STONE_RANGE = 96;
     private static final double SPARK_RANGE = 24;
@@ -194,7 +196,8 @@ public final class GraveLight {
         float sideX = far < 0.01 ? 1 : (float) (-z / far);
         float sideZ = far < 0.01 ? 0 : (float) (x / far);
         poses.pushPose();
-        poses.translate(x, y + 1.1, z);
+        // Brought closer it would start over the line of the ground: lower down, the land hides its foot.
+        poses.translate(x, y + 1.1 * scale - SUNK * (1 - scale), z);
         PoseStack.Pose pose = poses.last();
         VertexConsumer soft = buffers.getBuffer(BEAM);
         ribbon(soft, pose, sideX * half * 2.2F, sideZ * half * 2.2F, GREEN, 0.34F * near, time);

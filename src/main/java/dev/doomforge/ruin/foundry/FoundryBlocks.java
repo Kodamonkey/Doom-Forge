@@ -67,8 +67,9 @@ public final class FoundryBlocks {
                 .requiresCorrectToolForDrops();
     }
 
+    /** Solid also when open: water must not wash away the block that remembers the hall. */
     private static BlockBehaviour.Properties door() {
-        return iron().strength(-1.0F, UNBREAKABLE).noLootTable().noOcclusion().pushReaction(PushReaction.BLOCK)
+        return iron().strength(-1.0F, UNBREAKABLE).noLootTable().noOcclusion().forceSolidOn().pushReaction(PushReaction.BLOCK)
                 .isValidSpawn((s, l, p, e) -> false).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false);
     }
 

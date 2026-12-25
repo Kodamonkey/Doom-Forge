@@ -103,6 +103,13 @@ public final class MapHud {
                 MapConfig.size() * mode.scale).lowered(Mth.lerp(partial, rowsBefore, rows), MapConfig.corner());
     }
 
+    /** Half the width of the widest thing in the middle of the view, between those heights, that does not touch the map. */
+    public static double besides(GuiGraphics graphics, float partial, int top, int bottom) {
+        double half = graphics.guiWidth() / 2.0;
+        MapLayout map = layout(graphics, partial);
+        return map == null ? half : Math.min(half, map.besides(half, top, bottom));
+    }
+
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();

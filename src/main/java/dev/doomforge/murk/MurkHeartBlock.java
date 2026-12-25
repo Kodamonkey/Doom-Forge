@@ -3,6 +3,7 @@ package dev.doomforge.murk;
 import com.mojang.serialization.MapCodec;
 import dev.doomforge.config.MurkConfig;
 import dev.doomforge.murk.core.HeartRite;
+import dev.doomforge.progress.WorldSaves;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -127,6 +128,7 @@ public final class MurkHeartBlock extends BaseEntityBlock {
                 && level.getBlockEntity(pos) instanceof MurkHeartEntity heart) {
             Murk.clear(serverLevel, pos, MurkConfig.heartRadius(), Murk.Clearing.HEART);
             heart.reward(serverLevel, player);
+            WorldSaves.soon(serverLevel.getServer());
         }
         return gone;
     }

@@ -2,6 +2,8 @@ package dev.doomforge.ruin;
 
 import dev.doomforge.ruin.core.Cell;
 import dev.doomforge.ruin.core.Mat;
+import dev.doomforge.ruin.foundry.FoundryBlocks;
+import dev.doomforge.ruin.foundry.LampBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.tags.BlockTags;
@@ -45,6 +47,7 @@ final class RuinBlocks {
             case IRON -> RuinRegistry.DARK_IRON.get().defaultBlockState();
             case RUNE -> RuinRegistry.EMBER_RUNES.get().defaultBlockState();
             case GREEN_RUNE -> RuinRegistry.VEILED_RUNES.get().defaultBlockState();
+            case FIRE -> FoundryBlocks.LAMP.get().defaultBlockState().setValue(LampBlock.LIT, true);
             case PILLAR -> lying(Blocks.POLISHED_BASALT, side, flag);
             case GRAVEL -> Blocks.GRAVEL.defaultBlockState();
             case COAL -> Blocks.COAL_BLOCK.defaultBlockState();
@@ -62,6 +65,7 @@ final class RuinBlocks {
             case CHAIN -> lying(Blocks.CHAIN, side, flag);
             case ANVIL -> Blocks.DAMAGED_ANVIL.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, side);
             case CAULDRON -> Blocks.CAULDRON.defaultBlockState();
+            case BRAZIER -> RuinRegistry.BRAZIER.get().defaultBlockState();
             case GRINDSTONE -> Blocks.GRINDSTONE.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, side)
                     .setValue(FaceAttachedHorizontalDirectionalBlock.FACE, AttachFace.FLOOR);
             case VEIL -> RuinRegistry.ASH_VEIL.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, side)

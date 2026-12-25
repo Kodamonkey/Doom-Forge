@@ -30,6 +30,11 @@ abstract class ForgeTab {
         }
     }
 
+    /** Whether the reason of a refusal goes in the bar below. Over it, it could cover the button just pressed. */
+    boolean footerIsFree() {
+        return true;
+    }
+
     /** A quiet line in the middle of the bar below, if there is room for it. */
     protected static void note(Ui ui, int left, int right, int y, Component text) {
         if (ui.font.width(text) <= right - left) {

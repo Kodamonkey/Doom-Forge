@@ -21,7 +21,7 @@ public final class MurkAttachments {
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, DoomForge.MOD_ID);
 
     /**
-     * On the Overworld of each side, so that both ask the same way. Not saved: the server makes it from
+     * On every level of each side, so that both ask the same way. Not saved: the server makes it from
      * {@link MurkData}, a client from what it is sent.
      */
     public static final Supplier<AttachmentType<MurkView>> VIEW =

@@ -54,7 +54,7 @@ final class TravelTab extends ForgeTab {
         for (GlobalPos at : progress().forges()) {
             boolean same = at.dimension() == dimension;
             int blocks = same ? (int) Math.hypot(at.pos().getX() + 0.5 - player.getX(), at.pos().getZ() + 0.5 - player.getZ()) : -1;
-            found.add(new Place(at, Forges.name(at.pos()), blocks, same && at.pos().equals(screen.forge())));
+            found.add(new Place(at, Forges.shortName(at.pos()), blocks, same && at.pos().equals(screen.forge())));
         }
         // Nearest first; the other dimensions, at the end.
         found.sort(Comparator.comparingInt(p -> p.blocks < 0 ? Integer.MAX_VALUE : p.blocks));

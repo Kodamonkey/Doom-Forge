@@ -740,9 +740,9 @@ final class PathScenes {
     private void saved() {
         server(p -> {
             PlaceSearch.Found found = new PlaceSearch(p.serverLevel(), forge, 200, List.of(new Road.Leg(PlaceKind.FORGE, 1)),
-                    (k, at) -> false).next().orElseThrow();
+                    (k, at) -> false, List.of()).next().orElseThrow();
             boolean loaded = p.serverLevel().getChunkSource().getChunkNow(found.chunk().x, found.chunk().z) != null;
-            PlaceSearch search = new PlaceSearch(p.serverLevel(), forge, 200, List.of(), (k, at) -> false);
+            PlaceSearch search = new PlaceSearch(p.serverLevel(), forge, 200, List.of(), (k, at) -> false, List.of());
             t.check("a place that was left behind is still there", search.isThere(found).join(), "loaded: " + loaded);
             Structure other = p.server.registryAccess().registryOrThrow(Registries.STRUCTURE)
                     .get(ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, PlaceKind.TOWER.structure()));
@@ -759,7 +759,7 @@ final class PathScenes {
             worstTick = 0;
             t.server(p -> {
                 List<PlaceSearch> searches = Stream.of(PlaceKind.HEART, PlaceKind.FOUNDRY).map(kind -> new PlaceSearch(p.serverLevel(), BlockPos.ZERO,
-                        GuideTargets.RANGE, List.of(new Road.Leg(kind, 1)), (k, at) -> false)).toList();
+                        GuideTargets.RANGE, List.of(new Road.Leg(kind, 1)), (k, at) -> false, List.of())).toList();
                 return CompletableFuture.supplyAsync(() -> {
                     StringBuilder all = new StringBuilder();
                     for (int i = 0; i < searches.size(); i++) {

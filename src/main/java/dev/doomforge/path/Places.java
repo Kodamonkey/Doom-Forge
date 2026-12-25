@@ -2,6 +2,7 @@ package dev.doomforge.path;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.path.core.PlaceKind;
+import dev.doomforge.ruin.core.RuinKind;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -33,6 +34,16 @@ final class Places {
         return structure.findValidGenerationPoint(new Structure.GenerationContext(level.registryAccess(), chunks.getGenerator(),
                 chunks.getGenerator().getBiomeSource(), chunks.randomState(), level.getStructureManager(), level.getSeed(), chunk,
                 level, structure.biomes()::contains)).map(Structure.GenerationStub::position);
+    }
+
+    /**
+     * Whether this forge is the one of this ruin. Being near is not enough: two ruins may have moved towards each other.
+     *
+     * @param ruin exactly where it stands
+     */
+    static boolean isForgeOf(BlockPos ruin, BlockPos forge) {
+        int reach = RuinKind.FALLEN_FORGE.reach();
+        return Math.abs(ruin.getX() - forge.getX()) <= reach && Math.abs(ruin.getZ() - forge.getZ()) <= reach;
     }
 
     /** Whether both are the same place, for something that belongs to it. */

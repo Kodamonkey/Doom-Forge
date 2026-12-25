@@ -142,13 +142,13 @@ public final class PathGuide implements GuideTargets {
                     : Answer.nothing(Component.translatable("guide.doomforge.no_structures")));
         }
         return new Search(step, new PlaceSearch(overworld, player.blockPosition(), RANGE, step.legs(),
-                (kind, place) -> kind == PlaceKind.FORGE ? knows(progress, overworld, place)
-                        : ClearedPlaces.isCleared(overworld, kind, place)), null);
+                (kind, place) -> kind != PlaceKind.FORGE && ClearedPlaces.isCleared(overworld, kind, place),
+                progress.forges().stream().filter(f -> f.dimension() == overworld.dimension()).map(GlobalPos::pos).toList()), null);
     }
 
+    /** @param ruin exactly where it stands */
     static boolean knows(PlayerProgress progress, ServerLevel level, BlockPos ruin) {
-        return progress.forges().stream().anyMatch(f -> f.dimension() == level.dimension()
-                && Places.within(PlaceKind.FORGE, ruin, f.pos().getX(), f.pos().getZ()));
+        return progress.forges().stream().anyMatch(f -> f.dimension() == level.dimension() && Places.isForgeOf(ruin, f.pos()));
     }
 
     private static Answer answer(ServerPlayer player, Search search, Optional<Found> found) {

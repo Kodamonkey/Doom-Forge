@@ -8,5 +8,19 @@
       "bounding_box": "piece",
       "spawns": []
     }
-  }
+  },
+  "yields_to": [
+    {
+      "set": "minecraft:villages",
+      "chunks": 6
+    },
+    {
+      "set": "minecraft:pillager_outposts",
+      "chunks": 4
+    },
+    {
+      "set": "minecraft:ruined_portals",
+      "chunks": 3
+    }
+  ]
 }

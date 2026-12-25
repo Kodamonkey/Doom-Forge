@@ -22,7 +22,10 @@ public enum PlaceKind {
     /** The name of the structure, without the mod's. */
     public String structure() { return structure; }
 
-    /** What is within this many blocks of one, in each axis, belongs to it: two of a kind are always farther apart. */
+    /**
+     * What is within this many blocks of one, in each axis, belongs to it: two of a kind are always farther apart.
+     * Except forges, which may be neighbours.
+     */
     public int around() { return around; }
 
     /** Where the guardian of this seal lives. */

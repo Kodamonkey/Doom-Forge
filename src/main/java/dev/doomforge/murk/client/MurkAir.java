@@ -1,7 +1,6 @@
 package dev.doomforge.murk.client;
 
 import dev.doomforge.DoomForge;
-import dev.doomforge.config.MurkConfig;
 import dev.doomforge.murk.Murk;
 import dev.doomforge.murk.MurkAttachments;
 import dev.doomforge.murk.MurkBlocks;
@@ -95,7 +94,7 @@ public final class MurkAir {
         inside = now;
 
         BreathState breath = MurkAttachments.breath(player);
-        int threshold = Math.min(SHORT_TICKS, MurkConfig.breath().maxTicks() / 3);
+        int threshold = Math.min(SHORT_TICKS, Murk.breath(player.level()).maxTicks() / 3);
         boolean isShort = now && breath.left() < threshold;
         if (!isShort) {
             warned &= now;

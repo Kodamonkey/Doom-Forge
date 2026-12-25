@@ -48,6 +48,7 @@ public final class PlaceSearch {
     }
 
     private final ServerLevel level;
+    private final List<BlockPos> lit;
     /** One thread at a time, each after the other is done. */
     private final Deque<Candidate> left;
     private volatile boolean cancelled;
@@ -56,9 +57,13 @@ public final class PlaceSearch {
      * @param legs what would do and how much its distance weighs
      * @param skip those that are not wanted, by what the search says of a place before knowing it well: a point at
      *             most {@link PlaceKind#around} blocks away
+     * @param lit  forges whose ruins are not wanted either. Those can stand so near each other that only their exact
+     *             places tell them apart
      */
-    public PlaceSearch(ServerLevel level, BlockPos from, int blocks, List<Leg> legs, BiPredicate<PlaceKind, BlockPos> skip) {
+    public PlaceSearch(ServerLevel level, BlockPos from, int blocks, List<Leg> legs, BiPredicate<PlaceKind, BlockPos> skip,
+            List<BlockPos> lit) {
         this.level = level;
+        this.lit = lit;
         List<Candidate> all = new ArrayList<>();
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
         for (Leg leg : legs) {
@@ -98,7 +103,7 @@ public final class PlaceSearch {
             Candidate c = next;
             Optional<BlockPos> at = c.kind == PlaceKind.HEART && !fogNear(c.chunk) ? Optional.empty()
                     : Places.exact(level, c.structure, c.chunk);
-            if (at.isPresent()) {
+            if (at.isPresent() && (c.kind != PlaceKind.FORGE || lit.stream().noneMatch(f -> Places.isForgeOf(at.get(), f)))) {
                 return at.map(p -> new Found(c.kind, p, c.chunk, c.structure));
             }
         }

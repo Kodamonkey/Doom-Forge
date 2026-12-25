@@ -8,39 +8,21 @@ import dev.doomforge.murk.Murk;
 import dev.doomforge.ruin.core.RuinKind;
 import dev.doomforge.ruin.core.Site;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.IntBinaryOperator;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureType;
-import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 
 /**
  * One of the ruins that are a single drawing. It looks around its chunk for the flattest dry ground and gives up if
  * there is none, so no ruin hangs from a cliff or stands in the water.
  */
 public final class RuinStructure extends Structure {
-    /** A set of structures that comes first, and up to how many chunks away it is looked for. */
-    private record Yield(ResourceKey<StructureSet> set, int chunks) {
-        private static final Codec<Yield> CODEC = RecordCodecBuilder.create(i -> i.group(
-                ResourceKey.codec(Registries.STRUCTURE_SET).fieldOf("set").forGetter(Yield::set),
-                ExtraCodecs.intRange(1, 16).fieldOf("chunks").forGetter(Yield::chunks)
-        ).apply(i, Yield::new));
-    }
-
     public static final MapCodec<RuinStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             settingsCodec(i),
             Codec.stringResolver(RuinStructure::name, RuinStructure::named).fieldOf("ruin").forGetter(s -> s.kind),
@@ -104,62 +86,24 @@ public final class RuinStructure extends Structure {
                 context.random().nextLong(), context.random().nextInt(4), middle))));
     }
 
+    /** By another ruin if both would be too close, and by the rest wherever their land is. */
     private boolean taken(GenerationContext context, BlockPos middle) {
-        if (yields.isEmpty()) {
-            return false;
-        }
-        Registry<StructureSet> sets = context.registryAccess().registryOrThrow(Registries.STRUCTURE_SET);
-        return yields.stream().anyMatch(y -> {
-            StructureSet set = sets.get(y.set);
-            return set != null && set.placement() instanceof RandomSpreadStructurePlacement spread
-                    && near(spread, context.seed(), context.chunkPos(), y.chunks).stream()
-                            .anyMatch(chunk -> there(context, set, chunk, middle));
-        });
+        return Yield.toAny(yields, context, (structure, chunk) -> structure instanceof RuinStructure ruin
+                ? crowds(context, ruin, chunk, middle) : Yield.suits(context, structure, chunk));
     }
 
-    /** The chunks no farther than this where one of those may be. */
-    private static Set<ChunkPos> near(RandomSpreadStructurePlacement spread, long seed, ChunkPos chunk, int chunks) {
-        Set<ChunkPos> found = new HashSet<>();
-        for (int i = -1; i <= 1; i++) {
-            for (int j = -1; j <= 1; j++) {
-                ChunkPos other = spread.getPotentialStructureChunk(seed, chunk.x + i * chunks, chunk.z + j * chunks);
-                if (other.getChessboardDistance(chunk) <= chunks
-                        && spread.applyAdditionalChunkRestrictions(other.x, other.z, seed)) {
-                    found.add(other);
-                }
-            }
-        }
-        return found;
-    }
-
-    /**
-     * Of a ruin, whether it has a place and that place is too close to this one; of the rest, which stay in their
-     * chunk, whether the land is of the kind they are found in.
-     */
-    private boolean there(GenerationContext context, StructureSet set, ChunkPos chunk, BlockPos middle) {
-        return set.structures().stream().map(entry -> entry.structure().value()).anyMatch(structure -> {
-            if (structure instanceof RuinStructure ruin) {
-                double apart = kind.reach() + ruin.kind.reach() + BETWEEN;
-                return ruin.site(new GenerationContext(context.registryAccess(), context.chunkGenerator(), context.biomeSource(),
-                        context.randomState(), context.structureTemplateManager(), context.seed(), chunk,
-                        context.heightAccessor(), ruin.biomes()::contains), FLAT)
-                        .filter(other -> Math.hypot(other.getX() - middle.getX(), other.getZ() - middle.getZ()) < apart)
-                        .isPresent();
-            }
-            BlockPos other = chunk.getMiddleBlockPosition(0);
-            int height = new RoughGround(context.randomState()).height(other.getX(), other.getZ());
-            return structure.biomes().contains(biome(context, other.atY(height)));
-        });
+    private boolean crowds(GenerationContext context, RuinStructure ruin, ChunkPos chunk, BlockPos middle) {
+        double apart = kind.reach() + ruin.kind.reach() + BETWEEN;
+        return ruin.site(new GenerationContext(context.registryAccess(), context.chunkGenerator(), context.biomeSource(),
+                context.randomState(), context.structureTemplateManager(), context.seed(), chunk,
+                context.heightAccessor(), ruin.biomes()::contains), FLAT)
+                .filter(other -> Math.hypot(other.getX() - middle.getX(), other.getZ() - middle.getZ()) < apart)
+                .isPresent();
     }
 
     private static int height(GenerationContext context, int x, int z) {
         return context.chunkGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(),
                 context.randomState());
-    }
-
-    private static Holder<Biome> biome(GenerationContext context, BlockPos pos) {
-        return context.biomeSource().getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2,
-                context.randomState().sampler());
     }
 
     /** @param enough how flat it has to be not to look any further */
@@ -207,7 +151,7 @@ public final class RuinStructure extends Structure {
     }
 
     private boolean allowed(GenerationContext context, BlockPos middle) {
-        return context.validBiome().test(biome(context, middle)) && (kind != RuinKind.HEART_HOLLOW || inTheFog(middle));
+        return context.validBiome().test(Yield.biome(context, middle)) && (kind != RuinKind.HEART_HOLLOW || inTheFog(middle));
     }
 
     /** Its rim too, and with room over it: a heart out in the open would be no danger. */

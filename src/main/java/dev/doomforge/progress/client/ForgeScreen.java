@@ -230,19 +230,27 @@ public final class ForgeScreen extends Screen {
         q.gradient(0, y, ui.width, FOOTER, 0xF21A1519, 0xF20E0B10);
         q.rect(0, y, ui.width, 1, 0xFF4A3A36);
         q.end();
-        current().renderFooter(ui, 6, ui.width - 6, y + 3);
-        if (complaint != null && complaintLeft > 0) {
+        boolean refused = complaint != null && complaintLeft > 0;
+        boolean inside = refused && current().footerIsFree();
+        if (!inside) {
+            current().renderFooter(ui, 6, ui.width - 6, y + 3);
+        }
+        if (refused) {
             float alpha = Math.min(1, (complaintLeft - ui.partial) / 10F);
             int w = Math.min(ui.width - 20, font.width(complaint) + 20);
-            int h = font.split(complaint, w - 16).size() * Ui.LINE + 8;
+            int lines = font.split(complaint, w - 16).size();
+            // In the bar two lines fit exactly.
+            int air = inside && lines > 1 ? 1 : 4;
+            int h = lines * Ui.LINE + air * 2;
+            int top = inside ? ui.height - h - Math.max(0, FOOTER - h) / 2 : y - h - 4;
             if (alpha > 0.05F) {
                 ui.graphics.pose().pushPose();
                 ui.graphics.pose().translate(0, 0, 300);
                 Quads box = Quads.begin(ui.graphics);
-                box.rect(ui.width / 2F - w / 2F, y - h - 4, w, h, Ui.withAlpha(0xFFB23A1E, alpha));
-                box.rect(ui.width / 2F - w / 2F + 1, y - h - 3, w - 2, h - 2, Ui.withAlpha(0xFF1C1014, alpha * 0.96F));
+                box.rect(ui.width / 2F - w / 2F, top, w, h, Ui.withAlpha(0xFFB23A1E, alpha));
+                box.rect(ui.width / 2F - w / 2F + 1, top + 1, w - 2, h - 2, Ui.withAlpha(0xFF1C1014, alpha * 0.96F));
                 box.end();
-                ui.centredParagraph(complaint, ui.width / 2, y - h + 1, w - 16, Ui.withAlpha(0xFFFFB49A, alpha));
+                ui.centredParagraph(complaint, ui.width / 2, top + air + 1, w - 16, Ui.withAlpha(0xFFFFB49A, alpha));
                 ui.graphics.pose().popPose();
             }
         }

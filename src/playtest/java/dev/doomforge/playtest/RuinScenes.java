@@ -1,5 +1,6 @@
 package dev.doomforge.playtest;
 
+import dev.doomforge.path.PathGuide;
 import dev.doomforge.progress.ForgeBlock;
 import dev.doomforge.progress.Progress;
 import dev.doomforge.progress.ProgressAttachments;
@@ -21,6 +22,8 @@ import dev.doomforge.ruin.core.RuinPlan;
 import dev.doomforge.ruin.core.Spot;
 import dev.doomforge.ruin.core.TrapClock.Phase;
 import dev.doomforge.ruin.core.TrapPlan;
+import dev.doomforge.ruin.foundry.FoundryBlocks;
+import dev.doomforge.ruin.foundry.FoundryDoorBlock;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -34,6 +37,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
@@ -69,7 +73,7 @@ final class RuinScenes {
     }
 
     List<Scene> all() {
-        List<Scene> all = new ArrayList<>(List.of(blocks(), reading(), wakes(), sleeps(), guardian()));
+        List<Scene> all = new ArrayList<>(List.of(blocks(), reading(), wakes(), sleeps(), guardian(), drowned()));
         for (RuinKind kind : List.of(RuinKind.FALLEN_FORGE, RuinKind.FALLEN_BASTION, RuinKind.VEILED_TOWER)) {
             all.add(built(kind));
         }
@@ -80,6 +84,8 @@ final class RuinScenes {
             }
         }
         all.add(guided());
+        all.add(neighbours());
+        all.add(foundries());
         return all;
     }
 
@@ -133,6 +139,7 @@ final class RuinScenes {
             level.setBlockAndUpdate(at(-3, 2, 4), RuinRegistry.ASH_ROOT.get().defaultBlockState()
                     .setValue(RotatedPillarBlock.AXIS, Direction.Axis.X));
             Steles.place(level, at(2, 0, 4), Direction.NORTH, "forge_1");
+            level.setBlockAndUpdate(at(-1, 0, 3), RuinRegistry.BRAZIER.get().defaultBlockState());
             for (int i = 0; i < 2; i++) {
                 BlockState knight = RuinRegistry.STONE_KNIGHT.get().defaultBlockState()
                         .setValue(HorizontalDirectionalBlock.FACING, i == 0 ? Direction.NORTH : Direction.EAST)
@@ -248,6 +255,38 @@ final class RuinScenes {
             }), "");
             change(level -> level.setBlockAndUpdate(at(0, 1, 2), Blocks.AIR.defaultBlockState()));
         }).at(92, () -> t.check("but it does through a hole", phase(trap[0]) == Phase.RISING, phase(trap[0])));
+    }
+
+    /** Neither water nor lava washes away what sleeps there, nor what is left of the great door. */
+    private Scene drowned() {
+        BlockPos[] trap = new BlockPos[3];
+        return new Scene("ruin-trap-drowned").at(-11, () -> {
+            for (int i = 0; i < 3; i++) {
+                trap[i] = at(i * 9 - 9, 0, 6);
+            }
+            for (int i = 0; i < 2; i++) {
+                trap(trap[i], TrapPlan.of(1, new TrapPlan.Group("minecraft:husk", 1)), null);
+            }
+            change(level -> {
+                level.setBlockAndUpdate(trap[2], FoundryBlocks.DOOR_HEART.get().defaultBlockState().setValue(FoundryDoorBlock.OPEN, true));
+                level.setBlockAndUpdate(trap[0].above(), Blocks.WATER.defaultBlockState());
+                level.setBlockAndUpdate(trap[1].west(), Blocks.LAVA.defaultBlockState());
+                level.setBlockAndUpdate(trap[2].above(), Blocks.WATER.defaultBlockState());
+            });
+        }).at(40, () -> t.watch(new Vec3(t.x, t.y + 6, t.z - 3), new Vec3(t.x, t.y, t.z + 6))).shots(t, 45).at(50, () -> {
+            for (int i = 0; i < 3; i++) {
+                BlockPos pos = trap[i];
+                Object there = t.server(p -> p.serverLevel().getBlockEntity(pos));
+                t.check(i < 2 ? "the trap is still there" : "the door still knows its hall", there != null, there);
+            }
+            t.check("somebody still walks through the heap", t.server(p -> p.serverLevel().getBlockState(trap[0])
+                    .getCollisionShape(p.serverLevel(), trap[0]).isEmpty()), "");
+            change(level -> {
+                for (BlockPos pos : BlockPos.betweenClosed(at(-20, 0, -4), at(20, 3, 16))) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                }
+            });
+        });
     }
 
     private Scene guardian() {
@@ -539,6 +578,72 @@ final class RuinScenes {
                     told[1] = t.server(p -> Progress.guide().next(p).target() == null ? null : Progress.guide().next(p).target().pos());
                     t.check("then it points to another", told[1] != null && !told[1].equals(told[0]), told[1]);
                 });
+    }
+
+    /** A lit forge near an unlit one, as two ruins that moved towards each other. */
+    private Scene neighbours() {
+        return new Scene("ruin-guide-neighbours").inTerrain().at(0, () -> {
+            BlockPos told = t.server(p -> new PathGuide().next(p).target()).pos();
+            RuinPiece piece = t.server(p -> nearest(p.serverLevel(), RuinKind.FALLEN_FORGE, told, 1)).getFirst();
+            BoundingBox box = piece.getBoundingBox();
+            BlockPos outside = told.getX() + 60 > box.maxX() ? told.offset(60, 0, 0) : told.offset(-60, 0, 0);
+            Mark mark = piece.plan().marks(Mark.Kind.FORGE).getFirst();
+            BlockPos inside = piece.at(new Spot(mark.x(), mark.y(), mark.z()));
+            for (BlockPos lit : List.of(outside, inside)) {
+                BlockPos now = t.server(p -> {
+                    ProgressAttachments.of(p).addForge(GlobalPos.of(p.level().dimension(), lit));
+                    return new PathGuide().next(p).target();
+                }).pos();
+                boolean same = now.equals(told);
+                t.check(lit == outside ? "the fire next to it is another one" : "its own fire is not", same == (lit == outside),
+                        told + " " + lit + " " + now);
+            }
+        });
+    }
+
+    /** A foundry and a village never want the same ground. */
+    private Scene foundries() {
+        return new Scene("ruin-foundry-yields").inTerrain().at(0, () -> {
+            int[] found = t.server(p -> {
+                ServerLevel level = p.serverLevel();
+                var sets = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET);
+                StructureSet foundries = sets.get(ResourceLocation.parse("doomforge:sunken_foundry"));
+                StructureSet villages = sets.get(ResourceLocation.parse("minecraft:villages"));
+                int near = 0;
+                int both = 0;
+                for (ChunkPos place : places(level, foundries, BlockPos.ZERO, 40)) {
+                    List<ChunkPos> next = places(level, villages, place.getWorldPosition(), 1).stream()
+                            .filter(v -> v.getChessboardDistance(place) <= 6 && isThere(level, villages, v)).toList();
+                    if (!next.isEmpty()) {
+                        near++;
+                        both += isThere(level, foundries, place) ? 1 : 0;
+                    }
+                }
+                return new int[] {near, both};
+            });
+            t.check("some of its places are next to a village", found[0] > 5, found[0]);
+            t.check("and there it is not built", found[1] == 0, found[1] + " of " + found[0]);
+        });
+    }
+
+    private static List<ChunkPos> places(ServerLevel level, StructureSet set, BlockPos from, int cells) {
+        RandomSpreadStructurePlacement spread = (RandomSpreadStructurePlacement) set.placement();
+        List<ChunkPos> places = new ArrayList<>();
+        for (int i = -cells; i <= cells; i++) {
+            for (int j = -cells; j <= cells; j++) {
+                places.add(spread.getPotentialStructureChunk(level.getSeed(), (from.getX() >> 4) + i * spread.spacing(),
+                        (from.getZ() >> 4) + j * spread.spacing()));
+            }
+        }
+        return places;
+    }
+
+    /** Whether any of that set finds its place there, without making any land. */
+    private static boolean isThere(ServerLevel level, StructureSet set, ChunkPos chunk) {
+        var source = level.getChunkSource();
+        return set.structures().stream().map(e -> e.structure().value()).anyMatch(s -> s.findValidGenerationPoint(
+                new Structure.GenerationContext(level.registryAccess(), source.getGenerator(), source.getGenerator().getBiomeSource(),
+                        source.randomState(), level.getStructureManager(), level.getSeed(), chunk, level, s.biomes()::contains)).isPresent());
     }
 
     /** A side of the forge with room to stand two blocks away. */

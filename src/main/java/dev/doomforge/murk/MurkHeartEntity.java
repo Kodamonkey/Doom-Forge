@@ -24,6 +24,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
@@ -44,7 +45,7 @@ public final class MurkHeartEntity extends BlockEntity {
     /** A mob further away than this comes back: it must not be lost, nor the fight be won by losing it. */
     private static final double LEASH = 28;
     private static final int LOOK_EVERY = 5;
-    /** After loading, mobs show up some ticks later than blocks do. */
+    /** Mobs show up some ticks later than blocks do. Missing for longer, they are not coming. */
     private static final int LOADING_TICKS = 100;
 
     private HeartRite rite = new HeartRite(MurkSpawns.waves());
@@ -57,6 +58,8 @@ public final class MurkHeartEntity extends BlockEntity {
     private boolean close;
     private boolean around;
     private int left;
+    /** Ticks for which somebody has been here and some of the wave have not, without having been killed. */
+    private int missing;
     private final ServerBossEvent bar = new ServerBossEvent(Component.translatable("block.doomforge.murk_heart"),
             BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
 
@@ -86,7 +89,7 @@ public final class MurkHeartEntity extends BlockEntity {
                         2, 0.35, 0.1, 0.35, 0.04);
             }
         }
-        Event event = rite.tick(close, around, left);
+        Event event = next(level);
         switch (event) {
             case NONE -> { }
             case MARK -> mark(level, pos);
@@ -98,6 +101,19 @@ public final class MurkHeartEntity extends BlockEntity {
             setChanged();
             level.setBlockAndUpdate(pos, getBlockState().setValue(MurkHeartBlock.LOOK, MurkHeartBlock.Look.of(rite.phase())));
         }
+    }
+
+    private Event next(ServerLevel level) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL) {
+            // Peaceful takes the mobs away: that is leaving the fight, not winning it.
+            return rite.abandon();
+        }
+        if (missing >= LOADING_TICKS) {
+            dismiss(level);
+            missing = 0;
+            return rite.again();
+        }
+        return rite.tick(close, around, left);
     }
 
     private void beat(ServerLevel level, BlockPos pos) {
@@ -116,7 +132,6 @@ public final class MurkHeartEntity extends BlockEntity {
         Vec3 middle = Vec3.atCenterOf(pos);
         close = false;
         around = false;
-        // Peaceful takes the mobs away: that is leaving the fight, not winning it.
         boolean peaceful = level.getDifficulty() == Difficulty.PEACEFUL;
         for (ServerPlayer player : level.players()) {
             double distance = player.distanceToSqr(middle);
@@ -133,24 +148,22 @@ public final class MurkHeartEntity extends BlockEntity {
                 }
             }
         }
-        if (peaceful || rite.phase() != Phase.FIGHT || age < LOADING_TICKS && !mobs.isEmpty() && present(level) < mobs.size()) {
+        if (peaceful || rite.phase() != Phase.FIGHT) {
             left = Math.max(1, mobs.size());
+            missing = 0;
             return;
         }
-        mobs.removeIf(id -> !(level.getEntity(id) instanceof Mob mob) || !mob.isAlive());
+        // Dying takes them longer than from one look to the next: one that is not there was not killed.
+        mobs.removeIf(id -> level.getEntity(id) instanceof Entity mob && !mob.isAlive());
         left = mobs.size();
+        missing = around && mobs.stream().anyMatch(id -> level.getEntity(id) == null) ? missing + LOOK_EVERY : 0;
         for (UUID id : mobs) {
-            Mob mob = (Mob) level.getEntity(id);
-            if (mob.distanceToSqr(middle) > LEASH * LEASH) {
+            if (level.getEntity(id) instanceof Mob mob && mob.distanceToSqr(middle) > LEASH * LEASH) {
                 BlockPos back = MurkSpawns.standing(level, pos, mob.getType(), 4, 7);
                 mob.teleportTo(back.getX() + 0.5, back.getY(), back.getZ() + 0.5);
             }
         }
         bar.setProgress(Math.min(1, (float) left / most));
-    }
-
-    private int present(ServerLevel level) {
-        return (int) mobs.stream().filter(id -> level.getEntity(id) != null).count();
     }
 
     /** They are seen coming: each place smokes before anything stands on it. */

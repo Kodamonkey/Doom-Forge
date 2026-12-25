@@ -120,6 +120,28 @@ class RuinPlanTest {
         });
     }
 
+    private static int count(RuinPlan plan, Mat mat) {
+        Canvas c = plan.canvas();
+        int count = 0;
+        for (int y = c.low(); y <= c.high(); y++) {
+            for (int x = -c.reach(); x <= c.reach(); x++) {
+                for (int z = -c.reach(); z <= c.reach(); z++) {
+                    count += c.mat(x, y, z) == mat ? 1 : 0;
+                }
+            }
+        }
+        return count;
+    }
+
+    @Test void somethingStillBurnsByNight() {
+        each(RuinKind.FALLEN_BASTION, (plan, what) -> {
+            assertTrue(count(plan, Mat.BRAZIER) >= 2, what);
+            assertEquals(8, count(plan, Mat.FIRE), what);
+        });
+        each(RuinKind.FALLEN_FORGE, (plan, what) -> assertTrue(count(plan, Mat.BRAZIER) == 2 || count(plan, Mat.FIRE) == 9,
+                what + ": " + count(plan, Mat.FIRE)));
+    }
+
     @Test void aBastionHasItsGuardianAndItsKnights() {
         each(RuinKind.FALLEN_BASTION, (plan, what) -> {
             guarded(plan, what, "doomforge:oren");
