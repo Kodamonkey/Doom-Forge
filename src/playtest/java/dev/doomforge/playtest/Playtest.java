@@ -85,7 +85,7 @@ final class Playtest {
     private int warmUp;
     private int opening;
     private int total;
-    private int current = -1;
+    private volatile int current = -1;
     private int tick;
     private int failures;
     private String wantedShot;
@@ -238,6 +238,12 @@ final class Playtest {
             steps.forEach(Runnable::run);
         }
         tick++;
+    }
+
+    /** The scene being played now is one of those whose names begin like this. */
+    boolean playing(String prefix) {
+        int now = current;
+        return now >= 0 && now < scenes.size() && scenes.get(now).name.startsWith(prefix);
     }
 
     /** Same place, same state, nothing left over from the scene before. */
