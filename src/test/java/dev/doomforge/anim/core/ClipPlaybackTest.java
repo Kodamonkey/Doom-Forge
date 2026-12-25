@@ -76,4 +76,33 @@ class ClipPlaybackTest {
         p.stop(start + 4);
         assertEquals(0.5f, p.weight(start + 5.5), 1e-5); assertTrue(p.finished(start + 7));
     }
+    @Test void aPartTheNewClipLeavesAloneFadesOut() {
+        Clip head = new Clip(10, -1, Layer.UPPER, false, Map.of(Part.HEAD, LIN), Map.of());
+        ClipPlayback p = new ClipPlayback(head, 105, 0, 10, new ClipPlayback(C, 100, 4, 10, null));
+        assertPose(50f, 1f, p, 105);
+        assertPose(50f, 0.5f, p, 105.5);
+        assertTrue(p.sample(Part.RIGHT_ARM, 106).isEmpty());
+    }
+    static final Clip DASH = new Clip(10, 6, Layer.FULL, false, Map.of(Part.RIGHT_LEG, LIN), Map.of());
+    @Test void aFullClipGivesTheLegsBackToTheWalkAfterItsContact() {
+        ClipPlayback p = new ClipPlayback(DASH, 100, 5, 12, null);
+        assertEquals(1f, p.legShare(105, 1f), 1e-5);
+        assertEquals(0.5f, p.legShare(106.5, 1f), 1e-5);
+        assertEquals(0f, p.legShare(108, 1f), 1e-5);
+        assertEquals(1f, p.legShare(108, 0f), 1e-5);
+    }
+    @Test void aFullClipWithoutContactKeepsTheLegs() {
+        Clip jump = new Clip(10, -1, Layer.FULL, false, Map.of(Part.RIGHT_LEG, LIN), Map.of());
+        assertEquals(1f, new ClipPlayback(jump, 100, 0, 10, null).legShare(109, 1f), 1e-5);
+    }
+    @Test void theLegsChangeHandsDuringTheFadeIn() {
+        ClipPlayback dash = new ClipPlayback(DASH, 100, 5, 12, null);
+        ClipPlayback hit = new ClipPlayback(C, 103, 3, 8, dash);
+        assertEquals(1f, hit.legShare(103, 1f), 1e-5);
+        assertEquals(0.5f, hit.legShare(103.5, 1f), 1e-5);
+        assertEquals(0f, hit.legShare(104, 1f), 1e-5);
+        ClipPlayback again = new ClipPlayback(DASH, 106, 5, 12, hit);
+        assertEquals(0f, again.legShare(106, 1f), 1e-5);
+        assertEquals(1f, again.legShare(107, 1f), 1e-5);
+    }
 }

@@ -1,5 +1,7 @@
 package dev.doomforge.mobility;
 
+import dev.doomforge.anim.net.AnimNetwork;
+import dev.doomforge.mobility.core.Landing;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
@@ -22,19 +24,22 @@ public final class MobilityTicker {
      */
     public static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            recordLanding(player);
+            recordLanding(player, event.getDistance(), event.getDamageMultiplier());
         }
     }
 
     public static void onFlyableFall(PlayerFlyableFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            recordLanding(player);
+            recordLanding(player, event.getDistance(), event.getMultiplier());
         }
     }
 
-    private static void recordLanding(ServerPlayer player) {
+    private static void recordLanding(ServerPlayer player, float distance, float multiplier) {
         MobilityAttachments.state(player).land();
         MobilityAttachments.landing(player).time = player.level().getGameTime();
+        if (Landing.isHard(distance, multiplier)) {
+            AnimNetwork.show(player, MobilityClips.HARD_LANDING, false);
+        }
     }
 
     /** Game time of the last landing seen through a fall event, or -1 if none. */

@@ -2,7 +2,9 @@ package dev.doomforge.anim.client;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.anim.core.ClipPlayback;
+import dev.doomforge.anim.core.Layer;
 import dev.doomforge.anim.net.PlayerAnimPayload;
+import dev.doomforge.mobility.MobilityClips;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -45,12 +47,20 @@ public final class PlayerAnimations {
     private static void start(int entityId, String clipId, int contact, int duration, boolean offHand) {
         ClipLibrary.get(clipId).ifPresent(clip -> {
             Playing before = PLAYING.get(entityId);
+            if (clipId.equals(MobilityClips.HARD_LANDING) && busy(before)) {
+                return;
+            }
             // A clip on the other side of the body has nothing to blend from.
             ClipPlayback from = before != null && before.offHand == offHand ? before.clip : null;
             PLAYING.put(entityId, new Playing(clipId, new ClipPlayback(clip, AnimClock.ticks(),
                     duration == 0 ? clip.contactTick() : contact, duration == 0 ? clip.lengthTicks() : duration,
                     from), offHand));
         });
+    }
+
+    /** In the middle of a hit or a spell, which a landing does not interrupt. */
+    private static boolean busy(Playing playing) {
+        return playing != null && playing.clip.clip().layer() != Layer.FULL && !playing.clip.ending(AnimClock.ticks());
     }
 
     /** Lets this clip fade out from now, if it is still the one playing. */

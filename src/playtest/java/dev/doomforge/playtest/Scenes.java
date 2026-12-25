@@ -91,7 +91,7 @@ final class Scenes {
     }
 
     private Scene comboThirdPerson() {
-        return combo("combo-3rd", false).at(-9, () -> t.orbit(140, 8, 3.2));
+        return combo("combo-3rd", false).at(-9, () -> t.orbit(140, 8, 3.8));
     }
 
     private Scene comboArmor() {
@@ -215,10 +215,10 @@ final class Scenes {
     }
 
     private Scene dashGround() {
-        return new Scene("dash-ground").at(-8, () -> t.view(CameraType.THIRD_PERSON_BACK)).at(0, () -> {
+        return new Scene("dash-ground").at(-8, () -> t.orbit(120, 8, 3.8)).at(0, () -> {
             from = t.player().position();
             t.tap(MobilityKeys.DASH);
-        }).shots(t, 2, 5).at(3, () -> t.check("the server protects during the dash",
+        }).shots(t, 1, 2, 4, 6, 7, 8, 10, 12).at(3, () -> t.check("the server protects during the dash",
                 t.server(p -> MobilityAttachments.state(p).invulnerableAt(p.level().getGameTime())), "")).at(14, () -> {
                     double gone = t.player().position().subtract(from).horizontalDistance();
                     t.check("the dash moves the player", gone > 2.5, gone);
@@ -236,11 +236,11 @@ final class Scenes {
     }
 
     private Scene doubleJump() {
-        return new Scene("double-jump").at(-8, () -> t.view(CameraType.THIRD_PERSON_BACK)).at(0, () -> {
+        return new Scene("double-jump").at(-8, () -> t.orbit(120, 8, 3.8)).at(0, () -> {
             peak = 0;
             t.tap(keys.keyJump);
         }).during(0, 24, () -> peak = Math.max(peak, t.player().getY() - t.y)).at(8, () -> t.tap(keys.keyJump))
-                .shots(t, 5, 12).at(24, () -> t.check("higher than a single jump (1.25)", peak > 1.7, peak));
+                .shots(t, 2, 5, 8, 9, 10, 12, 14, 16, 18, 20, 22, 23).at(24, () -> t.check("higher than a single jump (1.25)", peak > 1.7, peak));
     }
 
     private Scene dashAir() {

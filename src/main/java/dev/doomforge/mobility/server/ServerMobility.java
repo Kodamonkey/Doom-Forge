@@ -1,12 +1,15 @@
 package dev.doomforge.mobility.server;
 
+import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.FactsReader;
 import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.mobility.MobilityClips;
 import dev.doomforge.mobility.core.DashMath;
 import dev.doomforge.mobility.core.Decision;
 import dev.doomforge.mobility.core.Dir;
+import dev.doomforge.mobility.core.Heading;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.MobilityService;
 import dev.doomforge.mobility.core.MobilityState;
@@ -34,6 +37,13 @@ public final class ServerMobility {
             return decision;
         }
         player.resetFallDistance();
+        if (move == MobilityMove.DOUBLE_JUMP) {
+            AnimNetwork.show(player, MobilityClips.DOUBLE_JUMP, false);
+        } else {
+            int push = ServerConfig.tuning().dashTicks();
+            AnimNetwork.show(player, MobilityClips.dash(Heading.of(player.getYRot(), clean)), push,
+                    MobilityClips.dashDuration(push));
+        }
         // playSound(player, ...) excludes that player: they hear it from client prediction.
         // sendParticles reaches every nearby player, including this one.
         if (player.level() instanceof ServerLevel level) {

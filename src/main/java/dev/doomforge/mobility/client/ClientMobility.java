@@ -227,6 +227,9 @@ public final class ClientMobility {
         // a ground dash starts a new flight, so a running ground dash stops regardless (D-033).
         if (payload.move() == MobilityMove.DASH && (applied || dashFromGround)) {
             DASH.stop();
+            MobilityGestures.dashRefused(player);
+        } else if (payload.move() == MobilityMove.DOUBLE_JUMP) {
+            MobilityGestures.doubleJumpRefused(player);
         }
     }
 
@@ -241,9 +244,11 @@ public final class ClientMobility {
             Vec3 v = player.getDeltaMovement();
             player.setDeltaMovement(v.x, tuning.doubleJumpVelocity(), v.z);
             player.playSound(SoundEvents.PHANTOM_FLAP, 0.4F, 1.5F);
+            MobilityGestures.doubleJump(player);
         } else if (move == MobilityMove.DASH) {
-            // The DashRun moves the player; only the sound is played here.
+            // The DashRun moves the player; only the sound and the gesture start here.
             player.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F, 1.4F);
+            MobilityGestures.dash(player, dir);
         }
         state.record(move, player.level().getGameTime(), tuning, facts.has(Flag.GROUNDED));
         player.resetFallDistance();
