@@ -32,7 +32,7 @@ public record OrenTuning(KnightTuning knight, Four four, Oath oath, float steady
         KnightTuning k = KnightTuning.defaults();
         KnightTuning.Strong s = k.strong();
         PostureTuning p = k.posture();
-        return new OrenTuning(k.withBody(new RivalBody(140, 10, 4.1, 5.2))
+        return new OrenTuning(k.withBody(new RivalBody(160, 10, 4.1, 5.2))
                 .withPosture(new PostureTuning(p.max(), 8, 60, p.brokenTicks(), p.hit(), p.lastHit(), p.light(), p.heavy(),
                         13, 40, 12, 15, p.bolt(), p.chargedBolt(), p.convergence()))
                 .withSlashes(new KnightTuning.Slashes(3.0, 1.6, 0.9, 7.5f, 11, 10, 16, 3, 8, 18))

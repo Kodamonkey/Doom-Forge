@@ -478,6 +478,17 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         return quarry;
     }
 
+    /** Whoever fights a guardian is his alone, unless they strike this one. */
+    @Override
+    public boolean canAttack(LivingEntity who) {
+        return super.canAttack(who) && (this instanceof Guardian || who == getLastHurtByMob() || !(who instanceof Player) || !duels(who));
+    }
+
+    private boolean duels(LivingEntity who) {
+        return !level().getEntitiesOfClass(Rival.class, who.getBoundingBox().inflate(ZONE),
+                rival -> rival instanceof Guardian && rival.isAlive() && rival.fighting() && rival.getTarget() == who).isEmpty();
+    }
+
     private Moods.Facts facts(@Nullable LivingEntity target) {
         if (target != null && tickCount % PATH_EVERY == 0 && !Strikes.of(this).busy() && !Stagger.active(this)) {
             reaches = canReach(target);

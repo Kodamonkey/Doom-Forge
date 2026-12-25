@@ -130,7 +130,7 @@ final class SwornScenes {
 
     List<Scene> all() {
         return List.of(orenPoses(), orenBlows(), ysraPoses(), ysraBlows(), dies(true), dies(false), salutes(), chain(), ceremony(),
-                oathCosts(), courtesy(), fan(), without(), data(), saved(), duel(true), duel(false), towerBlinks(), towerDark(),
+                oathCosts(), courtesy(), alone(), fan(), without(), data(), saved(), duel(true), duel(false), towerBlinks(), towerDark(),
                 towerFall(), towerThrows(), story("sworn-story-bastion", RuinKind.FALLEN_BASTION, false),
                 story("sworn-story-tower", RuinKind.VEILED_TOWER, false),
                 story("sworn-land-bastion", RuinKind.FALLEN_BASTION, true), story("sworn-land-tower", RuinKind.VEILED_TOWER, true));
@@ -375,8 +375,28 @@ final class SwornScenes {
         }).shots(t, 12, 24, 36, 50, 62, 80, 100, 128).at(131, () -> {
             t.check("he greets whoever comes in", since > 0, since);
             t.check("and strikes nobody before his salute is over", seen >= SwornConfig.salute() - 2, seen);
-            t.check("140 of health", t.server(p -> foe.getMaxHealth()) == 140, t.server(p -> foe.getMaxHealth()));
+            t.check("160 of health", t.server(p -> foe.getMaxHealth()) == 160, t.server(p -> foe.getMaxHealth()));
         });
+    }
+
+    /** The knight of the gate leaves whoever fights a guardian to him, unless they strike him. */
+    private Scene alone() {
+        Rival[] knight = new Rival[1];
+        return new Scene("sworn-alone").at(-10, this::begin).at(0, () -> knight[0] = t.spawn(RivalEntities.RUNE_KNIGHT.get(), 9, 3, true))
+                .during(1, 400, this::tough).at(60, () -> {
+                    t.check("the knight fights at first", t.server(p -> knight[0].getTarget() == p), "");
+                    foe = t.spawn(RivalEntities.OREN.get(), 8, -2, true);
+                }).during(100, 240, () -> {
+                    seen += t.server(p -> knight[0].getTarget() == p) ? 1 : 0;
+                    since += t.server(p -> foe.getTarget() == p) ? 1 : 0;
+                }).at(170, () -> t.shot("alone")).at(241, () -> {
+                    t.check("Oren fights", since > 130, since);
+                    t.check("the knight leaves them alone", seen == 0, seen);
+                    change(p -> knight[0].hurt(p.damageSources().playerAttack(p), 1));
+                }).at(275, () -> {
+                    t.check("he answers whoever strikes him", t.server(p -> knight[0].getTarget() == p), "");
+                    change(p -> foe.discard());
+                });
     }
 
     /** The four, against somebody who stands still: each one lands, with its number. */
@@ -1128,12 +1148,7 @@ final class SwornScenes {
                     enter(inside);
                     flag = t.server(p -> RivalRecord.victories(p, tower ? EmberSource.YSRA : EmberSource.OREN)) == 0;
                     before = t.server(p -> ProgressAttachments.of(p).state().earned());
-                }).during(701, 935, () -> change(p -> {
-                    p.setHealth(20);
-                    // The knight of the gate wakes for whoever comes back to the tombstone. He is another scene's.
-                    p.serverLevel().getEntitiesOfClass(Rival.class, new AABB(arena.centre()).inflate(40),
-                            r -> r.getType() == RivalEntities.RUNE_KNIGHT.get()).forEach(Rival::discard);
-                })).during(801, 860, () -> change(p -> {
+                }).during(701, 935, this::tough).during(801, 860, () -> change(p -> {
                     // Until one gets past his guard.
                     if (foe.isAlive()) {
                         foe.setHealth(1);
