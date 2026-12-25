@@ -60,7 +60,7 @@ final class ClientGlide {
         boolean wanted = pressedInAir && !refused && wait == 0 && !busy && !FactsReader.stuckInBlock(player);
         if (state.gliding()) {
             if (!wanted || !MobilityRules.keepsGliding(facts, facts.has(Flag.STRIKING))
-                    || !Stamina.state(player).spend(tuning.moves().glideCostPerTick(), ServerConfig.stamina())) {
+                    || !Stamina.state(player).spend(tuning.moves().glideCostPerTick(), Stamina.tuning(player))) {
                 state.stopGliding();
             }
         } else if (wanted && Glide.falling(player.getDeltaMovement().y, tuning.moves())

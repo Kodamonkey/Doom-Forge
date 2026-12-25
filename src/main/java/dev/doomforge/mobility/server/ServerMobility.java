@@ -141,7 +141,7 @@ public final class ServerMobility {
             boolean struck = combo.active() && combo.hitStart() > state.glidingSince();
             boolean keeps = MobilityRules.keepsGliding(FactsReader.read(player), struck);
             // Without a sync: the client counts the same, and Stamina corrects it once a second.
-            if (keeps && Stamina.state(player).spend(ServerConfig.tuning().moves().glideCostPerTick(), ServerConfig.stamina())) {
+            if (keeps && Stamina.state(player).spend(ServerConfig.tuning().moves().glideCostPerTick(), Stamina.tuning(player))) {
                 player.resetFallDistance();
                 fallSpeed(player, -ServerConfig.tuning().moves().glideFall());
                 player.connection.aboveGroundTickCount = 0; // Not a cheater: these wings are allowed.
