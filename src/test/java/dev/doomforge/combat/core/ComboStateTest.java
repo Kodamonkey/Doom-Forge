@@ -115,6 +115,12 @@ class ComboStateTest {
         c.press(100, 1, OK, T, false); run(c, 100, 101);
         assertEquals(List.of("102 CANCELLED 0"), run(c, 102, 110, EnumSet.of(ComboFlag.BAD_STATE), false));
     }
+    @Test void aSpellBeingHeldCutsTheHitButNotItsRecovery() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 101);
+        assertEquals(List.of("102 CANCELLED 0"), run(c, 102, 103, EnumSet.of(ComboFlag.HOLDING_SPELL), false));
+        assertEquals(BUFFERED, c.press(104, 2, OK, T, false));
+    }
     @Test void disabledIgnoresAndCancels() {
         ComboState c = new ComboState();
         assertEquals(IGNORED, c.press(100, 1, OK, T.withEnabled(false), false));

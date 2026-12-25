@@ -79,7 +79,9 @@ public final class ComboState {
 
     /** Advances to {@code now}. Returns, in order, everything that happened since the previous call. */
     public List<ComboEvent> tick(long now, Set<ComboFlag> flags, ComboTuning t, boolean server) {
-        if (active && (!t.enabled() || flags.contains(ComboFlag.NO_WEAPON) || flags.contains(ComboFlag.BAD_STATE))) {
+        // Starting to hold a spell cuts the hit too, but not its recovery: it can be given up for free.
+        if (active && (!t.enabled() || flags.contains(ComboFlag.NO_WEAPON) || flags.contains(ComboFlag.BAD_STATE)
+                || flags.contains(ComboFlag.HOLDING_SPELL))) {
             loseWeapon();
         }
         if (active) {

@@ -109,7 +109,7 @@ class ClipPlaybackTest {
         Clip loop = new Clip(10, -1, Layer.UPPER, true, Map.of(Part.RIGHT_ARM, LIN), Map.of());
         ClipPlayback charge = new ClipPlayback(loop, 100, 0, 0, null);
         ClipPlayback dash = new ClipPlayback(DASH, 104, 5, 12, charge);
-        ClipPlayback again = charge.resumed(116, dash);
+        ClipPlayback again = charge.resumed(116, dash, false);
         assertPose(ClipSampler.sample(LIN, 7).rotX(), 1f, again, 117);
         assertEquals(0.5f, again.weight(116.5), 1e-5);
         assertFalse(again.finished(500));
@@ -117,8 +117,40 @@ class ClipPlaybackTest {
     @Test void elapsedTicksOfAResumedLoopCountFromItsFirstStart() {
         Clip loop = new Clip(10, -1, Layer.UPPER, true, Map.of(Part.RIGHT_ARM, LIN), Map.of());
         ClipPlayback charge = new ClipPlayback(loop, 100, 0, 0, null);
-        ClipPlayback again = charge.resumed(116, new ClipPlayback(DASH, 104, 5, 12, charge));
+        ClipPlayback again = charge.resumed(116, new ClipPlayback(DASH, 104, 5, 12, charge), false);
         assertEquals(17f, again.elapsedTicks(117), 1e-5);
+    }
+    @Test void aResumedLoopNeverLeftTheFirstPersonView() {
+        Clip loop = new Clip(10, -1, Layer.UPPER, true, Map.of(), Map.of(FpPart.RIGHT_ARM, LIN));
+        ClipPlayback charge = new ClipPlayback(loop, 100, 0, 0, null);
+        ClipPlayback again = charge.resumed(116, new ClipPlayback(DASH, 104, 5, 12, charge), false);
+        ClipPlayback.Sample first = again.sampleFirstPerson(FpPart.RIGHT_ARM, 116).orElseThrow();
+        assertEquals(1f, first.weight(), 1e-5);
+        assertEquals(ClipSampler.sample(LIN, 6).rotX(), first.pose().rotX(), 1e-4);
+    }
+    @Test void aStoppedLoopIsEndingAtOnce() {
+        ClipPlayback p = new ClipPlayback(new Clip(10, -1, Layer.UPPER, true, Map.of(), Map.of()), 100, 0, 0, null);
+        assertFalse(p.ending(110));
+        p.stop(110);
+        assertTrue(p.ending(110));
+    }
+    @Test void theOtherSideStartsFromTheMirroredPose() {
+        Track turned = new Track(Mode.SET, List.of(new Keyframe(0, new PartPose(10, 20, 30, 1, 2, 3), Ease.LINEAR)));
+        Clip clip = new Clip(10, -1, Layer.UPPER, false, Map.of(Part.RIGHT_ARM, turned), Map.of(FpPart.RIGHT_ARM, turned));
+        ClipPlayback before = new ClipPlayback(clip, 100, -1, 10, null);
+        ClipPlayback after = ClipPlayback.onTheOtherSide(clip, 104, -1, 10, before);
+        ClipPlayback.Sample left = after.sample(Part.LEFT_ARM, 104).orElseThrow();
+        assertEquals(new PartPose(10, 20, 30, 1, 2, 3).mirrored(), left.pose());
+        assertEquals(1f, left.weight(), 1e-5);
+        assertEquals(0f, after.sampleFirstPerson(FpPart.RIGHT_ARM, 104).orElseThrow().weight(), 1e-5);
+    }
+    @Test void aLoopResumedAfterAnotherGestureComesFromItsPose() {
+        Track still = new Track(Mode.ADD, List.of(new Keyframe(0, new PartPose(50, 0, 0, 0, 0, 0), Ease.LINEAR)));
+        Clip loop = new Clip(10, -1, Layer.UPPER, true, Map.of(), Map.of(FpPart.THUMB, LIN));
+        Clip other = new Clip(10, -1, Layer.UPPER, false, Map.of(), Map.of(FpPart.THUMB, still));
+        ClipPlayback charge = new ClipPlayback(loop, 100, 0, 0, null);
+        ClipPlayback again = charge.resumed(114, new ClipPlayback(other, 104, -1, 10, charge), false);
+        assertEquals(50f, again.sampleFirstPerson(FpPart.THUMB, 114).orElseThrow().pose().rotX(), 1e-4);
     }
     @Test void elapsedTicksStandStillOnceItFadesOut() {
         ClipPlayback p = new ClipPlayback(C, 100, 3, 8, null);

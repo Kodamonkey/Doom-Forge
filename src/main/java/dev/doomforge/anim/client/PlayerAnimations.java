@@ -5,6 +5,7 @@ import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.Layer;
 import dev.doomforge.anim.net.PlayerAnimPayload;
 import dev.doomforge.mobility.MobilityClips;
+import dev.doomforge.sorcery.SpellClips;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -17,6 +18,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 /** What each player on screen is playing, by entity id. Times are those of {@link AnimClock}. */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
@@ -24,7 +26,7 @@ public final class PlayerAnimations {
     /** Longest animation time taken from the network, in ticks. */
     private static final int MAX_ANIM_TICKS = 200;
     private static final Map<Integer, Playing> PLAYING = new HashMap<>();
-    /** Loops, like a spell being held, that a dash or a jump cut short: they go on after it. */
+    /** Loops, like a spell being held, that a dash, a jump or a short spell cut into: they go on after it. */
     private static final Map<Integer, Playing> INTERRUPTED = new HashMap<>();
 
     /**
@@ -50,23 +52,35 @@ public final class PlayerAnimations {
     private static void start(int entityId, String clipId, int contact, int duration, boolean offHand) {
         ClipLibrary.get(clipId).ifPresent(clip -> {
             Playing before = PLAYING.get(entityId);
-            if (clipId.equals(MobilityClips.HARD_LANDING) && busy(before)) {
+            if (busy(before) && (clipId.equals(MobilityClips.HARD_LANDING)
+                    || clipId.equals(MobilityClips.DOUBLE_JUMP) && !before.clip.clip().loop())) {
                 return;
             }
-            if (clip.layer() != Layer.FULL) {
+            boolean hit = clip.layer() != Layer.FULL && !clip.gesture();
+            if (clip.loop() || hit || releases(clipId, before) || releases(clipId, INTERRUPTED.get(entityId))) {
                 INTERRUPTED.remove(entityId);
             } else if (before != null && before.clip.clip().loop() && !before.clip.ending(AnimClock.ticks())) {
                 INTERRUPTED.put(entityId, before);
             }
-            // A clip on the other side of the body has nothing to blend from.
-            ClipPlayback from = before != null && before.offHand == offHand ? before.clip : null;
-            PLAYING.put(entityId, new Playing(clipId, new ClipPlayback(clip, AnimClock.ticks(),
-                    duration == 0 ? clip.contactTick() : contact, duration == 0 ? clip.lengthTicks() : duration,
-                    from), offHand));
+            int contactTick = duration == 0 ? clip.contactTick() : contact;
+            int durationTicks = duration == 0 ? clip.lengthTicks() : duration;
+            ClipPlayback now = before != null && before.offHand != offHand
+                    ? ClipPlayback.onTheOtherSide(clip, AnimClock.ticks(), contactTick, durationTicks, before.clip)
+                    : new ClipPlayback(clip, AnimClock.ticks(), contactTick, durationTicks,
+                            before == null ? null : before.clip);
+            PLAYING.put(entityId, new Playing(clipId, now, offHand));
         });
     }
 
-    /** In the middle of a hit or a spell, which a landing does not interrupt. */
+    /** Whether this clip is how that loop ends: the spell that was being held leaves the hand. */
+    private static boolean releases(String clipId, Playing loop) {
+        return loop != null && SpellClips.releases(clipId, loop.id);
+    }
+
+    /**
+     * In the middle of a hit or a spell. A landing does not interrupt it, and neither does a double jump unless
+     * the spell is only being held: the blow lands all the same, so it has to be seen.
+     */
     private static boolean busy(Playing playing) {
         return playing != null && playing.clip.clip().layer() != Layer.FULL && !playing.clip.ending(AnimClock.ticks());
     }
@@ -85,6 +99,15 @@ public final class PlayerAnimations {
 
     public static Optional<Playing> get(int entityId) {
         return Optional.ofNullable(PLAYING.get(entityId));
+    }
+
+    /**
+     * The gesture its hand is making. A dash or a jump moves the whole body, but the hand goes on with the spell
+     * it holds.
+     */
+    public static Optional<Playing> gesture(int entityId) {
+        return get(entityId).filter(p -> p.clip.clip().gesture())
+                .or(() -> Optional.ofNullable(INTERRUPTED.get(entityId)).filter(p -> p.clip.clip().gesture()));
     }
 
     /** Network handler. Runs on the main thread, on a client only. */
@@ -109,8 +132,8 @@ public final class PlayerAnimations {
         if (cutIn != null && !cutIn.clip.ending(now)) {
             return false;
         }
-        ClipPlayback from = cutIn != null && cutIn.offHand == loop.offHand ? cutIn.clip : null;
-        PLAYING.put(entityId, new Playing(loop.id, loop.clip.resumed(now, from), loop.offHand));
+        PLAYING.put(entityId, new Playing(loop.id, loop.clip.resumed(now, cutIn == null ? null : cutIn.clip,
+                cutIn != null && cutIn.offHand != loop.offHand), loop.offHand));
         return true;
     }
 
@@ -131,8 +154,20 @@ public final class PlayerAnimations {
         }
     }
 
+    /** Changing dimension, Minecraft drops the old level without a word about the players in it. */
+    @SubscribeEvent
+    public static void onUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            clear();
+        }
+    }
+
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        clear();
+    }
+
+    private static void clear() {
         PLAYING.clear();
         INTERRUPTED.clear();
     }

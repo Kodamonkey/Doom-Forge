@@ -64,6 +64,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-054 | 2026-12-24 | Mano con dedos y gestos de los hechizos | Asistente (delegado, D-051) | Vigente |
 | D-055 | 2026-12-24 | Lejanía y Convergencia: reglas que el diseño no fijaba, y la tecla Y | Asistente (delegado, D-051) | Vigente; la tecla Y espera la confirmación del dueño |
 | D-056 | 2026-12-24 | Vesperita, clases de arma y esencia por armadura | Asistente (delegado, D-051) | Vigente |
+| D-057 | 2026-12-24 | Qué corta a qué entre espada, magia y movimiento | Asistente (delegado, D-051) | Vigente; pendiente de ver por el dueño |
 
 ---
 
@@ -550,7 +551,7 @@ Orden que propone el asistente, sin confirmar por el dueño:
 
 ## D-055 · Lejanía y Convergencia: reglas que el diseño no fijaba, y la tecla Y
 
-- **Lejanía se paga no actuando:** con ella arriba no se ataca ni se lanza otro hechizo. Cae si el jugador usa un objeto, duerme o queda bloqueado. No se guarda en disco.
+- **Lejanía se paga no actuando:** con ella arriba no se ataca ni se lanza otro hechizo. Cae si el jugador usa un objeto (también si dispara o lanza algo en el acto), duerme o queda bloqueado. Una Repulsión ajena tampoco empuja a quien la tiene arriba. No se guarda en disco.
 - Lo retenido se detiene a 1 bloque del cuerpo y se recalcula en cliente y servidor, sin marcas guardadas. Al soltar, lo que vuela sin gravedad se manda hacia abajo y una esfera de Convergencia se deshace sin dañar. Una flecha retenida que se clava en un bloque deja de estar retenida.
 - Cancela también el daño de fuera causado por aliados. A un jugador hostil lo frena su propio cliente; el servidor lo empuja si no lo hace. Los vehículos no se frenan.
 - **Mientras se carga Convergencia** no hay espada ni otros hechizos. Durante la carga de la Descarga, Égida y Repulsión siguen permitidas.
@@ -572,6 +573,23 @@ Orden que propone el asistente, sin confirmar por el dueño:
 - **Arte:** todas las texturas las dibuja `tools/art/vesperite.py` (Python 3 con Pillow). Los JSON de modelos, recetas y etiquetas se editan a mano.
 
 **Por qué:** detalles delegados por el dueño.
+
+---
+
+## D-057 · Qué corta a qué entre espada, magia y movimiento
+
+| Mientras... | ...esto | Pasa |
+|---|---|---|
+| Dura un tajo | Dash o cualquier hechizo, también **empezar a cargarlo** | Corta el tajo; antes del impacto no hace daño |
+| Dura un tajo | Doble salto o caída fuerte | El tajo sigue y se ve; el salto ocurre sin su animación |
+| Se mantiene un hechizo | Dash o doble salto | El cuerpo hace el movimiento; la mano y sus luces siguen a la vista y la carga no se pierde |
+| Se carga la Descarga | Égida o Repulsión | Se ve su gesto y después vuelve el de la carga |
+
+- Empezar una carga corta el tajo pero **respeta su recuperación**: se puede soltar gratis, y si no serviría para pegar más rápido. Lanzar el hechizo sí la libera, como antes.
+- **Regla general:** ningún golpe hace daño sin que se vea el arma moverse, y nada desaparece de golpe en primera persona; lo que se corta vuelve a su sitio o se hunde.
+
+**Por qué:** salió de la revisión del conjunto. Antes, cargar un hechizo o saltar a mitad de un tajo borraba la animación, pero el golpe hacía daño igual. Es la base de "espada, magia y movimiento como una sola cosa" (D-052).
+**Consecuencia:** un clip nuevo pasa por `PlayerAnimations.start`, que aplica estas reglas. La mano de un hechizo se pide con `PlayerAnimations.gesture`, no con `get`. Escenas en `FlowScenes`.
 
 ---
 

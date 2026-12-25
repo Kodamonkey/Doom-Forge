@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.anim.client.PlayerAnimations;
+import dev.doomforge.anim.core.ClipPlayback.Sample;
+import dev.doomforge.anim.core.FpPart;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.SpellClips;
 import dev.doomforge.sorcery.core.ConvergenceMath;
@@ -34,13 +36,15 @@ final class ConvergenceHandLayer extends RenderLayer<AbstractClientPlayer, Playe
     @Override
     public void render(PoseStack poses, MultiBufferSource buffers, int light, AbstractClientPlayer player,
             float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float headYaw, float headPitch) {
-        PlayerAnimations.Playing playing = PlayerAnimations.get(player.getId()).orElse(null);
-        if (playing == null || !playing.id().equals(SpellClips.charge(Spell.CONVERGENCE))) {
+        PlayerAnimations.Playing playing = PlayerAnimations.gesture(player.getId())
+                .filter(p -> p.id().equals(SpellClips.charge(Spell.CONVERGENCE))).orElse(null);
+        if (playing == null) {
             return;
         }
         double now = AnimClock.ticks() + (double) partialTick;
         float held = playing.clip().elapsedTicks(now);
-        float strength = playing.clip().weight(now);
+        // As strong as the hand seen from inside, which does not fade in again after a dash.
+        float strength = playing.clip().sampleFirstPerson(FpPart.RIGHT_ARM, now).map(Sample::weight).orElse(0.0F);
         HumanoidArm arm = playing.offHand() ? player.getMainArm().getOpposite() : player.getMainArm();
         poses.pushPose();
         getParentModel().translateToHand(arm, poses);

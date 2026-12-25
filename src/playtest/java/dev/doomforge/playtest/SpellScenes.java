@@ -54,7 +54,7 @@ final class SpellScenes {
                 leftHanded(convergence("hand-left")), leftHanded(holding(bolt("hand-left-sword"), Items.IRON_SWORD,
                         Items.AIR, true)),
                 slim(convergence("hand-slim")), walking(), invisible(), cutShort(), boltRefused(),
-                dashWhileCharging());
+                dashWhileCharging("hand-dash-charging"), body(dashWhileCharging("hand-dash-charging-body"), 90));
     }
 
     private int me() {
@@ -193,9 +193,9 @@ final class SpellScenes {
     }
 
     /** The whole way with real keys: charge, dash in the middle of it, and let the sphere go. */
-    private Scene dashWhileCharging() {
+    private Scene dashWhileCharging(String name) {
         String charge = SpellClips.charge(Spell.CONVERGENCE);
-        return new Scene("hand-dash-charging").at(0, () -> t.press(SorceryKeys.CONVERGENCE))
+        return new Scene(name).at(0, () -> t.press(SorceryKeys.CONVERGENCE))
                 .at(22, () -> t.press(t.mc.options.keyUp)).at(24, () -> t.tap(MobilityKeys.DASH))
                 .at(26, () -> t.check("the dash shows", playing().contains("dash"), playing()))
                 .at(30, () -> t.release(t.mc.options.keyUp))
@@ -203,6 +203,6 @@ final class SpellScenes {
                 .at(48, () -> t.release(SorceryKeys.CONVERGENCE))
                 .at(50, () -> t.check("and the sphere leaves", playing().equals(SpellClips.cast(Spell.CONVERGENCE))
                         && t.essence() < 25, playing() + ", " + t.essence()))
-                .shots(t, 21, 25, 28, 34, 38, 42, 47, 49, 52, 56);
+                .shots(t, 21, 25, 27, 29, 32, 34, 35, 36, 37, 38, 42, 47, 49, 52, 56);
     }
 }

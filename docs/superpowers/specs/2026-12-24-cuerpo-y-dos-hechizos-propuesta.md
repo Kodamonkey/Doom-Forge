@@ -1,7 +1,7 @@
 # Propuesta: un cuerpo que se mueve como una persona, y dos hechizos
 
 - **Fecha:** 2026-12-24
-- **Estado:** propuesta corta, sin aprobar. No es un diseño: cuando el dueño elija por dónde empezar, se escribe el diseño y después el plan (regla 9 de `AGENTS.md`).
+- **Estado:** aprobada completa por el dueño el 2026-12-24 (D-051). La reemplaza el diseño `2026-12-24-cuerpo-hechizos-equipo-design.md`; este archivo queda como registro.
 - **Qué pidió el dueño (2026-12-24):** que Steve se articule más y se animen las habilidades, pensando en cómo se mueve una persona; y dos hechizos inspirados en un personaje de anime y en un video, con el gesto de la mano. Se toma la idea. El nombre, los símbolos y las frases del personaje no se usan (regla 8).
 
 ## 1. El cuerpo

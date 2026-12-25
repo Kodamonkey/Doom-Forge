@@ -137,6 +137,7 @@ final class Playtest {
         all.addAll(new BodyScenes(this).all());
         all.addAll(new SpellScenes(this).all());
         all.addAll(new NewSpellScenes(this).all());
+        all.addAll(new FlowScenes(this).all());
         all.addAll(new GearScenes(this).all());
         for (Scene s : all) {
             if (only.isBlank() || Stream.of(only.split(",")).anyMatch(s.name::contains)) {

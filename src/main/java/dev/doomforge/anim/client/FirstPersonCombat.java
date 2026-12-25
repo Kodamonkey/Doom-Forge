@@ -30,7 +30,26 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 public final class FirstPersonCombat {
     private static final float PIXEL = 1.0F / 16.0F;
 
+    /** The last clip that moved the weapon. A spell may take its place, and then it fades out here. */
+    private static ClipPlayback last;
+
     private FirstPersonCombat() {
+    }
+
+    /** What moves the weapon now, or null. A spell's gesture is made by its own hand and leaves the weapon alone. */
+    public static ClipPlayback weaponClip(LocalPlayer player) {
+        ClipPlayback playing = PlayerAnimations.get(player.getId())
+                .filter(p -> !p.offHand() && !p.clip().clip().gesture())
+                .map(PlayerAnimations.Playing::clip).orElse(null);
+        if (playing != null) {
+            last = playing;
+        } else if (last != null) {
+            last.stop(AnimClock.ticks());
+            if (last.finished(AnimClock.ticks())) {
+                last = null;
+            }
+        }
+        return last;
     }
 
     @SubscribeEvent
@@ -43,12 +62,8 @@ public final class FirstPersonCombat {
             return;
         }
         event.setCanceled(true);
-        // A spell's gesture is made by its own hand and leaves the weapon alone.
-        ClipPlayback playing = PlayerAnimations.get(player.getId())
-                .filter(p -> !p.offHand() && !p.clip().clip().gesture())
-                .map(PlayerAnimations.Playing::clip).orElse(null);
         double now = AnimClock.ticks() + (double) event.getPartialTick();
-        drawArmed(event, player, event.getItemStack(), player.getMainArm() == HumanoidArm.RIGHT, playing, now,
+        drawArmed(event, player, event.getItemStack(), player.getMainArm() == HumanoidArm.RIGHT, weaponClip(player), now,
                 event.getSwingProgress(), event.getEquipProgress());
     }
 

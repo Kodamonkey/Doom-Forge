@@ -10,6 +10,7 @@
 | 1. Movilidad | Doble salto, dash (en el aire y en el suelo) con invulnerabilidad, control aéreo, movimiento ágil en el suelo, estamina | **Hecha** (2026-12-20); el dueño la probó en el juego | Sección 7 del diseño | `docs/superpowers/plans/2026-12-19-etapa-1-movilidad.md` |
 | 2. Hechicería y duelistas | Hechicería (2a), Filo arcano (2b), Caballero rúnico y sistema de duelo (2c), Arcanista renegado (2d), esquive en mobs de Minecraft (2e) (D-037) | En curso (Parte 2a) | `docs/superpowers/specs/2026-12-20-etapa-2-design.md` (incluye `2026-12-20-hechiceria-design.md`, aprobado) | Uno por parte (D-040). 2a: `docs/superpowers/plans/2026-12-21-etapa-2a-hechiceria.md` |
 | Combate propio | Combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos (D-045, D-046) | En curso (paso 1); diseño aprobado (2026-12-21) | `docs/superpowers/specs/2026-12-21-combate-propio-design.md` | Uno por paso. Paso 1: `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md` |
+| Cuerpo, dos hechizos y equipo | Steve articulado con gestos para cada habilidad; Lejanía y Convergencia con la mano en primera persona; vesperita: herramientas, armas y armadura (D-051, D-053 a D-057) | Construido, revisado y probado por agentes (2026-12-24); falta la opinión del dueño | `docs/superpowers/specs/2026-12-24-cuerpo-hechizos-equipo-design.md` | `docs/superpowers/plans/2026-12-24-cuerpo-hechizos-equipo.md` |
 | 3. La Bruma | Zonas de niebla, temporizador, Farol de guarda, aparición de mobs, botín | Sin empezar | Sección 9 (a nivel de enfoque) | Por escribir |
 | 4. Primera persona | Indicadores de borde, archivos de punto de vista, opciones de comodidad | Sin empezar | Sección 10 (a nivel de enfoque) | Por escribir |
 
@@ -17,24 +18,14 @@ Diseño: `docs/superpowers/specs/2026-12-19-doomforge-design.md`.
 
 ## El corazón del mod y la etapa que sigue (D-052)
 
-Peleas estilo souls: mobs difíciles, rápidos e inteligentes que se superan por habilidad, con parry, y con espada, magia y movimiento fluyendo como una sola cosa. Lo pidió el dueño el 2026-12-24 y manda sobre las demás prioridades. Es lo siguiente después de cerrar "Cuerpo, dos hechizos y equipo". **Falta el diseño**, repasado con el dueño.
+Peleas estilo souls: mobs difíciles, rápidos e inteligentes que se superan por habilidad, con parry, y con espada, magia y movimiento fluyendo como una sola cosa. Lo pidió el dueño el 2026-12-24 y manda sobre las demás prioridades. Es lo siguiente, ahora que "Cuerpo, dos hechizos y equipo" está construido. **Falta el diseño**, repasado con el dueño.
 
 | Orden propuesto | Qué | Estado |
 |---|---|---|
 | 1 | Guardia y parry, con postura que se rompe | Sin diseñar en detalle; base en el paso 4 del combate propio (D-046). Resolver antes qué pasa con estamina propia y quitar Epic Fight, que D-046 ponía primero |
 | 2 | Mobs más rápidos y listos, nuevos y de Minecraft: golpes que se leen, esquivan, castigan, se coordinan | Hay diseño de la Etapa 2 (2c Caballero rúnico, 2d Arcanista, 2e mobs de Minecraft) por rehacer sin Epic Fight |
-| 3 | Espada, magia y dash encadenados sin cortes; Filo arcano (espada encantada con magia, 2b) | Sin empezar. La tecla H está reservada para el Filo arcano |
+| 3 | Espada, magia y dash encadenados sin cortes; Filo arcano (espada encantada con magia, 2b) | Base hecha: las animaciones ya se encadenan (D-057). El Filo arcano, sin empezar. La tecla H está reservada para el Filo arcano |
 | 4 | Jefes y la Bruma | Jefes: idea nueva, sin diseño. Bruma: Etapa 3 |
-
-## Pedido por el dueño, sin diseñar todavía
-
-El dueño lo pidió el 2026-12-24. Cada uno necesita su diseño repasado con el dueño y su plan antes de escribir código (regla 9 de `AGENTS.md`).
-
-| Pedido | Qué dijo | Estado |
-|---|---|---|
-| Herramientas, armaduras y armas propias | Tienen que estar "sí o sí" | Falta el diseño. El combo ya acepta cualquier arma con la etiqueta `doomforge:combo_weapons` |
-| Un cuerpo que se mueva como el de una persona: articular más a Steve y animar las habilidades | "Pensar en el movimiento corporal, la dinámica de una persona". Hoy solo se animan los tres tajos, de la cintura para arriba. Cambia la sección 9 y adelanta el paso 6 del diseño del combate propio | Propuesta en `docs/superpowers/specs/2026-12-24-cuerpo-y-dos-hechizos-propuesta.md`; falta que el dueño elija y el diseño |
-| Dos hechizos nuevos: una barrera que frena lo que se acerca y un disparo violeta que nace de unir dos luces, con gestos de la mano | Inspirados en un personaje de anime y en un video que pasó. Con nombre y arte propios (regla 8) | Propuesta en `docs/superpowers/specs/2026-12-24-cuerpo-y-dos-hechizos-propuesta.md`; falta que el dueño elija y el diseño |
 
 ## Lo que bloquea el siguiente paso
 
@@ -44,7 +35,8 @@ La Etapa 1 está cerrada (2026-12-20). El dueño eligió seguir con la Etapa 2, 
 
 - **Cambio de rumbo (2026-12-21, D-045, D-046):** DoomForge deja de depender de Epic Fight, de a poco. El diseño del combate propio está escrito y revisado: `docs/superpowers/specs/2026-12-21-combate-propio-design.md`, en la rama `combate-propio`. El dueño lo aprobó el 2026-12-21. **En curso: el paso 1 (combo de espada)**, con el plan `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md`. Orden: combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos, rediseño de enemigos. Las Partes 2b a 2e quedan en pausa hasta el rediseño de enemigos.
 - **Bloquea el cierre del paso 1:** que el dueño juegue la lista corta de `docs/context/pruebas-combate-paso-1.md` y vea las decisiones D-047 a D-050.
-- **Bloquea lo que sigue:** que el dueño elija qué se diseña primero (tabla de arriba, o el paso 2, estamina propia).
+- **Bloquea el cierre de "Cuerpo, dos hechizos y equipo":** que el dueño juegue `docs/context/pruebas-cuerpo-hechizos-equipo.md`, vea D-053 a D-057 y diga si le importa la rueda de gestos de Epic Fight (tecla Y). Está en la rama `cuerpo-hechizos-equipo`, sin juntar con `main`.
+- **Bloquea lo que sigue:** diseñar con el dueño la etapa de peleas (tabla de arriba, D-052). Lo primero a resolver es si el parry va antes o después de la estamina propia y de quitar Epic Fight, que D-046 ponía primero.
 - El dueño aprobó el diseño de la Etapa 2 el 2026-12-20 (`docs/superpowers/specs/2026-12-20-etapa-2-design.md`).
 - El código de las Tareas 1 a 6 de la Parte 2a está hecho y revisado (2026-12-21), incluida la revisión final de toda la rama y sus correcciones.
 - **Bloquea el cierre de la Parte 2a:** las pruebas del dueño en el juego de las Tareas 3 a 7 (la Tarea 7 es la matriz completa), en la lista `docs/context/pruebas-etapa-2a.md`. Se le entregan juntas, después de la revisión final, y no tarea por tarea (D-042).

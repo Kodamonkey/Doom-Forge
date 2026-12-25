@@ -234,8 +234,12 @@ public final class FarnessField {
             if (back.lengthSqr() < 1.0E-10) {
                 continue;
             }
-            boolean free = walker.level().noCollision(walker, walker.getBoundingBox().move(back));
-            wanted = free ? got : Vec3.ZERO;
+            if (!fits(walker, back)) {
+                // Below or above the holder, part of it points into the ground.
+                back = back.multiply(1, 0, 1);
+                got = fits(walker, back) ? wanted.add(back) : Vec3.ZERO;
+            }
+            wanted = got;
             walker.setPos(from.add(wanted));
             // Its momentum goes too, or a falling body would keep gathering speed above the holder.
             Vec speed = vec(walker.getDeltaMovement());
@@ -246,6 +250,10 @@ public final class FarnessField {
                 walker.setDeltaMovement(vec3(speed.plus(out.scale(approach * lost))));
             }
         }
+    }
+
+    private static boolean fits(Entity walker, Vec3 moved) {
+        return walker.level().noCollision(walker, walker.getBoundingBox().move(moved));
     }
 
     /** The last defence: something that found its way to the body anyway stops there. Both sides, like the aegis. */

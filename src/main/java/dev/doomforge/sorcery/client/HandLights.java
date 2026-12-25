@@ -5,11 +5,14 @@ import dev.doomforge.anim.client.HandModel;
 import dev.doomforge.anim.core.FpPart;
 import dev.doomforge.anim.core.HandPose;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SpellClips;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.ConvergenceMath;
 import dev.doomforge.sorcery.core.ConvergenceTuning;
 import dev.doomforge.sorcery.core.Spell;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -21,6 +24,8 @@ final class HandLights {
     private static final int GREEN = 0x3DDC84;
     private static final int DEEP_GREEN = 0x0B5A34;
     private static final int VIOLET = 0xB45CFF;
+    /** Violet light turns pink on skin; this one stays violet. */
+    private static final int INDIGO = 0x5A2CFF;
     private static final int PALE = 0xDCEBFF;
     private static final int WHITE = 0xFFFFFF;
     private static final FpPart[] FINGERS = {FpPart.THUMB, FpPart.INDEX, FpPart.MIDDLE, FpPart.RING, FpPart.PINKY};
@@ -108,7 +113,7 @@ final class HandLights {
 
     /** Lightning runs through the open hand for a moment after the sphere has left. */
     private void aftermath() {
-        flash(ConvergenceLook.VIOLET, 0, 6);
+        flash(INDIGO, 0, 6);
         float strength = 1 - ticks / 13;
         if (strength <= 0) {
             return;
@@ -136,8 +141,12 @@ final class HandLights {
     /** A small green sphere that fills the cupped hand. */
     private void boltCharge() {
         int whole = (int) ticks;
-        float charge = Mth.lerp(ticks - whole, BoltMath.chargeFraction(whole, ServerConfig.sorcery()),
-                BoltMath.chargeFraction(whole + 1, ServerConfig.sorcery()));
+        LocalPlayer player = Minecraft.getInstance().player;
+        // It stops growing where the essence does not pay for more, as the bolt does.
+        int most = player == null ? 0 : Math.max(0, BoltMath.maxAffordableCharge(
+                SorceryAttachments.state(player).essence(), ServerConfig.sorcery()));
+        float charge = Mth.lerp(ticks - whole, BoltMath.chargeFraction(Math.min(whole, most), ServerConfig.sorcery()),
+                BoltMath.chargeFraction(Math.min(whole + 1, most), ServerConfig.sorcery()));
         float radius = 0.012F + 0.038F * charge;
         poses.pushPose();
         HandModel.toPalm(poses, hand, left);

@@ -20,6 +20,7 @@ import java.util.UUID;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,6 +37,7 @@ import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -73,9 +75,10 @@ final class NewSpellScenes {
         return List.of(farnessArrows("farness-arrows", false), farnessArrows("farness-arrows-orbit", true),
                 farnessFireball(), farnessHusks(), farnessWolf(), farnessRunsOut(), farnessFall(), farnessExplosion(),
                 farnessStuck(), farnessDeath(), farnessBlocksSword(), farnessBlocksSpells(), farnessOther(),
-                farnessSeenLate(), convergenceTap(), convergenceLine(), convergenceFull(),
+                farnessSeenLate(), farnessAgainstRepulsion(), farnessAndCrossbow(), farnessFromAbove(),
+                farnessHidesNoCharge(), convergenceTap(), convergenceLine(), convergenceFull(),
                 convergenceSide(), convergenceCharge(), convergenceCancelled(), convergenceBlocksSword(),
-                convergenceBlocksSpells(), convergenceLeftHanded(), convergencePassesBy(), convergenceCarves(), convergenceOther(), convergenceHits(), convergenceAgainstAegis(), convergenceAgainstFarness());
+                convergenceBlocksSpells(), convergenceLeftHanded(), convergencePassesBy(), convergenceCarves(), convergenceOther(), convergenceHits(), convergenceAgainstAegis(), convergenceAgainstFarness(), convergenceBystander());
     }
 
     private float hp() {
@@ -397,6 +400,99 @@ final class NewSpellScenes {
                             t.mc.level.players().stream().anyMatch(FarnessField::isUp), "");
                     askOther(SorceryAction.CANCEL_CHARGE, Spell.FARNESS, 0);
                 }).shots(t, 14, 16, 20).at(31, this::sendOtherAway);
+    }
+
+    private Scene farnessAgainstRepulsion() {
+        return new Scene("farness-against-repulsion").at(-10, () -> bringOther(0, 3, 180)).during(-6, 20, this::tickOther)
+                .at(0, () -> t.press(SorceryKeys.FARNESS)).at(6, () -> {
+                    from = t.player().position();
+                    askOther(SorceryAction.CAST, Spell.REPULSION, 0);
+                }).shots(t, 5, 7, 9, 12).at(16, () -> {
+                    double moved = t.player().position().distanceTo(from);
+                    t.check("Repulsion does not push whoever holds it", moved < 0.1 && hp() == 20, moved);
+                    t.check("and it stays up", t.server(FarnessField::isUp), "");
+                    t.release(SorceryKeys.FARNESS);
+                }).at(21, this::sendOtherAway);
+    }
+
+    private ItemStack loadedCrossbow() {
+        ItemStack crossbow = new ItemStack(Items.CROSSBOW);
+        crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
+        return crossbow;
+    }
+
+    private Scene farnessAndCrossbow() {
+        return new Scene("farness-and-crossbow").at(-10, () -> t.give(0, loadedCrossbow()))
+                .at(0, () -> t.press(SorceryKeys.FARNESS)).at(5, () -> t.check("up", t.server(FarnessField::isUp), ""))
+                .at(6, () -> t.tap(t.mc.options.keyUse)).at(12, () -> {
+                    t.check("shooting takes it down", t.server(p -> !FarnessField.isUp(p)), "");
+                    t.check("the client knows", !ClientSorcery.holdingSpell(), "");
+                    t.release(SorceryKeys.FARNESS);
+                });
+    }
+
+    /** Whoever comes along the ground below is slowed little by little, too. */
+    private Scene farnessFromAbove() {
+        return new Scene("farness-from-above").at(-10, () -> {
+            step(Blocks.STONE_BRICKS);
+            t.server(p -> {
+                p.teleportTo(t.x, t.y + 3, t.z);
+                return null;
+            });
+            a = t.spawn(EntityType.HUSK, 7, 0, true);
+            nearest = 99;
+        }).at(0, () -> t.press(SorceryKeys.FARNESS)).during(1, 70, () -> nearest = Math.min(nearest, t.server(p -> {
+            a.getNavigation().moveTo(p.getX(), t.y, p.getZ() + 1, 1);
+            return a.position().subtract(p.position()).horizontalDistance();
+        }))).shots(t, 20, 40, 60).at(71, () -> {
+            t.check("it comes in below", nearest < 2.6, nearest);
+            t.release(SorceryKeys.FARNESS);
+            step(Blocks.AIR);
+        });
+    }
+
+    private void step(Block block) {
+        t.server(p -> {
+            BlockPos foot = BlockPos.containing(t.x, t.y, t.z);
+            BlockPos.betweenClosed(foot, foot.above(2))
+                    .forEach(pos -> p.serverLevel().setBlockAndUpdate(pos, block.defaultBlockState()));
+            return null;
+        });
+    }
+
+    /** A client that does not follow the rules gets no charge from behind the barrier. */
+    private Scene farnessHidesNoCharge() {
+        return new Scene("farness-hides-no-charge").at(-10, () -> bringOther(0, 6, 90)).during(-6, 30, this::tickOther)
+                .at(0, () -> askOther(SorceryAction.START_CHARGE, Spell.FARNESS, 0))
+                .at(2, () -> askOther(SorceryAction.START_CHARGE, Spell.BOLT, 0)).at(24, () -> {
+                    askOther(SorceryAction.CANCEL_CHARGE, Spell.FARNESS, 0);
+                    before = t.server(p -> SorceryAttachments.state(other).essence());
+                    askOther(SorceryAction.CAST, Spell.BOLT, 20);
+                    float paid = before - t.server(p -> SorceryAttachments.state(other).essence());
+                    t.check("the bolt leaves without a charge", paid > 0 && paid < 25, paid);
+                }).at(31, this::sendOtherAway);
+    }
+
+    /** Held against a player who steps into it, the sphere does not strike the others inside again and again. */
+    private Scene convergenceBystander() {
+        return underFire("convergence-bystander").at(-8, () -> {
+            a = tough(2.2, 0.6);
+            t.server(p -> {
+                a.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+                return null;
+            });
+        }).at(10, () -> t.press(SorceryKeys.FARNESS)).during(38, 46, () -> t.server(p -> {
+            ConvergenceSphere held = p.serverLevel().getEntitiesOfClass(ConvergenceSphere.class,
+                    p.getBoundingBox().inflate(20)).stream().findFirst().orElse(null);
+            if (held != null) {
+                a.setPos(held.getX() + 0.3, t.y, held.getZ() + 0.5);
+                p.teleportTo(held.getX(), t.y, held.getZ() - 1.0);
+            }
+            return null;
+        })).at(50, () -> {
+            t.check("one blow each", lost(a) > 0 && lost(a) < 42, lost(a));
+            t.release(SorceryKeys.FARNESS);
+        });
     }
 
     private ConvergenceSphere sphere() {

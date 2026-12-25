@@ -21,6 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -178,6 +179,9 @@ public class ConvergenceSphere extends Projectile {
             Vec3 motion = getDeltaMovement();
             EntityHitResult hit = new EntityHitResult(target, at);
             if (EventHooks.onProjectileImpact(this, hit)) {
+                if (target instanceof Player holder && FarnessField.isUp(holder) && FarnessField.stops(holder, this)) {
+                    continue; // Held, not sent back: whoever it struck already stays struck.
+                }
                 if (!getDeltaMovement().equals(motion)) {
                     turnBack(at);
                     return true;

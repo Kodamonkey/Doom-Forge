@@ -37,6 +37,8 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 public final class SecondDagger {
     /** Ticks the second blade goes behind the first one. */
     private static final double DELAY = 0.75;
+    /** From here on the hand is so low that the dagger can be left out. */
+    private static final float PUT_AWAY = 0.95F;
     /** What the main hand shows this frame and how far down it is; Minecraft draws that hand first. */
     private static ItemStack shownInMainHand = ItemStack.EMPTY;
     private static float mainHandLowered;
@@ -44,9 +46,8 @@ public final class SecondDagger {
     private SecondDagger() {
     }
 
-    private static boolean isPair(ItemStack mainHand, ItemStack offHand, Playing playing) {
-        return mainHand.is(GearItems.VESPERITE_DAGGERS) && offHand.isEmpty() && ServerConfig.combat().enabled()
-                && (playing == null || !playing.offHand());
+    private static boolean isPair(ItemStack mainHand, ItemStack offHand) {
+        return mainHand.is(GearItems.VESPERITE_DAGGERS) && offHand.isEmpty() && ServerConfig.combat().enabled();
     }
 
     /** Before the listener that takes over the main hand. */
@@ -58,14 +59,20 @@ public final class SecondDagger {
             return;
         }
         LocalPlayer player = Minecraft.getInstance().player;
-        Playing playing = player == null ? null : PlayerAnimations.get(player.getId()).orElse(null);
-        if (player == null || player.isScoping() || !isPair(shownInMainHand, event.getItemStack(), playing)) {
+        // A spell keeps this hand down for as long as its gesture lasts, and the dagger goes with it.
+        float putAway = event.getEquipProgress();
+        if (player == null || player.isScoping() || !isPair(shownInMainHand, event.getItemStack())
+                || putAway > PUT_AWAY) {
             return;
         }
         event.setCanceled(true);
+        PoseStack poses = event.getPoseStack();
+        poses.pushPose();
+        poses.translate(0, -0.6F * putAway, 0);
         FirstPersonCombat.drawArmed(event, player, shownInMainHand, player.getMainArm() == HumanoidArm.LEFT,
-                playing == null ? null : playing.clip(), AnimClock.ticks() + event.getPartialTick() - DELAY,
+                FirstPersonCombat.weaponClip(player), AnimClock.ticks() + event.getPartialTick() - DELAY,
                 0.0F, mainHandLowered);
+        poses.popPose();
     }
 
     @SubscribeEvent
@@ -89,7 +96,8 @@ public final class SecondDagger {
                 float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw,
                 float headPitch) {
             ItemStack daggers = player.getMainHandItem();
-            if (isPair(daggers, player.getOffhandItem(), PlayerAnimations.get(player.getId()).orElse(null))) {
+            boolean casting = PlayerAnimations.gesture(player.getId()).filter(Playing::offHand).isPresent();
+            if (!casting && isPair(daggers, player.getOffhandItem())) {
                 boolean left = player.getMainArm() == HumanoidArm.RIGHT;
                 renderArmWithItem(player, daggers, left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                         : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, left ? HumanoidArm.LEFT : HumanoidArm.RIGHT,

@@ -80,6 +80,7 @@ public class DoomForge {
         NeoForge.EVENT_BUS.addListener(FarnessField::onEntityTickPost);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onExplosionKnockback);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onAttack);
+        NeoForge.EVENT_BUS.addListener(ServerFarness::onShot);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onLoggedOut);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onStartTracking);
         NeoForge.EVENT_BUS.addListener(ServerFarness::onChangedDimension);

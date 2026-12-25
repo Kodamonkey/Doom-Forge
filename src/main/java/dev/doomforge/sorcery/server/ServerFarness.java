@@ -18,7 +18,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -121,6 +123,14 @@ public final class ServerFarness {
     public static void onAttack(AttackEntityEvent event) {
         if (FarnessField.isUp(event.getEntity())) {
             event.setCanceled(true);
+        }
+    }
+
+    /** Shooting or throwing something from inside takes it down, as using any other item does. */
+    public static void onShot(EntityJoinLevelEvent event) {
+        if (!event.loadedFromDisk() && event.getEntity() instanceof Projectile shot
+                && shot.getOwner() instanceof ServerPlayer holder) {
+            drop(holder);
         }
     }
 

@@ -42,14 +42,17 @@ public final class CastingHand {
     }
 
     private static Playing gesture(LocalPlayer player) {
-        return player == null ? null : PlayerAnimations.get(player.getId())
-                .filter(p -> p.clip().clip().gesture()).orElse(null);
+        return player == null ? null : PlayerAnimations.gesture(player.getId()).orElse(null);
     }
 
     /** Moves on to the gesture being made; one that was cut short sinks instead of vanishing. */
     private static void follow(LocalPlayer player) {
         Playing current = gesture(player);
         if (current != null) {
+            if (shown != null && current.clip().clip().loop() && !shown.clip().clip().loop()
+                    && shown.clip().ending(AnimClock.ticks())) {
+                RAISE.drop(); // The spell just made took the hand out of view: it comes up again to the one held.
+            }
             shown = current;
         } else if (shown != null) {
             shown.clip().stop(AnimClock.ticks());

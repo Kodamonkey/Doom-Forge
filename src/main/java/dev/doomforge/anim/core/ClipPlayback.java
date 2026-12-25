@@ -37,11 +37,17 @@ public final class ClipPlayback {
      * @param previous       the clip this one replaces, or null; its pose blends into the new one
      */
     public ClipPlayback(Clip clip, double startTick, int targetContact, int targetDuration, ClipPlayback previous) {
-        this(clip, startTick, targetContact, targetDuration, previous, 0f);
+        this(clip, startTick, targetContact, targetDuration, previous, false, 0f);
+    }
+
+    /** Like the constructor, for a clip made by the opposite hand of the one that made {@code previous}. */
+    public static ClipPlayback onTheOtherSide(Clip clip, double startTick, int targetContact, int targetDuration,
+            ClipPlayback previous) {
+        return new ClipPlayback(clip, startTick, targetContact, targetDuration, previous, true, 0f);
     }
 
     private ClipPlayback(Clip clip, double startTick, int targetContact, int targetDuration, ClipPlayback previous,
-            float skipped) {
+            boolean otherSide, float skipped) {
         this.skipped = skipped;
         this.clip = clip;
         this.startTick = startTick;
@@ -51,19 +57,38 @@ public final class ClipPlayback {
         this.fromLegs = previous == null || previous.finished(startTick) ? -1 : previous.ownedLegs(startTick);
         if (previous != null) {
             for (Part part : Part.values()) {
-                previous.sample(part, startTick).ifPresent(s -> from.put(part, s));
+                // A clip shown in a mirror has to leave from the mirror image of what is on screen.
+                previous.sample(otherSide ? part.mirror() : part, startTick).ifPresent(s -> from.put(part,
+                        otherSide ? new Sample(s.pose().mirrored(), s.mode(), s.weight()) : s));
             }
-            for (FpPart part : FpPart.values()) {
-                previous.sampleFirstPerson(part, startTick).ifPresent(s -> fromFirstPerson.put(part, s));
+            if (!otherSide) { // In first person it is another hand, with nothing to blend from.
+                takeFirstPerson(previous, startTick);
             }
+        }
+    }
+
+    private void takeFirstPerson(ClipPlayback previous, double now) {
+        for (FpPart part : FpPart.values()) {
+            previous.sampleFirstPerson(part, now).ifPresent(s -> fromFirstPerson.put(part, s));
         }
     }
 
     public Clip clip() { return clip; }
 
-    /** This loop again after another clip cut in, as far along as if it had gone on all the time. */
-    public ClipPlayback resumed(double now, ClipPlayback interruption) {
-        return new ClipPlayback(clip, now, targetContact, targetDuration, interruption, skipped + elapsed(now));
+    /**
+     * This loop again after another clip cut in, as far along as if it had gone on all the time. The first-person
+     * view kept showing it meanwhile, unless what cut in was a gesture too, so there it does not fade in again.
+     *
+     * @param otherSide the interruption was made by the opposite hand
+     */
+    public ClipPlayback resumed(double now, ClipPlayback interruption, boolean otherSide) {
+        ClipPlayback again = new ClipPlayback(clip, now, targetContact, targetDuration, interruption, otherSide,
+                skipped + elapsed(now));
+        if (interruption == null || otherSide || !interruption.clip.gesture()) {
+            again.fromFirstPerson.clear();
+            again.takeFirstPerson(this, now);
+        }
+        return again;
     }
 
     /** Freezes the pose and starts fading out, unless that already happened. */
@@ -95,8 +120,8 @@ public final class ClipPlayback {
         return fromLegs < 0 ? owned : fromLegs + (owned - fromLegs) * fadeIn(now);
     }
 
-    /** Fading: a new gesture may take over. */
-    public boolean ending(double now) { return elapsed(now) > endElapsed; }
+    /** Over or stopped, from that very tick on: a new gesture may take over. */
+    public boolean ending(double now) { return elapsed(now) >= endElapsed; }
 
     /** Taken at the end tick once the clip is over, so stopping during the fade-in never jumps up. */
     private float fadeIn(double now) {

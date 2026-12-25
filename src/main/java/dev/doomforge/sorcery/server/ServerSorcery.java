@@ -42,7 +42,11 @@ public final class ServerSorcery {
                 switch (spell) {
                     // The mark is read and cleared by the bolt's CAST or by giving up; a CAST without a
                     // fresh START_CHARGE is still capped by the real elapsed time.
-                    case BOLT -> startCharge(player, spell, now);
+                    case BOLT -> {
+                        if (!FarnessField.isUp(player)) { // No charging behind the barrier.
+                            startCharge(player, spell, now);
+                        }
+                    }
                     case CONVERGENCE -> {
                         CastDecision decision = CastRules.mayStart(spell, SorceryAttachments.state(player),
                                 SorceryFacts.read(player), ServerConfig.sorcery());
@@ -98,6 +102,9 @@ public final class ServerSorcery {
         if (spell == Spell.FARNESS || mark.spell() == Spell.CONVERGENCE) {
             // One spell in the hands: no charging behind the barrier, nor a sphere while doing something else.
             mark.clear();
+            if (spell != Spell.FARNESS) {
+                AnimNetwork.stop(player, SpellClips.charge(Spell.CONVERGENCE));
+            }
         }
         boolean offHand = SpellClips.offHand(player);
         // Farness is a gesture that lasts: the one of its key being held.

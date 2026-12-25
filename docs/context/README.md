@@ -13,6 +13,7 @@ Esta carpeta es la memoria compartida del proyecto. La leen y la escriben person
 | `epicfight-integration.md` | Lo que hay que saber para programar contra Epic Fight: API, trampas, cómo leer su código | Cada vez que se confirma o corrige un dato |
 | `worklog.md` | Bitácora de sesiones, la más reciente primero | Al final de cada sesión |
 | `pruebas-combate-paso-1.md` | Combate propio, paso 1: qué juzga el dueño y qué comprobó ya el agente jugando | Al probar; se cierra con el paso 1 |
+| `pruebas-cuerpo-hechizos-equipo.md` | Cuerpo, hechizos nuevos y equipo: qué juzga el dueño | Al probar; se cierra con esa etapa |
 | `pruebas-etapa-2a.md` | Lista de pruebas en el juego de la Parte 2a para el dueño | Al probar; se marca y se cierra con la Parte 2a |
 | `research/` | Investigación completa del 2026-12-19, con fuentes y veredictos | No se edita; es un registro |
 

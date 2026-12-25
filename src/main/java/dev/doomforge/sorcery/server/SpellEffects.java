@@ -2,6 +2,7 @@ package dev.doomforge.sorcery.server;
 
 import dev.doomforge.sorcery.ArcaneBolt;
 import dev.doomforge.sorcery.ConvergenceSphere;
+import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryDamage;
 import dev.doomforge.sorcery.SorceryParticles;
@@ -157,7 +158,7 @@ public final class SpellEffects {
 
     /**
      * Hurts and pushes every living thing in the radius, away from the caster. The push applies even
-     * when the damage is blocked (stage 2 design, section 6). {@code facing} is the caster's look,
+     * when the damage is blocked (stage 2 design, section 6), except by Farness. {@code facing} is the caster's look,
      * used when a target stands exactly on or above the caster.
      */
     public static void repulse(LivingEntity caster, Vec facing, SorceryTuning t) {
@@ -176,6 +177,9 @@ public final class SpellEffects {
                 continue;
             }
             target.hurt(source, t.repulsionDamage());
+            if (target instanceof Player holder && FarnessField.isUp(holder)) {
+                continue; // Nothing from outside moves whoever holds Farness, like the push of an explosion.
+            }
             // Set after hurt, so it replaces the vanilla knockback that hurt may have added.
             Vec push = RepulsionMath.impulse(fromCaster, facing, t);
             target.setDeltaMovement(push.x(), push.y(), push.z());

@@ -2,6 +2,8 @@
 
 Diseño: `docs/superpowers/specs/2026-12-24-cuerpo-hechizos-equipo-design.md`. Rama `cuerpo-hechizos-equipo`. El dueño pidió hacerlo con varios agentes a la vez: después de la tarea 1, las tareas 2 a 5 van en paralelo, cada una en su copia del repositorio, y se juntan en la 6.
 
+**Estado (2026-12-24):** las seis tareas están hechas; falta la opinión del dueño (`docs/context/pruebas-cuerpo-hechizos-equipo.md`).
+
 Cada tarea: pruebas primero en `core`, escenas nuevas en su archivo de escenas, láminas miradas, un commit.
 
 1. **Base común.** `Rot`, `Joint`, partes nuevas, `Layer.FULL`; `Limb`, `JointedMesh`, `JointedArmorModel`, `AnimatedPlayerModel`; `AnimNetwork` y `PlayerAnimPayload` con parada por clip y mano; `SpellClips`, `SpellGestures`, `MobilityClips`; `Spell.FARNESS` y `CONVERGENCE` con sus ajustes y `ConvergenceMath`; cámara `orbit` en el modo de pruebas.

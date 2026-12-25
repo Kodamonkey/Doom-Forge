@@ -21,6 +21,16 @@ public final class SpellClips {
         return id(spell) + "_cast";
     }
 
+    /** Whether the first clip is the release of the spell that the second one holds. */
+    public static boolean releases(String castClip, String chargeClip) {
+        for (Spell spell : Spell.values()) {
+            if (cast(spell).equals(castClip) && charge(spell).equals(chargeClip)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The main hand if it is free, else the other one. */
     public static boolean offHand(Player player) {
         return !player.getMainHandItem().isEmpty();
