@@ -1,0 +1,97 @@
+package dev.doomforge.rival.client;
+
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+
+/** The body of a knight: dark plate over mail, a crest of blades, a torn cape and a long sword crossed by runes. */
+final class KnightShape {
+    private KnightShape() {
+    }
+
+    static LayerDefinition create() {
+        return new Sculpt()
+                .joint("hips", Sculpt.ROOT, 0, 12, 0)
+                .box("belt", 28, 70, -4, -1.5F, -2, 8, 3, 4, 0.45F)
+                .joint("tasset_right", "hips", -2.4F, 1, -2.4F, 0, 0, 0)
+                .box("tasset", 94, 70, -2.1F, 0, -0.5F, 4, 6, 1, 0.1F)
+                .joint("tasset_left", "hips", 2.4F, 1, -2.4F, 0, 0, 0)
+                .box("tasset", 94, 70, -1.9F, 0, -0.5F, 4, 6, 1, 0.1F)
+                .joint("hip_right", "hips", -4.4F, 0.5F, 0, 0, 0, 10)
+                .box("hip_plate", 32, 51, -0.5F, 0, -2.5F, 1, 5, 5, 0)
+                .joint("hip_left", "hips", 4.4F, 0.5F, 0, 0, 0, -10)
+                .box("hip_plate", 32, 51, -0.5F, 0, -2.5F, 1, 5, 5, 0)
+                .joint("skirt_back", "hips", 0, 1, 2.3F)
+                .box("skirt", 76, 40, -4, 0, -0.5F, 8, 9, 1, 0)
+                .joint("scabbard", "hips", 4.6F, 1, -1, -48, 0, -5)
+                .box("scabbard", 44, 0, -0.5F, -1.5F, -3, 1, 3, 17, 0.1F)
+                .joint("sheathed", "scabbard", 0, 0, -3)
+                .box("cross", 44, 51, -1, -4, -1.5F, 2, 8, 2, -0.1F)
+                .box("grip_short", 70, 70, -0.5F, -0.5F, -7, 1, 1, 6, 0.2F)
+                .box("pommel", 20, 77, -1, -1, -9, 2, 2, 2, 0)
+
+                .joint("torso", "hips", 0, 0, 0)
+                .box("mail", 0, 24, -4, -12, -2, 8, 12, 4, 0)
+                .box("breast", 24, 24, -4.5F, -12, -3, 9, 8, 6, 0.1F)
+                .box("ribs", 42, 61, -4, -4.5F, -2.5F, 8, 3, 5, 0.1F)
+                .box("gorget", 52, 51, -3.5F, -13.6F, -3, 7, 3, 6, 0)
+                .joint("cape", "torso", 0, -11.5F, 3.2F)
+                .box("cape", 82, 24, -5, 0, 0, 10, 10, 1, 0)
+                .joint("cape_low", "cape", 0, 10, 0)
+                .box("cape_low", 104, 24, -5, 0, 0, 10, 10, 1, 0)
+
+                .joint("head", "torso", 0, -12.4F, 0)
+                .box("helm", 80, 0, -4, -8, -4, 8, 8, 8, 0)
+                .box("brow", 0, 70, -4.5F, -7.1F, -4.7F, 9, 2, 5, 0)
+                .box("skull", 68, 61, -3, -9.2F, -3, 6, 2, 6, 0)
+                .box("beak", 84, 70, -1.5F, -4, -5.4F, 3, 5, 2, 0)
+                .box("jaw", 22, 40, -4.5F, -3.4F, -4.5F, 9, 4, 6, -0.05F)
+                .joint("crest_front", "head", 0, -8.8F, -2, -50, 0, 0)
+                .box("crest_front", 114, 70, -0.5F, -4, -1, 1, 5, 2, 0)
+                .joint("crest_middle", "head", 0, -8.8F, 0.6F, -58, 0, 0)
+                .box("crest_middle", 36, 61, -0.5F, -6, -1, 1, 7, 2, 0)
+                .joint("crest_back", "head", 0, -7.8F, 3.4F, -68, 0, 0)
+                .box("crest_back", 16, 40, -0.5F, -8, -1, 1, 9, 2, 0)
+
+                .joint("right_arm", "torso", -5.6F, -10, 0)
+                .box("sleeve", 0, 51, -3, -2, -2, 4, 6, 4, 0)
+                .joint("pauldron_right", "right_arm", -1, -2, 0, 0, 0, 8)
+                .box("pauldron", 54, 24, -3.5F, -2, -3.5F, 7, 4, 7, 0)
+                .box("pauldron_low", 78, 51, -3.2F, 2, -3, 5, 3, 6, 0)
+                .box("pauldron_rim", 0, 40, -4.5F, -4.5F, -3, 2, 5, 6, 0)
+                .joint("right_forearm", "right_arm", -1, 4, 0)
+                .box("forearm", 94, 40, -2, 0, -2, 4, 6, 4, -0.05F)
+                .box("gauntlet", 100, 51, -2.5F, 0.2F, -2.5F, 5, 4, 5, 0)
+                .box("elbow", 0, 77, -1.5F, -1.5F, 1.2F, 3, 3, 2, 0)
+                .joint("sword", "right_forearm", 0, 4.8F, 0)
+                .box("grip", 18, 61, -0.5F, -0.5F, -3, 1, 1, 8, 0.2F)
+                .box("pommel", 20, 77, -1, -1, 5, 2, 2, 2, 0)
+                .box("cross", 44, 51, -1, -4, -4, 2, 8, 2, -0.1F)
+                .box("blade", 0, 0, -0.5F, -1.5F, -24, 1, 3, 21, 0)
+                .box("tip", 104, 70, -0.5F, -1.5F, -28, 1, 3, 4, 0)
+
+                .joint("left_arm", "torso", 5.6F, -10, 0)
+                .box("sleeve", 0, 51, -1, -2, -2, 4, 6, 4, 0)
+                .joint("pauldron_left", "left_arm", 1, -2, 0, 0, 0, -8)
+                .box("pauldron_left", 52, 40, -3, -1.5F, -3, 6, 4, 6, 0)
+                .box("pauldron_left_low", 52, 70, -1.6F, 2.5F, -2.5F, 4, 2, 5, 0)
+                .joint("left_forearm", "left_arm", 1, 4, 0)
+                .box("forearm", 94, 40, -2, 0, -2, 4, 6, 4, -0.05F)
+                .box("gauntlet", 100, 51, -2.5F, 0.2F, -2.5F, 5, 4, 5, 0)
+                .box("elbow", 0, 77, -1.5F, -1.5F, 1.2F, 3, 3, 2, 0)
+
+                .joint("right_leg", "hips", -2.3F, 0, 0)
+                .box("thigh", 16, 51, -2, 0, -2, 4, 6, 4, 0)
+                .joint("right_shin", "right_leg", 0, 6, 0)
+                .box("shin", 110, 40, -2, 0, -2, 4, 6, 4, -0.05F)
+                .box("greave", 0, 61, -2.2F, 0.4F, -2.7F, 4, 4, 5, 0.1F)
+                .box("knee", 10, 77, -1.5F, -1.7F, -3.2F, 3, 3, 2, 0)
+                .box("sabaton", 92, 61, -2, 4.2F, -3.6F, 4, 2, 6, 0.15F)
+                .joint("left_leg", "hips", 2.3F, 0, 0)
+                .box("thigh", 16, 51, -2, 0, -2, 4, 6, 4, 0)
+                .joint("left_shin", "left_leg", 0, 6, 0)
+                .box("shin", 110, 40, -2, 0, -2, 4, 6, 4, -0.05F)
+                .box("greave", 0, 61, -1.8F, 0.4F, -2.7F, 4, 4, 5, 0.1F)
+                .box("knee", 10, 77, -1.5F, -1.7F, -3.2F, 3, 3, 2, 0)
+                .box("sabaton", 92, 61, -2, 4.2F, -3.6F, 4, 2, 6, 0.15F)
+                .bake(128, 128);
+    }
+}

@@ -214,5 +214,10 @@
   "forge.doomforge.how.13": "Ancient",
   "forge.doomforge.how.14": "Shattered",
   "forge.doomforge.how.15": "Lonely",
-  "tag.item.doomforge.offhand_over_guard": "Off-hand items used instead of guarding"
+  "tag.item.doomforge.offhand_over_guard": "Off-hand items used instead of guarding",
+  "entity.doomforge.rune_knight": "Rune Knight",
+  "entity.doomforge.renegade_arcanist": "Renegade Arcanist",
+  "item.doomforge.rune_sword": "Rune Sword",
+  "item.doomforge.rune_knight_spawn_egg": "Rune Knight Spawn Egg",
+  "item.doomforge.renegade_arcanist_spawn_egg": "Renegade Arcanist Spawn Egg"
 }
