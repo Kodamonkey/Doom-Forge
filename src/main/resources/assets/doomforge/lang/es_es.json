@@ -214,5 +214,18 @@
   "forge.doomforge.how.13": "Antiguo",
   "forge.doomforge.how.14": "Partido",
   "forge.doomforge.how.15": "Solitario",
-  "tag.item.doomforge.offhand_over_guard": "Objetos de la otra mano que van antes que la guardia"
+  "tag.item.doomforge.offhand_over_guard": "Objetos de la otra mano que van antes que la guardia",
+  "entity.doomforge.cinderling": "Cenizo",
+  "entity.doomforge.stalker": "Acechante",
+  "entity.doomforge.slag_sentinel": "Centinela de escoria",
+  "entity.doomforge.lantern_wraith": "Ánima del farol",
+  "entity.doomforge.lantern_orb": "Orbe del farol",
+  "item.doomforge.ash": "Ceniza",
+  "item.doomforge.vesperite_shard": "Esquirla de vesperita",
+  "item.doomforge.cinderling_spawn_egg": "Huevo generador de cenizo",
+  "item.doomforge.stalker_spawn_egg": "Huevo generador de acechante",
+  "item.doomforge.slag_sentinel_spawn_egg": "Huevo generador de centinela de escoria",
+  "item.doomforge.lantern_wraith_spawn_egg": "Huevo generador de ánima del farol",
+  "death.attack.doomforge.cinder_burst": "%1$s estaba demasiado cerca de %2$s cuando reventó",
+  "death.attack.doomforge.cinder_burst.player": "%1$s estaba demasiado cerca de un cenizo que reventó mientras luchaba contra %2$s"
 }
