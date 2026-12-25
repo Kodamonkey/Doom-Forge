@@ -166,8 +166,8 @@ public final class RivalConfig {
         return loaded() ? new Moods.Tuning(stare.get(), unreachable.get(), leash.get()) : M;
     }
 
-    /** The numbers of one rival: defined one after another, and read back in that same order. */
-    private static final class Values {
+    /** The numbers of one rival or guardian: defined one after another, and read back in that same order. */
+    static final class Values {
         private final List<DoubleSupplier> all = new ArrayList<>();
         private ModConfigSpec.Builder builder;
 
@@ -202,7 +202,7 @@ public final class RivalConfig {
         }
     }
 
-    private record Reader(Iterator<DoubleSupplier> left) {
+    record Reader(Iterator<DoubleSupplier> left) {
         double d() {
             return left.next().getAsDouble();
         }

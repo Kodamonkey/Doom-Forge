@@ -659,14 +659,15 @@ CORNERS = {  # corner at u=0 v=0, towards +u, towards +v, as (x, y, z) shares of
     "left": ((1, 0, 0), (0, 0, 1), (0, 1, 0), (1, 0, 0)), "back": ((1, 0, 1), (-1, 0, 0), (0, 1, 0), (0, 0, 1))}
 
 
-def look(shape, skin, glow, p, yaw, pitch, scale=7, size=(250, 270), drawn=True):
+def look(shape, skin, glow, p, yaw, pitch, scale=7, size=(250, 270), drawn=True, bend=None, low=0.62):
+    """{bend}: what the model does with a pose, if it is not one of these two."""
     knight = shape == "Knight"
-    bent, drop = turns(p, knight)
+    bent, drop = bend(p) if bend else turns(p, knight)
     image = np.zeros((size[1], size[0], 3), float)
     image[:] = rgb(GROUND)
     depth = np.full((size[1], size[0]), 1e9)
     camera = turn(pitch, 0, 0) @ turn(0, yaw, 0)
-    middle = np.array([size[0] / 2, size[1] * 0.62])
+    middle = np.array([size[0] / 2, size[1] * low])
     done = {}
     for name, parent, at, own, boxes in read(shape):
         m, o = done.get(parent, (np.eye(3), np.zeros(3)))
@@ -715,8 +716,8 @@ def look(shape, skin, glow, p, yaw, pitch, scale=7, size=(250, 270), drawn=True)
 POSE = re.compile(r"pose\(((?:\s*-?[\d.]+F?,?){19})\)")
 
 
-def poses():
-    text = (JAVA / "RivalPoses.java").read_text(encoding="utf8")
+def poses(file="RivalPoses"):
+    text = (JAVA / f"{file}.java").read_text(encoding="utf8")
     out = {}
     for m in re.finditer(r"register\((\w+)\.(\w+),(.*?)\);", text, re.S):
         for kind, p in zip(("raised", "struck"), POSE.findall(m[3])):

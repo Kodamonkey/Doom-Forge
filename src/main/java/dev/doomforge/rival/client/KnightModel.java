@@ -14,7 +14,7 @@ public class KnightModel<T extends Rival> extends RivalModel<T> {
     /** Ticks of staring before the hand goes to the hilt. */
     private static final int REACHES_FOR_IT = 5;
 
-    final ModelPart sword;
+    private final ModelPart sword;
     private final ModelPart sheathed;
     private final ModelPart tassetRight;
     private final ModelPart tassetLeft;
@@ -28,6 +28,11 @@ public class KnightModel<T extends Rival> extends RivalModel<T> {
         tassetLeft = hips.getChild("tasset_left");
         skirtBack = hips.getChild("skirt_back");
         chain(SWORD, hips, torso, rightArm, rightForearm, sword);
+    }
+
+    @Override
+    protected ModelPart blade() {
+        return sword;
     }
 
     @Override

@@ -40,6 +40,11 @@ public interface MakesBlows {
         return ticks;
     }
 
+    /** How many times over it costs a player's guard to stop its blows now. */
+    default float guardCost() {
+        return 1;
+    }
+
     /** Degrees it can turn each tick after its target while it warns. A slow one also begins from where it faces. */
     default float turnPerTick() {
         return Strikes.TURN_PER_TICK;

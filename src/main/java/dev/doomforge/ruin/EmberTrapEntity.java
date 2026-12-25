@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.doomforge.config.RuinConfig;
+import dev.doomforge.config.SwornConfig;
 import dev.doomforge.murk.MurkSpawns;
 import dev.doomforge.progress.ProgressRegistry;
 import dev.doomforge.rival.Arena;
@@ -174,11 +175,11 @@ public final class EmberTrapEntity extends BlockEntity {
         return hit.getType() == HitResult.Type.MISS;
     }
 
-    /** One type for each mob that is to come out. Those that are not in the game are left out. */
+    /** One type for each mob that is to come out. Those that are not in the game, or were turned off, are left out. */
     private List<EntityType<?>> types() {
         List<EntityType<?>> types = new ArrayList<>();
         for (TrapPlan.Group group : plan.groups()) {
-            Optional.ofNullable(ResourceLocation.tryParse(group.kind())).flatMap(BuiltInRegistries.ENTITY_TYPE::getOptional)
+            Optional.ofNullable(ResourceLocation.tryParse(group.kind())).filter(SwornConfig::wakes).flatMap(BuiltInRegistries.ENTITY_TYPE::getOptional)
                     .ifPresent(type -> {
                         for (int i = 0; i < group.count(); i++) {
                             types.add(type);

@@ -12,6 +12,7 @@ import dev.doomforge.rival.core.Stance;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
@@ -48,6 +49,8 @@ public abstract class RivalModel<T extends Rival> extends HierarchicalModel<T> i
     protected final ModelPart cape;
     protected final ModelPart capeLow;
     private final List<ModelPart> joints;
+    /** How far gone it is, from 0 to 1, for whoever takes its time to die. Set before each one is drawn. */
+    float dying;
 
     protected RivalModel(ModelPart root) {
         this.root = root;
@@ -73,6 +76,17 @@ public abstract class RivalModel<T extends Rival> extends HierarchicalModel<T> i
     /** For {@link #locate}: the joints from the hips to this one. */
     protected final void chain(String name, ModelPart... joints) {
         chains.put(name, joints);
+    }
+
+    /** What shines white when it is about to parry; null for whoever does not. Its chain is {@link KnightModel#SWORD}. */
+    @Nullable
+    protected ModelPart blade() {
+        return null;
+    }
+
+    /** Pixels from the hand to the point of it. */
+    protected float bladeLength() {
+        return 22;
     }
 
     /** How it stands in this stance, without blows. */

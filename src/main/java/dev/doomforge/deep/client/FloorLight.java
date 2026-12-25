@@ -11,11 +11,11 @@ import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 
 /** Flat light on the floor: rings, strips and wedges. All of it around the origin of the pose it is given. */
-final class FloorLight {
+public final class FloorLight {
     /** Covers what is under it. */
-    static final RenderType FLAT = type("doomforge_floor_flat", RenderStateShard.TRANSLUCENT_TRANSPARENCY);
+    public static final RenderType FLAT = type("doomforge_floor_flat", RenderStateShard.TRANSLUCENT_TRANSPARENCY);
     /** Adds to it. */
-    static final RenderType BRIGHT = type("doomforge_floor_bright", RenderStateShard.LIGHTNING_TRANSPARENCY);
+    public static final RenderType BRIGHT = type("doomforge_floor_bright", RenderStateShard.LIGHTNING_TRANSPARENCY);
     private static final double WEDGE = HallPlan.wedgeWidth();
 
     private FloorLight() {
@@ -31,16 +31,16 @@ final class FloorLight {
                         .createCompositeState(false));
     }
 
-    static int argb(int rgb, float alpha) {
+    public static int argb(int rgb, float alpha) {
         return FastColor.ARGB32.color(Mth.clamp((int) (alpha * 255), 0, 255), rgb);
     }
 
-    static int mix(int a, int b, float share) {
+    public static int mix(int a, int b, float share) {
         return FastColor.ARGB32.lerp(Mth.clamp(share, 0, 1), a | 0xFF000000, b | 0xFF000000) & 0xFFFFFF;
     }
 
     /** Between two radii, from one colour inside to another outside. Angles from the south towards the east. */
-    static void arc(VertexConsumer out, PoseStack.Pose pose, double from, double to, double r0, double r1, float y,
+    public static void arc(VertexConsumer out, PoseStack.Pose pose, double from, double to, double r0, double r1, float y,
             int inner, int outer, int steps) {
         double step = (to - from) / steps;
         for (int i = 0; i < steps; i++) {
@@ -55,12 +55,12 @@ final class FloorLight {
         }
     }
 
-    static void ring(VertexConsumer out, PoseStack.Pose pose, double r0, double r1, float y, int inner, int outer) {
+    public static void ring(VertexConsumer out, PoseStack.Pose pose, double r0, double r1, float y, int inner, int outer) {
         arc(out, pose, 0, 2 * Math.PI, r0, r1, y, inner, outer, 40);
     }
 
     /** From z0 to z1 ahead, between two sides. */
-    static void strip(VertexConsumer out, PoseStack.Pose pose, float x0, float x1, float z0, float z1, float y, int near, int far) {
+    public static void strip(VertexConsumer out, PoseStack.Pose pose, float x0, float x1, float z0, float z1, float y, int near, int far) {
         out.addVertex(pose, x0, y, z0).setColor(near);
         out.addVertex(pose, x1, y, z0).setColor(near);
         out.addVertex(pose, x1, y, z1).setColor(far);

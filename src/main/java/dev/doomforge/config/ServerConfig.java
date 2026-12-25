@@ -243,6 +243,7 @@ public final class ServerConfig {
         RuinConfig.define(b);
         FoundryConfig.define(b);
         RivalConfig.define(b);
+        SwornConfig.define(b);
         BestiaryConfig.define(b);
         DeepConfig.define(b);
         SPEC = b.build();
