@@ -1,0 +1,22 @@
+{
+  "dwellers": [
+    {
+      "type": "doomforge:cinderling",
+      "weight": 10,
+      "min": 3,
+      "max": 4
+    },
+    {
+      "type": "doomforge:stalker",
+      "weight": 5
+    },
+    {
+      "type": "doomforge:slag_sentinel",
+      "weight": 3
+    },
+    {
+      "type": "doomforge:lantern_wraith",
+      "weight": 4
+    }
+  ]
+}

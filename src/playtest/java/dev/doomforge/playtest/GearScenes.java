@@ -238,11 +238,13 @@ final class GearScenes {
             }
         }
         t.check("raw vesperite and both ores smelt and blast", cold.isEmpty(), cold);
-        long recipes = p.getServer().getRecipeManager().getRecipeIds()
-                .filter(r -> r.getNamespace().equals(DoomForge.MOD_ID)).count();
-        long unlocks = p.getServer().getAdvancements().getAllAdvancements().stream()
-                .filter(a -> a.id().getNamespace().equals(DoomForge.MOD_ID)).count();
-        t.check("every recipe is unlocked by something", recipes == 21 && unlocks == recipes, recipes + "/" + unlocks);
+        var recipes = p.getServer().getRecipeManager().getRecipeIds()
+                .filter(r -> r.getNamespace().equals(DoomForge.MOD_ID)).toList();
+        var unlocked = p.getServer().getAdvancements().getAllAdvancements().stream()
+                .flatMap(a -> a.value().rewards().recipes().stream()).collect(java.util.stream.Collectors.toSet());
+        var locked = recipes.stream().filter(r -> !unlocked.contains(r)).toList();
+        t.check("every recipe is unlocked by something", recipes.size() >= 21 && locked.isEmpty(),
+                recipes.size() + " " + locked);
     }
 
     private void crafts(ServerPlayer p, ItemLike result, int width, int height, ItemStack... grid) {
@@ -287,7 +289,9 @@ final class GearScenes {
                         selected.setAccessible(true);
                         selected.set(null, GearTab.TAB.get());
                         t.mc.setScreen(new CreativeModeInventoryScreen(t.player(), t.mc.level.enabledFeatures(), false));
-                        t.check("the tab holds everything", GearTab.TAB.get().getDisplayItems().size() == items().size(),
+                        // Other parts of the mod put their own there too.
+                        t.check("the tab holds everything", items().stream().allMatch(i -> GearTab.TAB.get()
+                                        .getDisplayItems().stream().anyMatch(d -> d.is(i.getItem()))),
                                 GearTab.TAB.get().getDisplayItems().size());
                     } catch (ReflectiveOperationException e) {
                         throw new IllegalStateException(e);

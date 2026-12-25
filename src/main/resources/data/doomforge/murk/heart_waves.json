@@ -1,0 +1,24 @@
+{
+  "waves": [
+    [
+      {
+        "type": "doomforge:cinderling",
+        "count": 3
+      }
+    ],
+    [
+      {
+        "type": "doomforge:cinderling",
+        "count": 2
+      },
+      {
+        "type": "doomforge:lantern_wraith",
+        "count": 1
+      },
+      {
+        "type": "doomforge:slag_sentinel",
+        "count": 1
+      }
+    ]
+  ]
+}

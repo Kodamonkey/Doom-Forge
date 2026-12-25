@@ -53,5 +53,15 @@
   "grave.doomforge.unreadable": "The tombstone keeps things of a mod that is missing: %s. They will be back when it is.",
   "dimension.minecraft.overworld": "the Overworld",
   "dimension.minecraft.the_nether": "the Nether",
-  "dimension.minecraft.the_end": "the End"
+  "dimension.minecraft.the_end": "the End",
+  "block.doomforge.ward_lantern": "Ward Lantern",
+  "block.doomforge.murk_heart": "Heart of the Murk",
+  "message.doomforge.murk.short_breath": "You are running out of breath: climb or get out",
+  "message.doomforge.murk_heart.sealed": "The crust does not give way",
+  "message.doomforge.murk_heart.guarded": "While its guardians stand, it cannot be broken",
+  "message.doomforge.murk_heart.wave": "Heart of the Murk · wave %s of %s",
+  "message.doomforge.murk_heart.open": "The heart lies open: break it",
+  "message.doomforge.murk_heart.broken": "The Murk will not come back here",
+  "death.attack.doomforge.murk": "%1$s ran out of breath in the Murk",
+  "death.attack.doomforge.murk.player": "%1$s ran out of breath in the Murk while fighting %2$s"
 }
