@@ -1,0 +1,22 @@
+{
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.root"
+    },
+    "description": {
+      "translate": "advancement.doomforge.root.about"
+    },
+    "icon": {
+      "id": "doomforge:guide_ember"
+    },
+    "background": "doomforge:textures/gui/advancements/backgrounds/path.png",
+    "show_toast": false,
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "awake": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

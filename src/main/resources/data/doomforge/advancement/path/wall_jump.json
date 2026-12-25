@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/ability",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.wall_jump"
+    },
+    "description": {
+      "translate": "advancement.doomforge.wall_jump.about"
+    },
+    "icon": {
+      "id": "minecraft:rabbit_foot"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "wall_jump"
+      }
+    }
+  }
+}

@@ -3,6 +3,8 @@ package dev.doomforge.combat.server;
 import dev.doomforge.combat.core.Defense;
 import dev.doomforge.combat.core.DefenseRule;
 import dev.doomforge.mobility.server.DashInvulnerability;
+import dev.doomforge.path.Deeds;
+import dev.doomforge.path.core.Deed;
 import dev.doomforge.sorcery.server.AegisDefense;
 import dev.doomforge.sorcery.server.ServerFarness;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,7 +47,8 @@ public final class DefenseListener {
             case AEGIS -> AegisDefense.showBlock(player, source);
             case PARRY -> ServerGuard.parry(player, source);
             case GUARD -> ServerGuard.block(player, source, event.getAmount());
-            case DASH, NONE -> {
+            case DASH -> Deeds.done(player, Deed.DASH_THROUGH);
+            case NONE -> {
             }
         }
     }

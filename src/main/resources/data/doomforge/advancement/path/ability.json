@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/forge",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.ability"
+    },
+    "description": {
+      "translate": "advancement.doomforge.ability.about"
+    },
+    "icon": {
+      "id": "doomforge:ember_runes"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "ability"
+      }
+    }
+  }
+}

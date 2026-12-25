@@ -11,6 +11,8 @@ import dev.doomforge.foe.Strikes;
 import dev.doomforge.foe.Turns;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.path.Deeds;
+import dev.doomforge.path.core.Deed;
 import dev.doomforge.progress.Progress;
 import dev.doomforge.progress.core.EmberSource;
 import dev.doomforge.rival.core.Answer;
@@ -823,9 +825,13 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             return;
         }
         bar.removeAllPlayers();
-        WaitingRivals.of(level.getServer()).forget(level.getServer(), getUUID());
         ServerPlayer winner = source.getEntity() instanceof ServerPlayer player ? player
                 : getKillCredit() instanceof ServerPlayer player ? player : null;
+        WaitingRivals waiting = WaitingRivals.of(level.getServer());
+        if (winner != null && waiting.awaits(getUUID(), winner)) {
+            Deeds.done(winner, Deed.REVENGE);
+        }
+        waiting.forget(level.getServer(), getUUID());
         if (winner != null) {
             reward(winner);
         }

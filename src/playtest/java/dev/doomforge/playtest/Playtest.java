@@ -5,6 +5,7 @@ import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.grave.Graves;
+import dev.doomforge.path.PlayerPath;
 import dev.doomforge.progress.PlayerProgress;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.client.ClientProgress;
@@ -236,6 +237,7 @@ final class Playtest {
         all.addAll(new GuardianScenes(this).all());
         all.addAll(new SwornScenes(this).all());
         all.addAll(new DeepScenes(this).all());
+        all.addAll(new PathScenes(this).all());
         String seed = System.getProperty("doomforge.playtest.terrain", "");
         terrain = !seed.isBlank();
         for (Scene s : all) {
@@ -305,7 +307,8 @@ final class Playtest {
             serverStart = server; // The world was left and opened again.
             played = 0;
         }
-        if (current >= 0 && played - (server - serverStart) > MAY_LEAD) {
+        // Under a screen that stops the world it will not catch up until the scene closes it.
+        if (current >= 0 && !mc.isPaused() && played - (server - serverStart) > MAY_LEAD) {
             return;
         }
         tapped.forEach(k -> KeyMapping.set(k.getKey(), false));
@@ -418,6 +421,7 @@ final class Playtest {
             p.syncData(SorceryAttachments.STATE);
             p.removeData(Graves.DATA);
             p.removeData(DeepAttachments.DEEDS);
+            p.setData(PlayerPath.DATA, PlayerPath.veteran()); // No advice over the pictures, and no place on the map.
             p.teleportTo(level, x, y, z, 0, 0);
             return null;
         });

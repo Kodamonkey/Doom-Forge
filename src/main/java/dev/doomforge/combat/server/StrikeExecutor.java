@@ -13,6 +13,8 @@ import dev.doomforge.combat.core.StrikeMath;
 import dev.doomforge.combat.core.TargetFacts;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.path.Deeds;
+import dev.doomforge.path.core.Deed;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.core.Vec;
@@ -147,6 +149,7 @@ public final class StrikeExecutor {
                 SoundSource.PLAYERS, 1.0F, 1.0F);
         if (finisher) {
             CombatSounds.CRITICAL_HIT.play(level, player.position());
+            Deeds.done(player, Deed.CRITICAL);
         }
         player.sweepAttack();
         player.causeFoodExhaustion(0.1F);

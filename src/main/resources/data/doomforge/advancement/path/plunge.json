@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/ability",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.plunge"
+    },
+    "description": {
+      "translate": "advancement.doomforge.plunge.about"
+    },
+    "icon": {
+      "id": "doomforge:vesperite_greatsword"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "plunge"
+      }
+    }
+  }
+}

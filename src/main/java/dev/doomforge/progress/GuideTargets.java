@@ -1,5 +1,6 @@
 package dev.doomforge.progress;
 
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -11,8 +12,13 @@ public interface GuideTargets {
     /** How far it looks, in blocks. */
     int RANGE = 6000;
 
-    /** On the server, when the ember is used. */
+    /** On the server. Takes as long as it needs. */
     Answer next(ServerPlayer player);
+
+    /** The same without making the world wait: the answer may come some ticks later, or never if they leave. */
+    default void ask(ServerPlayer player, Consumer<Answer> then) {
+        then.accept(next(player));
+    }
 
     /**
      * What the ember says.

@@ -44,6 +44,10 @@ final class LitForges extends SavedData {
         }
     }
 
+    boolean has(BlockPos pos) {
+        return places.contains(pos.asLong());
+    }
+
     boolean near(double x, double y, double z, double radius) {
         for (LongIterator it = places.iterator(); it.hasNext(); ) {
             long place = it.nextLong();

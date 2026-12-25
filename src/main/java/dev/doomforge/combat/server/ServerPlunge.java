@@ -18,6 +18,8 @@ import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.MobilityState;
+import dev.doomforge.path.Deeds;
+import dev.doomforge.path.core.Deed;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.server.ServerEdge;
 import java.util.Comparator;
@@ -182,6 +184,7 @@ public final class ServerPlunge {
         StrikeExecutor.wearWeapon(player, weapon, firstHurt);
         CombatSounds.CRITICAL_HIT.play(level, player.position());
         Trophies.connected(player);
+        Deeds.done(player, Deed.PLUNGE);
         player.causeFoodExhaustion(0.1F);
         player.awardStat(Stats.DAMAGE_DEALT, Math.round(healthTaken * 10.0F));
         return rival;

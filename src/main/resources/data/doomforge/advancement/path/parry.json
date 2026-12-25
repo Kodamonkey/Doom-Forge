@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/root",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.parry"
+    },
+    "description": {
+      "translate": "advancement.doomforge.parry.about"
+    },
+    "icon": {
+      "id": "minecraft:iron_sword"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "parry"
+      }
+    }
+  }
+}

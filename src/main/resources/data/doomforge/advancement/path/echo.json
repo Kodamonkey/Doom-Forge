@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/vhal",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.echo"
+    },
+    "description": {
+      "translate": "advancement.doomforge.echo.about"
+    },
+    "icon": {
+      "id": "minecraft:damaged_anvil"
+    },
+    "frame": "challenge",
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "echo"
+      }
+    }
+  }
+}

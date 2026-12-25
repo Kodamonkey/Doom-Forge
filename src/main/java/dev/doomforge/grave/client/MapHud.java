@@ -317,7 +317,9 @@ public final class MapHud {
         poses.pushPose();
         poses.translate(pin.x(), pin.y(), 0);
         poses.scale(0.85F, 0.85F, 1);
+        graphics.setColor(1, 1, 1, mark.kind().alpha);
         sprite(graphics, mark.kind().column);
+        graphics.setColor(1, 1, 1, 1);
         double up = mark.y() - center.y;
         float turn = pin.outside() ? (float) pin.angle() : up > 0 ? -Mth.HALF_PI : Mth.HALF_PI;
         if (pin.outside() || Math.abs(up) > ANOTHER_FLOOR) {

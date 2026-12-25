@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/ysra",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.deep_forge"
+    },
+    "description": {
+      "translate": "advancement.doomforge.deep_forge.about"
+    },
+    "icon": {
+      "id": "minecraft:anvil"
+    },
+    "frame": "goal",
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "deep_forge"
+      }
+    }
+  }
+}

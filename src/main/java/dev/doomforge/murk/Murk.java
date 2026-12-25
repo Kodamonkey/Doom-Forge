@@ -85,6 +85,12 @@ public final class Murk {
         }
     }
 
+    /** Whether a heart was broken at most this far from here, in each axis. */
+    public static boolean healedNear(Level level, BlockPos place, int blocks) {
+        return level.getData(MurkAttachments.VIEW).clearings().spots().stream().anyMatch(s -> s.lasting()
+                && Math.max(Math.abs(s.x() - place.getX()), Math.abs(s.z() - place.getZ())) <= blocks);
+    }
+
     /** The last smith has fallen: the fog of this world no longer hurts and shines like gold. */
     public static void turnGolden(MinecraftServer server) {
         MurkWorld.change(server, data -> data.setGolden(true));

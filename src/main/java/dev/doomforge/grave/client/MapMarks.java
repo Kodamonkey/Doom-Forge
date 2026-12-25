@@ -17,6 +17,8 @@ import net.minecraft.world.phys.Vec3;
 public final class MapMarks {
     /** In the order of the picture. The later ones are drawn over the earlier ones. */
     public enum Kind {
+        /** A place where nothing is left to do: the same drawing, as if it were far away. */
+        CLEARED(4, 0x8A8494, 0.45F),
         STRUCTURE(4, 0xCFC9D8),
         FORGE(1, 0xF97316),
         SPARK(3, 0x7CC4FF),
@@ -26,10 +28,16 @@ public final class MapMarks {
         /** Its place in map_marks.png. */
         final int column;
         final int rgb;
+        final float alpha;
 
         Kind(int column, int rgb) {
+            this(column, rgb, 1);
+        }
+
+        Kind(int column, int rgb, float alpha) {
             this.column = column;
             this.rgb = rgb;
+            this.alpha = alpha;
         }
     }
 
@@ -77,7 +85,8 @@ public final class MapMarks {
         }
         here.sort(Comparator.comparingDouble(m -> m.farFrom(center)));
         int[] far = new int[Kind.values().length];
-        here.removeIf(m -> m.farFrom(center) > reach * reach && ++far[m.kind.ordinal()] > AT_THE_EDGE);
+        here.removeIf(m -> m.farFrom(center) > reach * reach
+                && (m.kind == Kind.CLEARED || ++far[m.kind.ordinal()] > AT_THE_EDGE));
         here.sort(Comparator.comparing(Mark::kind));
         return here;
     }

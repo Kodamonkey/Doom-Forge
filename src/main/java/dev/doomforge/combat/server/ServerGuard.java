@@ -26,6 +26,8 @@ import dev.doomforge.foe.MakesBlows;
 import dev.doomforge.foe.ReactsToBlows;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.Strikes;
+import dev.doomforge.path.Deeds;
+import dev.doomforge.path.core.Deed;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.SorceryAttachments;
@@ -143,6 +145,7 @@ public final class ServerGuard {
         int stagger = tuning.staggerTicks() + Trophies.longerStagger(player);
         Stagger.apply(attacker, stagger);
         Trophies.parried(player);
+        Deeds.done(player, Deed.PARRY);
         if (attacker instanceof ReactsToBlows rival) {
             rival.onParried(player);
         } else if (attacker instanceof ServerPlayer other) {

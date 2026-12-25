@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/root",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.forge"
+    },
+    "description": {
+      "translate": "advancement.doomforge.forge.about"
+    },
+    "icon": {
+      "id": "doomforge:forge"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "forge"
+      }
+    }
+  }
+}

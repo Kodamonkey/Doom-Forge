@@ -2,6 +2,7 @@ package dev.doomforge.progress;
 
 import dev.doomforge.config.ProgressConfig;
 import dev.doomforge.murk.Murk;
+import dev.doomforge.path.Deeds;
 import dev.doomforge.progress.core.EmberSource;
 import dev.doomforge.progress.core.ForgeName;
 import dev.doomforge.progress.net.NoticePayload;
@@ -12,6 +13,7 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -81,6 +83,9 @@ public final class Forges {
         player.setRespawnPosition(player.level().dimension(), pos, 0, false, false);
         player.level().playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.7F, 0.7F);
         ProgressAttachments.sync(player);
+        if (isNew) {
+            Deeds.look(player);
+        }
         return isNew;
     }
 
@@ -104,6 +109,12 @@ public final class Forges {
     /** Whether a lit forge keeps monsters from appearing here. For whoever makes its own appear. */
     public static boolean protects(ServerLevel level, double x, double y, double z) {
         return LitForges.of(level).near(x, y, z, ProgressConfig.safeRadius());
+    }
+
+    /** Whether a forge is lit, also far from everybody: nothing is loaded. */
+    public static boolean burns(MinecraftServer server, GlobalPos forge) {
+        ServerLevel level = server.getLevel(forge.dimension());
+        return level != null && LitForges.of(level).has(forge.pos());
     }
 
     public static void onFinalizeSpawn(FinalizeSpawnEvent event) {

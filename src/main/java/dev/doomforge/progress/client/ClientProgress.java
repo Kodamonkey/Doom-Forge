@@ -1,6 +1,7 @@
 package dev.doomforge.progress.client;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.config.ClientConfig;
 import dev.doomforge.progress.EmberFlaskItem;
 import dev.doomforge.progress.net.NoticePayload;
 import dev.doomforge.progress.net.OpenForgePayload;
@@ -35,7 +36,8 @@ public final class ClientProgress {
 
     public static void onNotice(NoticePayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        if (payload.kind() == null || mc.player == null) {
+        if (payload.kind() == null || mc.player == null
+                || payload.kind() == NoticePayload.Kind.HINT && !ClientConfig.showHints()) {
             return;
         }
         if (payload.kind() != NoticePayload.Kind.REFUSED) {
@@ -70,7 +72,7 @@ public final class ClientProgress {
         if (mc.player == null || mc.level == null || mc.isPaused()) {
             return;
         }
-        Notices.tick(mc.screen == null || mc.screen instanceof ForgeScreen);
+        Notices.tick(mc.screen == null, mc.screen instanceof ForgeScreen);
         GuideSpark.tick(mc.level);
         if (opening != null) {
             openIn--;
