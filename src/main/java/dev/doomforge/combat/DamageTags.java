@@ -10,8 +10,10 @@ import net.minecraft.world.damagesource.DamageType;
 public final class DamageTags {
     /** The dash's invulnerability does not stop it. */
     public static final TagKey<DamageType> BYPASS_DODGE = tag("bypass_dodge");
-    /** The aegis does not stop it. */
+    /** Neither the aegis nor the guard stops it, and it cannot be parried. */
     public static final TagKey<DamageType> UNBLOCKABLE = tag("unblockable");
+    /** The guard stops it, but it cannot be parried. */
+    public static final TagKey<DamageType> UNPARRYABLE = tag("unparryable");
 
     private DamageTags() {
     }

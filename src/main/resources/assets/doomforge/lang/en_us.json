@@ -44,5 +44,6 @@
   "attribute.name.doomforge.essence_regen": "Essence Regeneration",
   "tag.item.doomforge.combo_weapons": "Combo Weapons",
   "tag.item.doomforge.heavy_weapons": "Heavy Weapons",
-  "tag.item.doomforge.light_weapons": "Light Weapons"
+  "tag.item.doomforge.light_weapons": "Light Weapons",
+  "tag.item.doomforge.offhand_over_guard": "Off-hand items used instead of guarding"
 }

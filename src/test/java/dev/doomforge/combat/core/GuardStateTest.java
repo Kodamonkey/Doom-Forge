@@ -1,0 +1,101 @@
+package dev.doomforge.combat.core;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.EnumSet;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+class GuardStateTest {
+    static final GuardTuning T = GuardTuning.defaults();
+    static final Set<ComboFlag> OK = EnumSet.noneOf(ComboFlag.class);
+    final GuardState g = new GuardState();
+
+    boolean press(long now) {
+        boolean opens = g.press(now, T, false);
+        g.update(now, OK, false, T);
+        return opens;
+    }
+    boolean parries(long now) { return g.parries(now, T.parryTicks()); }
+
+    @Test void aBlowOneToFiveTicksAfterThePressIsParried() {
+        assertTrue(press(100));
+        for (int t = 1; t <= 5; t++) assertTrue(parries(100 + t), "tick " + t);
+    }
+    @Test void theSixthIsAlreadyGuard() {
+        press(100);
+        assertFalse(parries(106)); assertTrue(g.up(106, T));
+    }
+    @Test void twoMoreTicksWithTheSteadyPulse() {
+        press(100);
+        assertTrue(g.parries(107, T.parryTicks() + 2)); assertFalse(g.parries(108, T.parryTicks() + 2));
+    }
+    @Test void aTapStillParriesAfterLettingGo() {
+        press(100); g.hold(false); g.update(101, OK, false, T);
+        assertTrue(parries(104)); assertFalse(g.stance());
+    }
+    @Test void theGuardIsUpTwoTicksAfterThePress() {
+        press(100);
+        assertTrue(g.stance()); assertFalse(g.up(101, T)); assertTrue(g.up(102, T));
+    }
+    @Test void pressingBlindlyGivesNoParry() {
+        assertTrue(press(100));
+        for (int t = 110; t <= 300; t += 10) assertFalse(press(t), "press at " + t);
+    }
+    @Test void afterAMissTheNextWindowWaitsTwentyTicks() {
+        press(100); assertFalse(press(119));
+        press(200); assertTrue(press(220));
+    }
+    @Test void afterAParryTenAreEnough() {
+        press(100); g.markParried();
+        assertFalse(press(109));
+        press(200); g.markParried();
+        assertTrue(press(210));
+    }
+    @Test void aWholeGroupIsParriedInOneWindow() {
+        press(100); g.markParried();
+        assertTrue(parries(103));
+    }
+    @Test void theServerForgivesALittleBetweenPresses() {
+        g.press(100, T, true); assertTrue(g.press(118, T, true)); assertFalse(g.press(135, T, true));
+    }
+    @Test void aGuardThatComesBackDoesNotParry() {
+        press(100); g.update(110, OK, true, T);
+        assertFalse(g.stance());
+        g.update(118, OK, false, T);
+        assertTrue(g.stance()); assertFalse(parries(119)); assertFalse(g.up(119, T)); assertTrue(g.up(120, T));
+    }
+    @Test void strikingClosesTheWindow() {
+        press(100); g.update(101, OK, true, T);
+        assertFalse(parries(102));
+    }
+    @Test void aDashLowersTheGuardButLeavesTheWindow() {
+        press(100); g.update(101, EnumSet.of(ComboFlag.DASHING), false, T);
+        assertFalse(g.stance()); assertTrue(parries(103));
+    }
+    @ParameterizedTest
+    @EnumSource(value = ComboFlag.class, names = "DASHING", mode = EnumSource.Mode.EXCLUDE)
+    void busyHandsCoverNothing(ComboFlag flag) {
+        press(100); g.update(103, EnumSet.of(flag), false, T);
+        assertFalse(g.stance()); assertFalse(parries(103));
+        assertTrue(GuardState.busy(EnumSet.of(flag), T));
+    }
+    @Test void aBrokenGuardNeitherCoversNorParries() {
+        press(100); g.breakFor(110, 30);
+        g.update(111, OK, false, T);
+        assertFalse(g.stance()); assertFalse(press(135)); assertFalse(parries(136)); assertEquals(5, g.brokenTicks(135));
+        g.update(140, OK, false, T);
+        assertTrue(g.stance());
+        assertTrue(press(141));
+    }
+    @Test void lettingGoLowersIt() {
+        press(100); g.hold(false); g.update(110, OK, false, T);
+        assertFalse(g.stance());
+    }
+    @Test void turnedOffItIsAlwaysBusy() {
+        var off = new GuardTuning(false, 2, 120, 0.5f, 1, 30, 5, 20, 10, 30, 6, 12, 2);
+        assertTrue(GuardState.busy(OK, off));
+    }
+}

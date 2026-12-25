@@ -3,9 +3,11 @@ package dev.doomforge;
 import com.mojang.logging.LogUtils;
 import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatParticles;
 import dev.doomforge.combat.net.CombatNetwork;
 import dev.doomforge.combat.server.DefenseListener;
 import dev.doomforge.combat.server.ServerCombat;
+import dev.doomforge.combat.server.ServerGuard;
 import dev.doomforge.command.DebugCommand;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
@@ -59,6 +61,7 @@ public class DoomForge {
         Stamina.REGISTRY.register(modBus);
         SorceryEntities.REGISTRY.register(modBus);
         CombatAttachments.REGISTRY.register(modBus);
+        CombatParticles.REGISTRY.register(modBus);
         GearAttributes.REGISTRY.register(modBus);
         GearMaterials.REGISTRY.register(modBus);
         GearBlocks.REGISTRY.register(modBus);
@@ -83,6 +86,7 @@ public class DoomForge {
         NeoForge.EVENT_BUS.addListener(SorceryTicker::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(Stamina::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(ServerCombat::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(ServerGuard::onStartTracking);
         NeoForge.EVENT_BUS.addListener(VesperiteArmorItem::onEquipmentChange);
         NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, MobilityTicker::onFall);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onFlyableFall);

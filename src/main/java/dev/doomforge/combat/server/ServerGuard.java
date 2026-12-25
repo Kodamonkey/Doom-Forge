@@ -1,0 +1,243 @@
+package dev.doomforge.combat.server;
+
+import dev.doomforge.anim.net.AnimNetwork;
+import dev.doomforge.anim.net.PlayerAnimPayload;
+import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatClips;
+import dev.doomforge.combat.CombatData;
+import dev.doomforge.combat.CombatFacts;
+import dev.doomforge.combat.CombatParticles;
+import dev.doomforge.combat.CombatSounds;
+import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.combat.DamageTags;
+import dev.doomforge.combat.GuardPose;
+import dev.doomforge.combat.core.BlowFacts;
+import dev.doomforge.combat.core.ComboFlag;
+import dev.doomforge.combat.core.CriticalTuning;
+import dev.doomforge.combat.core.Defense;
+import dev.doomforge.combat.core.GuardMath;
+import dev.doomforge.combat.core.GuardState;
+import dev.doomforge.combat.core.GuardTuning;
+import dev.doomforge.combat.net.GuardOutcomePayload;
+import dev.doomforge.combat.net.GuardOutcomePayload.Outcome;
+import dev.doomforge.combat.net.GuardPayload;
+import dev.doomforge.config.GuardConfig;
+import dev.doomforge.foe.ReactsToBlows;
+import dev.doomforge.foe.Stagger;
+import dev.doomforge.progress.Abilities;
+import dev.doomforge.progress.core.Ability;
+import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.stamina.Stamina;
+import java.util.Set;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** Server authority over guard and parry (fights design, section 6). {@link DefenseListener} asks it. */
+public final class ServerGuard {
+    private ServerGuard() {
+    }
+
+    /** Network entry point. */
+    public static void onButton(ServerPlayer player, GuardPayload payload) {
+        player.resetLastActionTime();
+        CombatData data = CombatAttachments.data(player);
+        if (payload.change() == GuardPayload.Change.RELEASE) {
+            data.guard.hold(false);
+            return;
+        }
+        // The hands are free: like a press of the attack, it says that whatever was being charged is over.
+        SorceryAttachments.charge(player).clear();
+        data.guard.hold(true);
+        long now = player.level().getGameTime();
+        if (payload.change() == GuardPayload.Change.PRESS && !GuardState.busy(flags(player), GuardConfig.guard())) {
+            if (data.combo.active()) {
+                data.combo.loseWeapon();
+            }
+            data.guard.press(now, GuardConfig.guard(), true);
+        }
+        update(player, now);
+    }
+
+    /** Every tick, once the combo has moved on. */
+    static void tick(ServerPlayer player) {
+        long now = player.level().getGameTime();
+        update(player, now);
+        CombatData data = CombatAttachments.data(player);
+        data.pose.update(now, data.guard.stance(), data.combo.active(), data.seenKind, onlookers(player));
+    }
+
+    private static void update(ServerPlayer player, long now) {
+        CombatData data = CombatAttachments.data(player);
+        data.guard.update(now, flags(player), data.combo.active(), GuardConfig.guard());
+    }
+
+    private static Set<ComboFlag> flags(ServerPlayer player) {
+        return CombatFacts.read(player, ServerCombat.holdingSpell(player, player.level().getGameTime()));
+    }
+
+    /** Whether a blow that lands now would be parried. */
+    static boolean parries(ServerPlayer player, DamageSource source) {
+        if (!facts(player, source).parryable() || !faces(player, source.getEntity().position())) {
+            return false;
+        }
+        long now = player.level().getGameTime();
+        update(player, now);
+        int window = GuardConfig.guard().parryTicks()
+                + (Abilities.has(player, Ability.STEADY_PULSE) ? GuardConfig.steadyTicks() : 0);
+        return CombatAttachments.data(player).guard.parries(now, window);
+    }
+
+    /** Whether the raised guard would stop it. */
+    static boolean blocks(ServerPlayer player, DamageSource source) {
+        if (!facts(player, source).guardable() || !faces(player, source.getEntity().position())) {
+            return false;
+        }
+        long now = player.level().getGameTime();
+        update(player, now);
+        return CombatAttachments.data(player).guard.up(now, GuardConfig.guard());
+    }
+
+    private static BlowFacts facts(ServerPlayer player, DamageSource source) {
+        boolean byHand = source.getEntity() instanceof LivingEntity attacker && attacker != player
+                && source.getDirectEntity() == attacker;
+        return new BlowFacts(byHand, source.is(DamageTypeTags.IS_PROJECTILE), source.is(DamageTypeTags.IS_EXPLOSION),
+                source.is(Tags.DamageTypes.IS_MAGIC),
+                source.is(DamageTags.UNBLOCKABLE) || source.is(DamageTypeTags.BYPASSES_SHIELD)
+                        || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY),
+                source.is(DamageTags.UNPARRYABLE));
+    }
+
+    private static boolean faces(ServerPlayer player, Vec3 from) {
+        return GuardMath.inFront(player.getYRot(), from.x - player.getX(), from.z - player.getZ(),
+                GuardConfig.guard().coneDegrees());
+    }
+
+    /** A blow was parried: its attacker reels and the streak is full. */
+    static void parry(ServerPlayer player, DamageSource source) {
+        CombatData data = CombatAttachments.data(player);
+        GuardTuning tuning = GuardConfig.guard();
+        long now = player.level().getGameTime();
+        data.guard.markParried();
+        data.streak.charge(now, critical(player));
+        ServerCombat.showStreak(player);
+        data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, onlookers(player));
+        PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(Outcome.PARRIED, 0));
+
+        LivingEntity attacker = (LivingEntity) source.getEntity();
+        Blows.showParry(player.serverLevel(), Blows.contact(player, attacker));
+        if (!attacker.getType().is(Blows.UNSHAKEN)) {
+            Stagger.apply(attacker, tuning.staggerTicks());
+        }
+        if (attacker instanceof ReactsToBlows rival) {
+            rival.onParried(player);
+        } else if (attacker instanceof ServerPlayer other) {
+            ServerCombat.recoil(other, tuning.staggerTicks(), true);
+        }
+    }
+
+    /** A blow on the guard: it costs stamina, and with too little the guard gives way. */
+    static void block(ServerPlayer player, DamageSource source, float amount) {
+        CombatData data = CombatAttachments.data(player);
+        GuardTuning tuning = GuardConfig.guard();
+        long now = player.level().getGameTime();
+        // Vanilla would not have let this one hurt: it came too soon after another. It is stopped for free.
+        if (amount <= 0 || ignored(player, source, amount)) {
+            return;
+        }
+        float damage = !source.scalesWithDifficulty() ? amount : switch (player.level().getDifficulty()) {
+            case EASY -> GuardMath.undoEasy(amount);
+            case HARD -> GuardMath.undoHard(amount);
+            default -> amount;
+        };
+        float discount = Abilities.has(player, Ability.FIRM_GUARD) ? GuardConfig.firmDiscount() : 0.0F;
+        LivingEntity attacker = (LivingEntity) source.getEntity();
+        if (Stamina.spendOnGuard(player, GuardMath.cost(damage, discount, tuning))) {
+            ServerLevel level = player.serverLevel();
+            Vec3 at = Blows.contact(player, attacker);
+            Blows.sparks(level, at);
+            CombatSounds.GUARD.play(level, at);
+            data.pose.moment(now, GuardPose.Moment.BLOCK, data.seenKind, onlookers(player));
+            PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(Outcome.BLOCKED, 0));
+        } else {
+            shatter(player, attacker);
+        }
+        if (attacker instanceof ServerPlayer other) {
+            CombatSounds.BOUNCE.play(player.serverLevel(), player.position());
+            ServerCombat.recoil(other, tuning.bounceTicks(), false);
+        }
+    }
+
+    /** The guard gives way: no cover for a while. */
+    static void shatter(ServerPlayer player, LivingEntity attacker) {
+        CombatData data = CombatAttachments.data(player);
+        int ticks = GuardConfig.guard().breakTicks();
+        data.guard.breakFor(player.level().getGameTime(), ticks);
+        data.pose.forget(onlookers(player));
+        AnimNetwork.show(player, CombatClips.REELING, false);
+        PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(Outcome.BROKEN, ticks));
+        ServerLevel level = player.serverLevel();
+        Vec3 at = Blows.contact(player, attacker);
+        level.sendParticles(CombatParticles.BREAK_FLASH.get(), at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        level.sendParticles(CombatParticles.SPARK.get(), at.x, at.y, at.z, 16, 0.1, 0.1, 0.1, 0.3);
+        CombatSounds.GUARD_BREAK.play(level, at);
+    }
+
+    /** A critical goes through a player's guard and breaks it; it can still be parried. */
+    static void breakBeforeCritical(ServerPlayer defender, ServerPlayer attacker, DamageSource blow) {
+        if (DefenseListener.choose(defender, blow) == Defense.GUARD) {
+            shatter(defender, attacker);
+        }
+    }
+
+    /** Someone alive hurt the player, with a hit or with what they threw: the streak is over. */
+    static void hurt(ServerPlayer player, DamageSource source, float amount) {
+        if (amount > 0 && source.getEntity() instanceof LivingEntity attacker && attacker != player
+                && !source.is(DamageTypes.THORNS) && !player.isDamageSourceBlocked(source)
+                && !ignored(player, source, amount)) {
+            CombatAttachments.data(player).streak.lose();
+            ServerCombat.showStreak(player);
+        }
+    }
+
+    private static boolean ignored(ServerPlayer player, DamageSource source, float amount) {
+        return GuardMath.ignoredByVanilla(player.invulnerableTime, source.is(DamageTypeTags.BYPASSES_COOLDOWN), amount,
+                player.lastHurt);
+    }
+
+    static CriticalTuning critical(ServerPlayer player) {
+        return GuardConfig.critical(CombatWeapons.kind(player.getMainHandItem()));
+    }
+
+    private static GuardPose.Stage onlookers(ServerPlayer player) {
+        return new GuardPose.Stage() {
+            @Override
+            public void play(String clip) {
+                AnimNetwork.show(player, clip, false);
+            }
+
+            @Override
+            public void stop(String clip) {
+                AnimNetwork.stop(player, clip);
+            }
+        };
+    }
+
+    /** Whoever comes into view of a raised guard sees it. */
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof ServerPlayer holder && event.getEntity() instanceof ServerPlayer watcher) {
+            CombatData data = CombatAttachments.data(holder);
+            if (data.pose.shown() != null) {
+                PacketDistributor.sendToPlayer(watcher, new PlayerAnimPayload(holder.getId(),
+                        CombatClips.guard(data.seenKind), false, 0, 0, false));
+            }
+        }
+    }
+}

@@ -1,0 +1,236 @@
+package dev.doomforge.combat.client;
+
+import dev.doomforge.DoomForge;
+import dev.doomforge.anim.client.AnimClock;
+import dev.doomforge.anim.client.PlayerAnimations;
+import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatClips;
+import dev.doomforge.combat.CombatData;
+import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.combat.GuardPose;
+import dev.doomforge.combat.core.ComboFlag;
+import dev.doomforge.combat.core.GuardState;
+import dev.doomforge.combat.core.GuardTuning;
+import dev.doomforge.combat.net.GuardOutcomePayload;
+import dev.doomforge.combat.net.GuardPayload;
+import dev.doomforge.config.GuardConfig;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.Input;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * Takes the use button for the guard while a combo weapon is held, unless Minecraft has something to do with it.
+ * That is decided when it is pressed and holds until it is let go. {@link ClientCombat} drives it, so that both
+ * buttons are read in the same order on every tick.
+ */
+@EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
+public final class ClientGuard {
+    /** Just under what Minecraft asks for to start running (LocalPlayer.hasEnoughImpulseToStartSprinting). */
+    private static final float WALKING_IMPULSE = 0.79F;
+    /** What is left of the steps of someone whose hit was parried. */
+    private static final float HELD_IMPULSE = 0.15F;
+
+    /** The press belongs to the guard until the button is let go. */
+    private static boolean claimed;
+    private static boolean pendingPress;
+    /** The button was down at the end of the last tick. */
+    private static boolean useWasDown;
+    /** The hands were busy at the end of the last tick. */
+    private static boolean wasBusy;
+    /** What the server was last told. */
+    private static boolean toldDown;
+    /** A parried hit keeps the player in place until then. */
+    private static long heldUntil;
+
+    private ClientGuard() {
+    }
+
+    /** True when a press of the use button now would raise the guard and not do something of Minecraft's. */
+    static boolean claimsUse(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        if (player == null || mc.level == null || mc.gameMode == null || mc.screen != null
+                || !GuardConfig.guard().enabled() || !CombatWeapons.isComboWeapon(player.getMainHandItem())
+                || player.isSecondaryUseActive() || player.isSpectator() || player.isPassenger()
+                || player.isUnderWater() || player.isUsingItem() || usesOffHand(player)) {
+            return false;
+        }
+        HitResult hit = mc.hitResult;
+        if (hit instanceof EntityHitResult entityHit) {
+            return entityHit.getEntity() instanceof LivingEntity living && !(living instanceof ArmorStand)
+                    && (living instanceof Enemy || living instanceof Player
+                            || living instanceof Mob mob && mob.isAggressive());
+        }
+        return !(hit instanceof BlockHitResult blockHit) || hit.getType() != HitResult.Type.BLOCK
+                || !mc.level.getBlockState(blockHit.getBlockPos()).is(CombatWeapons.USE_WITH_WEAPON);
+    }
+
+    private static boolean usesOffHand(LocalPlayer player) {
+        ItemStack stack = player.getOffhandItem();
+        if (stack.isEmpty()) {
+            return false;
+        }
+        FoodProperties food = stack.getFoodProperties(player);
+        return food != null ? player.canEat(food.canAlwaysEat()) : stack.is(CombatWeapons.OFFHAND_OVER_GUARD);
+    }
+
+    /** Before Minecraft reads its keys. */
+    static void takeClicks(Minecraft mc) {
+        if (claimed || claimsUse(mc)) {
+            while (mc.options.keyUse.consumeClick()) {
+                pendingPress = true;
+            }
+        }
+        claimed |= pendingPress;
+    }
+
+    /** Minecraft repeats the use of a button that is held. */
+    static void onUse(Minecraft mc, InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isUseItem()) {
+            return;
+        }
+        if (!claimed && !useWasDown && claimsUse(mc)) {
+            // A new click that this tick's hotbar change hid from takeClicks.
+            claimed = true;
+            pendingPress = true;
+        }
+        if (claimed) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+        }
+    }
+
+    /** Before the combo moves on: raising the guard cuts the hit in progress. */
+    static void readButton(Minecraft mc, LocalPlayer player, CombatData data, Set<ComboFlag> flags, long now) {
+        GuardTuning tuning = GuardConfig.guard();
+        useWasDown = mc.options.keyUse.isDown();
+        boolean pressed = pendingPress;
+        pendingPress = false;
+        boolean down = claimed && useWasDown && CombatWeapons.isComboWeapon(player.getMainHandItem());
+        boolean busy = GuardState.busy(flags, tuning);
+        data.guard.hold(down);
+        if (pressed && !busy) {
+            if (data.combo.active()) {
+                data.combo.loseWeapon();
+            }
+            data.guard.press(now, tuning, false);
+            data.guard.hold(down);
+            // Minecraft only reports a hotbar change next tick, and the server would judge the press by the old item.
+            player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
+            tell(GuardPayload.Change.PRESS);
+        } else if (down && !busy && (wasBusy || !toldDown)) {
+            tell(GuardPayload.Change.HOLD);
+        }
+        if (!down) {
+            claimed = false;
+            if (toldDown) {
+                tell(GuardPayload.Change.RELEASE);
+            }
+        }
+        wasBusy = busy;
+    }
+
+    private static void tell(GuardPayload.Change change) {
+        toldDown = change != GuardPayload.Change.RELEASE;
+        PacketDistributor.sendToServer(new GuardPayload(change));
+    }
+
+    /** Once the combo has moved on. */
+    static void update(LocalPlayer player, CombatData data, Set<ComboFlag> flags, long now) {
+        data.guard.update(now, flags, data.combo.active(), GuardConfig.guard());
+        data.pose.update(now, data.guard.stance(), data.combo.active(), data.seenKind, screen(player));
+    }
+
+    private static GuardPose.Stage screen(LocalPlayer player) {
+        return new GuardPose.Stage() {
+            @Override
+            public void play(String clip) {
+                PlayerAnimations.play(player.getId(), clip, false);
+            }
+
+            @Override
+            public void stop(String clip) {
+                PlayerAnimations.stop(player.getId(), clip);
+            }
+        };
+    }
+
+    /** After the dash has read the direction, and before the step on the ground is worked out. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onMovementInput(MovementInputUpdateEvent event) {
+        if (!(event.getEntity() instanceof LocalPlayer player)) {
+            return;
+        }
+        Input input = event.getInput();
+        if (AnimClock.ticks() < heldUntil) {
+            input.leftImpulse *= HELD_IMPULSE;
+            input.forwardImpulse *= HELD_IMPULSE;
+            player.setSprinting(false);
+        } else if (CombatAttachments.data(player).guard.stance()) {
+            input.forwardImpulse = Math.min(input.forwardImpulse, WALKING_IMPULSE);
+            player.setSprinting(false);
+        }
+    }
+
+    /** Network handler. Runs on the main thread, on a client only. */
+    public static void onOutcome(GuardOutcomePayload payload) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            return;
+        }
+        CombatData data = CombatAttachments.data(player);
+        long now = AnimClock.ticks();
+        GuardPose.Stage screen = screen(player);
+        switch (payload.outcome()) {
+            case BLOCKED -> data.pose.moment(now, GuardPose.Moment.BLOCK, data.seenKind, screen);
+            case PARRIED -> {
+                data.guard.markParried();
+                data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, screen);
+            }
+            case BROKEN -> {
+                data.guard.breakFor(now, payload.ticks());
+                data.pose.forget(screen);
+                PlayerAnimations.play(player.getId(), CombatClips.REELING, false);
+            }
+            case BOUNCED -> {
+                data.combo.interrupt(now, payload.ticks());
+                PlayerAnimations.play(player.getId(), CombatClips.BOUNCE, false);
+            }
+            case CUT -> {
+                data.combo.interrupt(now, payload.ticks());
+                data.guard.breakFor(now, payload.ticks());
+                heldUntil = now + payload.ticks();
+                data.pose.forget(screen);
+                PlayerAnimations.play(player.getId(), CombatClips.REELING, false);
+            }
+        }
+    }
+
+    /** Static state must not leak into the next world. */
+    static void forget() {
+        claimed = false;
+        pendingPress = false;
+        useWasDown = false;
+        wasBusy = false;
+        toldDown = false;
+        heldUntil = 0;
+    }
+}

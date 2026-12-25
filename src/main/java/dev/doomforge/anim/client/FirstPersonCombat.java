@@ -40,6 +40,8 @@ public final class FirstPersonCombat {
     public static ClipPlayback weaponClip(LocalPlayer player) {
         ClipPlayback playing = PlayerAnimations.get(player.getId())
                 .filter(p -> !p.offHand() && !p.clip().clip().gesture())
+                // The other hand casts in front of a raised guard, which stays up.
+                .or(() -> PlayerAnimations.waiting(player.getId()).filter(p -> !p.offHand() && !p.clip().clip().gesture()))
                 .map(PlayerAnimations.Playing::clip).orElse(null);
         if (playing != null) {
             if (last != null && playing != last && !last.finished(AnimClock.ticks())) {

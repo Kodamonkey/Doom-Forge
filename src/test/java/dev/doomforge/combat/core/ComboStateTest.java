@@ -253,4 +253,55 @@ class ComboStateTest {
         c.press(100, 1, OK, heavy, false);
         assertEquals(List.of("100 STARTED 0", "105 IMPACT 0", "112 ENDED 0"), run(c, 100, 120));
     }
+
+    static final HitSpec CRIT = CriticalTuning.defaults().hit();
+
+    @Test void aCriticalFollowsTheHitInProgress() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 104);
+        c.requestCritical(CRIT, 2);
+        assertEquals(List.of("108 ENDED 0", "108 STARTED -1", "114 IMPACT -1", "124 ENDED -1"), run(c, 105, 130));
+        c.press(131, 3, OK, T, false);
+        assertEquals(0, c.hitIndex(), "after it the combo starts over");
+    }
+    @Test void aCriticalGoesBeforeAKeptClick() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 102);
+        c.press(103, 2, OK, T, false); c.requestCritical(CRIT, 3);
+        assertEquals(List.of("103 IMPACT 0", "108 ENDED 0", "108 DROPPED 0", "108 STARTED -1"), run(c, 103, 110));
+        assertEquals(3, c.activeSeq()); assertEquals(CRIT, c.hit());
+    }
+    @Test void aCriticalTakenBackNeverStarts() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 104);
+        c.requestCritical(CRIT, 2); c.requestCritical(null, 0);
+        assertEquals(List.of("108 ENDED 0"), run(c, 105, 130));
+    }
+    @Test void aDashDropsAWaitingCritical() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 104);
+        c.requestCritical(CRIT, 2); c.cancel();
+        assertEquals(List.of("105 CANCELLED 0", "105 DROPPED -1"), run(c, 105, 130));
+    }
+    @Test void aCriticalWithoutAWeaponIsDropped() {
+        ComboState c = new ComboState();
+        c.requestCritical(CRIT, 2);
+        assertEquals(List.of("100 DROPPED -1"), run(c, 100, 110, EnumSet.of(ComboFlag.NO_WEAPON), false));
+    }
+    @Test void aHitThatBouncesWaitsLongerAndStartsOver() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 102);
+        c.press(103, 2, OK, T, false); run(c, 103, 103);
+        c.interrupt(103, 6);
+        assertFalse(c.active());
+        assertEquals(List.of("104 DROPPED 0"), run(c, 104, 105), "the click kept before it is given up");
+        assertEquals(PressResult.BUFFERED, c.press(106, 3, OK, T, false));
+        assertEquals(List.of("114 STARTED 0", "117 IMPACT 0", "122 ENDED 0"), run(c, 106, 130));
+    }
+    @Test void aDashFreesTheRecoveryOfABounce() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 103);
+        c.interrupt(103, 6); c.cancel();
+        assertEquals(STARTED, c.press(105, 2, OK, T, false));
+    }
 }

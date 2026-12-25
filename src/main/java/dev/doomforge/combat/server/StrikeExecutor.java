@@ -1,12 +1,20 @@
 package dev.doomforge.combat.server;
 
+import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatDamage;
+import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.core.ArcResult;
 import dev.doomforge.combat.core.ArcRule;
+import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.ComboTuning;
+import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.StrikeMath;
 import dev.doomforge.combat.core.TargetFacts;
+import dev.doomforge.foe.core.BlowKind;
+import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.progress.Abilities;
+import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.core.Vec;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,11 +31,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -49,24 +55,39 @@ public final class StrikeExecutor {
     private StrikeExecutor() {
     }
 
-    /** Hit number {@code hit} (from 0) of the combo. True if some target took damage. */
-    public static boolean strike(ServerPlayer player, int hit, ComboTuning tuning) {
+    /**
+     * What came of a hit.
+     *
+     * @param hurt  some target took damage
+     * @param rival one of them fights the player: it counts for the streak
+     */
+    public record Landed(boolean hurt, boolean rival) {
+        private static final Landed NOTHING = new Landed(false, false);
+    }
+
+    /** Hit number {@code hit} (from 0) of the combo, or {@link ComboState#CRITICAL}, with the numbers of {@code spec}. */
+    public static Landed strike(ServerPlayer player, int hit, HitSpec spec, ComboTuning tuning, CriticalTuning critical) {
         ServerLevel level = player.serverLevel();
-        HitSpec spec = tuning.hit(hit);
+        boolean finisher = hit == ComboState.CRITICAL;
         double reach = player.entityInteractionRange() + tuning.reachBonus();
         List<LivingEntity> targets = targets(player, level, reach, tuning);
         if (targets.isEmpty()) {
-            return false;
+            return Landed.NOTHING;
         }
 
         ItemStack weapon = player.getMainHandItem();
         DamageSource source = CombatDamage.strike(level, player);
         float hitDamage = StrikeMath.hitDamage((float) player.getAttributeValue(Attributes.ATTACK_DAMAGE), spec);
-        float secondaryDamage = StrikeMath.secondaryDamage(hitDamage, tuning.secondaryFraction(),
+        if (finisher && Abilities.has(player, Ability.DEEP_FINISH)) {
+            hitDamage *= critical.deepDamage();
+        }
+        float secondaryDamage = StrikeMath.secondaryDamage(hitDamage,
+                finisher ? critical.othersShare() : tuning.secondaryFraction(),
                 (float) player.getAttributeValue(Attributes.SWEEPING_DAMAGE_RATIO));
         LivingEntity firstHurt = null;
         float healthTaken = 0;
         boolean refused = false;
+        boolean rival = false;
         for (int i = 0; i < targets.size(); i++) {
             LivingEntity target = targets.get(i);
             // Fires the attack event, so protection mods can refuse this target.
@@ -80,11 +101,30 @@ public final class StrikeExecutor {
             if (amount <= 0) {
                 continue;
             }
+            BlowResult answer = Blows.ask(player, target, finisher ? BlowKind.CRITICAL : BlowKind.COMBO, Math.max(0, hit),
+                    i == 0);
+            if (answer != BlowResult.LANDS) {
+                if (answer == BlowResult.PARRIED || i == 0) {
+                    break; // The blade goes no further.
+                }
+                continue;
+            }
+            if (finisher && target instanceof ServerPlayer defender) {
+                ServerGuard.breakBeforeCritical(defender, player, source);
+            }
             float healthBefore = target.getHealth();
             Vec3 velocityBefore = target.getDeltaMovement();
             if (!target.hurt(source, amount)) {
+                if (!CombatAttachments.data(player).combo.active()) {
+                    break; // Another player's guard threw the blade back.
+                }
                 refused = true;
                 continue;
+            }
+            rival |= Blows.isRival(player, target);
+            if (finisher) {
+                Blows.shake(target);
+                player.crit(target);
             }
             // Vanilla tells a player where the blow came from along with its own knockback, which strikes skip.
             target.indicateDamage(player.getX() - target.getX(), player.getZ() - target.getZ());
@@ -112,17 +152,20 @@ public final class StrikeExecutor {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.PLAYER_ATTACK_NODAMAGE, SoundSource.PLAYERS, 1.0F, 1.0F);
             }
-            return false;
+            return Landed.NOTHING;
         }
 
         wearWeapon(player, weapon, firstHurt);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                hit == LAST_HIT_OF_DEFAULT_COMBO ? SoundEvents.PLAYER_ATTACK_KNOCKBACK : SoundEvents.PLAYER_ATTACK_STRONG,
+                finisher || hit == LAST_HIT_OF_DEFAULT_COMBO ? SoundEvents.PLAYER_ATTACK_KNOCKBACK : SoundEvents.PLAYER_ATTACK_STRONG,
                 SoundSource.PLAYERS, 1.0F, 1.0F);
+        if (finisher) {
+            CombatSounds.CRITICAL_HIT.play(level, player.position());
+        }
         player.sweepAttack();
         player.causeFoodExhaustion(0.1F);
         player.awardStat(Stats.DAMAGE_DEALT, Math.round(healthTaken * 10.0F));
-        return true;
+        return new Landed(true, rival);
     }
 
     /** Who the hit reaches: the principal first, then the secondaries. */
@@ -170,7 +213,7 @@ public final class StrikeExecutor {
                 || e instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID())) {
             return false;
         }
-        return e instanceof Enemy || e instanceof Player || e instanceof Mob mob && mob.getTarget() == player;
+        return Blows.isRival(player, e);
     }
 
     /** Where the look enters the box, or else the point of the box next to where the look passes it. */

@@ -23,7 +23,8 @@ public record WeaponProfile(double time, double damage, double knockback, double
                 t.serverSlackTicks());
     }
 
-    private HitSpec apply(HitSpec h) {
+    /** One hit as this kind of weapon plays it. */
+    public HitSpec apply(HitSpec h) {
         return new HitSpec((int) Math.round(h.impactTick() * time), (int) Math.round(h.durationTicks() * time),
                 (float) (h.damageFraction() * damage), (float) (h.knockback() * knockback));
     }

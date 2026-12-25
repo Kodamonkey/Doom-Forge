@@ -8,10 +8,12 @@ public final class ClientConfig {
 
     private static final boolean DEFAULT_SHOW_STAMINA = true;
     private static final boolean DEFAULT_SHOW_ESSENCE = true;
+    private static final boolean DEFAULT_SHOW_STREAK = true;
     private static final boolean DEFAULT_RESPONSIVE_GROUND = true;
     private static final boolean DEFAULT_RESPONSIVE_AIR = true;
     private static final ModConfigSpec.BooleanValue SHOW_STAMINA_BAR;
     private static final ModConfigSpec.BooleanValue SHOW_ESSENCE_BAR;
+    private static final ModConfigSpec.BooleanValue SHOW_STREAK;
     private static final ModConfigSpec.BooleanValue RESPONSIVE_GROUND_MOVEMENT;
     private static final ModConfigSpec.BooleanValue RESPONSIVE_AIR_MOVEMENT;
 
@@ -24,6 +26,9 @@ public final class ClientConfig {
         SHOW_ESSENCE_BAR = b
                 .comment("Show the arcane essence bar while essence is not full and just after a cast.")
                 .define("showEssenceBar", DEFAULT_SHOW_ESSENCE);
+        SHOW_STREAK = b
+                .comment("Show the hits in a row that charge the critical, beside the stamina bar.")
+                .define("showStreak", DEFAULT_SHOW_STREAK);
         b.pop();
         b.push("movement");
         RESPONSIVE_GROUND_MOVEMENT = b
@@ -46,6 +51,10 @@ public final class ClientConfig {
 
     public static boolean showEssenceBar() {
         return SPEC.isLoaded() ? SHOW_ESSENCE_BAR.get() : DEFAULT_SHOW_ESSENCE;
+    }
+
+    public static boolean showStreak() {
+        return SPEC.isLoaded() ? SHOW_STREAK.get() : DEFAULT_SHOW_STREAK;
     }
 
     public static boolean responsiveGroundMovement() {

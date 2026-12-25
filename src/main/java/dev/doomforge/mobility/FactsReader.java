@@ -28,7 +28,9 @@ public final class FactsReader {
         if (player.isFallFlying()) flags.add(Flag.GLIDING);
         if (player.isSpectator()) flags.add(Flag.SPECTATOR);
         if (player.getItemBySlot(EquipmentSlot.CHEST).canElytraFly(player)) flags.add(Flag.ELYTRA_EQUIPPED);
-        return new MobilityFacts(flags, Stamina.state(player).amount(), player.level().getGameTime());
+        // The request may have come late: what the client already had by then counts too.
+        float stamina = Stamina.state(player).amount() + (player.level().isClientSide() ? 0.0F : Stamina.late());
+        return new MobilityFacts(flags, stamina, player.level().getGameTime());
     }
 
     /**

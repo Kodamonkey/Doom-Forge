@@ -8,17 +8,24 @@ import dev.doomforge.combat.CombatFacts;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.core.ComboEvent;
+import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.ComboTuning;
+import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.PressResult;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
+import dev.doomforge.combat.net.CriticalPayload;
+import dev.doomforge.combat.net.GuardOutcomePayload;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.progress.Abilities;
+import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.core.SorceryTuning;
 import dev.doomforge.sorcery.core.Spell;
+import dev.doomforge.stamina.Stamina;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -46,6 +53,45 @@ public final class ServerCombat {
         }
     }
 
+    /** Network entry point: the attack button was still down when a hit ended, with the streak full. */
+    public static void onCritical(ServerPlayer player, CriticalPayload payload) {
+        player.resetLastActionTime();
+        CombatData data = CombatAttachments.data(player);
+        applyCuts(player, data);
+        CriticalTuning critical = ServerGuard.critical(player);
+        if (!data.streak.charged(critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
+            reject(player, payload.seq());
+            return;
+        }
+        // This press came earlier and may have started already.
+        data.combo.cancelSeq(payload.instead());
+        data.combo.requestCritical(critical.hit(), payload.seq());
+    }
+
+    /**
+     * Someone stopped this player's blow by hand: it goes no further, the next one is the first of the combo and it
+     * takes longer to come. A parry holds the player besides, without guard; the dash is always free.
+     */
+    static void recoil(ServerPlayer player, int ticks, boolean parried) {
+        long now = player.level().getGameTime();
+        CombatData data = CombatAttachments.data(player);
+        data.combo.interrupt(now, ticks);
+        if (parried) {
+            data.guard.breakFor(now, ticks);
+        }
+        AnimNetwork.show(player, parried ? CombatClips.REELING : CombatClips.BOUNCE, false);
+        PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(
+                parried ? GuardOutcomePayload.Outcome.CUT : GuardOutcomePayload.Outcome.BOUNCED, ticks));
+    }
+
+    /** Tells the player and everyone watching how long the streak is. */
+    static void showStreak(ServerPlayer player) {
+        int hits = CombatAttachments.data(player).streak.hits();
+        if (CombatAttachments.streak(player) != hits) {
+            player.setData(CombatAttachments.STREAK, hits);
+        }
+    }
+
     private static void reject(ServerPlayer player, int seq) {
         PacketDistributor.sendToPlayer(player, new ComboRejectedPayload(seq));
     }
@@ -67,10 +113,14 @@ public final class ServerCombat {
                     if (ComboEvent.cancelled(events, e.seq())) {
                         break;
                     }
+                    if (e.critical() && !payCritical(player, data)) {
+                        data.combo.cancelSeq(e.seq());
+                        break;
+                    }
                     // Attacking gives up what is left of the dash's i-frames (design 7.3).
                     MobilityAttachments.state(player).endIFrames(now);
                     // Everyone watching this player, but not the player, whose client already plays it.
-                    HitSpec spec = tuning.hit(e.hit());
+                    HitSpec spec = data.combo.hit();
                     AnimNetwork.show(player, CombatClips.hit(e.hit()), spec.impactTick(), spec.durationTicks());
                 }
                 case IMPACT -> {
@@ -78,7 +128,7 @@ public final class ServerCombat {
                     player.level().playSound(player, player.getX(), player.getY(), player.getZ(),
                             CombatSounds.SLASH, SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME,
                             CombatSounds.slashPitch(e.hit(), data.seenKind));
-                    StrikeExecutor.strike(player, e.hit(), tuning);
+                    land(player, data, e.hit(), tuning, now);
                 }
                 case CANCELLED -> {
                     AnimNetwork.stop(player, CombatClips.hit(e.hit()));
@@ -90,6 +140,33 @@ public final class ServerCombat {
                 }
             }
         }
+        data.streak.tick(now, ServerGuard.critical(player));
+        showStreak(player);
+        ServerGuard.tick(player);
+    }
+
+    /** The streak and the stamina go when it starts, and do not come back if it misses. */
+    private static boolean payCritical(ServerPlayer player, CombatData data) {
+        CriticalTuning critical = ServerGuard.critical(player);
+        if (!data.streak.charged(critical) || !Stamina.spend(player, critical.cost())) {
+            return false;
+        }
+        data.streak.lose();
+        showStreak(player);
+        return true;
+    }
+
+    private static void land(ServerPlayer player, CombatData data, int hit, ComboTuning tuning, long now) {
+        CriticalTuning critical = ServerGuard.critical(player);
+        StrikeExecutor.Landed landed = StrikeExecutor.strike(player, hit, data.combo.hit(), tuning, critical);
+        if (hit == ComboState.CRITICAL) {
+            if (landed.hurt() && Abilities.has(player, Ability.DEEP_FINISH)) {
+                Stamina.restore(player, critical.deepStamina());
+            }
+        } else if (landed.rival()) {
+            data.streak.connect(now, critical);
+            showStreak(player);
+        }
     }
 
     private static void applyCuts(ServerPlayer player, CombatData data) {
@@ -99,7 +176,7 @@ public final class ServerCombat {
     }
 
     /** A cancelled charge may tell the server nothing: its mark counts until the next press or until it is too old. */
-    private static boolean holdingSpell(ServerPlayer player, long now) {
+    static boolean holdingSpell(ServerPlayer player, long now) {
         if (FarnessField.isUp(player)) {
             return true;
         }

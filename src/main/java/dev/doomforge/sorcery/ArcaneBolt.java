@@ -1,11 +1,15 @@
 package dev.doomforge.sorcery;
 
+import dev.doomforge.combat.server.Blows;
+import dev.doomforge.foe.core.BlowKind;
+import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.Vec;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -34,11 +38,14 @@ public class ArcaneBolt extends Projectile {
     private static final String DAMAGE_KEY = "Damage";
     private static final String RANGE_KEY = "RemainingRange";
     private static final String LIFE_KEY = "RemainingLife";
+    private static final String CHARGED_KEY = "Charged";
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** Dust points per tick, spread along the tick's path so a fast bolt leaves no gaps. */
     private static final int TRAIL_POINTS = 4;
 
     private float damage;
+    /** Thrown with a full charge: whoever guards against it feels it more. Server only. */
+    private boolean charged;
     /** Blocks left to fly; server only (the client never discards the bolt on its own). */
     private double remainingRange;
     /**
@@ -62,6 +69,10 @@ public class ArcaneBolt extends Projectile {
         bolt.remainingRange = sanitizeRange(range);
         bolt.remainingLife = BoltMath.lifetimeTicks(bolt.remainingRange, velocity.length());
         return bolt;
+    }
+
+    public void setCharged(boolean charged) {
+        this.charged = charged;
     }
 
     /**
@@ -153,7 +164,10 @@ public class ArcaneBolt extends Projectile {
             return;
         }
         Entity target = result.getEntity();
-        target.hurt(SorceryDamage.bolt(level(), this, getOwner()), damage);
+        if (!(getOwner() instanceof ServerPlayer caster) || Blows.ask(caster, target,
+                charged ? BlowKind.CHARGED_BOLT : BlowKind.BOLT) == BlowResult.LANDS) {
+            target.hurt(SorceryDamage.bolt(level(), this, getOwner()), damage);
+        }
         Vec3 from = position();
         // From inside the box (a point-blank strike) clipping finds nothing: use where the hit was found.
         Vec3 at = target.getBoundingBox().inflate(0.3).clip(from, from.add(getDeltaMovement()))
@@ -199,6 +213,7 @@ public class ArcaneBolt extends Projectile {
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat(DAMAGE_KEY, damage);
+        tag.putBoolean(CHARGED_KEY, charged);
         tag.putDouble(RANGE_KEY, remainingRange);
         tag.putInt(LIFE_KEY, remainingLife);
     }
@@ -208,6 +223,7 @@ public class ArcaneBolt extends Projectile {
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         damage = sanitizeDamage(tag.getFloat(DAMAGE_KEY));
+        charged = tag.getBoolean(CHARGED_KEY);
         remainingRange = sanitizeRange(tag.getDouble(RANGE_KEY));
         remainingLife = tag.getInt(LIFE_KEY);
     }

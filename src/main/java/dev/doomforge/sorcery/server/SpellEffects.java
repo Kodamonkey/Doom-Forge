@@ -1,5 +1,8 @@
 package dev.doomforge.sorcery.server;
 
+import dev.doomforge.combat.server.Blows;
+import dev.doomforge.foe.core.BlowKind;
+import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.sorcery.ArcaneBolt;
 import dev.doomforge.sorcery.ConvergenceSphere;
 import dev.doomforge.sorcery.FarnessField;
@@ -80,6 +83,7 @@ public final class SpellEffects {
         Vec velocity = dir.scale(t.boltSpeed());
         ArcaneBolt bolt = ArcaneBolt.create(level, caster, new Vec(hand.x, hand.y, hand.z), velocity, damage,
                 t.boltRange());
+        bolt.setCharged(damage >= t.boltMaxDamage() - 1.0E-3F);
         EntityHitResult pointBlank = pointBlankTarget(level, caster, bolt, eye, hand.add(forward.scale(t.boltSpeed())));
         if (pointBlank != null) {
             bolt.setPos(eye);
@@ -176,7 +180,14 @@ public final class SpellEffects {
             if (!RepulsionMath.inRange(fromCaster, radius)) {
                 continue;
             }
-            target.hurt(source, t.repulsionDamage());
+            BlowResult answer = caster instanceof ServerPlayer player ? Blows.ask(player, target, BlowKind.REPULSION)
+                    : BlowResult.LANDS;
+            if (answer == BlowResult.PARRIED) {
+                continue;
+            }
+            if (answer == BlowResult.LANDS && target.hurt(source, t.repulsionDamage())) {
+                Blows.shake(target);
+            }
             if (target instanceof Player holder && FarnessField.isUp(holder)) {
                 continue; // Nothing from outside moves whoever holds Farness, like the push of an explosion.
             }

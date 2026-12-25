@@ -7,6 +7,8 @@ import java.util.Set;
 
 /** The combo state machine. Not thread-safe; one instance per player and per side. */
 public final class ComboState {
+    /** Stands for the critical wherever a hit of the combo is named by its number. What follows it is the first hit. */
+    public static final int CRITICAL = -1;
     /** Flags that refuse a press outright; {@link ComboFlag#DASHING} only delays it. */
     private static final Set<ComboFlag> BLOCKING = EnumSet.of(ComboFlag.NO_WEAPON, ComboFlag.BAD_STATE,
             ComboFlag.USING_ITEM, ComboFlag.HOLDING_SPELL, ComboFlag.LOCKED);
@@ -26,12 +28,18 @@ public final class ComboState {
     private long lastEnd;
     /** End of a hit that was cut short by losing the weapon; until then no other hit starts. */
     private long recoverUntil = Long.MIN_VALUE;
+    /** A critical waiting for the current hit to end, or null. It goes before a kept press. */
+    private HitSpec critical;
+    private int criticalSeq;
 
     public ComboState() {}
 
     public boolean active() { return active; }
 
-    /** The hit in progress, or the last one that started; from 0. */
+    /** The numbers of the hit in progress, or of the last one that started; null before the first. */
+    public HitSpec hit() { return hit; }
+
+    /** The hit in progress, or the last one that started; from 0, or {@link #CRITICAL}. */
     public int hitIndex() { return hitIndex; }
 
     /** Game time at which the current (or last) hit started. */
@@ -77,6 +85,15 @@ public final class ComboState {
         return PressResult.STARTED;
     }
 
+    /**
+     * Asks for a critical as soon as the hit in progress ends, or takes the request back with null. The kept
+     * press is given up when it starts. Whether it is deserved and paid for is up to the caller.
+     */
+    public void requestCritical(HitSpec spec, int seq) {
+        critical = spec;
+        criticalSeq = seq;
+    }
+
     /** Advances to {@code now}. Returns, in order, everything that happened since the previous call. */
     public List<ComboEvent> tick(long now, Set<ComboFlag> flags, ComboTuning t, boolean server) {
         // Starting to hold a spell cuts the hit too, but not its recovery: it can be given up for free.
@@ -87,6 +104,11 @@ public final class ComboState {
         if (active) {
             impactIfDue(now);
             if (now - hitStart >= hit.durationTicks()) end(now, t);
+        }
+        if (!active && critical != null && now >= recoverUntil && !flags.contains(ComboFlag.DASHING)) {
+            if (buffered) emitDropped();
+            buffered = false;
+            startCritical(now, flags, t);
         }
         if (!active && buffered && now >= recoverUntil && !flags.contains(ComboFlag.DASHING)) {
             buffered = false;
@@ -111,8 +133,23 @@ public final class ComboState {
         active = false;
         if (buffered) emitDropped();
         buffered = false;
+        if (critical != null) emit(ComboEvent.Type.DROPPED, CRITICAL, criticalSeq);
+        critical = null;
         nextHit = 0;
         recoverUntil = Long.MIN_VALUE;
+    }
+
+    /**
+     * Someone stopped the hit in progress: it ends now, the next one is the first of the combo and has to wait
+     * for what was left of this one and {@code extraTicks} more. What was already asked for is dropped. The hit
+     * itself gives no event: the caller knows, and shows it.
+     */
+    public void interrupt(long now, int extraTicks) {
+        long end = active ? hitStart + hit.durationTicks() : now;
+        long until = recoverUntil;
+        active = false;
+        cancel();
+        recoverUntil = Math.max(until, end + extraTicks);
     }
 
     /**
@@ -138,6 +175,7 @@ public final class ComboState {
             return true;
         }
         if (buffered && bufferedSeq == seq) buffered = false;
+        if (critical != null && criticalSeq == seq) critical = null;
         return false;
     }
 
@@ -147,7 +185,22 @@ public final class ComboState {
 
     private void start(long now, int seq, boolean startOver, ComboTuning t, boolean server) {
         hitIndex = !startOver && now - lastEnd <= t.chainWindow(server) ? nextHit % t.hitCount() : 0;
-        hit = t.hit(hitIndex);
+        begin(now, seq, t.hit(hitIndex));
+    }
+
+    private void startCritical(long now, Set<ComboFlag> flags, ComboTuning t) {
+        HitSpec spec = critical;
+        critical = null;
+        if (blocked(flags, t)) {
+            emit(ComboEvent.Type.DROPPED, CRITICAL, criticalSeq);
+            return;
+        }
+        hitIndex = CRITICAL;
+        begin(now, criticalSeq, spec);
+    }
+
+    private void begin(long now, int seq, HitSpec spec) {
+        hit = spec;
         hitStart = now;
         activeSeq = seq;
         active = true;
@@ -168,7 +221,9 @@ public final class ComboState {
         nextHit = (hitIndex + 1) % t.hitCount();
     }
 
-    private void emitDropped() { pending.add(new ComboEvent(ComboEvent.Type.DROPPED, hitIndex, bufferedSeq)); }
+    private void emitDropped() { emit(ComboEvent.Type.DROPPED, hitIndex, bufferedSeq); }
 
-    private void emit(ComboEvent.Type type) { pending.add(new ComboEvent(type, hitIndex, activeSeq)); }
+    private void emit(ComboEvent.Type type) { emit(type, hitIndex, activeSeq); }
+
+    private void emit(ComboEvent.Type type, int hitNumber, int seq) { pending.add(new ComboEvent(type, hitNumber, seq)); }
 }

@@ -291,12 +291,16 @@ public final class ServerConfig {
 
     /** The combo as this kind of weapon plays it. For a player's hit use {@code CombatWeapons.tuning}. */
     public static ComboTuning combat(WeaponKind kind) {
-        WeaponProfile profile = !SPEC.isLoaded() ? WeaponProfile.defaults(kind) : switch (kind) {
+        return profile(kind).apply(combat());
+    }
+
+    /** How this kind of weapon changes a hit. */
+    static WeaponProfile profile(WeaponKind kind) {
+        return !SPEC.isLoaded() ? WeaponProfile.defaults(kind) : switch (kind) {
             case NORMAL -> WeaponProfile.defaults(kind);
             case HEAVY -> HEAVY.read();
             case LIGHT -> LIGHT.read();
         };
-        return profile.apply(combat());
     }
 
     /** The current stamina tuning; the built-in defaults until the config file has been loaded. */

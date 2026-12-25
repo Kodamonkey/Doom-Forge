@@ -27,8 +27,11 @@ public final class StaminaState {
     public int regenDelay() { return regenDelay; }
 
     /** Pays the cost and holds the recovery back, or changes nothing if it is not enough. */
-    public boolean spend(float cost, StaminaTuning t) {
-        if (!covers(amount, cost)) return false;
+    public boolean spend(float cost, StaminaTuning t) { return spend(cost, 0, t); }
+
+    /** Like {@link #spend(float, StaminaTuning)}, counting on what the next {@code lateTicks} would have brought. */
+    public boolean spend(float cost, int lateTicks, StaminaTuning t) {
+        if (!covers(amount + late(lateTicks, t), cost)) return false;
         if (cost > 0f) {
             amount = Math.max(0f, amount - cost);
             regenDelay = t.regenDelayTicks();
@@ -36,10 +39,31 @@ public final class StaminaState {
         return true;
     }
 
-    public void tick(StaminaTuning t) {
+    /** Whether it is enough to pay this. */
+    public boolean covers(float cost) { return covers(amount, cost); }
+
+    /**
+     * What a client may have ahead of the server when its request arrives this many ticks after both should
+     * have counted them. Without it, a move asked for just as the bar gets there is refused.
+     */
+    public static float late(int ticks, StaminaTuning t) { return ticks * t.regenPerSecond() / 20f; }
+
+    /** All of it gone at once, and the recovery held back. */
+    public void drain(StaminaTuning t) {
+        amount = 0f;
+        regenDelay = t.regenDelayTicks();
+    }
+
+    /** Gives some back at once. */
+    public void restore(float gained, StaminaTuning t) { amount = Math.min(t.max(), amount + Math.max(0f, gained)); }
+
+    public void tick(StaminaTuning t) { tick(true, t); }
+
+    /** @param recovering false while something, like a raised guard, keeps the stamina from coming back */
+    public void tick(boolean recovering, StaminaTuning t) {
         if (regenDelay > 0) {
             regenDelay--;
-        } else {
+        } else if (recovering) {
             amount = Math.min(t.max(), amount + t.regenPerSecond() / 20f);
         }
     }

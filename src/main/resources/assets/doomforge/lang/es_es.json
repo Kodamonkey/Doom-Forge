@@ -44,5 +44,6 @@
   "attribute.name.doomforge.essence_regen": "Regeneración de esencia",
   "tag.item.doomforge.combo_weapons": "Armas de combo",
   "tag.item.doomforge.heavy_weapons": "Armas pesadas",
-  "tag.item.doomforge.light_weapons": "Armas ligeras"
+  "tag.item.doomforge.light_weapons": "Armas ligeras",
+  "tag.item.doomforge.offhand_over_guard": "Objetos de la otra mano que van antes que la guardia"
 }
