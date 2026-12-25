@@ -281,6 +281,11 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         }
     }
 
+    @Override
+    public double stepsUpTo() {
+        return 1.3;
+    }
+
     /** In a fight its body looks where it is going to strike, not where Minecraft would let it lag behind the head. */
     @Override
     protected BodyRotationControl createBodyControl() {

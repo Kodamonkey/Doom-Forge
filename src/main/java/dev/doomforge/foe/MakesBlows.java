@@ -49,4 +49,12 @@ public interface MakesBlows {
     default float turnPerTick() {
         return Strikes.TURN_PER_TICK;
     }
+
+    /**
+     * Blocks between centres at which its step forward stops, if that is further than touching: a large body that leans
+     * into its blow must not cover the eyes of whoever guards.
+     */
+    default double stepsUpTo() {
+        return 0;
+    }
 }

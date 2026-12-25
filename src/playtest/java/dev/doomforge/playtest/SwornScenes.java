@@ -529,6 +529,8 @@ final class SwornScenes {
             }).at(at + 85, () -> {
                 stamina[oath] = second - t.stamina();
                 t.shot("guard" + oath);
+                double apart = t.server(p -> Math.hypot(foe.getX() - p.getX(), foe.getZ() - p.getZ()));
+                t.check("his body does not cover the eyes of whoever guards", apart > 1.2, apart);
             }).at(at + 90, () -> t.release(keys.keyUse));
         }
         return scene.at(230, () -> {

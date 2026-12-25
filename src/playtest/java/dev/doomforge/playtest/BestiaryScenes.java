@@ -203,14 +203,14 @@ final class BestiaryScenes {
             come(BestiaryEntities.LANTERN_WRAITH.get(), 3, -3.2, false);
             t.pitch = 12;
             t.mc.options.hideGui = true;
-        }).at(0, () -> t.shot("front")).at(2, () -> turn(135)).at(6, () -> t.shot("quarter")).at(8, () -> turn(90))
-                .at(12, () -> t.shot("side")).at(14, () -> turn(0)).at(18, () -> t.shot("back")).at(20, () -> {
+        }).at(0, () -> t.shot("front")).at(2, () -> turn(135)).at(32, () -> t.shot("quarter")).at(34, () -> turn(90)) // A still body follows its head some 26 ticks later.
+                .at(64, () -> t.shot("side")).at(66, () -> turn(0)).at(96, () -> t.shot("back")).at(98, () -> {
                     turn(150);
                     night();
                     t.server(p -> p.removeAllEffects());
-                }).at(26, () -> t.shot("night")).at(27, () -> {
+                }).at(128, () -> t.shot("night")).at(129, () -> {
                     fog(true);
-                }).at(70, () -> t.shot("murk")).at(71, () -> fog(false));
+                }).at(172, () -> t.shot("murk")).at(173, () -> fog(false));
     }
 
     private void turn(float yaw) {

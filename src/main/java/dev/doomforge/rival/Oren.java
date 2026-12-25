@@ -245,7 +245,7 @@ public class Oren extends RuneKnight implements Guardian {
         RivalSounds.play(this, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, 1.6F, 0.5F);
         RivalSounds.play(this, SoundEvents.FIRECHARGE_USE, 1.2F, 0.5F);
         if (getTarget() instanceof ServerPlayer player) {
-            player.displayClientMessage(Component.translatable("doomforge.oren.oath.message").withColor(0xFFB45C), true);
+            player.displayClientMessage(Component.translatable("doomforge.oren.oath.message").withColor(0xFFF4E0), true); // Paler than the embers behind it.
         }
     }
 

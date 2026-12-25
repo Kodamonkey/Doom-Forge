@@ -248,10 +248,11 @@ public final class Strikes {
         return Vec3.directionFromRotation(0, yaw);
     }
 
-    /** A bit of the step forward, up to touching the target and never off a ledge. */
+    /** A bit of the step forward, up to touching the target, or a little before, and never off a ledge. */
     private void step() {
         double length = cycle.blow().advance() / SPEED_OF_A_STEP;
-        double room = Turns.distance(mob, target) - (mob.getBbWidth() + target.getBbWidth()) / 2;
+        double touching = (mob.getBbWidth() + target.getBbWidth()) / 2;
+        double room = Turns.distance(mob, target) - (mob instanceof MakesBlows m ? Math.max(touching, m.stepsUpTo()) : touching);
         Vec3 step = ahead().scale(Math.min(length, Math.max(0, room)));
         if (step.horizontalDistanceSqr() > 1.0E-6 && (!mob.onGround() || standsAfter(step))) {
             mob.move(MoverType.SELF, step);
