@@ -87,7 +87,8 @@ public final class SorceryAttachments {
             });
 
     public static final Supplier<AttachmentType<SorceryState>> STATE = REGISTRY.register("sorcery_state",
-            () -> AttachmentType.builder(() -> SorceryState.full(ServerConfig.sorcery()))
+            () -> AttachmentType.builder(holder -> SorceryState.full(
+                            holder instanceof Player player ? SorceryStats.tuning(player) : ServerConfig.sorcery()))
                     .serialize(CODEC)
                     .sync((holder, to) -> holder == to, STREAM_CODEC)
                     .build());

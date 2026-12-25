@@ -342,6 +342,7 @@ final class NewSpellScenes {
         t.server(p -> {
             other = new FakePlayer(p.serverLevel(), new GameProfile(UUID.fromString("0d00f0a6-0000-4000-8000-000000000001"),
                     "Other"));
+            Playtest.teachUsual(other);
             other.moveTo(t.x + left, t.y, t.z + ahead, yaw, 0);
             other.setYHeadRot(yaw);
             beforeSeen.run();

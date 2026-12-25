@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "doomforge:block/forge"
+    },
+    "lit=true": {
+      "model": "doomforge:block/forge_lit"
+    }
+  }
+}

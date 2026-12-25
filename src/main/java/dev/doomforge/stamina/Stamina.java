@@ -3,7 +3,10 @@ package dev.doomforge.stamina;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.doomforge.DoomForge;
+import dev.doomforge.config.ProgressConfig;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.progress.Abilities;
+import dev.doomforge.progress.core.Ability;
 import dev.doomforge.stamina.core.StaminaState;
 import dev.doomforge.stamina.core.StaminaTuning;
 import java.util.function.Supplier;
@@ -44,7 +47,8 @@ public final class Stamina {
             StaminaState::new);
 
     public static final Supplier<AttachmentType<StaminaState>> STATE = REGISTRY.register("stamina",
-            () -> AttachmentType.builder(() -> StaminaState.full(ServerConfig.stamina()))
+            () -> AttachmentType.builder(holder -> StaminaState.full(
+                            holder instanceof Player player ? tuning(player) : ServerConfig.stamina()))
                     .serialize(CODEC)
                     .sync((holder, to) -> holder == to, STREAM_CODEC)
                     .build());
@@ -56,9 +60,16 @@ public final class Stamina {
         return player.getData(STATE);
     }
 
+    /** One player's numbers: the server's config plus what they learnt. The only way to read them for a player. */
+    public static StaminaTuning tuning(Player player) {
+        StaminaTuning base = ServerConfig.stamina();
+        return !Abilities.has(player, Ability.LONG_BREATH) ? base : new StaminaTuning(
+                base.max() + ProgressConfig.longBreathStamina(), base.regenDelayTicks(), base.regenPerSecond());
+    }
+
     /** Pays and tells the owner at once, or returns false if it is not enough. */
     public static boolean spend(ServerPlayer player, float cost) {
-        if (!state(player).spend(cost, ServerConfig.stamina())) {
+        if (!state(player).spend(cost, tuning(player))) {
             return false;
         }
         sync(player);
@@ -76,7 +87,7 @@ public final class Stamina {
         if (player.level().isClientSide() && !player.isLocalPlayer()) {
             return;
         }
-        StaminaTuning tuning = ServerConfig.stamina();
+        StaminaTuning tuning = tuning(player);
         StaminaState state = state(player);
         boolean wasFull = state.amount() >= tuning.max();
         state.clampTo(tuning);

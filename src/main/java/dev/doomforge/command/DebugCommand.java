@@ -74,7 +74,7 @@ public final class DebugCommand {
         String text = String.format(Locale.ROOT,
                 "stamina=%.2f/%.2f regenDelay=%d lastLanding=%d now=%d",
                 Stamina.state(player).amount(),
-                ServerConfig.stamina().max(),
+                Stamina.tuning(player).max(),
                 Stamina.state(player).regenDelay(),
                 MobilityTicker.lastServerLanding(player),
                 player.level().getGameTime());

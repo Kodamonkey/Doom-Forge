@@ -15,6 +15,7 @@ public final class CastRules {
             Set<CastFlag> flags, SorceryTuning t) {
         if (!t.enabled()) return CastDecision.reject(CastReject.DISABLED);
         if (flags.contains(CastFlag.BAD_STATE)) return CastDecision.reject(CastReject.BAD_STATE);
+        if (flags.contains(CastFlag.NOT_LEARNED)) return CastDecision.reject(CastReject.NOT_LEARNED);
         if (flags.contains(CastFlag.LOCKED) || flags.contains(CastFlag.USING_ITEM)) {
             return CastDecision.reject(CastReject.BUSY);
         }

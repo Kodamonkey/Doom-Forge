@@ -240,7 +240,7 @@ public final class ClientMobility {
             return false;
         }
         // The server takes it off too; this only keeps the bar from lagging behind the key.
-        Stamina.state(player).spend(decision.staminaCost(), ServerConfig.stamina());
+        Stamina.state(player).spend(decision.staminaCost(), Stamina.tuning(player));
         if (move == MobilityMove.DOUBLE_JUMP) {
             Vec3 v = player.getDeltaMovement();
             player.setDeltaMovement(v.x, tuning.doubleJumpVelocity(), v.z);
