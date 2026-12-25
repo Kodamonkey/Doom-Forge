@@ -20,6 +20,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -80,6 +81,8 @@ final class Playtest {
     private static final int USUAL_SCALE = 2;
     /** What {@link #reset} teaches: all but what only raises a maximum, for scenes count on the plain ones. */
     private static final Set<Ability> USUAL = EnumSet.complementOf(EnumSet.of(Ability.LONG_BREATH, Ability.ESSENCE_WELL));
+    private static final int CLOSE_AFTER_TICKS = 60;
+    private static final long CLOSE_WITHIN_MILLIS = 60_000;
     private static final int GIVE_UP_AFTER_TICKS = 20 * 1500;
     /** Opening a saved world may stop at a question nobody answers. */
     private static final int OPEN_WORLD_TICKS = 1200;
@@ -107,6 +110,7 @@ final class Playtest {
     double y;
     double z;
     float pitch;
+    private int closing;
     private boolean orbiting;
     private float orbitYaw;
     private float orbitPitch;
@@ -115,6 +119,9 @@ final class Playtest {
 
     void tick() {
         if (finished) {
+            if (closing > 0 && --closing == 0) {
+                close();
+            }
             return;
         }
         try {
@@ -544,10 +551,35 @@ final class Playtest {
             LOGGER.error("Could not write the report", e);
         }
         if (failures == 0) {
-            mc.stop();
+            closing = CLOSE_AFTER_TICKS;
         } else {
             Runtime.getRuntime().halt(1); // So that Gradle fails. The world is thrown away anyway.
         }
+    }
+
+    /**
+     * Leaves the world as a player would. Minecraft can spin for ever if it is still generating chunks by then
+     * ({@code ChunkMap.scheduleUnload}), so it is given a moment before, and is not waited for without end.
+     */
+    private void close() {
+        Thread watch = new Thread(() -> {
+            try {
+                Thread.sleep(CLOSE_WITHIN_MILLIS);
+            } catch (InterruptedException e) {
+                return;
+            }
+            String line = "FAIL - | the world closes | got still open after " + CLOSE_WITHIN_MILLIS / 1000 + " s";
+            LOGGER.error("PLAYTEST {}", line);
+            try {
+                Files.writeString(out.resolve("report.txt"), line + System.lineSeparator(), StandardOpenOption.APPEND);
+            } catch (IOException e) {
+                LOGGER.error("Could not write the report", e);
+            }
+            Runtime.getRuntime().halt(1);
+        }, "playtest-close");
+        watch.setDaemon(true);
+        watch.start();
+        mc.stop();
     }
 
     private void sheet(String scene, List<Path> files) throws IOException {
