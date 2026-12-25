@@ -51,7 +51,7 @@ final class DeepScenes {
 
     List<Scene> all() {
         return List.of(hall(), enter(), wake(), hammer(), parry(), slag(), lit(), drawn(), chains(), judgement(), channels(), death(), fall(), rules(),
-                relog(), win(), echo(), brawl(), gate(), anvilParried(), lastParried(), echoSeen(), leavesEarly(), lingers());
+                relog(), win(), echo(), brawl(), hides(), gate(), anvilParried(), lastParried(), echoSeen(), leavesEarly(), lingers());
     }
 
     // ---- What the scenes share
@@ -292,6 +292,33 @@ final class DeepScenes {
     }
 
     private double lowest;
+
+    /** Twenty seconds with his anvil in between, without a step aside. */
+    private Scene hides() {
+        int[] seen = new int[4]; // hits, ticks since the last one, the longest of those, whether it still hurts
+        return below("deep-hides").at(20, () -> {
+            stand(10, 0);
+            server(p -> {
+                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100000, 3, false, false));
+                p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100000, 9, false, false));
+            });
+        }).at(120, () -> {
+            stand(-2, 0);
+            smith(v -> {
+                v.moveTo(MIDDLE.x, MIDDLE.y, MIDDLE.z + 3, 180, 0);
+                return null;
+            });
+        }).during(121, 520, () -> {
+            stand(-2, 0);
+            t.player().setYRot(0);
+            boolean hurts = t.server(p -> p.hurtTime > 0);
+            seen[0] += hurts && seen[3] == 0 ? 1 : 0;
+            seen[3] = hurts ? 1 : 0;
+            seen[1] = hurts ? 0 : seen[1] + 1;
+            seen[2] = Math.max(seen[2], seen[1]);
+        }).shots(t, 160, 220, 280, 340, 400, 460, 520).at(521, () -> t.check("nobody hides behind his anvil",
+                seen[0] >= 5 && seen[2] < 140, seen[0] + " hits, at most " + seen[2] + " ticks apart"));
+    }
 
     /** He charges at somebody in the gate, and there is no floor behind them. */
     private Scene gate() {

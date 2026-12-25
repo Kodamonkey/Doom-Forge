@@ -20,6 +20,8 @@ public final class Limb {
     private static final int HALF = 6;
     /** The piece that fills the gap of a bent joint is a hair thinner, so that it never flickers. */
     private static final float JOINT_SHRINK = 0.02F;
+    /** From here on what grows is armor and not the outer layer of the skin. */
+    private static final float ARMOR = 0.4F;
     private static final Set<Direction> SIDES = EnumSet.of(Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST);
 
     public final ModelPart part;
@@ -57,7 +59,8 @@ public final class Limb {
         // The palm or the sole is drawn next to the shoulder's top in the texture.
         forearm.add(cube(c, c.v, c.left - middle, half, HALF, c.grow, half, EnumSet.of(Direction.UP)));
         // Only the skin closes the ends of the filler: sleeves and armor are see-through in places, and there they are loose plates.
-        List<ModelPart.Cube> filler = List.of(cube(c, c.v + HALF - 2, c.left - middle, -2.0F, 4,
+        // An armor's sleeve ends right over the elbow: its last row would be left as a ring in the air.
+        List<ModelPart.Cube> filler = c.grow >= ARMOR && c.top < 0 ? List.of() : List.of(cube(c, c.v + HALF - 2, c.left - middle, -2.0F, 4,
                 c.grow - JOINT_SHRINK, -JOINT_SHRINK, c.grow > 0 ? SIDES : EnumSet.allOf(Direction.class)));
 
         ModelPart limb = new ModelPart(upper, Map.of(LOWER, posed(forearm, bend), JOINT, posed(filler, bend)));

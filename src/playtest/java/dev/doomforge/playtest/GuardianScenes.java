@@ -69,6 +69,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -370,8 +371,18 @@ final class GuardianScenes {
             armoured();
             mending();
             stand(Vec3.atBottomCenterOf(arena.entrance()), in(0, 0), 0);
+            awake = 0;
+        // Whoever is put in a chunk that is still on its way out goes to the disk with it, and comes back as somebody
+        // else: a Gorm who thinks, in place of the one who only does what he is told.
+        }).until(-1, "the hall is awake", 200, () -> {
+            awake = t.server(p -> p.serverLevel().isPositionEntityTicking(BlockPos.containing(in(0, 0)))
+                    && p.serverLevel().areEntitiesLoaded(ChunkPos.asLong(BlockPos.containing(in(0, 0))))) ? awake + 1 : 0;
+            return awake >= 5;
         });
     }
+
+    /** Ticks in a row in which the middle of the hall has been alive. */
+    private int awake;
 
     private void end() {
         for (KeyMapping key : List.of(keys.keyUp, keys.keyDown, keys.keyLeft, keys.keyRight, keys.keyUse, keys.keyAttack, keys.keyJump,
@@ -512,7 +523,8 @@ final class GuardianScenes {
     private void strike(Attack attack) {
         t.server(p -> {
             gorm.setTarget(p);
-            t.check("he can strike", Strikes.of(gorm).start(attack, p), attack.blows().getFirst().id());
+            t.check("he can strike", Strikes.of(gorm).start(attack, p), attack.blows().getFirst().id() + " " + gorm.getRemovalReason()
+                    + " of " + p.serverLevel().getEntitiesOfClass(Gorm.class, new AABB(arena.centre()).inflate(40)).size());
             return null;
         });
     }
@@ -705,7 +717,7 @@ final class GuardianScenes {
             mortal(p);
             hits.clear();
             return null;
-        })).at(at + 8, () -> strike(attack)).during(at + 9, at + 8 + lasts, () -> { });
+        })).until(at + 8, "he has rested", 60, () -> t.server(p -> Strikes.of(gorm).ready())).at(at + 8, () -> strike(attack)).during(at + 9, at + 8 + lasts, () -> { });
         for (int n = 1; n <= lasts; n++) {
             int tick = n;
             scene.at(at + 8 + n, () -> player.tick(tick));

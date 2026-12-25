@@ -475,7 +475,7 @@ final class BestiaryScenes {
                 m.hurt(p.damageSources().genericKill(), 10000);
             });
             return null;
-        })).shots(t, 25, 28, 31, 34, 37, 40);
+        })).shots(t, 23, 24, 25, 28, 31, 34, 37, 40);
     }
 
     // Slag sentinel.
