@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "doomforge:block/foundry_plate",
+    "north": "doomforge:block/fire_jet",
+    "south": "doomforge:block/foundry_plate",
+    "east": "doomforge:block/foundry_plate",
+    "west": "doomforge:block/foundry_plate",
+    "up": "doomforge:block/foundry_plate",
+    "down": "doomforge:block/foundry_plate"
+  }
+}

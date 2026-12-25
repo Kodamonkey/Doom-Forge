@@ -241,6 +241,7 @@ public final class ServerConfig {
         ProgressConfig.define(b);
         MurkConfig.define(b);
         RuinConfig.define(b);
+        FoundryConfig.define(b);
         RivalConfig.define(b);
         BestiaryConfig.define(b);
         DeepConfig.define(b);

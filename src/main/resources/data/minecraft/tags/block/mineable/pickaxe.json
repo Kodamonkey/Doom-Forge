@@ -11,6 +11,10 @@
     "doomforge:ember_runes",
     "doomforge:veiled_runes",
     "doomforge:stone_knight",
-    "doomforge:stele"
+    "doomforge:stele",
+    "doomforge:foundry_plate",
+    "doomforge:foundry_grate",
+    "doomforge:foundry_lamp",
+    "doomforge:fire_jet"
   ]
 }

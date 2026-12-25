@@ -9,7 +9,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 public final class Steles {
     /** All there are, in the order in which a player is likely to find them. */
     public static final List<String> TEXTS = List.of("forge_1", "forge_2", "forge_3", "bastion_1", "bastion_2",
-            "hollow", "tower_1", "tower_2", "foundry_1", "foundry_2");
+            "hollow", "tower_1", "tower_2", "foundry_1", "foundry_2",
+            "foundry_3");
 
     private Steles() {
     }

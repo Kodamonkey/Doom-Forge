@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "sealed=false": [
+      {
+        "model": "doomforge:block/foundry_plate",
+        "weight": 8
+      },
+      {
+        "model": "doomforge:block/foundry_plate_brace",
+        "weight": 2
+      },
+      {
+        "model": "doomforge:block/foundry_plate_vent",
+        "weight": 1
+      }
+    ],
+    "sealed=true": {
+      "model": "doomforge:block/foundry_plate_sealed"
+    }
+  }
+}

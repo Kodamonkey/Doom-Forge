@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "doomforge:block/crucible"
+    },
+    "lit=true": {
+      "model": "doomforge:block/crucible_lit"
+    }
+  }
+}
