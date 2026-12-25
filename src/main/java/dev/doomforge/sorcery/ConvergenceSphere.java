@@ -2,6 +2,7 @@ package dev.doomforge.sorcery;
 
 import dev.doomforge.combat.server.Blows;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.ReactsToBlows;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.sorcery.core.BoltMath;
@@ -192,6 +193,9 @@ public class ConvergenceSphere extends Projectile {
                 continue;
             }
             hitTargetOrDeflectSelf(hit);
+            if (isRemoved()) {
+                return true; // Undone by whoever it struck.
+            }
             if (!getDeltaMovement().equals(motion)) {
                 turnBack(at);
                 return true;
@@ -239,6 +243,15 @@ public class ConvergenceSphere extends Projectile {
         struck.add(idOf(target));
         if (getOwner() instanceof ServerPlayer caster
                 && Blows.ask(caster, target, BlowKind.CONVERGENCE) != BlowResult.LANDS) {
+            if (target instanceof ReactsToBlows rival) {
+                float share = rival.letsThrough();
+                if (share > 0) {
+                    target.hurt(SorceryDamage.convergence(level(), this, caster), damage * share);
+                }
+                if (rival.undoes(BlowKind.CONVERGENCE)) {
+                    collapse();
+                }
+            }
             return;
         }
         if (!target.hurt(SorceryDamage.convergence(level(), this, getOwner()), damage)) {

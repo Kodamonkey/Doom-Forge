@@ -154,7 +154,7 @@ public class ArcaneBolt extends Projectile {
         boolean living = target instanceof LivingEntity
                 || target instanceof PartEntity<?> part && part.getParent() instanceof LivingEntity parent
                         && !ownedBy(parent);
-        return living && super.canHitEntity(target) && !ownedBy(target);
+        return living && super.canHitEntity(target) && !ownedBy(target) && !SorceryDamage.spares(getOwner(), target);
     }
 
     @Override
