@@ -72,6 +72,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-062 | 2026-12-25 | Las peleas se construyen empezando por una completa: parry y zombi que avisa | Dueño (el orden); asistente (el resto del diseño, propuesto) | Vigente; el dueño aprobó el diseño completo el 2026-12-25 |
 | D-063 | 2026-12-25 | Epic Fight fuera del mod; estamina propia y un solo lugar que decide las defensas | Dueño (la salida, D-045, y el plan); asistente (los detalles) | Vigente; los números, pendientes de ver por el dueño |
 | D-064 | 2026-12-25 | Construir la primera versión completa, de principio a fin, sin parar entre partes; el diseño queda delegado | Dueño (el pedido y la dirección); asistente (el diseño) | Vigente; el diseño, pendiente de ver por el dueño |
+| D-065 | 2026-12-25 | Cimientos de la primera versión: lo que el diseño no decía de enemigos, guardia, movimiento, fragua, Bruma, lápida y mapa | Asistente (delegado, D-064) | Vigente |
 
 ---
 
@@ -701,3 +702,51 @@ Pedido del dueño (2026-12-25): "continua hasta terminar todo el mod. Propon mej
 - Se salta la parada que las peleas tenían después de la Parte 2 para que el dueño ajustara el parry. Las partes 2 a 5 se construyen seguidas, junto con el árbol, la Bruma, las ruinas, la mazmorra y el final.
 - La regla "una etapa, un plan, repasado con el dueño" se cumple con un solo plan para toda la versión, sin el repaso previo.
 - El árbol, el minimapa y la cámara detrás del hombro, que iban después de las peleas, entran en esta versión (cierra lo abierto en D-060 y D-061).
+
+## D-065 · Cimientos de la primera versión: lo que el diseño no decía
+
+Lo que decidieron los agentes que construyeron la primera tanda, y el asistente al unirla. Todo se puede cambiar; casi todo tiene su número en la configuración.
+
+**Enemigos que avisan**
+
+- La Repulsión solo aturde si la lanza un jugador. Un jugador aturdido no puede caminar ni saltar, nada más.
+- Los golpes de los mobs propios no dependen del interruptor `enemiesEnabled`: no tienen un ataque de Minecraft al que volver.
+- Si el modelo de un monstruo lo cambió otro mod, no se reemplaza: se inclina entero.
+- Con avisos de 14 ticks y golpes separados por 15, en la práctica solo un zombi avisa a la vez, aunque haya dos turnos.
+- Una sola etiqueta dice a quién nada aturde: `doomforge:never_staggered` (dragona, wither, warden). Se quitó la segunda que había creado la guardia.
+- Un golpe propio dice él mismo si se puede cubrir o parar (`Blow.defences`); eso manda sobre las etiquetas de daño.
+
+**Guardia, parry y crítico**
+
+- Con la guardia arriba se camina al 79 % de la velocidad. Un parry al jugador le cuesta 8 ticks más; el dash sigue libre como salida.
+- El crítico rompe la guardia de otro jugador, pero se puede parar. La racha se pierde solo por daño de un ser vivo, no por caídas.
+- El destello del parry es blanco. En primera persona la hoja queda bajo la mira para no tapar al enemigo.
+- Mantener el clic es pedir el crítico: hacer clics sueltos y rápidos no lo es.
+
+**Movimiento**
+
+- El impulso cuenta también si se salta durante el dash, no solo después. "Misma cara" es misma dirección y mismo plano; un muro de un bloque da doble salto, no salto de pared.
+- Durante 6 ticks tras el salto de pared, las teclas hacia esa pared no hacen nada. El planeo solo se abre con una pulsación hecha en el aire.
+- Las pulsaciones se guardan unos ticks: salto 6, dash 4. Lanzar hechizos planeando se permite; solo los golpes cierran las alas.
+- Con la cámara al hombro, la mira se dibuja donde el golpe cae de verdad: queda un poco a la izquierda del centro.
+
+**Fragua, árbol y frasco**
+
+- La fragua no se rompe en supervivencia. El ascua por encenderla es por jugador, también si otro la encendió antes.
+- La primera vez, la pantalla se abre tras 50 ticks, para que se vea el fuego. Viajar también es descansar en la fragua de llegada.
+- El frasco solo lo corta el daño de alguien; quemarse o caer no. Se rechaza con la vida llena.
+- Cada fragua tiene un nombre hecho al azar. El templado cambia el nombre propio del objeto, no el que le pusiste en un yunque.
+
+**Bruma**
+
+- La vista se corta a 40 bloques, no a 32, para que un mob a 30 todavía se lea. El campo queda atado al primer punto de aparición del mundo: moverlo después no pone niebla sobre una casa.
+- Oleadas del corazón: 3 Cenizos; después 2 Cenizos, 1 Ánima y 1 Centinela. Pasar a Pacífico durante la pelea cuenta como irse.
+- Los habitantes salen de un archivo de datos con pesos, no de una etiqueta.
+
+**Lápida y mapa**
+
+- La lápida es de hierro con vetas de ascua, pero su runa, su luz y su marca son verdes, para no confundirla con una fragua. La luz ignora la Bruma a propósito.
+- Con el inventario lleno nunca se cambia lo que llevas por lo de la lápida: lo viejo espera ahí. Morir sobre el vacío del End cuenta como el vacío.
+- El mapa deja el norte arriba y pega al borde solo las tres marcas más cercanas de cada tipo.
+
+**Por qué quedan escritas:** varias parecen errores si no se sabe que son a propósito.

@@ -21,6 +21,8 @@ public final class GroupTurns {
     /** Further away than this a turn is lost. */
     public static final double LOSE_AT = 10;
     private static final int LOAN_TICKS = 5;
+    /** Blocks nearer that a tick of waiting is worth: after two seconds, whoever is outside goes before the ones inside. */
+    private static final double PATIENCE = 0.08;
 
     private static final class Member {
         double distance;
@@ -30,6 +32,8 @@ public final class GroupTurns {
         boolean always;
         long since;
         long restUntil;
+        /** Since when it has had no turn. */
+        long waits;
     }
 
     /** First and last tick on which an attack under way hits. */
@@ -50,7 +54,11 @@ public final class GroupTurns {
      */
     public boolean ask(int id, double distance, double angle, boolean arrived, long now, Tuning tuning) {
         settle(now, tuning);
-        Member m = members.computeIfAbsent(id, k -> new Member());
+        Member m = members.computeIfAbsent(id, k -> {
+            Member fresh = new Member();
+            fresh.waits = now;
+            return fresh;
+        });
         m.distance = distance;
         m.angle = angle;
         m.asked = now;
@@ -79,6 +87,7 @@ public final class GroupTurns {
             if (now - m.asked > LOAN_TICKS || m.distance > LOSE_AT || late) {
                 m.holds = false;
                 m.always = false;
+                m.waits = now;
                 m.restUntil = now + tuning.restTicks();
             } else {
                 free--;
@@ -92,18 +101,20 @@ public final class GroupTurns {
         }
     }
 
-    /** The nearest of those waiting. Whoever has just attacked goes last. */
+    /** The nearest of those waiting, and waiting brings nearer. Whoever has just attacked goes last. */
     private Member next(long now) {
         Member best = null;
         for (Member m : members.values()) {
             if (m.holds || now - m.asked > 1 || m.distance > LOSE_AT) continue;
             if (best == null || resting(m, now) != resting(best, now) ? best == null || resting(best, now)
-                    : m.distance < best.distance) {
+                    : merit(m, now) < merit(best, now)) {
                 best = m;
             }
         }
         return best;
     }
+
+    private static double merit(Member m, long now) { return m.distance - PATIENCE * (now - m.waits); }
 
     private static boolean resting(Member m, long now) { return now < m.restUntil; }
 
@@ -112,6 +123,7 @@ public final class GroupTurns {
         Member m = members.get(id);
         if (m != null && !m.always) {
             m.holds = false;
+            m.waits = now;
             m.restUntil = now + restTicks;
         }
     }

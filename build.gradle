@@ -74,7 +74,10 @@ neoForge {
         playtest {
             client()
             sourceSet = sourceSets.playtest
-            gameDirectory = file('build/playtest')
+            // -Pshare=1/2 plays the first half of the scenes in build/playtest-1: two games at once take half the time.
+            def share = providers.gradleProperty('share').getOrElse('')
+            gameDirectory = file('build/playtest' + (share ? '-' + share.split('/')[0] : ''))
+            systemProperty 'doomforge.playtest.share', share
             systemProperty 'doomforge.playtest.scenes', providers.gradleProperty('scenes').getOrElse('')
             def world = providers.gradleProperty('world').getOrElse('')
             systemProperty 'doomforge.playtest.world', world ? file(world).absolutePath : ''

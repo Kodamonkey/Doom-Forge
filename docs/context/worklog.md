@@ -17,6 +17,17 @@ Plantilla:
 
 ---
 
+## 2026-12-25 · Primera versión, primera tanda: seis cimientos unidos
+
+**Quién:** Claude Code, con seis agentes, cada uno en su propia copia del repositorio
+**Qué se hizo:** diseño y plan de la primera versión (D-064). Construidas y unidas en la rama `primera-version`: enemigos que avisan, guardia con parry y crítico, movimiento nuevo (pared, planeo, impulso, cámara al hombro), fragua con árbol, frasco y temple, la Bruma, y la lápida con el mapa. Lo que no estaba en el diseño, en D-065.
+**Al unir:** una sola lista de criaturas que no se aturden; los golpes propios dicen ellos mismos si se pueden parar; la estamina máxima del árbol vale también para la guardia, el planeo y el crítico. Nueva pieza compartida: la onda por el suelo (`foe.GroundWave`). Contratos de las ruinas y los guardianes (`rival.Arena`, `rival.Guardian`, `ruin.EmberTraps`, `ruin.Steles`), todavía vacíos.
+**Comprobado** (compilado o visto correr): compilación y pruebas unitarias; `runServer` hasta `Done (3.886s)` con las seis partes; partida completa de 818 comprobaciones en dos juegos a la vez (unos 11 minutos). Fallaron 7: seis eran escenas viejas que al juntar las partes ya no valían, y una era un fallo real. Corregidas, se repitieron esas escenas y pasan; la partida completa no se repitió después. Escenas nuevas que juntan partes (`TieScenes`).
+**Falló o quedó raro:** en un grupo de seis zombis, los de afuera casi nunca atacaban, porque el turno era siempre del más cercano. Ahora esperar también acerca el turno.
+**Sigue:** segunda tanda (tareas 7 a 11 y 13 del plan).
+
+---
+
 ## 2026-12-25 · Peleas, Parte 1: sin Epic Fight, con estamina propia
 
 **Quién:** Claude (asistente), a pedido del dueño, que hizo antes una copia de sus mundos

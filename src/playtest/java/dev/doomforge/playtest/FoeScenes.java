@@ -2,6 +2,7 @@ package dev.doomforge.playtest;
 
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.FoeMove;
+import dev.doomforge.foe.GroundWave;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.StrikeGoal;
 import dev.doomforge.foe.Strikes;
@@ -12,6 +13,7 @@ import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.foe.core.StrikePhase;
+import dev.doomforge.foe.core.WaveRing;
 import dev.doomforge.mobility.client.MobilityKeys;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.client.SorceryKeys;
@@ -43,6 +45,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -113,7 +116,7 @@ final class FoeScenes {
                         new Foe(EntityType.ZOGLIN, null, 3, 6, false), new Foe(EntityType.RAVAGER, null, 2.6, 7, false),
                         new Foe(EntityType.BLAZE, null, 1.8, 5, false)),
                 sequence(), spam(), dash(), stepBack(), stagger(), creeper(), group(), pillar(), others(), leap(), bow(),
-                cues(), chain(), ownGroup(), defences(), arc(), off());
+                cues(), chain(), ownGroup(), defences(), arc(), off(), wave());
     }
 
     // What every scene needs.
@@ -281,7 +284,7 @@ final class FoeScenes {
     // What the player can do about it.
 
     private Scene spam() {
-        return new Scene("foe-spam").at(-10, () -> {
+        Scene scene = new Scene("foe-spam").at(-10, () -> {
             night();
             t.give(0, new ItemStack(Items.IRON_SWORD));
         }).at(0, () -> {
@@ -291,12 +294,43 @@ final class FoeScenes {
                 foe.setHealth(400);
                 return null;
             });
-        }).during(5, 80, () -> t.tap(t.mc.options.keyAttack)).shots(t, 20, 30).at(82, () -> {
+        }).during(1, 81, () -> t.server(p -> {
+            // Until it is hit by the critical that three hits earn, which does push.
+            if (Strikes.of(foe).busy() && !Stagger.active(foe)) {
+                distance = Math.max(distance, foe.distanceTo(p));
+            }
+            return null;
+        })).shots(t, 20, 30).at(82, () -> {
             float health = t.health(foe);
             t.check("clicking without moving still gets a hit", !onPlayer().isEmpty(), onPlayer().size() + " hits");
             t.check("the clicks hurt it all the same", health < 385, health);
-            t.check("and do not push it away", t.server(p -> foe.distanceTo(p)) < 2.6, t.server(p -> foe.distanceTo(p)));
+            t.check("and do not push it away while it strikes", distance > 0 && distance < 2.6, distance);
         });
+        // Five clicks a second, let go in between: without a pause it is holding the button, which is the critical.
+        for (int tick = 5; tick <= 80; tick += 4) {
+            scene.at(tick, () -> t.tap(t.mc.options.keyAttack));
+        }
+        return scene;
+    }
+
+    /** A shock along the ground, twice: standing still, and jumped over. */
+    private Scene wave() {
+        Scene scene = new Scene("foe-wave").at(-10, () -> {
+            night();
+            t.orbit(160, 25, 9);
+            pushed = false;
+        });
+        for (int start : new int[] {0, 40}) {
+            scene.at(start, () -> t.server(p -> {
+                pushed = false;
+                GroundWave.start(p.serverLevel(), null,
+                        new Vec3(t.x, t.y, t.z + 6), new WaveRing(10, 0.8), e -> pushed |= e == p);
+                return null;
+            }));
+        }
+        return scene.shots(t, 2, 4, 6, 8, 10).at(20, () -> t.check("it reaches who stands still", pushed, ""))
+                .at(43, () -> t.tap(t.mc.options.keyJump)).shots(t, 47).at(60, () ->
+                        t.check("and is jumped over", !pushed, ""));
     }
 
     private Scene dash() {

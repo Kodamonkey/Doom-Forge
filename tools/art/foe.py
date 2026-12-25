@@ -198,6 +198,31 @@ def icon(rows):
     return img
 
 
+# How high the splinters of a wave stand in each of its frames, in pixels from the bottom, column by column.
+CREST = [
+    [0, 0, 1, 2, 3, 5, 7, 9, 6, 8, 5, 3, 2, 1, 0, 0],
+    [0, 1, 3, 4, 7, 9, 12, 15, 10, 13, 8, 6, 4, 2, 1, 0],
+    [1, 2, 3, 6, 8, 7, 11, 13, 8, 12, 9, 5, 5, 3, 1, 1],
+    [1, 1, 3, 4, 5, 4, 7, 8, 4, 7, 5, 3, 3, 1, 1, 0],
+    [0, 1, 1, 2, 2, 1, 3, 4, 1, 3, 2, 1, 1, 1, 0, 0],
+]
+EMBER = [(58, 26, 26), (168, 52, 18), (246, 132, 30), (255, 226, 140)]
+
+
+def crest(heights, frame):
+    """Splinters of dark iron ground, molten at the root; they cool down from the tip."""
+    img = canvas(16, 16)
+    for x, tall in enumerate(heights):
+        for up in range(tall):
+            heat = 3 - int((up / max(tall, 1)) * 3.4) - (1 if frame > 2 else 0)
+            img[15 - up, x] = (*EMBER[max(0, min(3, heat))], 255)
+    return img
+
+
+def save_particle(name, img):
+    Image.fromarray(img, "RGBA").save(OUT.parent / "particle" / f"{name}.png")
+
+
 def save(name, img):
     OUT.mkdir(parents=True, exist_ok=True)
     Image.fromarray(img, "RGBA").save(OUT / f"{name}.png")
@@ -212,6 +237,8 @@ def main():
     save("threat_arc", arc())
     for name, rows in ICONS.items():
         save(f"threat_{name}", icon(rows))
+    for i, heights in enumerate(CREST):
+        save_particle(f"wave_crest_{i}", crest(heights, i))
 
 
 if __name__ == "__main__":

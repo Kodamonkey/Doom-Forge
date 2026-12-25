@@ -321,7 +321,9 @@ final class GuardScenes {
             t.check("a parried blow does nothing and is free", !hurt && playerHealth() == 20 && t.stamina() == got,
                     hurt + " " + playerHealth() + " " + t.stamina());
             t.check("its attacker is told", rival.parried == 1, rival.parried);
-            t.check("a second one in the same window is parried too", !blow(rival) && rival.parried == 2, rival.parried);
+            // The first one reels and strikes no more for now: the second blow is someone else's.
+            Sparring other = sparring(1.8);
+            t.check("a second one in the same window is parried too", !blow(other) && other.parried == 1, other.parried);
         }).shots(t, 3, 4, 5, 6, 8, 10, 13, 18).at(7, () -> {
             t.check("the streak is full", streak() == 3, streak());
             t.check("the parry is seen and heard", playing().endsWith("_parry") && t.heard(CombatSounds.PARRY.get(0).sound()), playing());

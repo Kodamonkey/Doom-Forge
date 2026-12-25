@@ -179,6 +179,7 @@ final class Playtest {
         all.addAll(new GraveScenes(this).all());
         all.addAll(new ProgressScenes(this).all());
         all.addAll(new MurkScenes(this).all());
+        all.addAll(new TieScenes(this).all());
         all.addAll(new ArmsScenes(this).all());
         all.addAll(new BestiaryScenes(this).all());
         all.addAll(new RivalScenes(this).all());
@@ -191,6 +192,7 @@ final class Playtest {
                 scenes.add(s);
             }
         }
+        keepShare(System.getProperty("doomforge.playtest.share", ""));
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
@@ -199,6 +201,23 @@ final class Playtest {
                 Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT), new WorldOptions(1, false, false),
                 r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
                         .createWorldDimensions(), new TitleScreen());
+    }
+
+    /** "2/3" keeps the second third of the scenes, measured by how long they take. */
+    private void keepShare(String share) {
+        if (share.isBlank()) {
+            return;
+        }
+        int mine = Integer.parseInt(share.split("/")[0]);
+        int shares = Integer.parseInt(share.split("/")[1]);
+        long all = scenes.stream().mapToLong(s -> s.lastTick() + SETTLE).sum();
+        long before = 0;
+        for (Scene s : List.copyOf(scenes)) {
+            if (before * shares / Math.max(1, all) != mine - 1) {
+                scenes.remove(s);
+            }
+            before += s.lastTick() + SETTLE;
+        }
     }
 
     /** Plays on a copy: the original is only read. */
@@ -215,9 +234,9 @@ final class Playtest {
         }
     }
 
-    /** Only the playtest's own folder: the run configuration points the game at build/playtest. */
+    /** Only the playtest's own folder: the run configuration points the game at build/playtest or build/playtest-N. */
     private void deleteOld(Path folder) throws IOException {
-        if (!out.endsWith(Path.of("build", "playtest"))) {
+        if (!out.getParent().endsWith("build") || !out.getFileName().toString().matches("playtest(-\\d+)?")) {
             throw new IOException("refusing to clean " + out);
         }
         if (Files.exists(folder)) {

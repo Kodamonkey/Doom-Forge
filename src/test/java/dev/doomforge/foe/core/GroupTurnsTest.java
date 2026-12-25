@@ -53,6 +53,25 @@ class GroupTurnsTest {
         assertEquals(Set.of(1, 2), new HashSet<>(turns.holders()));
     }
 
+    /** Those that have just attacked stay the nearest: without counting the wait, the ones outside never got in. */
+    @Test
+    void nobodyIsLeftOut() {
+        double[] distances = {2, 2.1, 2.4, 3.6, 4.5, 4.8};
+        int[] since = new int[distances.length];
+        Set<Integer> attacked = new HashSet<>();
+        for (int now = 0; now < 300; now++) {
+            ask(now, now, distances);
+            for (int id = 0; id < distances.length; id++) {
+                since[id] = turns.holds(id) ? since[id] + 1 : 0;
+                if (since[id] > 45) { // It arrives, warns, strikes and recovers.
+                    attacked.add(id);
+                    turns.release(id, now, 40);
+                }
+            }
+        }
+        assertEquals(6, attacked.size());
+    }
+
     @Test
     void aloneItNeedNotRest() {
         ask(0, 3, 2);

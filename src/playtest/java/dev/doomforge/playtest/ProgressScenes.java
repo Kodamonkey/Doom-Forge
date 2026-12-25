@@ -674,7 +674,8 @@ final class ProgressScenes {
                     .is(ProgressRegistry.EMBER_FLASK.get())) && charges() == 3, charges());
             t.check("so is the guide ember", t.server(p -> p.getInventory().getItem(6)
                     .is(ProgressRegistry.GUIDE_EMBER.get())), "");
-            t.check("the rest was dropped, as always", count(Items.DIRT) == 0
+            // The forge is right where they fell: the tombstone has already given the rest back.
+            t.check("nothing is lost or doubled", count(Items.DIRT) == 3
                     && count(ProgressRegistry.EMBER_FLASK.get()) == 1, count(Items.DIRT));
         }).shots(t, 26);
     }
