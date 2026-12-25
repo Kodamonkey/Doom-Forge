@@ -77,7 +77,7 @@ No se guarda nada que falle por falta de estamina o esencia: se avisa al momento
 
 Detalles que la tabla no dice:
 
-- **Dash → golpe en el tick 4:** los 2 ticks de empuje que faltan se conservan. Las piernas terminan el dash mientras los brazos ya cortan (las dos capas de `seam-movimiento.md`). Golpear sigue terminando la invulnerabilidad, como hoy: atacar antes cuesta protección.
+- **Dash → golpe en el tick 4:** los 2 ticks de empuje que faltan se conservan. Las piernas terminan el dash mientras los brazos ya cortan (las dos capas de `anexos/seam-movimiento.md`). Golpear sigue terminando la invulnerabilidad, como hoy: atacar antes cuesta protección.
 - **Descarga y espada:** la mano izquierda guarda la brasa. El tiempo máximo de 60 ticks se detiene durante el golpe. El servidor resta esos ticks a la carga que cree.
 - **Picada:** entre los ticks 3 y 12 andas al 30 %; hoy, nada.
 - **Hechizo al aterrizar:** hoy se permite y además borra la espera del golpe, porque lanzar llama a `ComboState#cancel` (**leído**; no visto en el juego). Nuevo: se sigue permitiendo, pero la espera de 5 u 8 se respeta.
@@ -150,7 +150,7 @@ El parry paga más contra el acero; el paso justo es la respuesta a lo rojo. Se 
 
 - Solo vale la primera pulsación de cada 12 ticks: machacar no sirve.
 - **No** hace invulnerable. Para eso está el dash.
-- El aviso sale antes que la posición de ese tick (`LocalPlayer.tick`, **coincide con el sources.jar**, según `seam-movimiento.md`). Los dos paquetes viajan juntos y el retraso no cambia la ventana.
+- El aviso sale antes que la posición de ese tick (`LocalPlayer.tick`, **coincide con el sources.jar**, según `anexos/seam-movimiento.md`). Los dos paquetes viajan juntos y el retraso no cambia la ventana.
 - El daño se cambia en `MobilityTicker#onFall`, que ya usa `setDamageMultiplier` (**leído**).
 
 ## 4. El compás
@@ -214,7 +214,7 @@ Un golpe propio, distinto a la vista, que **siempre** sale de una acción bien h
 | **Parry** | Desviar | Llena el Calor, pero antes sale el golpe 1: 14 ticks al contacto | Abierto 30 ticks: **6** al contacto |
 | **Postura rota** | Vaciarla | 60 ticks aturdido, sin crítico propio | Abierto 60 (Vhal 80) |
 | **Paso justo ante un rojo** | Sección 3.3 | Nada | Abierto 20 |
-| **Sorpresa** | Espalda o desde arriba, sin que te vea | Nada | Como en `sigilo.md`: contacto 4, duración 9 |
+| **Sorpresa** | Espalda o desde arriba, sin que te vea | Nada | Como en `anexos/sigilo.md`: contacto 4, duración 9 |
 
 La picada no es un crítico: tiene su daño (150 % a 250 %) y suma 1 al Calor, como hoy. Aturde 20 ticks a los comunes y ahora los deja abiertos: picada → crítico, 5 + 6 = 11 ticks.
 

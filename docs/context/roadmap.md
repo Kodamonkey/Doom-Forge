@@ -13,6 +13,7 @@
 | Cuerpo, dos hechizos y equipo | Steve articulado con gestos para cada habilidad; Lejanía y Convergencia con la mano en primera persona; vesperita: herramientas, armas y armadura (D-051, D-053 a D-057) | Construido, revisado y probado por agentes (2026-12-24); falta la opinión del dueño | `docs/superpowers/specs/2026-12-24-cuerpo-hechizos-equipo-design.md` | `docs/superpowers/plans/2026-12-24-cuerpo-hechizos-equipo.md` |
 | Peleas estilo souls | Quitar Epic Fight (hecho); guardia, parry y crítico; enemigos que avisan; lápida; Caballero y Arcanista con revancha (D-052, D-058 a D-062) | Construida dentro de la primera versión (2026-12-25). Falta el juicio del dueño | `docs/superpowers/specs/2026-12-25-peleas-design.md` | Uno por parte. Parte 1: `docs/superpowers/plans/2026-12-25-peleas-parte-1.md` |
 | **Primera versión completa** | Camino con principio y final: fraguas, árbol, Bruma, mobs, rivales, ruinas, mazmorra, tres guardianes y Vhal (D-064) | **Construida**, jugada y revisada por agentes (2026-12-25). Falta el juicio del dueño: `docs/context/pruebas-primera-version.md`. Tabla abajo | `docs/superpowers/specs/2026-12-25-primera-version-design.md` | `docs/superpowers/plans/2026-12-25-primera-version.md` |
+| **La saga** | Combate y movimiento rehechos, historia en seis capítulos, aliados, sigilo, parkour y duelos, en siete entregas (D-069) | Diseño y plan hechos (2026-12-25). En obra: la Arena A, en la rama `saga` | `docs/superpowers/specs/saga/README.md` | `docs/superpowers/plans/2026-12-25-saga-hoja-de-ruta.md` |
 | 3. La Bruma | Zonas de niebla, temporizador, Farol de guarda, aparición de mobs, botín | Construida dentro de la primera versión (2026-12-25) | `docs/superpowers/specs/2026-12-25-primera-version-design.md` | El de la primera versión |
 | 4. Primera persona | Indicadores de borde, archivos de punto de vista, opciones de comodidad | Sin empezar | Sección 10 (a nivel de enfoque) | Por escribir |
 
@@ -45,7 +46,9 @@ Peleas estilo souls: mobs difíciles, rápidos e inteligentes que se superan por
 
 Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
 
-**Lo que sigue:** que el dueño juegue `docs/context/pruebas-primera-version.md` y diga qué cambiar. Nada más bloquea. Todas las ramas están juntas en `main` y subidas a GitHub desde el 2026-12-25; las ramas viejas se borraron.
+**Lo que sigue en la saga:** terminar la Arena A (`docs/superpowers/plans/2026-12-25-saga-arena-a.md`) y que el dueño la juegue. **Nada de la historia se construye antes de ese juicio.** También espera su sí el cambio de D-049 (hoja de ruta de la saga, sección 6, pregunta 1).
+
+**Lo que sigue en la primera versión:** que el dueño juegue `docs/context/pruebas-primera-version.md` y diga qué cambiar. Todas las ramas están juntas en `main` y subidas a GitHub desde el 2026-12-25; las ramas viejas se borraron.
 
 Esa lista reúne lo principal de las anteriores. Las de abajo siguen abiertas, por si el dueño quiere el detalle de una parte.
 

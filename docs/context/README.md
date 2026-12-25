@@ -25,7 +25,7 @@ Fuera de esta carpeta:
 |---|---|
 | `AGENTS.md` | Reglas e instrucciones para agentes |
 | `CLAUDE.md` | Importa `AGENTS.md` y añade notas de Claude Code |
-| `docs/superpowers/specs/` | Documentos de diseño |
+| `docs/superpowers/specs/` | Documentos de diseño. El de la saga empieza en `saga/README.md` |
 | `docs/superpowers/plans/` | Planes de implementación |
 
 ## Orden de lectura para un agente nuevo

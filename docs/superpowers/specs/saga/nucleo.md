@@ -10,11 +10,11 @@ Documento obligatorio de la saga: manda sobre todos los demás. Detalle en los c
 - **Tú juzgas,** en una sala de prueba y antes de construir nada más, si dan ganas de repetir.
 - **Se puede quitar,** en este orden: los pies que se adaptan a las escaleras, el golpe cargado, la lanza y el hacha. El resto es el juego.
 
-**Certeza.** "Hoy" está **leído** en el código. "Nuevo" está **sin comprobar**: nada se compiló ni se jugó. Los totales salen de `sim_nucleo.py`.
+**Certeza.** "Hoy" está **leído** en el código. "Nuevo" está **sin comprobar**: nada se compiló ni se jugó. Los totales salen de `cuentas/sim_nucleo.py`.
 
 **Palabras.** *Tick*: 50 ms. *Contacto*: primer tick que hiere. *Enlace*: tick en que sale el golpe siguiente si pulsas a compás. *Compás*: el momento justo de volver a pulsar. *Postura*: aguante del rival; en cero se rompe y cabe el *Quiebre*, un remate largo. *Abierto*: rival indefenso un momento. *Calor*: las tres marcas que pagan el crítico; en el código, `streak`. *Martilleo*: serie enemiga que un parry no corta. *Golpe callado*: matar a quien no te vio. *Común, duro, jefe*: los tres tamaños de enemigo (Parte 4). *×1*: el daño del arma.
 
-**Entregas.** [E1] a [E7] y [Después], según la lista de `columna2.md`. Lo que no lleva marca es de [E1].
+**Entregas.** [E1] a [E7] y [Después], según la lista de `historia-y-entregas.md`. Lo que no lleva marca es de [E1].
 
 ## 1. La promesa
 
@@ -62,7 +62,7 @@ Rodar y deslizarte gastan esa pulsación: después no quedas agachado, tampoco c
 
 **Clic derecho.** También en `core` y en este orden:
 
-1. **Escena de la lanza** [E7]: toda pulsación nueva es guardia, mires donde mires, lleves lo que lleves, agachado o no. Empieza cuando sueltas el botón de Descansar; sus ventanas, en «El final» de `columna2.md`.
+1. **Escena de la lanza** [E7]: toda pulsación nueva es guardia, mires donde mires, lleves lo que lleves, agachado o no. Empieza cuando sueltas el botón de Descansar; sus ventanas, en «El final» de `historia-y-entregas.md`.
 2. **Lo que llevas en la mano izquierda, si se usa** (poción, comida, escudo, arco), como hoy: quien lo puso ahí lo quiere usar.
 3. **Enemigo a 8 bloques y a la vista,** o un aviso dirigido a ti: guardia. Un vencido de rodillas (Ondrasa al final) o hecho ceniza no cuenta: si contara, nunca llegarías al paso 4.
 4. **Despedida o Descansar,** con su blanco a distancia y sin pelea.
@@ -259,7 +259,7 @@ El número es el tick de la pulsación y entre corchetes va el contacto. `Clic+`
 | **Abrelatas** · hacha [E4] | contra guardia: Ctrl 0 · Clic 2 [8] · Clic 15 [21] · Clic+ 26 [43] · Clic+ 43 [55] | 71 | 25 / 0 | 108 de postura (30 + 18 + 60); el gancho de 21 clava la guardia hasta 45 |
 | **Del muro al cuello** · espada [E3] | Clic 0 [3] · Esp 10 · Clic 11 [15] · Clic 21 [27] | 34 | 20,5 / 20,5 | Entra por donde nadie mira |
 
-`sim_nucleo.py` las juega tick a tick con las reglas de las secciones 3 a 8, y las nueve dan estos números. Distancias, giros y reacción del rival los dirá la medida 14.
+`cuentas/sim_nucleo.py` las juega tick a tick con las reglas de las secciones 3 a 8, y las nueve dan estos números. Distancias, giros y reacción del rival los dirá la medida 14.
 
 **Convergencia.** "Quiebre blanco" no funcionaba: hoy quita **0** de postura al Caballero descubierto (`KnightMind#answer`). Pasa a 65; con los 35 del parry suma 100 justos. Y contra un rival aturdido, abierto o roto **no empuja**: hoy lo alejaría unos 3 bloques y el Quiebre daría en el aire. Vhal conserva sus 30. Contra Oren no cabe.
 
