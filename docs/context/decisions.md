@@ -60,6 +60,10 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-050 | 2026-12-24 | Combate propio, paso 1: detalles que el diseño no fijaba | Asistente | Vigente; pendiente de ver por el dueño |
 | D-051 | 2026-12-24 | Aprobado todo lo de cuerpo, dos hechizos y equipo, con los detalles delegados; se trabaja con varios agentes a la vez | Dueño | Vigente |
 | D-052 | 2026-12-24 | El corazón del mod son las peleas estilo souls, ganadas con movilidad y habilidad; es la etapa que sigue | Dueño (la dirección); asistente (el orden) | Vigente; falta el diseño |
+| D-053 | 2026-12-24 | Cuerpo: cómo camina, pega, hace dash y cae | Asistente (delegado, D-051) | Vigente |
+| D-054 | 2026-12-24 | Mano con dedos y gestos de los hechizos | Asistente (delegado, D-051) | Vigente |
+| D-055 | 2026-12-24 | Lejanía y Convergencia: reglas que el diseño no fijaba, y la tecla Y | Asistente (delegado, D-051) | Vigente; la tecla Y espera la confirmación del dueño |
+| D-056 | 2026-12-24 | Vesperita, clases de arma y esencia por armadura | Asistente (delegado, D-051) | Vigente |
 
 ---
 
@@ -512,6 +516,62 @@ Orden que propone el asistente, sin confirmar por el dueño:
 
 **Por qué:** hoy están las herramientas del jugador, pero no un rival que obligue a usarlas bien.
 **Consecuencia:** es la etapa que sigue a cuerpo, hechizos y equipo, y el criterio para juzgar las demás. Junta el paso 4 (guardia, parry, crítico) y el paso 7 (enemigos) de D-046 con las Partes 2c, 2d y 2e. **Hay que resolver en el diseño** qué pasa con los pasos 2 y 3 de D-046 (estamina propia, quitar Epic Fight), que el dueño había puesto antes de la guardia y el parry para que el aturdido funcione sobre mobs normales. El Filo arcano (2b, espada encantada con magia) entra también aquí: no está hecho. Antes de escribir código, diseño repasado con el dueño y plan (regla 9).
+
+---
+
+## D-053 · Cuerpo: cómo camina, pega, hace dash y cae
+
+- **Marcha:** se coloca el pie en el suelo y de ahí se deduce la rodilla (`anim/core/Gait`, `Leg`); no se giran ángulos a mano, para que los pies no floten ni se hundan. Un pie inclinado se apoya en el borde de la suela.
+- **Clips de cuerpo entero** (dash, salto, caída, tajos): devuelven las piernas a la marcha después del contacto si el jugador se mueve, así nada patina. Sacan al jugador del agachado de Minecraft mientras duran.
+- **Clips de medio cuerpo:** sentado, nadando, planeando, dormido, agachado o en el aire no tocan piernas ni cadera.
+- **Cabeza:** mira siempre a donde mira el jugador; las pistas `head` de los clips son solo expresión.
+- **Caída fuerte:** empieza en 2,6 de distancia de caída (3 bloques miden 2,69) y nunca interrumpe un golpe ni un hechizo.
+- **Dash:** en diagonal usa el clip de adelante o atrás; en el lateral el cuerpo gira hacia la mira. El clip dura los ticks del dash más 6 de frenada.
+- **Un gesto en bucle cortado** por un dash o un salto vuelve después, en el punto en el que iría.
+- **Clips generados:** los tajos, dash, salto y caída salen de `tools/player_clips.py` (`python tools/player_clips.py [nombre ...]`); se edita ese archivo, no los JSON. Los gestos de hechizos sí se editan en su JSON.
+- Capa, élitros y loros del hombro siguen al torso (`TorsoLayer`).
+
+**Por qué:** salieron al construir y al mirar láminas, con otro agente revisando.
+
+---
+
+## D-054 · Mano con dedos y gestos de los hechizos
+
+- Un clip en bucle admite `loop_from`: la entrada se ve una vez y se repite el resto.
+- Dedos: `x` 0 es recto y 90 es puño, `z` los separa; un dedo sin pista queda a medio cerrar. En primera persona `LEFT_ARM` es la segunda mano, en espejo, y solo aparece si la otra mano está libre.
+- La mano y el objeto de Minecraft se bajan con `ItemInHandRenderer.itemUsed` en cada tick, sin mixin. Un gesto cortado se hunde en 3 ticks en vez de desaparecer.
+- **El proyectil sale de la mano que lanza**, no siempre de la derecha.
+- Las luces de Convergencia siguen los tiempos de la configuración del servidor; los dedos, los del clip, que coinciden con los valores por defecto. Quien cambie esos tiempos verá dedos y luces a destiempo.
+- Las luces de la mano y la esfera en vuelo comparten dibujo (`EnergyShapes`, `ConvergenceLook`).
+
+**Por qué:** detalles delegados por el dueño.
+
+---
+
+## D-055 · Lejanía y Convergencia: reglas que el diseño no fijaba, y la tecla Y
+
+- **Lejanía se paga no actuando:** con ella arriba no se ataca ni se lanza otro hechizo. Cae si el jugador usa un objeto, duerme o queda bloqueado. No se guarda en disco.
+- Lo retenido se detiene a 1 bloque del cuerpo y se recalcula en cliente y servidor, sin marcas guardadas. Al soltar, lo que vuela sin gravedad se manda hacia abajo y una esfera de Convergencia se deshace sin dañar. Una flecha retenida que se clava en un bloque deja de estar retenida.
+- Cancela también el daño de fuera causado por aliados. A un jugador hostil lo frena su propio cliente; el servidor lo empuja si no lo hace. Los vehículos no se frenan.
+- **Mientras se carga Convergencia** no hay espada ni otros hechizos. Durante la carga de la Descarga, Égida y Repulsión siguen permitidas.
+- **La esfera** no hiere a quien está detrás de una pared, ni al equipo ni a las mascotas de quien la lanza; la Égida la devuelve; no se guarda con el mundo; si el servidor deja romper bloques, no suelta objetos.
+- **Tecla Y:** Epic Fight la usa para su rueda de gestos, que cancelaba la carga. Mientras las dos compartan tecla, DoomForge se traga la de la rueda (`EpicFightClientSilencer`); quien cambie una de las dos la recupera.
+
+**Por qué:** detalles delegados por el dueño.
+**Consecuencia:** la rueda de gestos de Epic Fight no se abre con la configuración de fábrica. Falta que el dueño diga si le importa.
+
+---
+
+## D-056 · Vesperita, clases de arma y esencia por armadura
+
+- **Material** entre hierro y diamante: 750 usos, velocidad 7, +2,5 de daño, encantabilidad 20, armadura 3/7/6/2 con dureza 1. Mina lo mismo que el hierro (diamante sí, obsidiana no). La mena sale en 3 vetas de tamaño 5 por chunk, entre -64 y 16.
+- **Clases de arma por etiqueta** (`doomforge:heavy_weapons`, `doomforge:light_weapons`); lo que no esté en ellas pega como espada. Pesada: tiempo x1,5, daño x1,15, empuje x1,8, alcance +1, arco x1,4. Ligera: tiempo x0,65, daño x0,9, empuje x0,4, alcance -0,75, arco x0,7. Se cambia en la configuración del servidor, sección `combat`.
+- **Cambiar a otra clase de arma a mitad de golpe** lo corta, pero se respeta su recuperación: cambiar de arma no sirve para pegar más rápido. El cliente envía la casilla elegida justo antes de cada ataque.
+- **Esencia:** +10 de máximo por pieza, fijo en el objeto; +25 % de recuperación con el conjunto, en `gear.vesperiteSetRegen`. Todo código que necesite el máximo o la recuperación de un jugador usa `SorceryStats.tuning(player)`, no `ServerConfig.sorcery()`.
+- **Dagas:** un solo objeto con dos hojas; la segunda se dibuja si la otra mano está vacía y no lanza un hechizo. No alternan de mano: hacen falta clips propios.
+- **Arte:** todas las texturas las dibuja `tools/art/vesperite.py` (Python 3 con Pillow). Los JSON de modelos, recetas y etiquetas se editan a mano.
+
+**Por qué:** detalles delegados por el dueño.
 
 ---
 

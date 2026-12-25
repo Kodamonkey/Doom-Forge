@@ -107,6 +107,7 @@ En `yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch`:
 | Cambiar de modo | R |
 | Fijar objetivo | G |
 | Editor de habilidades | K |
+| Rueda de gestos | Y (**comprobado** el 2026-12-24). Abre una pantalla, y abrir una pantalla cancela lo que se mantiene pulsado. DoomForge se la traga mientras comparta tecla con Convergencia (D-055) |
 
 ### Lo que Epic Fight ya trae de movilidad
 
