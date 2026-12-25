@@ -1,7 +1,7 @@
 package dev.doomforge.playtest;
 
 import dev.doomforge.progress.ForgeBlock;
-import dev.doomforge.progress.NearestForge;
+import dev.doomforge.progress.Progress;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.ProgressRegistry;
 import dev.doomforge.rival.Arena;
@@ -390,7 +390,7 @@ final class RuinScenes {
     }
 
     /** The nearest ones, however far, that were really built there. */
-    private static List<RuinPiece> nearest(ServerLevel level, RuinKind kind, BlockPos from, int wanted) {
+    static List<RuinPiece> nearest(ServerLevel level, RuinKind kind, BlockPos from, int wanted) {
         List<RuinPiece> found = new ArrayList<>();
         for (StructureSet set : level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET)) {
             Holder<Structure> structure = set.structures().getFirst().structure();
@@ -506,7 +506,8 @@ final class RuinScenes {
         BlockPos[] told = new BlockPos[2];
         BlockPos[] forge = new BlockPos[1];
         return new Scene("ruin-guided").inTerrain().at(-10, () -> t.give(0, new ItemStack(ProgressRegistry.GUIDE_EMBER.get())))
-                .until(-9, "the land is there", 1200, t::loaded).at(0, () -> t.tap(t.mc.options.keyUse)).at(4, () -> {
+                .until(-9, "the land is there", 1200, t::loaded).at(0, () -> t.tap(t.mc.options.keyUse))
+                .until(4, "the ember answers", 600, () -> t.server(p -> ProgressAttachments.of(p).lastSpark().isPresent())).at(4, () -> {
                     told[0] = t.server(p -> ProgressAttachments.of(p).lastSpark().map(GlobalPos::pos).orElse(null));
                     double far = told[0] == null ? -1 : Math.hypot(told[0].getX() - t.x, told[0].getZ() - t.z);
                     t.check("the ember knows of a forge", told[0] != null, told[0]);
@@ -535,13 +536,13 @@ final class RuinScenes {
                         t.check("lit by hand", t.server(p -> ForgeBlock.isLit(p.serverLevel().getBlockState(forge[0]))), forge[0]))
                 .shots(t, 146).at(150, () -> {
                     t.mc.setScreen(null);
-                    told[1] = t.server(p -> new NearestForge().next(p).target() == null ? null : new NearestForge().next(p).target().pos());
+                    told[1] = t.server(p -> Progress.guide().next(p).target() == null ? null : Progress.guide().next(p).target().pos());
                     t.check("then it points to another", told[1] != null && !told[1].equals(told[0]), told[1]);
                 });
     }
 
     /** A side of the forge with room to stand two blocks away. */
-    private static int stand(ServerLevel level, BlockPos forge) {
+    static int stand(ServerLevel level, BlockPos forge) {
         return Arrays.stream(new int[] {0, 1, 2, 3}).filter(i -> {
             BlockPos one = forge.relative(Direction.from2DDataValue(i));
             BlockPos two = one.relative(Direction.from2DDataValue(i));
