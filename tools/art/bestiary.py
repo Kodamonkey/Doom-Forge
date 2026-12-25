@@ -28,6 +28,7 @@ BODIES = {
 
 COAL = ["#0e0c11", "#17141b", "#231f29", "#322d39", "#464050", "#5d566a"]
 CHAR = ["#1a161d", "#332c36", "#544b55", "#7c7178", "#a59a9b", "#c9bfb8"]
+ASH = ["#3a353b", "#5d565c", "#807879", "#a19994", "#bfb8b1", "#d9d4cc"]
 EMBER = ["#4a1410", "#8c2814", "#d4501c", "#ff8a2e", "#ffc35c", "#fff1b8"]
 IRON = ["#121117", "#1f1e26", "#2e2d38", "#42424f", "#5c5d6b", "#83869a"]
 SLAG = ["#15110f", "#241d1c", "#352c2c", "#4a3f41", "#62565b", "#7d727a"]
@@ -242,8 +243,16 @@ def lumps(sheet, box, palette, size, seed, crack, heat):
         sheet.light(box, face, np.clip(0.25 + (alive - 1 + heat) * 1.3 + (crack - seam) * 1.2, 0.2, 0.8), EMBER, fire)
 
 
-def coal(sheet, box):
-    lumps(sheet, box, COAL, 3.6, 3, 0.10, 0.52)
+def ash(sheet, box):
+    """Burnt out on the outside: pale, flaking, black in its cracks and towards the ground. Nothing here is alight, so
+    that it is not taken for a piece of the sentinel it hunts with."""
+    seed = 3 + shift(box)
+    for face, p in faces(box):
+        seam = seams(p, 3.6, seed)
+        down = (p[..., 1] - box.at[1]) / max(1, box.h)
+        t = tone(box, face, p, 3.6, seed, 0.6) + 0.2 - 0.3 * down * (box.h > 2) + 0.08 * (seam - 0.10 < 0.16)
+        sheet.put(box, face, np.clip(t, 0, 0.99), ASH)
+        sheet.put(box, face, np.clip(t - 0.42, 0, 0.99), ASH, seam < 0.09)
 
 
 def ribs(sheet, box):
@@ -263,8 +272,8 @@ def ribs(sheet, box):
 
 def skull(sheet, box):
     for face, p in faces(box):
-        sheet.put(box, face, np.clip(tone(box, face, p, 2.6, 12, 0.55) - 0.03, 0, 0.8), CHAR)
-        sheet.put(box, face, np.zeros(p.shape[:2]), CHAR, seams(p, 3.4, 15) < 0.07)
+        sheet.put(box, face, np.clip(tone(box, face, p, 2.6, 12, 0.55) + 0.1, 0, 0.99), ASH)
+        sheet.put(box, face, np.zeros(p.shape[:2]), ASH, seams(p, 3.4, 15) < 0.06)
     if box.part == "head" and box.w == 6:
         c = {"k": COAL[0], "o": EMBER[3], "y": EMBER[5], "d": CHAR[1]}
         sheet.rows(box, "north", ["dd  dd", "yo  oy", "kyooyk", " k  k "], c, "oy")
@@ -297,15 +306,18 @@ def jaw(sheet, box):
 
 
 def shard(sheet, box):
-    """Black glass, still hot where it comes out."""
+    """Black glass, dark against the ash it comes out of."""
     for face, p in faces(box):
         long = box.d if box.d > box.h else box.h
         root = (box.at[1] + box.h - p[..., 1]) / long if box.h >= box.d else (p[..., 2] - box.at[2]) / long
         t = tone(box, face, p, 2.2, 7 + shift(box), 0.5) + 0.22 * root
         sheet.put(box, face, np.clip(t, 0, 0.99), COAL)
-        if box.h >= box.d:
-            hot = root + 0.22 * clouds(p, 1.3, shift(box)) < 0.44
-            sheet.light(box, face, np.clip(0.72 - root * 1.3, 0.2, 0.7), EMBER, hot)
+
+
+def soot(sheet, box):
+    """The hands and feet it runs on: coal still."""
+    for face, p in faces(box):
+        sheet.put(box, face, np.clip(tone(box, face, p, 2, 22), 0, 0.99), COAL)
 
 
 def ember(sheet, box):
@@ -577,7 +589,7 @@ def alight():
     base = np.array(Image.open(TEX / "entity/cinderling.png")).astype(float)
     glow = np.array(Image.open(TEX / "entity/cinderling_glow.png"))
     grey = base[..., :3].mean(axis=-1) / 255
-    steps = np.clip((0.42 + grey * 1.5) * len(EMBER), 0, len(EMBER) - 1).astype(int)
+    steps = np.clip((0.42 + grey * 0.62) * len(EMBER), 0, len(EMBER) - 1).astype(int)
     steps[glow[..., 3] > 0] = len(EMBER) - 1
     image = np.zeros_like(glow)
     image[..., :3] = np.array([rgb(c) for c in EMBER])[steps]
