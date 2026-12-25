@@ -44,5 +44,14 @@
   "attribute.name.doomforge.essence_regen": "Essence Regeneration",
   "tag.item.doomforge.combo_weapons": "Combo Weapons",
   "tag.item.doomforge.heavy_weapons": "Heavy Weapons",
-  "tag.item.doomforge.light_weapons": "Light Weapons"
+  "tag.item.doomforge.light_weapons": "Light Weapons",
+  "key.doomforge.map": "Map: normal, big, off",
+  "grave.doomforge.where": "Your tombstone waits at %s.",
+  "grave.doomforge.where_else": "Your tombstone waits at %s, in %s.",
+  "grave.doomforge.foe": "%s is waiting for you.",
+  "grave.doomforge.full": "No room for everything: still in the tombstone: %s",
+  "grave.doomforge.unreadable": "The tombstone keeps things of a mod that is missing: %s. They will be back when it is.",
+  "dimension.minecraft.overworld": "the Overworld",
+  "dimension.minecraft.the_nether": "the Nether",
+  "dimension.minecraft.the_end": "the End"
 }

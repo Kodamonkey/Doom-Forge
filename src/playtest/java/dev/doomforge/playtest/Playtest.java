@@ -3,6 +3,7 @@ package dev.doomforge.playtest;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.grave.Graves;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.stamina.Stamina;
@@ -276,6 +277,7 @@ final class Playtest {
             p.setRemainingFireTicks(0);
             p.setData(SorceryAttachments.STATE, SorceryState.full(ServerConfig.sorcery()));
             p.syncData(SorceryAttachments.STATE);
+            p.removeData(Graves.DATA);
             p.teleportTo(level, x, y, z, 0, 0);
             return null;
         });
