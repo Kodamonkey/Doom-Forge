@@ -16,6 +16,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
@@ -24,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * Something on the floor of the hall that everybody has to see: where a ball of slag comes down, a line of fire, a
+ * Something on the floor of a hall that everybody has to see: where a ball of slag comes down, a line of fire, a
  * third of the hall. It fills with light while it warns, and then it burns whoever stands on it. {@link Kind#LIGHT} and
  * {@link Kind#BLADE} do no harm. Never saved.
  */
@@ -54,7 +55,7 @@ public final class FloorMark extends Entity {
     private static final int BITE_EVERY = 10;
 
     @Nullable
-    private Vhal owner;
+    private Mob owner;
     /** Null when it does no harm. */
     @Nullable
     private Blow first;
@@ -67,10 +68,11 @@ public final class FloorMark extends Entity {
     }
 
     /**
+     * @param owner whose blow it is: it goes with them
      * @param first what it does when it bursts
      * @param then  what it does to those who stay
      */
-    static FloorMark burning(Vhal owner, Kind kind, MarkShape shape, Vec3 at, float yaw, int warn, int burn, Blow first, Blow then) {
+    public static FloorMark burning(Mob owner, Kind kind, MarkShape shape, Vec3 at, float yaw, int warn, int burn, Blow first, Blow then) {
         FloorMark mark = harmless(owner.level(), kind, at, warn, burn);
         mark.owner = owner;
         mark.first = first;
@@ -91,7 +93,7 @@ public final class FloorMark extends Entity {
         return mark;
     }
 
-    FloorMark thrownFrom(Vec3 hand) {
+    public FloorMark thrownFrom(Vec3 hand) {
         entityData.set(THROWN, hand.subtract(position()).toVector3f());
         return this;
     }

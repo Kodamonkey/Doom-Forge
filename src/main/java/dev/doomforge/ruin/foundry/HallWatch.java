@@ -1,6 +1,8 @@
 package dev.doomforge.ruin.foundry;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.rival.Arena;
+import dev.doomforge.rival.Guardian;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,7 +26,9 @@ final class HallWatch {
     static void onDeath(LivingDeathEvent event) {
         LivingEntity dead = event.getEntity();
         if (dead.level() instanceof ServerLevel level && BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()).equals(GUARDIAN)) {
-            release(level, dead.blockPosition());
+            // Wherever he fell: his walls are those of his hall.
+            Arena arena = dead instanceof Guardian guardian ? guardian.arena() : null;
+            release(level, arena != null ? arena.centre() : dead.blockPosition());
         }
     }
 

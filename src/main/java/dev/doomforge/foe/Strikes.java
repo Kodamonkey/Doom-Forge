@@ -221,8 +221,11 @@ public final class Strikes {
         if (cycle.phase() != StrikePhase.WINDUP) {
             return true;
         }
+        Blow blow = cycle.blow();
+        // A long charge is meant for whoever is far away.
+        double runs = blow.lunge().charges() ? blow.lunge().speed() * blow.active() : 0;
         return target.isAlive() && (!aimedByAi || mob.getTarget() == target)
-                && Turns.distance(mob, target) <= GIVE_UP_BEYOND + cycle.blow().shape().reach();
+                && Turns.distance(mob, target) <= Math.max(GIVE_UP_BEYOND + blow.shape().reach(), runs);
     }
 
     private float turnPerTick() {

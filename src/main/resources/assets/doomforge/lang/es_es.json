@@ -297,6 +297,8 @@
   "stele.doomforge.foundry_3": "Dos crisoles abren esta puerta, y los apagué yo mismo. Si ahora arden, no te has perdido: vienes por el sello. Entonces ya sabes lo que me toca hacer.",
   "dimension.doomforge.deep_forge": "La Fragua Honda",
   "biome.doomforge.deep_forge": "La Fragua Honda",
+  "entity.doomforge.gorm": "Gorm, el Rompeyunques",
+  "item.doomforge.gorm_spawn_egg": "Generar Gorm",
   "entity.doomforge.vhal": "Vhal, el último herrero",
   "entity.doomforge.vhal.echo": "Eco de Vhal",
   "entity.doomforge.vhal_shadow": "Sombra de Vhal",

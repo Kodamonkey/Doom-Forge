@@ -297,6 +297,8 @@
   "stele.doomforge.foundry_3": "Two crucibles open this door, and I put them out myself. If they burn now, you are not lost: you have come for the seal. Then you know what I have to do.",
   "dimension.doomforge.deep_forge": "The Deep Forge",
   "biome.doomforge.deep_forge": "The Deep Forge",
+  "entity.doomforge.gorm": "Gorm, the Anvilbreaker",
+  "item.doomforge.gorm_spawn_egg": "Gorm Spawn Egg",
   "entity.doomforge.vhal": "Vhal, the Last Smith",
   "entity.doomforge.vhal.echo": "Echo of Vhal",
   "entity.doomforge.vhal_shadow": "Shadow of Vhal",

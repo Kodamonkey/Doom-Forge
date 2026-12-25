@@ -53,6 +53,22 @@
     {
       "id": "doomforge:forge",
       "required": false
+    },
+    {
+      "id": "doomforge:crucible",
+      "required": false
+    },
+    {
+      "id": "doomforge:foundry_door",
+      "required": false
+    },
+    {
+      "id": "doomforge:foundry_door_heart",
+      "required": false
+    },
+    {
+      "id": "doomforge:stele",
+      "required": false
     }
   ]
 }

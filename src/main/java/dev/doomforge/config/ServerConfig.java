@@ -244,6 +244,7 @@ public final class ServerConfig {
         FoundryConfig.define(b);
         RivalConfig.define(b);
         SwornConfig.define(b);
+        GormConfig.define(b);
         BestiaryConfig.define(b);
         DeepConfig.define(b);
         SPEC = b.build();

@@ -79,6 +79,14 @@ public final class Rooms {
         return new HallMarks(at(hall, 0, 0, GormHall.CENTRE), GormHall.RADIUS, at(hall, 0, 0, GormHall.DOOR - 2), pillars);
     }
 
+    /** Rows of a pillar of the hall, from its foot to the roof. */
+    public static final int PILLAR_HEIGHT = GormHall.HEIGHT;
+
+    /** What a pillar of the hall is made of there. {@code x} and {@code z} go from -1 to 1. */
+    public static Mat pillar(int x, int row, int z) {
+        return GormHall.pillar(x, row, z);
+    }
+
     /** The crucible of a room that has one. */
     public static int[] crucible(Room room) {
         return at(room, 0, 1, 0);

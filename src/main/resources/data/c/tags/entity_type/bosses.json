@@ -2,6 +2,7 @@
   "values": [
     "doomforge:vhal",
     "doomforge:oren",
-    "doomforge:ysra"
+    "doomforge:ysra",
+    "doomforge:gorm"
   ]
 }
