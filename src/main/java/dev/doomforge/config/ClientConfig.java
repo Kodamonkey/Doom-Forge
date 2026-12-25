@@ -2,7 +2,7 @@ package dev.doomforge.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** Client config (sections {@code hud} and {@code movement}). Must not reference client classes: it is registered from common code. */
+/** Client config (sections {@code hud}, {@code movement} and {@code map}). Must not reference client classes: it is registered from common code. */
 public final class ClientConfig {
     public static final ModConfigSpec SPEC;
 
@@ -35,6 +35,7 @@ public final class ClientConfig {
                         "Off: plain vanilla air movement, with no air control at all.")
                 .define("responsiveAirMovement", DEFAULT_RESPONSIVE_AIR);
         b.pop();
+        MapConfig.define(b);
         SPEC = b.build();
     }
 

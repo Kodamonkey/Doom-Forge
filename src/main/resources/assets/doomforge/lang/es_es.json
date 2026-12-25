@@ -44,5 +44,14 @@
   "attribute.name.doomforge.essence_regen": "Regeneración de esencia",
   "tag.item.doomforge.combo_weapons": "Armas de combo",
   "tag.item.doomforge.heavy_weapons": "Armas pesadas",
-  "tag.item.doomforge.light_weapons": "Armas ligeras"
+  "tag.item.doomforge.light_weapons": "Armas ligeras",
+  "key.doomforge.map": "Mapa: normal, grande, apagado",
+  "grave.doomforge.where": "Tu lápida te espera en %s.",
+  "grave.doomforge.where_else": "Tu lápida te espera en %s, en %s.",
+  "grave.doomforge.foe": "%s te está esperando.",
+  "grave.doomforge.full": "No te cabe todo. Aún en la lápida: %s",
+  "grave.doomforge.unreadable": "La lápida guarda cosas de un mod que falta: %s. Volverán cuando lo pongas otra vez.",
+  "dimension.minecraft.overworld": "la superficie",
+  "dimension.minecraft.the_nether": "el Nether",
+  "dimension.minecraft.the_end": "el End"
 }
