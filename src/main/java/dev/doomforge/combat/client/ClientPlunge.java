@@ -10,6 +10,7 @@ import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.Plunge;
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.combat.core.PlungeTuning;
+import dev.doomforge.combat.net.PlungeEndPayload;
 import dev.doomforge.config.PlungeConfig;
 import dev.doomforge.mobility.FactsReader;
 import dev.doomforge.mobility.MobilityAttachments;
@@ -29,6 +30,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The local player's plunge: when an attack means one, how it is seen and how it ends. {@link ClientMobility} makes it fall. */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
@@ -68,6 +70,12 @@ public final class ClientPlunge {
         PlayerAnimations.stop(player.getId(), CombatClips.PLUNGE);
     }
 
+    /** Something in the air holds the player. The server waits longer to see it for itself. */
+    private static void giveUp(LocalPlayer player) {
+        refused(player);
+        PacketDistributor.sendToServer(new PlungeEndPayload());
+    }
+
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof LocalPlayer player) || player != Minecraft.getInstance().player) {
@@ -79,11 +87,11 @@ public final class ClientPlunge {
         }
         player.resetFallDistance();
         if (Plunge.broken(player)) {
-            refused(player);
+            giveUp(player);
         } else if (player.onGround()) {
             land(player, state);
         } else if (state.plungeStuck(player.getY(), PATIENCE)) {
-            refused(player);
+            giveUp(player);
         }
     }
 

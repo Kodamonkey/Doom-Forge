@@ -73,6 +73,9 @@ public final class MobilityState {
     /** Blocks fallen at this height, counted from the top of the fall in which the plunge started. */
     public double plungeFallen(double y) { return Math.max(0, plungeTop - y); }
 
+    /** The height at the end of the last tick of the plunge. */
+    public double plungeLastY() { return plungeLastY; }
+
     /** Once per tick of the plunge. True if something in the air (a cobweb) has held it for {@code patience} ticks. */
     public boolean plungeStuck(double y, int patience) {
         plungeStuck = plungeLastY - y < STUCK_FALL ? plungeStuck + 1 : 0;

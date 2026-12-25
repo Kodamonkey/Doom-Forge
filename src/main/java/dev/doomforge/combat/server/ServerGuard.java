@@ -13,6 +13,7 @@ import dev.doomforge.combat.DamageTags;
 import dev.doomforge.combat.GuardPose;
 import dev.doomforge.combat.core.BlowFacts;
 import dev.doomforge.combat.core.ComboFlag;
+import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.Defense;
 import dev.doomforge.combat.core.GuardMath;
@@ -59,9 +60,7 @@ public final class ServerGuard {
         data.guard.hold(true);
         long now = player.level().getGameTime();
         if (payload.change() == GuardPayload.Change.PRESS && !GuardState.busy(flags(player), GuardConfig.guard())) {
-            if (data.combo.active()) {
-                data.combo.loseWeapon();
-            }
+            data.combo.giveWay();
             data.guard.press(now, GuardConfig.guard(), true);
         }
         update(player, now);
@@ -135,7 +134,7 @@ public final class ServerGuard {
         data.streak.charge(now, critical(player));
         ServerCombat.showStreak(player);
         data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, onlookers(player));
-        PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(Outcome.PARRIED, 0));
+        PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(Outcome.PARRIED, 0, ComboState.NO_PRESS));
 
         LivingEntity attacker = (LivingEntity) source.getEntity();
         Blows.showParry(player.serverLevel(), Blows.contact(player, attacker));
@@ -171,11 +170,12 @@ public final class ServerGuard {
             Blows.sparks(level, at);
             CombatSounds.GUARD.play(level, at);
             data.pose.moment(now, GuardPose.Moment.BLOCK, data.seenKind, onlookers(player));
-            PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(Outcome.BLOCKED, 0));
+            PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(Outcome.BLOCKED, 0, ComboState.NO_PRESS));
         } else {
             shatter(player, attacker);
         }
-        if (attacker instanceof ServerPlayer other) {
+        // What cannot be parried came from afar: there is no hand there to throw back.
+        if (attacker instanceof ServerPlayer other && !source.is(DamageTags.UNPARRYABLE)) {
             CombatSounds.BOUNCE.play(player.serverLevel(), player.position());
             ServerCombat.recoil(other, tuning.bounceTicks(), false);
         }
@@ -188,7 +188,7 @@ public final class ServerGuard {
         data.guard.breakFor(player.level().getGameTime(), ticks);
         data.pose.forget(onlookers(player));
         AnimNetwork.show(player, CombatClips.REELING, false);
-        PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(Outcome.BROKEN, ticks));
+        PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(Outcome.BROKEN, ticks, ComboState.NO_PRESS));
         ServerLevel level = player.serverLevel();
         Vec3 at = Blows.contact(player, attacker);
         level.sendParticles(CombatParticles.BREAK_FLASH.get(), at.x, at.y, at.z, 1, 0, 0, 0, 0);

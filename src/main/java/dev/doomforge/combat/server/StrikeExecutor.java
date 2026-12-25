@@ -61,9 +61,10 @@ public final class StrikeExecutor {
      *
      * @param hurt  some target took damage
      * @param rival one of them fights the player: it counts for the streak
+     * @param turnedBack somebody parried it or threw it back with a guard: it goes no further
      */
-    public record Landed(boolean hurt, boolean rival) {
-        private static final Landed NOTHING = new Landed(false, false);
+    public record Landed(boolean hurt, boolean rival, boolean turnedBack) {
+        private static final Landed NOTHING = new Landed(false, false, false);
     }
 
     /** Hit number {@code hit} (from 0) of the combo, or {@link ComboState#CRITICAL}, with the numbers of {@code spec}. */
@@ -90,6 +91,8 @@ public final class StrikeExecutor {
         float healthTaken = 0;
         boolean refused = false;
         boolean rival = false;
+        boolean turnedBack = false;
+        boolean swinging = CombatAttachments.data(player).combo.active();
         for (int i = 0; i < targets.size(); i++) {
             LivingEntity target = targets.get(i);
             // Fires the attack event, so protection mods can refuse this target.
@@ -107,7 +110,8 @@ public final class StrikeExecutor {
                     i == 0);
             if (answer != BlowResult.LANDS) {
                 if (answer == BlowResult.PARRIED || i == 0) {
-                    break; // The blade goes no further.
+                    turnedBack = true; // The blade goes no further.
+                    break;
                 }
                 continue;
             }
@@ -118,8 +122,9 @@ public final class StrikeExecutor {
             float taken = wound(player, target, source, amount, spec.knockback(), Mth.sin(yaw), -Mth.cos(yaw),
                     finisher ? critical.staggerTicks() : 0);
             if (taken < 0) {
-                if (!CombatAttachments.data(player).combo.active()) {
-                    break; // Another player's guard threw the blade back.
+                if (swinging && !CombatAttachments.data(player).combo.active()) {
+                    turnedBack = true; // By another player's guard or parry.
+                    break;
                 }
                 refused = true;
                 continue;
@@ -138,7 +143,7 @@ public final class StrikeExecutor {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.PLAYER_ATTACK_NODAMAGE, SoundSource.PLAYERS, 1.0F, 1.0F);
             }
-            return Landed.NOTHING;
+            return new Landed(false, false, turnedBack);
         }
 
         wearWeapon(player, weapon, firstHurt);
@@ -148,10 +153,12 @@ public final class StrikeExecutor {
         if (finisher) {
             CombatSounds.CRITICAL_HIT.play(level, player.position());
         }
-        player.sweepAttack();
+        if (!Trophies.throwsCut(player, hit)) {
+            player.sweepAttack(); // The cut is this swing drawn already, and in our own hand.
+        }
         player.causeFoodExhaustion(0.1F);
         player.awardStat(Stats.DAMAGE_DEALT, Math.round(healthTaken * 10.0F));
-        return new Landed(true, rival);
+        return new Landed(true, rival, turnedBack);
     }
 
     /**
