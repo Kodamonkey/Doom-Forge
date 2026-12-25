@@ -26,6 +26,8 @@ public final class VeilLight {
     private static final int VIOLET = 0x8A6FC0;
     private static final double SEEN_FROM = 64;
     private static final int DASHES = 40;
+    /** The rim takes this much of the floor. */
+    private static final double EDGE = 1;
     /** Just out of the face of a pillar. */
     private static final float FACE = 0.508F;
 
@@ -83,8 +85,8 @@ public final class VeilLight {
     private static void floor(Minecraft mc, Ysra.Floor floor, VertexConsumer out, PoseStack pose, Vec3 camera, float dark, float time) {
         pose.pushPose();
         pose.translate(floor.middle().x - camera.x, floor.middle().y - camera.y, floor.middle().z - camera.z);
-        double r = floor.radius() + 0.4;
-        int edge = FloorLight.argb(VIOLET, 0.62F * dark);
+        double r = floor.radius() - EDGE;
+        int edge = FloorLight.argb(VIOLET, 0.85F * dark);
         for (int i = 0; i < DASHES; i++) {
             double a = 2 * Math.PI * i / DASHES;
             FloorLight.arc(out, pose.last(), a, a + 0.09, r - 0.13, r, 0.05F, edge, edge, 1);

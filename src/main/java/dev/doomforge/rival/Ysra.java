@@ -54,6 +54,8 @@ public class Ysra extends RenegadeArcanist implements Guardian {
     public static final int DIES = 60;
     /** This much lower than her floor, whoever she fights has fallen from it. */
     public static final double FALLEN = 4;
+    /** How far away whoever has fallen may land. */
+    private static final double FALLS_WITHIN = 160;
     private static final int LOOKS_EVERY = 5;
     /** Without an arena, as far as her light reaches. */
     private static final double NO_ARENA = 11;
@@ -260,6 +262,12 @@ public class Ysra extends RenegadeArcanist implements Guardian {
         return fallen ? SwornConfig.waits() : super.remembers();
     }
 
+    /** From the top of her tower the wings take anybody a long way. */
+    @Override
+    protected double follows() {
+        return fallen ? FALLS_WITHIN : super.follows();
+    }
+
     private boolean below(LivingEntity who) {
         Vec3 home = home();
         return home != null && who.getY() < home.y - FALLEN;
@@ -445,6 +453,11 @@ public class Ysra extends RenegadeArcanist implements Guardian {
             RivalSounds.play(this, SoundEvents.FIRE_EXTINGUISH, 1.4F, 0.5F);
             RivalSounds.play(this, SoundEvents.WARDEN_HEARTBEAT, 2, 0.6F);
         }
+    }
+
+    @Override
+    public int onStagger(int ticks) {
+        return ysra().reels(ticks);
     }
 
     /** Her veils take part of it unless she is casting, or staggered. */

@@ -3,7 +3,11 @@ package dev.doomforge.rival.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.doomforge.deep.client.FloorLight;
+import dev.doomforge.foe.FoeMove;
+import dev.doomforge.foe.core.StrikePhase;
 import dev.doomforge.rival.Oren;
+import dev.doomforge.rival.core.OrenBlows;
+import dev.doomforge.rival.core.OrenTuning;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -21,8 +25,8 @@ final class OrenRenderer extends SwornRenderer<Oren, OrenModel> {
     private static final int TICKS_EACH = 20;
     private static final double INNER = 1.35;
     private static final double OUTER = 1.75;
-    private static final int EMBER = 0xFF7A1F;
-    private static final int HOT = 0xFFC46B;
+    private static final int EMBER = 0xFF6A14;
+    private static final int HOT = 0xFFA03C;
 
     OrenRenderer(EntityRendererProvider.Context context, OrenModel model) {
         super(context, model, "oren", "oren_shine", Oren.DIES, LIT);
@@ -32,17 +36,33 @@ final class OrenRenderer extends SwornRenderer<Oren, OrenModel> {
     @Override
     public void render(Oren oren, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(oren, yaw, partialTick, pose, buffers, light);
-        if (oren.sworn() && oren.isAlive()) {
-            ring(oren, partialTick, pose, buffers.getBuffer(FloorLight.BRIGHT));
+        if (!oren.isAlive()) {
+            return;
+        }
+        FoeMove move = FoeMove.of(oren);
+        if (move != null && move.id().equals(OrenBlows.OATH) && move.phase(oren, partialTick) == StrikePhase.WINDUP) {
+            ground(move.elapsed(oren, partialTick) / move.windup(), pose.last(), buffers);
+        }
+        if (oren.sworn()) {
+            ring(oren, partialTick, pose.last(), buffers);
         }
     }
 
+    /** While he swears: the ground that is going to shake, filling up from his feet until it does. */
+    private static void ground(float done, PoseStack.Pose at, MultiBufferSource buffers) {
+        double reach = OrenTuning.defaults().oath().reach();
+        int edge = FloorLight.argb(EMBER, 0.85F);
+        FloorLight.ring(buffers.getBuffer(FloorLight.FLAT), at, reach - 0.12, reach, 0.03F, edge, edge);
+        FloorLight.ring(buffers.getBuffer(FloorLight.FLAT), at, 0, reach * Mth.clamp(done, 0.05F, 1), 0.025F,
+                FloorLight.argb(EMBER, 0.12F), FloorLight.argb(EMBER, 0.42F));
+    }
+
     /** From wherever he is seen, how much is left of it. */
-    private static void ring(Oren oren, float partialTick, PoseStack pose, VertexConsumer out) {
+    private static void ring(Oren oren, float partialTick, PoseStack.Pose at, MultiBufferSource buffers) {
         float left = (oren.oathLeft() - partialTick) / TICKS_EACH;
         float beat = 0.75F + 0.25F * Mth.sin((oren.tickCount + partialTick) * 0.35F);
-        PoseStack.Pose at = pose.last();
-        FloorLight.ring(out, at, 0.2, OUTER, 0.03F, FloorLight.argb(EMBER, 0.32F * beat), FloorLight.argb(EMBER, 0.05F));
+        VertexConsumer out = buffers.getBuffer(FloorLight.FLAT);
+        FloorLight.ring(out, at, 0.2, OUTER, 0.03F, FloorLight.argb(EMBER, 0.4F * beat), FloorLight.argb(EMBER, 0.08F));
         double each = 2 * Math.PI / MARKS;
         for (int i = 0; i < MARKS; i++) {
             float lit = Mth.clamp(left - i, 0, 1);
@@ -68,7 +88,7 @@ final class OrenRenderer extends SwornRenderer<Oren, OrenModel> {
             }
             float lit = Math.min(1, oren.oathLeft() / 20F) * (0.85F + 0.15F * Mth.sin(age * 0.5F));
             getParentModel().renderToBuffer(pose, buffers.getBuffer(FIRE), LightTexture.FULL_BRIGHT,
-                    OverlayTexture.NO_OVERLAY, FastColor.ARGB32.colorFromFloat(1, lit, lit, lit));
+                    OverlayTexture.NO_OVERLAY, FastColor.ARGB32.colorFromFloat(1, lit, lit * 0.62F, lit * 0.3F));
         }
     }
 }

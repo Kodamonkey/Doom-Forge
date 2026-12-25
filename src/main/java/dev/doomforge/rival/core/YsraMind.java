@@ -1,5 +1,7 @@
 package dev.doomforge.rival.core;
 
+import dev.doomforge.foe.core.Attack;
+
 /**
  * How Ysra fights: as an arcanist who goes from pillar to pillar instead of leaping away, and who puts out the light
  * once she is badly hurt.
@@ -12,6 +14,8 @@ public final class YsraMind extends ArcanistMind {
     private final YsraTuning numbers;
     private float health = 1;
     private boolean dark;
+    /** She is putting out the light: nothing takes that from her hands, though it hurts her whole. */
+    private boolean darkening;
     private boolean waits;
     private boolean ways = true;
     private long blinkAt;
@@ -45,7 +49,13 @@ public final class YsraMind extends ArcanistMind {
     public boolean dark() { return dark; }
 
     /** The light goes out, or it was out when she was saved. */
-    public void darken() { dark = true; }
+    public void darken() {
+        dark = true;
+        darkening = false;
+    }
+
+    /** While she puts it out she reels from nothing. */
+    public int reels(int ticks) { return darkening ? 0 : ticks; }
 
     /** The share of a hit that hurts her. {@code open}: casting, or staggered. */
     public float takes(boolean open) { return open ? 1 : numbers.veil(); }
@@ -54,6 +64,7 @@ public final class YsraMind extends ArcanistMind {
     public void rest(long now) {
         super.rest(now);
         dark = false;
+        darkening = false;
         waits = false;
         blinkAt = now + numbers.blink().everyMin();
     }
@@ -80,7 +91,20 @@ public final class YsraMind extends ArcanistMind {
     }
 
     @Override
+    public void began(Attack attack, long now) {
+        super.began(attack, now);
+        darkening = attack.blows().getFirst().id().equals(YsraBlows.DARK);
+    }
+
+    @Override
+    public void ended(boolean cut, long now) {
+        super.ended(cut, now);
+        darkening = false;
+    }
+
+    @Override
     public Answer answer(Hit hit, long now) {
+        if (darkening) return Answer.LANDS;
         return stance() == Stance.FADING ? Answer.DODGED : super.answer(hit, now);
     }
 }

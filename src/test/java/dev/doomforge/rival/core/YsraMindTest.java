@@ -104,6 +104,17 @@ class YsraMindTest {
     }
 
     @Test
+    void nobodyTakesTheDarkFromHerHands() {
+        mind.told(0.4f, false, true);
+        mind.began(mind.think(START, at(2, false)).attack(), START);
+        assertEquals(Answer.LANDS, mind.answer(new Hit(BlowKind.CRITICAL, WeaponKind.HEAVY, 2, true, 0), START + 1));
+        assertEquals(0, mind.reels(20));
+        assertEquals(1, mind.takes(true), "It is an opening for whoever dares.");
+        mind.darken();
+        assertEquals(20, mind.reels(20));
+    }
+
+    @Test
     void herVeilsHelpHerOnlyWhileHerHandsAreFree() {
         assertEquals(1, mind.takes(true));
         assertEquals(T.veil(), mind.takes(false));

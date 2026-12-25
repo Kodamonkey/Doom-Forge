@@ -26,11 +26,16 @@ class SwornRenderer<T extends Rival, M extends RivalModel<T>> extends RivalRende
     public void render(T entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         int death = entity.deathTime;
         model.dying = death > 0 ? Mth.clamp((death + partialTick) / dies, 0, 1) : 0;
-        entity.deathTime = 0; // Minecraft would lay it on its side and paint it red until the end.
+        int hurt = entity.hurtTime;
+        if (death > 0) {
+            entity.deathTime = 0; // Minecraft would lay it on its side and paint it red until the end.
+            entity.hurtTime = 0;
+        }
         try {
             super.render(entity, yaw, partialTick, pose, buffers, light);
         } finally {
             entity.deathTime = death;
+            entity.hurtTime = hurt;
             model.dying = 0;
         }
     }

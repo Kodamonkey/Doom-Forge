@@ -198,6 +198,11 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         return REMEMBERS;
     }
 
+    /** Blocks beyond which it has lost whoever it fights. */
+    protected double follows() {
+        return ZONE + 4;
+    }
+
     /** Whether it waits for whoever it kills. A guardian does not: it has its place already. */
     protected boolean seeksRevenge() {
         return true;
@@ -449,7 +454,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             seenAt = now;
         }
         boolean there = quarry.isAlive() && !quarry.isRemoved() && quarry.level() == level() && canAttack(quarry)
-                && distance(this, quarry) <= ZONE + 4 && now - seenAt < remembers();
+                && distance(this, quarry) <= follows() && now - seenAt < remembers();
         quarry = there ? quarry : null;
         if (getTarget() != quarry) {
             setTarget(quarry);
@@ -639,7 +644,8 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         entityData.set(POSTURE, mind.posture());
         bar.setProgress(Math.clamp(getHealth() / getMaxHealth(), 0, 1));
         boolean fighting = fighting();
-        if (fighting && getTarget() instanceof ServerPlayer player && !bar.getPlayers().contains(player)) {
+        if (fighting && getTarget() instanceof ServerPlayer player && !bar.getPlayers().contains(player)
+                && distance(this, player) <= ZONE + 8) {
             bar.addPlayer(player);
         }
         if (bar.isVisible() != fighting) {

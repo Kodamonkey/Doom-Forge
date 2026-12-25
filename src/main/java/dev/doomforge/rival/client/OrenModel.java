@@ -75,7 +75,9 @@ final class OrenModel extends RivalModel<Oren> {
         turn(fauldLeft, Math.min(0, leftLeg.xRot * Mth.RAD_TO_DEG * 0.4F), 0, 0);
         float lean = torso.xRot * Mth.RAD_TO_DEG;
         float fly = 16 * moving + 9 * dying;
-        turn(pole, -lean * 0.7F, 0, 0);
+        // The last thing that comes down is what he swore under.
+        float falls = Mth.clamp((dying - 0.45F) / 0.45F, 0, 1);
+        turn(pole, -lean * 0.7F, 0, 78 * falls * falls);
         turn(banner, 4 - lean * 0.3F + fly + 3 * Mth.sin(age * 0.08F), 0, 0);
         turn(bannerLow, 3 + fly * 0.6F + 5 * Mth.sin(age * 0.08F - 1.1F), 0, 0);
     }

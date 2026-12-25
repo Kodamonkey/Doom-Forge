@@ -30,8 +30,8 @@ public record YsraTuning(ArcanistTuning arcanist, Fan fan, Blink blink, Dark dar
         ArcanistTuning a = ArcanistTuning.defaults();
         ArcanistTuning.Bolts b = a.bolts();
         return new YsraTuning(a.withBody(new RivalBody(110, 6, 4, 4.2))
-                .withBolts(new ArcanistTuning.Bolts(6, 11, b.speed(), 7.5f, 12, 8, 54, 12, 24, 14, 200, 280))
-                .withEscape(new ArcanistTuning.Escape(3, 60, 0.4, 60)),
-                new Fan(6.5f, 18, 18, 16, 120, 200), new Blink(14, 240, 360, 5, 2, 24), new Dark(0.5, 36, 16), 0.6f);
+                .withBolts(new ArcanistTuning.Bolts(6, 11, b.speed(), 7f, 12, 8, 54, 12, 24, 14, 200, 280))
+                .withEscape(new ArcanistTuning.Escape(3, 60, 0.25, 60)),
+                new Fan(6.5f, 18, 18, 16, 120, 200), new Blink(14, 300, 420, 5, 2, 24), new Dark(0.5, 36, 16), 0.6f);
     }
 }

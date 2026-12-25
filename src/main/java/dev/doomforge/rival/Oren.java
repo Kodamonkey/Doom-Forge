@@ -105,10 +105,10 @@ public class Oren extends RuneKnight implements Guardian {
         return oathLeft() > 0;
     }
 
-    /** With the banner and the sword. */
+    /** With the banner, the sword and what he lights up around him. */
     @Override
     public AABB getBoundingBoxForCulling() {
-        return super.getBoundingBoxForCulling().inflate(1.5, 1.6, 1.5);
+        return super.getBoundingBoxForCulling().inflate(4.5, 1.6, 4.5);
     }
 
     // His place.
