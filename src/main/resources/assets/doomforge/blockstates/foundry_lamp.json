@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "doomforge:block/foundry_lamp"
+    },
+    "lit=false": {
+      "model": "doomforge:block/foundry_lamp_off"
+    }
+  }
+}

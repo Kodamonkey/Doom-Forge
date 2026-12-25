@@ -1,6 +1,13 @@
 {
   "replace": false,
   "values": [
-    "doomforge:forge"
+    "doomforge:forge",
+    "doomforge:foundry_door",
+    "doomforge:foundry_door_heart",
+    "doomforge:crucible",
+    "doomforge:foundry_plate",
+    "doomforge:foundry_grate",
+    "doomforge:foundry_lamp",
+    "doomforge:fire_jet"
   ]
 }

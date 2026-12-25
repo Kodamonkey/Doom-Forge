@@ -126,11 +126,13 @@ final class Shafts {
         }
     }
 
-    /** A beam that goes along the inner edge, with bars on it. */
+    /** A beam that goes along the inner edge, with a parapet on it and a light halfway. */
     private static void rail(Painter p, Side side, int along, int floor) {
         p.onSide(side, along, floor, CORE, Mat.PLATE);
-        p.onSide(side, along, floor + 1, CORE, Mat.BARS);
-        p.onSide(side, along, floor + 2, CORE, Mat.BARS);
+        p.onSide(side, along, floor + 1, CORE, Mat.BRICK_WALL);
+        if (along == 0) {
+            p.onSide(side, along, floor + 2, CORE, Mat.LANTERN);
+        }
     }
 
     /** Down the middle of an open well, lamps on a chain. */
