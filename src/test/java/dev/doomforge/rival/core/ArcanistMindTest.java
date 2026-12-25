@@ -40,6 +40,20 @@ class ArcanistMindTest {
         assertEquals(Feet.CIRCLE, think(10).feet());
     }
 
+    /** Whoever strikes gives up a blow whose target is 12 blocks beyond its reach, so a spell needs a reach. */
+    @Test
+    void itsSpellsReachFurtherThanWhereItBeginsThem() {
+        double furthest = 0;
+        for (double d = 8; d < 40; d += 0.5) {
+            now += 400;
+            if (think(d).attack() != null) furthest = d;
+        }
+        assertTrue(furthest >= T.bolts().far(), "It casts from " + furthest);
+        for (var attack : java.util.List.of(ArcanistBlows.bolt(T), ArcanistBlows.charged(T), ArcanistBlows.repulsion(T))) {
+            assertTrue(attack.blows().getFirst().shape().reach() > furthest, attack.blows().getFirst().id());
+        }
+    }
+
     @Test
     void raisesTheAegisAtWhatIsThrownAndAtBlowsButNotAllTheTime() {
         mind.think(++now, sees(10, 0, true, false));

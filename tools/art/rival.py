@@ -575,6 +575,44 @@ def posture_bar():
     return img
 
 
+RUNES = ("#0d3b27", "#1c7a4c", "#35c47c", "#6df0ab", "#c4ffe0")
+# In the order of Minecraft's colours for these bars: pink, blue, red, green, yellow, purple and white.
+FILLS = [("#471230", "#8f2a63", "#d9559c", "#f58fc4", "#ffd6ea"), ("#10264f", "#20509a", "#3f8be0", "#7dbdff", "#d3ebff"),
+         ("#480f0e", "#8f1d18", "#d53a2c", "#f97c62", "#ffd3c4"), RUNES, ("#4a3008", "#94650f", "#dba226", "#ffd166", "#fff2c4"),
+         ("#2b1250", "#58289c", "#8f52dc", "#bd8cff", "#ebdcff"), ("#3a3f4a", "#6f7785", "#a7b0bd", "#d5dce5", "#ffffff")]
+MARKS = ["1.1", ".11", "1.."], ["11.", ".1.", ".11"], [".1.", "111", ".1."], ["1.1", "111", "1.."], ["111", ".1.", "1.1"]
+
+
+def health_bar():
+    """The mould of the health of any rival, 190 x 13, and under it what fills it, 176 x 5, once for each colour."""
+    art = np.zeros((64, 256, 4), np.uint8)
+    t = 0.4 + 0.06 * noise(300, 13, 190)
+    t[2] += 0.25
+    t[10] -= 0.22
+    steps = np.clip((t * len(IRON)).astype(int), 0, len(IRON) - 1)
+    art[:13, :190] = np.array([(*rgb(c), 255) for c in IRON], np.uint8)[steps]
+    art[3:10, 6:184] = (*rgb(IRON[0]), 255)
+    art[4:9, 7:183] = (*rgb("#0b0d10"), 255)
+    art[0:2, 8:182, 3] = 0
+    art[11:13, 8:182, 3] = 0
+    for x in (2, 186):  # A rivet in each clasp.
+        for i, j, c in ((0, 5, 7), (1, 5, 6), (0, 6, 6), (1, 6, 4), (0, 7, 0), (1, 7, 0)):
+            art[j, x + i] = (*rgb(IRON[c]), 255)
+    for x, y in ((0, 0), (1, 0), (0, 1), (0, 12), (1, 12), (0, 11)):
+        art[y, x, 3] = 0
+        art[y, 189 - x, 3] = 0
+    rows = np.array([0.5, 0.54, 0.5, 0.44, 0.26])[:, None]
+    for i, fill in enumerate(FILLS):
+        t = rows + 0.035 * noise(310, 5, 176, 3)
+        for n, x in enumerate(range(6, 172, 12)):  # Runes, hardly lighter than the rest.
+            for y, row in enumerate(MARKS[n % len(MARKS)]):
+                for j, c in enumerate(row):
+                    t[y + 1, x + j] += 0.3 * (c == "1")
+        steps = np.clip((t * len(fill)).astype(int), 0, len(fill) - 1)
+        art[16 + 5 * i:21 + 5 * i, :176] = np.array([(*rgb(c), 255) for c in fill], np.uint8)[steps]
+    return art
+
+
 SWORD = ["..............31",
          ".............352",
          "............3521",
@@ -754,6 +792,7 @@ def main():
     Image.fromarray(foe.star(32, 4, [15.5], 3.4, foe.WHITE)).save(OUT / "rival/shine_star.png")
     Image.fromarray(blade_light(knight)).save(OUT / "rival/shine_blade.png")
     Image.fromarray(posture_bar()).save(OUT / "rival/posture_bar.png")
+    Image.fromarray(health_bar()).save(OUT / "gui/rival_bar.png")
     Image.fromarray(sword_item()).save(OUT / "item/rune_sword.png")
     if "look" in sys.argv:
         folder = Path(sys.argv[sys.argv.index("look") + 1])

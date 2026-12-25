@@ -16,6 +16,12 @@ public final class ArcanistBlows {
     public static final String REPULSION = "arcanist_repulsion";
     public static final String PALM = "arcanist_palm";
 
+    /**
+     * A spell hurts nobody by its shape, but whoever makes a blow gives it up when its target is too far beyond its
+     * reach. So this is as far as a bolt flies.
+     */
+    private static final BlowShape FAR = new BlowShape(BlowShape.Kind.NONE, 40, 0, BlowShape.WHOLE_BODY);
+
     private ArcanistBlows() {}
 
     public static Attack bolt(ArcanistTuning t) {
@@ -37,6 +43,6 @@ public final class ArcanistBlows {
 
     /** A blow of magic that does nothing by itself when it lands. */
     public static Blow spell(String id, int windup, int recovery) {
-        return Blow.of(id, windup, recovery, 0).shape(BlowShape.none()).power(BlowPower.MAGIC).advance(0);
+        return Blow.of(id, windup, recovery, 0).shape(FAR).power(BlowPower.MAGIC).advance(0);
     }
 }

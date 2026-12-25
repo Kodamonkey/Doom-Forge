@@ -30,6 +30,8 @@ import dev.doomforge.sorcery.ConvergenceSphere;
 import dev.doomforge.sorcery.FarnessField;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -83,6 +85,8 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     private static final EntityDataAccessor<Float> POSTURE = SynchedEntityData.defineId(Rival.class, EntityDataSerializers.FLOAT);
     /** The weapon is out, or the hands are up: it fights. */
     private static final EntityDataAccessor<Boolean> DRAWN = SynchedEntityData.defineId(Rival.class, EntityDataSerializers.BOOLEAN);
+    /** Its bar, for the client to know whose is each one on the screen. */
+    private static final EntityDataAccessor<Optional<UUID>> BAR = SynchedEntityData.defineId(Rival.class, EntityDataSerializers.OPTIONAL_UUID);
 
     /** Blocks per tick from which it leans as whoever runs. */
     private static final double RUNS = 0.215;
@@ -93,6 +97,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     /** How far a wandering one follows whoever it fights, and from how far it sees them. */
     private static final double ZONE = 40;
     private static final double SIGHT = 24;
+    private static final double BAR_SEEN_FROM = ZONE + 8;
     /** One that waits sees them only from here. */
     private static final double WAITING_SIGHT = 12;
     /** Ticks it looks for whoever has left its sight. */
@@ -149,6 +154,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         moveControl = feet;
         bar = new ServerBossEvent(getDisplayName(), barColor(), barOverlay());
         bar.setVisible(false);
+        entityData.set(BAR, Optional.of(bar.getId()));
     }
 
     public static AttributeSupplier.Builder attributes(RivalBody body) {
@@ -172,10 +178,12 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     /** The achievement of whoever defeats it, and the name of the victory. */
     public abstract EmberSource prize();
 
+    /** Of its health on the screen, drawn by {@code RivalBar}. A constant: it is asked for before there is anything else. */
     protected BossEvent.BossBarColor barColor() {
         return BossEvent.BossBarColor.GREEN;
     }
 
+    /** With notches, for whoever changes on the way. A constant too. */
     protected BossEvent.BossBarOverlay barOverlay() {
         return BossEvent.BossBarOverlay.PROGRESS;
     }
@@ -246,6 +254,11 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
 
     public final boolean drawn() {
         return entityData.get(DRAWN);
+    }
+
+    /** Whether this bar of the interface is the one of its health. */
+    public final boolean owns(UUID barId) {
+        return entityData.get(BAR).filter(barId::equals).isPresent();
     }
 
     @Override
@@ -326,6 +339,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         builder.define(STANCE, (byte) 0);
         builder.define(POSTURE, 1f);
         builder.define(DRAWN, false);
+        builder.define(BAR, Optional.empty());
     }
 
     @Override
@@ -658,7 +672,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         }
         if (tickCount % 20 == 0) {
             for (ServerPlayer player : List.copyOf(bar.getPlayers())) {
-                if (player.isRemoved() || player.level() != level() || distance(this, player) > ZONE + 8) {
+                if (player.isRemoved() || player.level() != level() || distance(this, player) > BAR_SEEN_FROM) {
                     bar.removePlayer(player);
                 }
             }
@@ -732,6 +746,10 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             return Answer.LANDS;
         }
         moods.provoked(now);
+        // Whoever strikes it is fighting it, even if it is busy with somebody else.
+        if (by instanceof ServerPlayer player && distance(this, player) <= BAR_SEEN_FROM) {
+            bar.addPlayer(player);
+        }
         boolean stood = mind().posture() > 0;
         Answer answer = mind().answer(new Hit(kind, weapon, hit, front, age), now);
         if (answer.stagger() > 0) {

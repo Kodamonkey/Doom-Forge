@@ -61,7 +61,8 @@ public class RivalRenderer<T extends Rival, M extends RivalModel<T>> extends Mob
         if (entity.stance() == Stance.SHINING && model.blade() != null) {
             shine(entity, partialTick, pose, buffers);
         }
-        if (entity.posture() < 0.995F && entityRenderDispatcher.distanceToSqr(entity) < BAR_SEEN_FROM * BAR_SEEN_FROM) {
+        // Whoever fights it has it on the screen, where it never leaves the view: this one is for the others.
+        if (entity.posture() < 0.995F && !RivalBar.shows(entity) && entityRenderDispatcher.distanceToSqr(entity) < BAR_SEEN_FROM * BAR_SEEN_FROM) {
             bar(entity, partialTick, pose, buffers);
         }
     }

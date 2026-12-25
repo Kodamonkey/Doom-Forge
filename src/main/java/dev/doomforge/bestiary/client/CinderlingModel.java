@@ -16,7 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import org.joml.Vector3f;
 
-/** A hound of coal that hunts on its knuckles, with the fire showing through its cracks. */
+/** A hound burnt to ash that hunts on its knuckles, with fire left only in its belly and its mouth. */
 final class CinderlingModel extends CreatureModel<Cinderling> {
     private static final Pose CROUCH = pose(
             key("body", 22, 0, 0, 0, 2.5F, 3),
@@ -88,10 +88,10 @@ final class CinderlingModel extends CreatureModel<Cinderling> {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
         PartDefinition body = part(root, "body", 0, 14.5F, 0, -14, 0, 0,
-                box(0, 0, -4, -4.5F, -7, 8, 7, 8),   // coal
+                box(0, 0, -4, -4.5F, -7, 8, 7, 8),   // ash
                 box(12, 30, -3, 1.5F, -6, 6, 2, 6));   // ribs
         PartDefinition hips = part(body, "hips", 0, -1, 1, 24, 0, 0,
-                box(32, 0, -2.5F, -2.5F, 0, 5, 5, 6));   // coal
+                box(32, 0, -2.5F, -2.5F, 0, 5, 5, 6));   // ash
         PartDefinition head = part(body, "head", 0, -2, -6.5F, 20, 0, 0,
                 box(32, 11, -3, -3, -5, 6, 4, 6),   // skull
                 box(0, 51, -2, -1, -8, 4, 2, 3),   // snout
@@ -111,25 +111,25 @@ final class CinderlingModel extends CreatureModel<Cinderling> {
         part(hips, "spine_d", 0, -2, 1.5F, -50, 0, -6,
                 box(52, 37, -1, -4.5F, -1, 2, 5, 2));   // shard
         PartDefinition tail = part(hips, "tail", 0, -1, 5.5F, 20, 0, 0,
-                box(0, 38, -1, -1, 0, 2, 2, 5));   // coal
+                box(0, 38, -1, -1, 0, 2, 2, 5));   // ash
         part(tail, "tail_tip", 0, 0, 4.5F, 24, 0, 0,
                 box(44, 50, -0.5F, -0.5F, 0, 1, 1, 5));   // ember
         PartDefinition rightArm = part(body, "right_arm", -4, -1.5F, -4.5F, 22, 0, 12,
-                box(0, 15, -2, -1.5F, -1.5F, 3, 7, 3));   // coal
+                box(0, 15, -2, -1.5F, -1.5F, 3, 7, 3));   // ash
         PartDefinition rightHand = part(rightArm, "right_hand", -0.5F, 5, 0, -26, 0, -10,
-                box(14, 38, -1, 0, -1, 2, 5, 2),   // ember
+                box(14, 38, -1, 0, -1, 2, 5, 2),   // soot
                 box(0, 45, -2, 4, -3, 4, 2, 4));   // claw
         PartDefinition leftArm = part(body, "left_arm", 4, -1.5F, -4.5F, 22, 0, -12,
-                box(12, 15, -1, -1.5F, -1.5F, 3, 7, 3));   // coal
+                box(12, 15, -1, -1.5F, -1.5F, 3, 7, 3));   // ash
         part(leftArm, "left_hand", 0.5F, 5, 0, -26, 0, 10,
-                box(22, 38, -1, 0, -1, 2, 5, 2),   // ember
+                box(22, 38, -1, 0, -1, 2, 5, 2),   // soot
                 box(16, 45, -2, 4, -3, 4, 2, 4));   // claw
         PartDefinition rightLeg = part(root, "right_leg", -2.5F, 15, 5, -32, 0, 0,
-                box(48, 21, -1.5F, -1, -1.5F, 3, 6, 3));   // coal
+                box(48, 21, -1.5F, -1, -1.5F, 3, 6, 3));   // ash
         part(rightLeg, "right_foot", 0, 4.5F, 0, 60, 0, 0,
                 box(30, 38, -1, 0, -1, 2, 5, 2));   // claw
         PartDefinition leftLeg = part(root, "left_leg", 2.5F, 15, 5, -32, 0, 0,
-                box(0, 25, -1.5F, -1, -1.5F, 3, 6, 3));   // coal
+                box(0, 25, -1.5F, -1, -1.5F, 3, 6, 3));   // ash
         part(leftLeg, "left_foot", 0, 4.5F, 0, 60, 0, 0,
                 box(38, 38, -1, 0, -1, 2, 5, 2));   // claw
         return LayerDefinition.create(mesh, 64, 64);

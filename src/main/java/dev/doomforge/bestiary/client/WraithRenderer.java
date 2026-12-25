@@ -13,6 +13,8 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -26,6 +28,9 @@ final class WraithRenderer extends CreatureRenderer<LanternWraith, LanternWraith
     private static final float DRAWING = 1.6f;
     private static final float RUNS = 0.09f;
     private static final float SCALE = 0.92f;
+    /** From the head up to the middle of the seal, and what the seal needs around its middle. */
+    private static final double SEAL_OVER = 0.55;
+    private static final double SEAL_ROOM = 0.42;
 
     /** From the camera to the light, as the model was last drawn. */
     private final Vector3f light = new Vector3f();
@@ -70,9 +75,20 @@ final class WraithRenderer extends CreatureRenderer<LanternWraith, LanternWraith
         Vec3 at = ally.getPosition(partialTick).subtract(camera);
         float age = entity.tickCount + partialTick;
         thread(buffers.getBuffer(THREAD), light, at.add(0, ally.getBbHeight() * 0.6, 0).toVector3f(), age);
-        Vector3f over = at.add(0, ally.getBbHeight() + 0.55 + Mth.sin(age * 0.12f) * 0.05, 0).toVector3f();
+        Vector3f over = seal(ally, partialTick, at).add(0, Mth.sin(age * 0.12f) * 0.05, 0).toVector3f();
         float size = 0.32f + 0.02f * Mth.sin(age * 0.3f);
         Billboard.draw(buffers.getBuffer(SEAL), over, entityRenderDispatcher.cameraOrientation(), size, 0, -1);
+    }
+
+    /** Over their head; where the ceiling leaves no room for it, lower and in front of them, whole all the same. */
+    private static Vec3 seal(LivingEntity ally, float partialTick, Vec3 at) {
+        Vec3 head = ally.getPosition(partialTick).add(0, ally.getBbHeight(), 0);
+        HitResult roof = ally.level().clip(new ClipContext(head, head.add(0, SEAL_OVER + SEAL_ROOM, 0),
+                ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, ally));
+        double over = roof.getType() == HitResult.Type.MISS ? SEAL_OVER : roof.getLocation().y - head.y - SEAL_ROOM;
+        double nearer = Math.min(Mth.clamp(1 - over / SEAL_ROOM, 0, 1) * (ally.getBbWidth() / 2 + 0.2), at.horizontalDistance() * 0.3);
+        Vec3 towards = new Vec3(-at.x, 0, -at.z).normalize().scale(nearer);
+        return at.add(towards.x, ally.getBbHeight() + over, towards.z);
     }
 
     /** A ribbon that always shows its face, hanging a little, with its light running towards the ally. */

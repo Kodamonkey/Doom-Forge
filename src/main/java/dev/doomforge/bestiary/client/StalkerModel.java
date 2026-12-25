@@ -51,8 +51,19 @@ final class StalkerModel extends CreatureModel<Stalker> {
             key("mantle_back", 26, 0, 0),
             key("right_leg", 26, 0, 0, 0, 2, 1), key("right_shin", 8, 0, 0),
             key("left_leg", -44, 0, 0, 0, 2, -2), key("left_shin", 24, 0, 0), key("left_foot", 18, 0, 0));
-    /** Its veil torn: on its knees, claws on the ground. */
-    private static final Pose SLUMP = pose(
+    /** Its veil torn: thrown back on its knees, propped on its claws, its chest open to whoever did it and clear of them. */
+    private static final Pose TORN = pose(
+            key("hips", -8, 0, 0, 0, 5.5F, 1),
+            key("body", -40, 0, 7),
+            key("neck", -12, 0, 0),
+            key("head", 34, 0, 10),
+            key("right_arm", 96, 0, 26), key("right_fore", 22, 0, 0),
+            key("left_arm", 88, 0, -30), key("left_fore", 26, 0, 0),
+            key("mantle_back", 26, 0, 0),
+            key("right_leg", -34, 0, 8, 0, 5, 0), key("right_shin", 66, 0, 0), key("right_foot", -2, 0, 0),
+            key("left_leg", -46, 0, -8, 0, 5, 0), key("left_shin", 74, 0, 0), key("left_foot", 2, 0, 0));
+    /** Dying: on its knees, claws on the ground. */
+    private static final Pose KNEELING = pose(
             key("hips", 0, 0, 0, 0, 5.5F, 2),
             key("body", 28, 0, 8),
             key("neck", 22, 0, 0),
@@ -94,7 +105,8 @@ final class StalkerModel extends CreatureModel<Stalker> {
     private final Laid rush = lay(RUSH);
     private final Laid reared = lay(REARED);
     private final Laid raked = lay(RAKED);
-    private final Laid slump = lay(SLUMP);
+    private final Laid torn = lay(TORN);
+    private final Laid kneeling = lay(KNEELING);
     private final Laid fallen = lay(FALLEN);
     /** How much of the body shows, from 0 to 1. */
     float seen = 1;
@@ -214,14 +226,14 @@ final class StalkerModel extends CreatureModel<Stalker> {
 
     @Override
     protected void stagger(Stalker entity, float slumped, float age) {
-        slump.lay(slumped);
+        torn.lay(slumped);
         head.zRot += Mth.sin(age * 0.3f) * 0.18f * slumped;
         body.zRot += Mth.sin(age * 0.15f) * 0.05f * slumped;
     }
 
     @Override
     protected void die(Stalker entity, float ticks) {
-        slump.lay(ease(ticks, 0, 5));
+        kneeling.lay(ease(ticks, 0, 5));
         fallen.lay(ease(ticks, 4, 12));
     }
 

@@ -4,13 +4,10 @@ import dev.doomforge.foe.core.GroupTurns;
 import dev.doomforge.foe.core.RingRule;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -87,7 +84,7 @@ public final class WaitTurnGoal extends Goal {
         mob.setZza(0);
         float yaw = (float) (Mth.atan2(player.getZ() - mob.getZ(), player.getX() - mob.getX()) * Mth.RAD_TO_DEG) - 90;
         mob.setYRot(Mth.approachDegrees(mob.getYRot(), yaw, 20));
-        if (!mob.onGround() || !walkable(mob.position())) {
+        if (!mob.onGround() || !Footing.at(mob, mob.position(), 0)) {
             return;
         }
         GroupTurns turns = Turns.of(player);
@@ -108,7 +105,7 @@ public final class WaitTurnGoal extends Goal {
             }
         }
         if (step != RingRule.Step.STAY) {
-            mob.getMoveControl().strafe(step.forward(), step.around());
+            Footing.strafe(mob, step.forward(), step.around());
         }
     }
 
@@ -121,11 +118,6 @@ public final class WaitTurnGoal extends Goal {
         // Facing the player, its left is the way in which the angle around them grows.
         Vec3 to = ahead.scale(step.forward()).add(new Vec3(ahead.z, 0, -ahead.x).scale(step.around()));
         to = to.normalize().scale(LOOK_AHEAD);
-        return walkable(mob.position().add(to)) && mob.level().noCollision(mob, mob.getBoundingBox().move(to));
-    }
-
-    private boolean walkable(Vec3 at) {
-        return WalkNodeEvaluator.getPathTypeStatic(mob, BlockPos.containing(at.x, mob.getBlockY(), at.z))
-                == PathType.WALKABLE;
+        return Footing.at(mob, mob.position().add(to), 0) && Footing.room(mob, to);
     }
 }
