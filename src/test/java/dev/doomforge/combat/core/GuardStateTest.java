@@ -98,4 +98,71 @@ class GuardStateTest {
         var off = new GuardTuning(false, 2, 120, 0.5f, 1, 30, 5, 20, 10, 30, 6, 12, 2);
         assertTrue(GuardState.busy(OK, off));
     }
+
+    /** The rules of the new core. */
+    static final int STEADY = 2;
+
+    boolean pressNew(long now) {
+        boolean opens = g.pressPerfect(now, T, false);
+        g.update(now, OK, false, T);
+        return opens;
+    }
+    Parry judge(long now) { return g.judge(now, 0, T); }
+
+    /** Measure 10: perfect, perfect, normal, normal, guard. */
+    @Test void theFirstTicksOfTheWindowAreAPerfectParry() {
+        assertTrue(pressNew(100));
+        for (int t = 0; t <= 2; t++) assertEquals(Parry.PERFECT, judge(100 + t), "tick " + t);
+        for (int t = 3; t <= 5; t++) assertEquals(Parry.NORMAL, judge(100 + t), "tick " + t);
+        assertEquals(Parry.NONE, judge(106)); assertTrue(g.up(106, T));
+    }
+    @Test void theSteadyPulseOnlyMakesTheNormalParryLonger() {
+        pressNew(100);
+        assertEquals(Parry.PERFECT, g.judge(102, STEADY, T)); assertEquals(Parry.NORMAL, g.judge(103, STEADY, T));
+        assertEquals(Parry.NORMAL, g.judge(106, STEADY, T)); assertEquals(Parry.NORMAL, g.judge(107, STEADY, T));
+        assertEquals(Parry.NONE, g.judge(108, STEADY, T));
+    }
+    @Test void theSecondTryIsShortAndNeverPerfect() {
+        pressNew(100);
+        assertTrue(pressNew(110));
+        for (int t = 0; t <= 2; t++) assertEquals(Parry.NORMAL, g.judge(110 + t, STEADY, T), "tick " + t);
+        assertEquals(Parry.NONE, g.judge(113, STEADY, T));
+    }
+    @Test void theThirdTryOpensNothing() {
+        pressNew(100); pressNew(110);
+        assertFalse(pressNew(120)); assertEquals(Parry.NONE, judge(120));
+        assertFalse(pressNew(139), "every press starts the count again");
+    }
+    @Test void twentyTicksWithoutPressingClearTheMisses() {
+        pressNew(100); pressNew(110); pressNew(120);
+        assertTrue(pressNew(140)); assertEquals(Parry.PERFECT, judge(141));
+    }
+    @Test void aParryClearsTheMissesAtOnce() {
+        pressNew(100); pressNew(110); g.markParried();
+        assertTrue(pressNew(112)); assertEquals(Parry.PERFECT, judge(113)); g.markParried();
+        assertTrue(pressNew(114)); assertEquals(Parry.PERFECT, judge(114));
+    }
+    @Test void aGroupIsParriedInTheSameWindow() {
+        pressNew(100); assertEquals(Parry.PERFECT, judge(101)); g.markParried();
+        assertEquals(Parry.NORMAL, judge(104));
+    }
+    @Test void theServerForgivesALittleOfTheTwentyTicks() {
+        g.pressPerfect(100, T, true); g.pressPerfect(118, T, true);
+        assertEquals(Parry.PERFECT, judge(119));
+    }
+    @Test void aPressWithTheGuardBrokenWaitsSixTicks() {
+        g.breakFor(100, 30);
+        assertFalse(pressNew(124)); assertFalse(g.opensKept(129, T, false));
+        assertTrue(g.opensKept(130, T, false)); assertEquals(Parry.PERFECT, judge(130));
+        assertFalse(g.opensKept(131, T, false), "only once");
+    }
+    @Test void pressedTooSoonItIsForgotten() {
+        g.breakFor(100, 30); pressNew(123);
+        assertFalse(g.opensKept(130, T, false)); assertEquals(Parry.NONE, judge(130));
+    }
+    @Test void aKeptTapOpensTheWindowWithoutTheStance() {
+        g.breakFor(100, 30); pressNew(126); g.hold(false);
+        assertTrue(g.opensKept(130, T, false)); g.update(130, OK, false, T);
+        assertFalse(g.stance()); assertEquals(Parry.PERFECT, judge(130));
+    }
 }

@@ -9,6 +9,14 @@ import java.util.Set;
  */
 public final class GuardState {
     private static final long NEVER = Long.MIN_VALUE / 2;
+    /** A blow this long after the press, at most, is parried perfectly. */
+    private static final int PERFECT_TICKS = 2;
+    /** The same for the parry of the press after one that parried nothing. */
+    private static final int SECOND_TRY_TICKS = 2;
+    /** Presses in a row without parrying that still open a window. */
+    private static final int TRIES = 2;
+    /** How long a press is kept while the guard is broken. */
+    private static final int KEPT_TICKS = 6;
     /** With any of these there is neither guard nor parry. */
     private static final Set<ComboFlag> BUSY = EnumSet.of(ComboFlag.NO_WEAPON, ComboFlag.BAD_STATE,
             ComboFlag.USING_ITEM, ComboFlag.HOLDING_SPELL, ComboFlag.LOCKED);
@@ -19,6 +27,9 @@ public final class GuardState {
     private long windowFrom = NEVER;
     /** The last press parried something. */
     private boolean parried;
+    /** With the new core: presses in a row that parried nothing, the last one included. */
+    private int tries;
+    private long keptAt = NEVER;
     private long stanceSince = NEVER;
     private long brokenUntil = NEVER;
 
@@ -35,6 +46,33 @@ public final class GuardState {
         pressedAt = now;
         parried = false;
         windowFrom = opens ? now : NEVER;
+        return opens;
+    }
+
+    /**
+     * The same with the new core: the second press in a row that parries nothing opens a short window, and the ones
+     * after it, none, until some time passes without pressing. A parry forgives them at once. With the guard broken
+     * the press is kept: {@link #opensKept}.
+     */
+    public boolean pressPerfect(long now, GuardTuning t, boolean server) {
+        held = true;
+        keptAt = broken(now) ? now : NEVER;
+        if (broken(now)) return false;
+        if (parried || now - pressedAt >= t.wait(false, server)) tries = 0;
+        tries++;
+        pressedAt = now;
+        parried = false;
+        windowFrom = tries <= TRIES ? now : NEVER;
+        return tries <= TRIES;
+    }
+
+    /** Every tick, with the new core. True if a press kept while the guard was broken opens its window now. */
+    public boolean opensKept(long now, GuardTuning t, boolean server) {
+        if (keptAt == NEVER || broken(now)) return false;
+        boolean down = held;
+        boolean opens = now - keptAt <= KEPT_TICKS && pressPerfect(now, t, server);
+        keptAt = NEVER;
+        held = down;
         return opens;
     }
 
@@ -67,6 +105,17 @@ public final class GuardState {
     /** A blow that arrives now is parried. */
     public boolean parries(long now, int parryTicks) {
         return windowFrom != NEVER && now >= windowFrom && now - windowFrom <= parryTicks;
+    }
+
+    /**
+     * How a blow that arrives now is parried, with the new core.
+     *
+     * @param steadyTicks what a steady pulse adds to the normal parry
+     */
+    public Parry judge(long now, int steadyTicks, GuardTuning t) {
+        boolean secondTry = tries > 1;
+        if (!parries(now, secondTry ? SECOND_TRY_TICKS : t.parryTicks() + steadyTicks)) return Parry.NONE;
+        return !secondTry && now - windowFrom <= PERFECT_TICKS ? Parry.PERFECT : Parry.NORMAL;
     }
 
     /** It parried a blow. The window stays open for whatever else arrives in it. */

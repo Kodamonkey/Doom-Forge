@@ -71,6 +71,7 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue ARC_DEGREES;
     private static final ModConfigSpec.DoubleValue SECONDARY_DAMAGE;
     private static final ModConfigSpec.IntValue COMBAT_SLACK_TICKS;
+    private static final ModConfigSpec.BooleanValue NEW_CORE;
     private static final ProfileValues HEAVY;
     private static final ProfileValues LIGHT;
     private static final ModConfigSpec.DoubleValue STAMINA_MAX;
@@ -218,6 +219,8 @@ public final class ServerConfig {
                 .defineInRange("secondaryDamage", HitValues.tidy(c.secondaryFraction()), 0.0, 1.0);
         COMBAT_SLACK_TICKS = b.comment("Ticks of tolerance the server grants on the combo's chain window.")
                 .defineInRange("combatSlackTicks", c.serverSlackTicks(), 0, 10);
+        NEW_CORE = b.comment("Unfinished: the new way of moving and fighting (roll, beat, strikes out of a dash, perfect parry).")
+                .define("newCore", false);
         HEAVY = ProfileValues.define(b, "heavy", "doomforge:heavy_weapons", WeaponProfile.defaults(WeaponKind.HEAVY));
         LIGHT = ProfileValues.define(b, "light", "doomforge:light_weapons", WeaponProfile.defaults(WeaponKind.LIGHT));
         StaminaTuning st = StaminaTuning.defaults();
@@ -300,6 +303,11 @@ public final class ServerConfig {
     /** The combat switch alone, for those who ask on every tick. */
     public static boolean combatEnabled() {
         return !SPEC.isLoaded() || COMBAT_ENABLED.get();
+    }
+
+    /** Whether the new core of movement and combat is on. Off, everything plays as it always has. */
+    public static boolean newCore() {
+        return SPEC.isLoaded() && NEW_CORE.get();
     }
 
     /** The combo as this kind of weapon plays it. For a player's hit use {@code CombatWeapons.tuning}. */

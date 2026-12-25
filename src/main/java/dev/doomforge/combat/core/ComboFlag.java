@@ -11,6 +11,6 @@ public enum ComboFlag {
     HOLDING_SPELL,
     /** Something holds the player's movement or actions. Only the server knows: a stagger. */
     LOCKED,
-    /** The push of a dash is still going on. */
+    /** The push of a dash is still going on. With the new core, any movement that still holds the hands back. */
     DASHING
 }

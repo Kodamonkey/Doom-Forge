@@ -65,6 +65,27 @@ class BlowShapeTest {
         assertFalse(low.catches(new Spot(3, 0, 0.8, 1.8, 0.3), TALL));
     }
 
+    /** Measure 12, as far as the shape decides it: who rolls is 0.6 tall, who crouches 1.5. */
+    @Test
+    void aHighSweepPassesOverWhoeverRolls() {
+        BlowShape high = BlowShape.cone(2, 120).above(1.2);
+        assertFalse(high.catches(new Spot(1, 0, 0, 0.6, 0.3), TALL));
+        assertFalse(high.catches(new Spot(1, 0, 0, 1.2, 0.3), TALL));
+        assertTrue(high.catches(new Spot(1, 0, 0, 1.5, 0.3), TALL));
+        assertTrue(high.catches(new Spot(1, 0, 0, 1.8, 0.3), TALL));
+        assertTrue(high.catches(new Spot(1, 0, 1.0, 1.8, 0.3), TALL));
+        assertTrue(BlowShape.cone(2, 120).catches(new Spot(1, 0, 0, 0.6, 0.3), TALL));
+    }
+
+    @Test
+    void itsLimitsAreKeptTogether() {
+        BlowShape band = BlowShape.cone(2, 120).above(1.2).upTo(1.6);
+        assertEquals(band, BlowShape.cone(2, 120).upTo(1.6).above(1.2));
+        assertEquals(1.2, band.from());
+        assertEquals(new BlowShape(BlowShape.Kind.CONE, 3, 120, 1.6, 1.2), band.withReach(3));
+        assertEquals(0, BlowShape.cone(2, 120).from());
+    }
+
     @Test
     void aLeapComesDownWhereItAimed() {
         Lunge leap = new Lunge(0.8, 0.4);
