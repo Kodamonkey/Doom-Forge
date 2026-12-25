@@ -30,6 +30,16 @@ base {
     archivesName = mod_id
 }
 
+// Minecraft falls back to English, not to Spanish, for a variant that has no file of its own.
+tasks.named('processResources') {
+    ['es_ar', 'es_cl', 'es_ec', 'es_mx', 'es_uy', 'es_ve'].each { variant ->
+        from('src/main/resources/assets/doomforge/lang/es_es.json') {
+            into 'assets/doomforge/lang'
+            rename { variant + '.json' }
+        }
+    }
+}
+
 // Development only: a second mod that plays DoomForge by itself (./gradlew runPlaytest). Not in the jar.
 sourceSets {
     playtest {

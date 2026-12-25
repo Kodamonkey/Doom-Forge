@@ -26,6 +26,7 @@ import dev.doomforge.sorcery.client.ClientSorcery;
 import dev.doomforge.stamina.Stamina;
 import java.util.List;
 import java.util.Set;
+import dev.doomforge.murk.MurkHeartBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -89,7 +90,9 @@ public final class ClientCombat {
             boolean canBreak = player.getMainHandItem().getItem().canAttackBlock(state, mc.level, pos, player)
                     && !player.blockActionRestricted(mc.level, pos, mc.gameMode.getPlayerMode());
             boolean breaksAtOnce = !state.isAir() && state.getDestroyProgress(player, mc.level, pos) >= 1.0F;
-            return !(canBreak && (breaksAtOnce || state.is(CombatWeapons.WEAPON_BREAKABLE)));
+            // A heart of the fog is broken with whatever won the fight for it; while it is guarded, the blows are for its guards.
+            boolean heart = state.getBlock() instanceof MurkHeartBlock && state.getValue(MurkHeartBlock.LOOK) != MurkHeartBlock.Look.AWAKE;
+            return !(canBreak && (breaksAtOnce || heart || state.is(CombatWeapons.WEAPON_BREAKABLE)));
         }
         return true;
     }

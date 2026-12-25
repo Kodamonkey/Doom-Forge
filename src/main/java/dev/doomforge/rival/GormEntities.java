@@ -2,7 +2,6 @@ package dev.doomforge.rival;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.gear.GearItems;
-import dev.doomforge.gear.GearTab;
 import dev.doomforge.rival.core.GormTuning;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -11,7 +10,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -33,17 +31,10 @@ public final class GormEntities {
     static void register(IEventBus modBus) {
         REGISTRY.register(modBus);
         modBus.addListener(GormEntities::onAttributes);
-        modBus.addListener(GormEntities::fillTab);
     }
 
     private static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(GORM.get(), Rival.attributes(GormTuning.defaults().body()).add(Attributes.KNOCKBACK_RESISTANCE, 1)
                 .add(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE, 1).build());
-    }
-
-    private static void fillTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey().equals(GearTab.TAB.getKey())) {
-            event.accept(EGG);
-        }
     }
 }

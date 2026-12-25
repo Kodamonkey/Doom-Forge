@@ -112,7 +112,7 @@ final class GuardianScenes {
     }
 
     List<Scene> all() {
-        List<Scene> all = new ArrayList<>(List.of(poses(), death(), items(), door(), blows(), runs(), hurts(), loses(), leaves(), saved(),
+        List<Scene> all = new ArrayList<>(List.of(poses(), death(), items(), door(), blows(), runs(), hurts(), loses(), leaves(), saved(), pit(),
                 wins(), duel()));
         for (RoomKind kind : List.of(RoomKind.GALLERY, RoomKind.BARRACKS, RoomKind.CRUCIBLE, RoomKind.TREASURE, RoomKind.JETS, RoomKind.PIT)) {
             all.add(company(kind));
@@ -969,6 +969,34 @@ final class GuardianScenes {
         }).at(220, () -> {
             t.shot("later");
             t.check("the pillars came back", whole(arena.pillars()) == 6, whole(arena.pillars()));
+            end();
+        });
+    }
+
+    /** Somebody has dug under the place where he sits. */
+    private Scene pit() {
+        double[] lowest = new double[1];
+        return hall("gorm-pit").at(0, () -> {
+            lowest[0] = 0;
+            t.server(p -> {
+                for (BlockPos at : BlockPos.betweenClosed(arena.centre().offset(-1, -2, -1), arena.centre().offset(1, -1, 1))) {
+                    p.serverLevel().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+                }
+                return null;
+            });
+            stand(in(-8, 0), in(0, 0), 0);
+        }).during(1, 200, () -> {
+            tough();
+            gorm = gorm == null ? he() : gorm;
+            if (gorm != null) {
+                lowest[0] = Math.min(lowest[0], t.server(p -> gorm.getY()) - arena.centre().getY());
+            }
+        }).at(60, () -> t.shot("pit")).at(201, () -> {
+            t.shot("out");
+            t.check("he fell into it", lowest[0] < -1.5, lowest[0]);
+            double now = t.server(p -> gorm.getY()) - arena.centre().getY();
+            t.check("and came out", now > -0.1, now);
+            t.check("nobody else will", state(arena.centre().below()).isSolid(), state(arena.centre().below()));
             end();
         });
     }

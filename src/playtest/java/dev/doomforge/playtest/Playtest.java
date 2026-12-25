@@ -97,7 +97,8 @@ final class Playtest {
     private static final Set<Ability> USUAL = EnumSet.complementOf(EnumSet.of(Ability.LONG_BREATH, Ability.ESSENCE_WELL));
     private static final int CLOSE_AFTER_TICKS = 60;
     private static final long CLOSE_WITHIN_MILLIS = 60_000;
-    private static final int GIVE_UP_AFTER_TICKS = 20 * 1500;
+    /** To open the world and close it, besides twice what the scenes last. */
+    private static final int SPARE_TICKS = 20 * 300;
     /** Opening a saved world may stop at a question nobody answers. */
     private static final int OPEN_WORLD_TICKS = 1200;
 
@@ -115,6 +116,7 @@ final class Playtest {
     private int warmUp;
     private int opening;
     private int total;
+    private long giveUpAfter = 2 * SPARE_TICKS;
     private volatile int current = -1;
     private int tick;
     private int waited;
@@ -149,8 +151,8 @@ final class Playtest {
             return;
         }
         try {
-            if (++total > GIVE_UP_AFTER_TICKS) {
-                check("the playtest finishes in time", false, "stuck at scene " + current);
+            if (++total > giveUpAfter) {
+                check("the playtest finishes in time", false, "stuck at scene " + (current + 1) + " of " + scenes.size());
                 finish();
             } else if (!started) {
                 start();
@@ -247,6 +249,8 @@ final class Playtest {
             }
         }
         keepShare(System.getProperty("doomforge.playtest.share", ""));
+        giveUpAfter = SPARE_TICKS + scenes.stream().mapToLong(s -> 2L * (s.lastTick() + SETTLE)
+                + s.waits.values().stream().mapToLong(Scene.Wait::atMostTicks).sum()).sum();
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);

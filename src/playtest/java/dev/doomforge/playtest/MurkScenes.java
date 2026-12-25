@@ -26,6 +26,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -54,7 +56,7 @@ final class MurkScenes {
 
     List<Scene> all() {
         return List.of(field(), edge(), inside(), night(), climb(), lantern(), breath(), death(), heart(),
-                heartLeftAlone(), heartNotWon(), heartWither(), settings(), early(), dwellers(), golden());
+                heartLeftAlone(), heartNotWon(), heartSaves(), heartWither(), settings(), early(), dwellers(), golden());
     }
 
     private Scene scene(String name) {
@@ -415,6 +417,7 @@ final class MurkScenes {
         }).at(108, () -> {
             t.check("and it opens", phase() == HeartRite.Phase.OPEN, phase());
             t.shot("e-open");
+            t.give(0, new ItemStack(Items.IRON_SWORD)); // With what won the fight.
             before = System.currentTimeMillis();
         }).at(125, () -> t.shot("f-open")).during(126, 260, () -> {
             if (t.server(p -> p.serverLevel().getBlockState(pos[0]).is(MurkBlocks.MURK_HEART))) {
@@ -498,6 +501,27 @@ final class MurkScenes {
     }
 
     /** Mobs that are missing, as after the game died in the middle of the fight, have not been killed. */
+    /** What has been killed stays killed for whoever leaves the world in the middle of a wave. */
+    private Scene heartSaves() {
+        return scene("murk-heart-saves").at(-11, () -> {
+            safe(true);
+            put(at(0, 0, 3), MurkBlocks.MURK_HEART.get().defaultBlockState());
+        }).at(45, () -> {
+            t.check("it woke up", phase() == HeartRite.Phase.FIGHT, phase());
+            t.server(p -> {
+                p.serverLevel().getChunkAt(at(0, 0, 3)).setUnsaved(false);
+                p.serverLevel().getEntity(heartAt(p).mobs().iterator().next()).kill();
+                return null;
+            });
+        }).at(80, () -> {
+            t.check("two are left", t.server(p -> heartAt(p).mobs().size()) == 2, t.server(p -> heartAt(p).mobs().size()));
+            t.check("and it will be saved", t.server(p -> p.serverLevel().getChunkAt(at(0, 0, 3)).isUnsaved()), "");
+            put(at(0, 0, 3), Blocks.AIR.defaultBlockState());
+            safe(false);
+            end();
+        });
+    }
+
     private Scene heartNotWon() {
         return scene("murk-heart-not-won").at(-11, () -> {
             safe(true);

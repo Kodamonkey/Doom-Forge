@@ -22,7 +22,7 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
  * One of the ruins that are a single drawing. It looks around its chunk for the flattest dry ground and gives up if
  * there is none, so no ruin hangs from a cliff or stands in the water.
  */
-public final class RuinStructure extends Structure {
+public final class RuinStructure extends Structure implements Standing {
     public static final MapCodec<RuinStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             settingsCodec(i),
             Codec.stringResolver(RuinStructure::name, RuinStructure::named).fieldOf("ruin").forGetter(s -> s.kind),
@@ -78,12 +78,24 @@ public final class RuinStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
-        if (!RuinConfig.structures()) {
-            return Optional.empty();
-        }
         // The neighbours are asked last: each of them has to look at its own ground.
         return site(context, FLAT).flatMap(middle -> settle(context, middle)).filter(middle -> !taken(context, middle)).map(middle -> new GenerationStub(middle, pieces -> pieces.addPiece(new RuinPiece(kind,
                 context.random().nextLong(), context.random().nextInt(4), middle))));
+    }
+
+    @Override
+    public Optional<GenerationStub> findValidGenerationPoint(GenerationContext context) {
+        return builds() ? whereItStands(context) : Optional.empty();
+    }
+
+    @Override
+    public boolean builds() {
+        return RuinConfig.structures();
+    }
+
+    @Override
+    public Optional<GenerationStub> whereItStands(GenerationContext context) {
+        return super.findValidGenerationPoint(context);
     }
 
     /** By another ruin if both would be too close, and by the rest wherever their land is. */

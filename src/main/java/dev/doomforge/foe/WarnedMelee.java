@@ -29,6 +29,7 @@ import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Makes a monster of Minecraft strike players with warned blows. Its own AI goes on choosing the target and walking up
@@ -51,6 +52,9 @@ final class WarnedMelee extends Goal {
     /** Where a monster of the Nether stops while it waits. */
     private static final double BRAIN_WAITS_AT = 4;
     private static final double BLAZE_MELEE = 3;
+    /** Blocks over the feet of its target from which a striking blaze comes down, and how fast. */
+    private static final double LOW = 0.5;
+    private static final double SINKS = -0.3;
     /** One chance in these per tick, as in Minecraft. */
     private static final int LEAP_CHANCE = 5;
     private static final int MELEE_PRIORITY = 4;
@@ -168,6 +172,7 @@ final class WarnedMelee extends Goal {
         boolean mine = Turns.ask(mob, player, near || strikes.busy());
         if (strikes.busy()) {
             root(false);
+            stayLow(player);
             return;
         }
         root(brain && !mine && distance < BRAIN_WAITS_AT && Turns.mustWait(mob, player));
@@ -254,6 +259,14 @@ final class WarnedMelee extends Goal {
             } else {
                 Root.WAITING.release(mob);
             }
+        }
+    }
+
+    /** A blaze goes up and down as it likes, but not away from the blow it has just announced. */
+    private void stayLow(ServerPlayer player) {
+        if (mob instanceof Blaze && mob.getY() > player.getY() + LOW) {
+            Vec3 motion = mob.getDeltaMovement();
+            mob.setDeltaMovement(motion.x, Math.min(motion.y, SINKS), motion.z);
         }
     }
 

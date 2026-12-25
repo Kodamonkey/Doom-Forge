@@ -36,12 +36,14 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class PathGuide implements GuideTargets {
     /** Ticks after which it says that it is still looking, and how often. */
     private static final int PATIENCE = 12;
+    /** Blocks within which asking again is still the same question. */
+    private static final int SAME_PLACE = 64;
 
     /** A step of the road: either the answer is there already or there is something to search. */
     private record Search(Step step, @Nullable PlaceSearch places, @Nullable Answer answer) {
     }
 
-    private record Asked(Search search, ServerPlayer player, ServerLevel level, Consumer<Answer> then, int since) {
+    private record Asked(Search search, ServerPlayer player, ServerLevel level, Consumer<Answer> then, BlockPos from, int since) {
         private boolean waits() {
             return player.isAlive() && !player.hasDisconnected() && player.level() == level;
         }
@@ -68,16 +70,21 @@ public final class PathGuide implements GuideTargets {
 
     @Override
     public void ask(ServerPlayer player, Consumer<Answer> then) {
-        Asked before = ASKED.remove(player.getUUID());
+        Search search = begin(player);
+        Asked before = ASKED.get(player.getUUID());
         if (before != null) {
+            if (search.answer == null && before.waits() && before.search.step.equals(search.step)
+                    && before.from.closerThan(player.blockPosition(), SAME_PLACE)) {
+                return; // It is on it already: starting again would only make it take longer.
+            }
+            ASKED.remove(player.getUUID());
             before.search.places.cancel();
         }
-        Search search = begin(player);
         if (search.answer != null) {
             then.accept(search.answer);
             return;
         }
-        Asked asked = new Asked(search, player, player.serverLevel(), then, player.server.getTickCount());
+        Asked asked = new Asked(search, player, player.serverLevel(), then, player.blockPosition(), player.server.getTickCount());
         ASKED.put(player.getUUID(), asked);
         look(asked);
     }

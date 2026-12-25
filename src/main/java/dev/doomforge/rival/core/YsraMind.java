@@ -10,6 +10,7 @@ public final class YsraMind extends ArcanistMind {
     private static final String FAN = "fan";
     /** She does not go away from somebody who is further than this, unless it has been long. */
     private static final double CHASED = 7;
+    private static final int PROVOKED_TICKS = 100;
 
     private final YsraTuning numbers;
     private float health = 1;
@@ -19,6 +20,8 @@ public final class YsraMind extends ArcanistMind {
     private boolean waits;
     private boolean ways = true;
     private long blinkAt;
+    /** Until when she remembers that whoever is down there still strikes her. */
+    private long provokedUntil;
 
     public YsraMind(YsraTuning numbers, Chance chance, long now) {
         super(numbers.arcanist(), chance, now);
@@ -66,12 +69,13 @@ public final class YsraMind extends ArcanistMind {
         dark = false;
         darkening = false;
         waits = false;
+        provokedUntil = 0;
         blinkAt = now + numbers.blink().everyMin();
     }
 
     @Override
     protected Plan decide(long now, Senses s) {
-        if (waits) return Plan.walk(Plan.Feet.STAND, 0, 0);
+        if (waits && !(s.sees() && now < provokedUntil)) return Plan.walk(Plan.Feet.STAND, 0, 0);
         if (!dark && health <= numbers.dark().from() && !s.shielded() && s.sees() && s.clear()) {
             return Plan.walk(Plan.Feet.STAND, 0, 0).strike(YsraBlows.dark(numbers));
         }
@@ -104,6 +108,7 @@ public final class YsraMind extends ArcanistMind {
 
     @Override
     public Answer answer(Hit hit, long now) {
+        provokedUntil = now + PROVOKED_TICKS;
         if (darkening) return Answer.LANDS;
         return stance() == Stance.FADING ? Answer.DODGED : super.answer(hit, now);
     }

@@ -130,7 +130,7 @@ final class SwornScenes {
 
     List<Scene> all() {
         return List.of(orenPoses(), orenBlows(), ysraPoses(), ysraBlows(), dies(true), dies(false), salutes(), chain(), ceremony(),
-                oathCosts(), courtesy(), alone(), fan(), without(), data(), saved(), duel(true), duel(false), towerBlinks(), towerDark(),
+                oathCosts(), courtesy(), alone(), fan(9), fan(1.8), without(), data(), saved(), duel(true), duel(false), towerBlinks(), towerDark(),
                 towerFall(), towerThrows(), story("sworn-story-bastion", RuinKind.FALLEN_BASTION, false),
                 story("sworn-story-tower", RuinKind.VEILED_TOWER, false),
                 story("sworn-land-bastion", RuinKind.FALLEN_BASTION, true), story("sworn-land-tower", RuinKind.VEILED_TOWER, true));
@@ -566,9 +566,10 @@ final class SwornScenes {
     }
 
     /** Three bolts, and room between them; those who stand still take one. */
-    private Scene fan() {
+    /** @param away blocks from her: however near, the three are one blow. */
+    private Scene fan(double away) {
         int[] most = new int[1];
-        return new Scene("sworn-fan").at(-10, () -> {
+        return new Scene(away < 5 ? "sworn-fan-near" : "sworn-fan").at(-10, () -> {
             begin();
             most[0] = 0;
             foe = t.server(p -> new Ysra(RivalEntities.YSRA.get(), p.serverLevel()) {
@@ -580,7 +581,7 @@ final class SwornScenes {
             });
         }).at(0, () -> {
             change(p -> {
-                foe.moveTo(t.x, t.y, t.z + 9, 180, 0);
+                foe.moveTo(t.x, t.y, t.z + away, 180, 0);
                 p.serverLevel().addFreshEntity(foe);
                 show(Rival.class, foe, "DRAWN", true);
             });
@@ -588,7 +589,7 @@ final class SwornScenes {
         }).at(5, () -> change(p -> Strikes.of(foe).start(YsraBlows.fan(SwornConfig.ysra()), p))).shots(t, 10, 18, 24, 27, 30)
                 .during(20, 45, () -> most[0] = Math.max(most[0], t.server(p -> p.serverLevel()
                         .getEntitiesOfClass(ArcaneBolt.class, p.getBoundingBox().inflate(30)).size()))).at(50, () -> {
-                    t.check("three bolts", most[0] == 3, most[0]);
+                    t.check("three bolts", away < 5 || most[0] == 3, most[0]);
                     t.check("only one of them reaches whoever stands still", hits.size() == 1
                             && Math.abs(hits.getFirst().amount() - 6.5) < 0.1, hits);
                 });
@@ -1035,11 +1036,17 @@ final class SwornScenes {
                     t.check("she waits, as she was", t.health(foe) <= 80 && t.server(p -> foe.mood()) == Mood.FIGHTING,
                             t.health(foe) + " " + t.server(p -> foe.mood()));
                     t.check("casting at nobody", t.server(p -> !Strikes.of(foe).busy()), "");
+                }).at(470, () -> {
+                    // The last of the stair, which she does not see: it took them more than what she remembers of others.
+                    change(p -> p.setNoGravity(true));
+                    go(centre().add(0, -3, 20), centre());
+                }).at(474, () -> {
+                    change(p -> p.setNoGravity(false));
                     enter(8);
-                }).during(332, 420, () -> {
+                }).during(475, 570, () -> {
                     tough();
                     over |= t.server(p -> Strikes.of(foe).busy());
-                }).at(421, () -> t.check("and goes on when they come back up", over && t.health(foe) <= 80, t.health(foe)));
+                }).at(571, () -> t.check("and goes on when they come back up", over && t.health(foe) <= 80, t.health(foe)));
     }
 
     /** A step does not take anybody over the rim; her Repulsion may, and it can be lived through. */
