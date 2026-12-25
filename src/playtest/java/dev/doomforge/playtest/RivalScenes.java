@@ -41,6 +41,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -57,9 +58,11 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 /** The knight, the arcanist and the revenge. */
@@ -110,9 +113,9 @@ final class RivalScenes {
     }
 
     List<Scene> all() {
-        return List.of(knightPoses(), arcanistPoses(), meets(), knightStrikes(), whiteGuard(), arcanistCasts(), ownBolt(),
-                undoes(), punishes(), farness(), unreachable(), leash(), revenge(), fall(), peaceful(), saved(), comes(),
-                items(), config(), duel("rival-duel-knight", false), duel("rival-duel-arcanist", true));
+        return List.of(knightPoses(), knightEyes(), arcanistPoses(), meets(), knightStrikes(), whiteGuard(), arcanistCasts(),
+                arcanistFar(), ownBolt(), undoes(), punishes(), farness(), lowFloor(), unreachable(), leash(), revenge(), fall(),
+                peaceful(), saved(), comes(), bar(), sharedBar(), items(), config(), duel("rival-duel-knight", false), duel("rival-duel-arcanist", true));
     }
 
     // What every scene needs.
@@ -290,6 +293,33 @@ final class RivalScenes {
         return scene.at(570, () -> t.check("the doll is a knight", foe instanceof RuneKnight, foe));
     }
 
+    /** What whoever fights it has before them when each blow is about to come: from the eyes, at sword range. */
+    private Scene knightEyes() {
+        KnightTuning k = KnightTuning.defaults();
+        List<Attack> attacks = new ArrayList<>();
+        KnightBlows.chain(k, 3).blows().forEach(b -> attacks.add(Attack.of(b)));
+        attacks.addAll(List.of(KnightBlows.strong(k, false), KnightBlows.thrust(k), KnightBlows.jab(k), KnightBlows.reply(k)));
+        Scene scene = new Scene("rival-poses-eyes").at(-10, () -> {
+            begin();
+            doll(true);
+            t.pitch = 4;
+        });
+        for (int i = 0; i < attacks.size(); i++) {
+            Attack attack = attacks.get(i);
+            String name = attack.blows().getFirst().id().replace("knight_", "");
+            int at = i * 50;
+            scene.at(at, () -> t.server(p -> {
+                foe.moveTo(t.x, t.y, t.z + 2.5, 180, 0);
+                mark.setPos(t.x, t.y, t.z);
+                show(foe, "DRAWN", true);
+                Strikes.of(foe).start(attack, mark);
+                return null;
+            })).at(at + attack.firstImpact() - 5, () -> t.shot(name + "-5"))
+                    .at(at + attack.firstImpact() - 2, () -> t.shot(name + "-2"));
+        }
+        return scene.at(attacks.size() * 50, () -> t.check("the doll is a knight", foe instanceof RuneKnight, foe));
+    }
+
     private Scene arcanistPoses() {
         ArcanistTuning a = ArcanistTuning.defaults();
         Scene scene = new Scene("rival-poses-arcanist").at(-10, () -> {
@@ -426,6 +456,35 @@ final class RivalScenes {
         });
     }
 
+    /** Beyond the 12 blocks at which others give up a blow it is still where it likes to be, and its spells are finished. */
+    private Scene arcanistFar() {
+        List<Integer> begun = new ArrayList<>();
+        return new Scene("rival-arcanist-far").at(-10, () -> {
+            begin();
+            begun.clear();
+            t.pitch = 0;
+        }).at(0, () -> foe = rival(RivalEntities.RENEGADE_ARCANIST.get(), 13, 0)).during(1, 330, () -> {
+            tough();
+            if (t.server(p -> foe.mood()) != Mood.FIGHTING) {
+                return;
+            }
+            nearest = Math.min(nearest, t.server(p -> foe.distanceTo(p)));
+            boolean busy = t.server(p -> Strikes.of(foe).busy());
+            if (busy && !over) {
+                begun.add(clockIn());
+                if (begun.size() < 4) {
+                    t.shot("spell" + begun.size());
+                }
+            }
+            over = busy;
+        }).at(331, () -> {
+            long landed = hits.stream().filter(h -> h.by() == foe).count();
+            t.check("it stays further than 12 blocks", nearest > 12, nearest);
+            t.check("and every spell it begins reaches whoever stands still", landed >= 3 && begun.size() - landed <= 1,
+                    begun.size() + " begun, " + landed + " landed");
+        });
+    }
+
     /** The player's Aegis sends its bolt back, and it hurts. */
     private Scene ownBolt() {
         return new Scene("rival-own-bolt").at(-10, () -> {
@@ -557,6 +616,60 @@ final class RivalScenes {
             t.check("it neither strikes nor heals", since == 0 && t.health(foe) == 50, since + " " + t.health(foe));
             t.release(SorceryKeys.FARNESS);
         });
+    }
+
+    private static final List<String> FLOORS = List.of("path", "farmland", "slabs", "soul sand", "mud", "shallow water", "shore");
+
+    private static BlockState floor(String name, int dx) {
+        return switch (name) {
+            case "path" -> Blocks.DIRT_PATH.defaultBlockState();
+            case "farmland" -> Blocks.FARMLAND.defaultBlockState();
+            case "slabs" -> Blocks.STONE_SLAB.defaultBlockState();
+            case "soul sand" -> Blocks.SOUL_SAND.defaultBlockState();
+            case "mud" -> Blocks.MUD.defaultBlockState();
+            case "shallow water" -> Blocks.WATER.defaultBlockState();
+            // Lanes of two blocks between ditches of one: there is always water at hand.
+            default -> Math.floorMod(dx, 3) == 2 ? Blocks.WATER.defaultBlockState() : Blocks.STONE.defaultBlockState();
+        };
+    }
+
+    /** Ground lower than a whole block, or beside water, is ground too: it makes room as anywhere else. */
+    private Scene lowFloor() {
+        Map<BlockPos, BlockState> old = new java.util.HashMap<>();
+        Scene scene = new Scene("rival-low-floor").at(-10, () -> {
+            begin();
+            old.clear();
+            t.orbit(60, 20, 9);
+        });
+        for (int i = 0; i < FLOORS.size(); i++) {
+            String name = FLOORS.get(i);
+            int at = i * 110;
+            scene.at(at, () -> {
+                t.server(p -> {
+                    BlockPos feet = BlockPos.containing(t.x, t.y, t.z);
+                    BlockPos.betweenClosed(feet.offset(-9, -1, -5), feet.offset(9, -1, 16)).forEach(b -> {
+                        old.putIfAbsent(b.immutable(), p.serverLevel().getBlockState(b));
+                        p.serverLevel().setBlock(b, floor(name, b.getX() - feet.getX()), 2);
+                    });
+                    p.teleportTo(p.serverLevel(), t.x, t.y, t.z, 0, 0);
+                    p.setHealth(20);
+                    return null;
+                });
+                foe = rival(RivalEntities.RENEGADE_ARCANIST.get(), 4, 0);
+            }).during(at + 1, at + 104, this::tough).at(at + 90, () -> t.shot(name.replace(' ', '-'))).at(at + 105, () -> {
+                double went = t.server(p -> foe.getZ() - t.z - 4);
+                t.check("it makes room on " + name, went > (name.equals("shallow water") ? 1.5 : 2.5), went);
+                t.server(p -> {
+                    p.serverLevel().getEntitiesOfClass(ArcaneBolt.class, p.getBoundingBox().inflate(40)).forEach(Entity::discard);
+                    foe.discard();
+                    return null;
+                });
+            });
+        }
+        return scene.at(FLOORS.size() * 110, () -> t.server(p -> {
+            old.forEach((b, state) -> p.serverLevel().setBlock(b, state, 2));
+            return null;
+        }));
     }
 
     /** From the top of a tower nobody wins: it covers itself, leaves and heals. */
@@ -799,6 +912,104 @@ final class RivalScenes {
             t.check("but not beside a torch", !t.server(p -> RivalSpawner.fits(p.serverLevel(), at)), "");
             t.server(p -> p.serverLevel().setBlockAndUpdate(at.east(), Blocks.AIR.defaultBlockState()));
         });
+    }
+
+    private static java.util.Collection<ServerPlayer> watching(Rival of) {
+        try {
+            var bar = Rival.class.getDeclaredField("bar");
+            bar.setAccessible(true);
+            return List.copyOf(((ServerBossEvent) bar.get(of)).getPlayers());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Its health and its posture on the screen, at the distance where it is hit; and those of another one, with its own colour. */
+    private Scene bar() {
+        Rival[] other = new Rival[1];
+        return new Scene("rival-bar").at(-10, () -> {
+            begin();
+            t.pitch = 0;
+        }).at(0, () -> foe = rival(RivalEntities.RUNE_KNIGHT.get(), 2.4, 0)).during(1, 170, () -> {
+            tough();
+            t.server(p -> {
+                Strikes.of(foe).cut();
+                foe.moveTo(t.x, t.y, t.z + 2.4, 180, 0);
+                return null;
+            });
+        }).at(50, () -> t.shot("whole")).at(52, () -> t.server(p -> {
+            foe.setHealth(foe.getMaxHealth() * 0.7f);
+            foe.onParried(p);
+            return null;
+        })).at(56, () -> t.shot("parried")).at(70, () -> t.shot("parried-later")).at(72, () -> t.server(p -> {
+            foe.setHealth(foe.getMaxHealth() * 0.35f);
+            for (int i = 0; i < 6 && mind(foe).stance() != Stance.BROKEN; i++) {
+                foe.onParried(p);
+            }
+            return null;
+        })).at(76, () -> t.shot("broken")).at(80, () -> t.shot("broken2")).at(81, () -> t.orbit(150, 8, 5))
+                .at(84, () -> t.shot("outside")).at(85, () -> {
+                    t.view(net.minecraft.client.CameraType.FIRST_PERSON);
+                    t.server(p -> {
+                        other[0] = new RuneKnight(RivalEntities.RUNE_KNIGHT.get(), p.serverLevel()) {
+                            @Override
+                            protected net.minecraft.world.BossEvent.BossBarColor barColor() {
+                                return net.minecraft.world.BossEvent.BossBarColor.PURPLE;
+                            }
+
+                            @Override
+                            protected net.minecraft.world.BossEvent.BossBarOverlay barOverlay() {
+                                return net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_6;
+                            }
+                        };
+                        other[0].setCustomName(net.minecraft.network.chat.Component.literal("Another one"));
+                        other[0].moveTo(t.x + 3, t.y, t.z + 6, 180, 0);
+                        p.serverLevel().addFreshEntity(other[0]);
+                        other[0].setTarget(p);
+                        return null;
+                    });
+                }).at(130, () -> t.server(p -> {
+                    other[0].setHealth(other[0].getMaxHealth() * 0.6f);
+                    other[0].onParried(p);
+                    return null;
+                })).at(134, () -> t.shot("two")).at(136, () -> t.interfaceScale(3)).at(140, () -> t.shot("two-big"))
+                .at(171, () -> t.check("whoever fights them has both bars",
+                        t.server(p -> watching(foe).contains(p) && watching(other[0]).contains(p)), ""));
+    }
+
+    /** Two against one: whoever is not its target fights it too. */
+    private Scene sharedBar() {
+        FakePlayer[] other = new FakePlayer[1];
+        return new Scene("rival-shared-bar").at(-10, this::begin).at(0, () -> {
+            foe = rival(RivalEntities.RUNE_KNIGHT.get(), 5, 0);
+            t.server(p -> {
+                other[0] = new FakePlayer(p.serverLevel(), new com.mojang.authlib.GameProfile(
+                        UUID.fromString("0d00f0a6-0000-4000-8000-000000000003"), "Second"));
+                other[0].moveTo(t.x, t.y, t.z - 7, 0, 0);
+                p.serverLevel().addNewPlayer(other[0]);
+                return null;
+            });
+        }).during(1, 60, this::tough).at(10, () -> t.server(p -> {
+            foe.setLastHurtByMob(p); // It answers the first one, and stays with them.
+            return null;
+        })).at(50, () -> {
+            t.check("who only looks on has no bar", t.server(p -> watching(foe).size() == 1 && watching(foe).contains(p)),
+                    t.server(p -> watching(foe)));
+            t.server(p -> {
+                other[0].moveTo(foe.getX(), foe.getY(), foe.getZ() + 2, 180, 0);
+                foe.invulnerableTime = 0;
+                foe.hurt(p.damageSources().playerAttack(other[0]), 1);
+                return null;
+            });
+        }).at(52, () -> {
+            t.check("it is still after the first one", t.server(p -> foe.getTarget() == p), t.server(p -> foe.getTarget()));
+            t.check("who hits it has the bar all the same", t.server(p -> watching(foe).contains(other[0])),
+                    t.server(p -> watching(foe)));
+        })
+                .at(60, () -> t.server(p -> {
+                    other[0].discard();
+                    return null;
+                }));
     }
 
     private Scene items() {

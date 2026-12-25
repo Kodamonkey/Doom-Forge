@@ -20,8 +20,8 @@ public final class RivalPoses {
         register(KnightBlows.SLASH_1, // Over the right shoulder, and down to the left hip.
                 pose(-10, 42, 0, 0,   -122, 14, 0, 52,   -48, 26, 0, 60,   129, -94, 0,   -4, 4, 3, 1.5F),
                 pose(20, -46, 0, 4,   -62, -62, 0, 12,   18, 0, -22, 30,   154, -90, 0,   -5, 6, 3, 2.5F));
-        register(KnightBlows.SLASH_2, // From the left hip, level and back to the right.
-                pose(8, -48, 0, 0,   -62, -66, 0, 50,   -30, 20, 0, 70,   59, -163, 0,   -4, 5, 3, 2),
+        register(KnightBlows.SLASH_2, // From the left hip, level and back to the right. The whole blade out to its left.
+                pose(8, -34, 0, 0,   -66, -58, 0, 30,   -20, 10, -20, 60,   90, -40, 0,   -4, 5, 3, 2),
                 pose(8, 44, 0, 0,   -84, 44, 0, 8,   22, 0, -30, 34,   60, -66, 0,   -5, 6, 3, 2));
         register(KnightBlows.SLASH_3, // Both hands high, and straight down.
                 pose(-18, 6, 0, 6,   -158, -18, 0, 34,   -156, 22, 0, 38,   79, -16, 0,   -4, 4, 3, 1),
