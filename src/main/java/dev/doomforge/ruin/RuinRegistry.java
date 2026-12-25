@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.material.MapColor;
@@ -29,6 +30,8 @@ public final class RuinRegistry {
             DeferredRegister.create(Registries.STRUCTURE_TYPE, DoomForge.MOD_ID);
     private static final DeferredRegister<StructurePieceType> PIECES =
             DeferredRegister.create(Registries.STRUCTURE_PIECE, DoomForge.MOD_ID);
+    private static final DeferredRegister<PlacementModifierType<?>> PLACEMENTS =
+            DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, DoomForge.MOD_ID);
 
     /**
      * No item on purpose: an ember trap without a plan does nothing. Solid although one walks through it: otherwise
@@ -72,6 +75,8 @@ public final class RuinRegistry {
             STRUCTURES.register("ruin", () -> () -> RuinStructure.CODEC);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> RUIN_PIECE =
             PIECES.register("ruin", () -> (StructurePieceType.ContextlessType) RuinPiece::new);
+    public static final DeferredHolder<PlacementModifierType<?>, PlacementModifierType<ClearOfRuins>> CLEAR_OF_RUINS =
+            PLACEMENTS.register("clear_of_ruins", () -> () -> ClearOfRuins.CODEC);
 
     private static final DeferredItem<?>[] SHOWN = {
         ITEMS.registerSimpleBlockItem(DARK_IRON), ITEMS.registerSimpleBlockItem(EMBER_RUNES),
@@ -95,6 +100,7 @@ public final class RuinRegistry {
         BLOCK_ENTITIES.register(modBus);
         STRUCTURES.register(modBus);
         PIECES.register(modBus);
+        PLACEMENTS.register(modBus);
         modBus.addListener(RuinRegistry::onCreativeTab);
     }
 
