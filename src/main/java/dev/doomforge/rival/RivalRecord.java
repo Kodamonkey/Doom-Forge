@@ -3,6 +3,7 @@ package dev.doomforge.rival;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.doomforge.DoomForge;
+import dev.doomforge.path.Deeds;
 import dev.doomforge.progress.core.EmberSource;
 import dev.doomforge.rival.core.SpawnRule;
 import io.netty.buffer.ByteBuf;
@@ -79,6 +80,7 @@ public record RivalRecord(Map<String, Integer> victories, long lastCame) {
         Map<String, Integer> more = new HashMap<>(old.victories);
         more.merge(key(kind), 1, Integer::sum);
         player.setData(DATA, new RivalRecord(more, old.lastCame));
+        Deeds.look(player);
     }
 
     static void came(ServerPlayer player, long now) {

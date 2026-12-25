@@ -1,9 +1,10 @@
 package dev.doomforge.progress;
 
+import dev.doomforge.path.Hints;
+import dev.doomforge.path.core.Hint;
 import dev.doomforge.progress.net.SparkPayload;
 import java.util.List;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +21,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** An ember that does not cool: it throws a spark towards what comes next. Where that is, {@link Progress#guide} says. */
 public final class GuideEmberItem extends Item {
+    /** This near there is nothing left to point at, and the mark goes away. */
+    public static final int ARRIVED = 28;
     private static final int COOLDOWN_TICKS = 40;
 
     public GuideEmberItem(Properties properties) {
@@ -36,26 +39,35 @@ public final class GuideEmberItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
+    /** Where it points may take a moment to know. */
     private static void throwSpark(ServerPlayer player) {
-        GuideTargets.Answer answer = Progress.guide().next(player);
+        Progress.guide().ask(player, answer -> point(player, answer));
+    }
+
+    private static void point(ServerPlayer player, GuideTargets.Answer answer) {
         GlobalPos target = answer.target();
-        ProgressAttachments.of(player).setLastSpark(target);
+        // Its height is rarely known before getting there, so it does not count.
+        long blocks = target == null ? 0 : Math.round(Math.hypot(target.pos().getX() + 0.5 - player.getX(),
+                target.pos().getZ() + 0.5 - player.getZ()));
+        boolean elsewhere = target != null && target.dimension() != player.level().dimension();
+        boolean here = target != null && !elsewhere && blocks <= ARRIVED;
+        ProgressAttachments.of(player).setLastSpark(here ? null : target);
         ProgressAttachments.sync(player);
-        if (target == null || target.dimension() != player.level().dimension()) {
+        if (target == null || elsewhere) {
             player.displayClientMessage(target == null ? answer.text()
                     : Component.translatable("guide.doomforge.elsewhere", answer.text()), true);
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIRE_EXTINGUISH,
                     SoundSource.PLAYERS, 0.4F, 1.4F);
             return;
         }
-        BlockPos pos = target.pos();
-        // Its height is rarely known before getting there, so it does not count.
-        long blocks = Math.round(Math.hypot(pos.getX() + 0.5 - player.getX(), pos.getZ() + 0.5 - player.getZ()));
-        player.displayClientMessage(Component.translatable("guide.doomforge.distance", answer.text(), blocks)
-                .withStyle(ChatFormatting.GOLD), true);
+        player.displayClientMessage((here ? Component.translatable("guide.doomforge.here", answer.text())
+                : Component.translatable("guide.doomforge.distance", answer.text(), blocks)).withStyle(ChatFormatting.GOLD), true);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIRECHARGE_USE,
                 SoundSource.PLAYERS, 0.5F, 1.6F);
-        PacketDistributor.sendToPlayer(player, new SparkPayload(pos));
+        PacketDistributor.sendToPlayer(player, new SparkPayload(target.pos()));
+        if (!here) {
+            Hints.give(player, Hint.MAP);
+        }
     }
 
     @Override

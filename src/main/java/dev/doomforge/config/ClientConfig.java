@@ -10,6 +10,7 @@ public final class ClientConfig {
     private static final boolean DEFAULT_SHOW_ESSENCE = true;
     private static final boolean DEFAULT_SHOW_THREATS = true;
     private static final boolean DEFAULT_SHOW_STREAK = true;
+    private static final boolean DEFAULT_SHOW_HINTS = true;
     private static final boolean DEFAULT_RESPONSIVE_GROUND = true;
     private static final boolean DEFAULT_RESPONSIVE_AIR = true;
     private static final boolean DEFAULT_SHOULDER_CAMERA = true;
@@ -18,6 +19,7 @@ public final class ClientConfig {
     private static final ModConfigSpec.BooleanValue SHOW_ESSENCE_BAR;
     private static final ModConfigSpec.BooleanValue SHOW_THREATS;
     private static final ModConfigSpec.BooleanValue SHOW_STREAK;
+    private static final ModConfigSpec.BooleanValue SHOW_HINTS;
     private static final ModConfigSpec.BooleanValue RESPONSIVE_GROUND_MOVEMENT;
     private static final ModConfigSpec.BooleanValue RESPONSIVE_AIR_MOVEMENT;
     private static final ModConfigSpec.BooleanValue SHOULDER_CAMERA;
@@ -38,6 +40,9 @@ public final class ClientConfig {
         SHOW_STREAK = b
                 .comment("Show the hits in a row that charge the critical, beside the stamina bar.")
                 .define("showStreak", DEFAULT_SHOW_STREAK);
+        SHOW_HINTS = b
+                .comment("Show a few short pieces of advice, each only once, when they are of use.")
+                .define("showHints", DEFAULT_SHOW_HINTS);
         b.pop();
         b.push("movement");
         RESPONSIVE_GROUND_MOVEMENT = b
@@ -79,6 +84,10 @@ public final class ClientConfig {
 
     public static boolean showStreak() {
         return SPEC.isLoaded() ? SHOW_STREAK.get() : DEFAULT_SHOW_STREAK;
+    }
+
+    public static boolean showHints() {
+        return SPEC.isLoaded() ? SHOW_HINTS.get() : DEFAULT_SHOW_HINTS;
     }
 
     public static boolean responsiveGroundMovement() {

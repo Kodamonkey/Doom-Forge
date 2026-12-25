@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/ability",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.full_temper"
+    },
+    "description": {
+      "translate": "advancement.doomforge.full_temper.about"
+    },
+    "icon": {
+      "id": "doomforge:vesperite_ingot"
+    },
+    "frame": "goal",
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "full_temper"
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/ability",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.bolt_returned"
+    },
+    "description": {
+      "translate": "advancement.doomforge.bolt_returned.about"
+    },
+    "icon": {
+      "id": "minecraft:spectral_arrow"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "bolt_returned"
+      }
+    }
+  }
+}

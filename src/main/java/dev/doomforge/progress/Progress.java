@@ -1,5 +1,6 @@
 package dev.doomforge.progress;
 
+import dev.doomforge.path.Deeds;
 import dev.doomforge.progress.core.EmberSource;
 import dev.doomforge.progress.core.Seal;
 import dev.doomforge.progress.net.NoticePayload;
@@ -12,7 +13,8 @@ import net.minecraft.world.entity.player.Player;
 
 /** What a player has achieved. Kept on death. */
 public final class Progress {
-    private static GuideTargets guide = new NearestForge();
+    private static GuideTargets guide =
+            player -> GuideTargets.Answer.nothing(Component.translatable("guide.doomforge.no_structures"));
     private static DeepGate gate = new DeepGate() {
     };
 
@@ -26,6 +28,7 @@ public final class Progress {
             return;
         }
         ProgressAttachments.sync(player);
+        Deeds.look(player);
         NoticePayload.send(player, NoticePayload.Kind.EMBER,
                 Component.translatable(embers == 1 ? "notice.doomforge.ember" : "notice.doomforge.embers", embers),
                 Component.translatable("notice.doomforge.ember.detail"));
@@ -39,6 +42,7 @@ public final class Progress {
             return;
         }
         ProgressAttachments.sync(player);
+        Deeds.look(player);
         NoticePayload.send(player, NoticePayload.Kind.SEAL,
                 Component.translatable("notice.doomforge.seal", sealName(seal)),
                 progress.state().doorOpen() ? Component.translatable("notice.doomforge.seal.all")

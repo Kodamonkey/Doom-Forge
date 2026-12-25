@@ -2,6 +2,8 @@ package dev.doomforge.progress;
 
 import dev.doomforge.config.ProgressConfig;
 import dev.doomforge.gear.GearItems;
+import dev.doomforge.path.Deeds;
+import dev.doomforge.path.core.Deed;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.progress.core.Purchase;
 import dev.doomforge.progress.core.Tempering;
@@ -87,7 +89,10 @@ public final class ForgeRequests {
         // Also when refused: whatever this client believed was wrong.
         ProgressAttachments.sync(player);
         switch (result) {
-            case OK -> sound(player, SoundEvents.ANVIL_USE, 0.6F, 1.1F);
+            case OK -> {
+                sound(player, SoundEvents.ANVIL_USE, 0.6F, 1.1F);
+                Deeds.look(player);
+            }
             case OWNED -> {
             }
             case LOCKED -> refuse(player, "refused.doomforge.locked");
@@ -119,6 +124,9 @@ public final class ForgeRequests {
         }
         inventory.setItem(slot, Tempers.at(weapon, level + 1));
         inventory.setChanged();
+        if (level + 1 >= Tempering.MAX_LEVEL) {
+            Deeds.done(player, Deed.FULL_TEMPER);
+        }
         sound(player, SoundEvents.SMITHING_TABLE_USE, 1.0F, 0.8F + level * 0.08F);
         sound(player, SoundEvents.ANVIL_USE, 0.5F, 0.8F + level * 0.08F);
     }

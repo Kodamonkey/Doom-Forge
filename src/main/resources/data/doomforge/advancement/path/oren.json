@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/forge",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.oren"
+    },
+    "description": {
+      "translate": "advancement.doomforge.oren.about"
+    },
+    "icon": {
+      "id": "doomforge:oath"
+    },
+    "frame": "goal",
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "oren"
+      }
+    }
+  }
+}

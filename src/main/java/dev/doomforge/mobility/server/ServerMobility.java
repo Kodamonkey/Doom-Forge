@@ -25,6 +25,8 @@ import dev.doomforge.mobility.core.RejectReason;
 import dev.doomforge.mobility.core.Wall;
 import dev.doomforge.mobility.core.WallJump;
 import dev.doomforge.mobility.net.MobilityRejectedPayload;
+import dev.doomforge.path.Deeds;
+import dev.doomforge.path.core.Deed;
 import dev.doomforge.stamina.Stamina;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -97,8 +99,14 @@ public final class ServerMobility {
                         player.getX() - clean.x() * 0.6, player.getY() + 0.5, player.getZ() - clean.z() * 0.6,
                         8, 0.2, 0.3, 0.2, 0.02);
             }
-            case WALL_JUMP -> kickOff(player, facts.wall());
-            case GLIDE -> sound(player, SoundEvents.PHANTOM_FLAP, 0.5F, 0.7F);
+            case WALL_JUMP -> {
+                kickOff(player, facts.wall());
+                Deeds.done(player, Deed.WALL_JUMP);
+            }
+            case GLIDE -> {
+                sound(player, SoundEvents.PHANTOM_FLAP, 0.5F, 0.7F);
+                Deeds.done(player, Deed.GLIDE);
+            }
             case PLUNGE -> ServerPlunge.start(player, fallen);
         }
         return decision;

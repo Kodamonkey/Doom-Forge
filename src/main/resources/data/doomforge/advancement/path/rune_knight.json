@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/critical",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.rune_knight"
+    },
+    "description": {
+      "translate": "advancement.doomforge.rune_knight.about"
+    },
+    "icon": {
+      "id": "doomforge:rune_sword"
+    },
+    "frame": "task",
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "rune_knight"
+      }
+    }
+  }
+}

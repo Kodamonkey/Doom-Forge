@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.doomforge.config.RuinConfig;
 import dev.doomforge.murk.MurkSpawns;
+import dev.doomforge.path.ClearedPlaces;
 import dev.doomforge.progress.ProgressRegistry;
 import dev.doomforge.rival.Arena;
 import dev.doomforge.rival.Guardian;
@@ -109,6 +110,11 @@ public final class EmberTrapEntity extends BlockEntity {
         return clock.phase();
     }
 
+    /** Where its guardian fights, if it keeps one. */
+    public Optional<Arena> arena() {
+        return Optional.ofNullable(arena);
+    }
+
     /** Who came out of it and has to die before it is spent, if it keeps a guardian and that one is out. */
     public Optional<UUID> guardian() {
         return Optional.ofNullable(guardian);
@@ -149,10 +155,24 @@ public final class EmberTrapEntity extends BlockEntity {
     /** What it looks like follows what it is. */
     private void settle() {
         setChanged();
+        remember();
         if (level != null) {
             level.setBlock(worldPosition, getBlockState().setValue(EmberTrapBlock.LOOK,
                     EmberTrapBlock.Look.of(clock.phase())), Block.UPDATE_ALL);
         }
+    }
+
+    /** Also when it is loaded, for those spent before anybody kept count. */
+    private void remember() {
+        if (arena != null && clock.phase() == Phase.SPENT && !plan.groups().isEmpty() && level instanceof ServerLevel here) {
+            ClearedPlaces.spent(here, plan.groups().getFirst().kind(), worldPosition);
+        }
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        remember();
     }
 
     private static boolean fights(ServerPlayer player) {

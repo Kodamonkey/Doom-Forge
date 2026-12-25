@@ -48,6 +48,12 @@ final class WaitingRivals extends SavedData {
         tell(dead);
     }
 
+    /** Whether this rival killed them and was waiting for them. */
+    boolean awaits(UUID rival, ServerPlayer player) {
+        Entry entry = waiting.get(rival);
+        return entry != null && entry.players.contains(player.getUUID());
+    }
+
     /** It has been defeated, or is gone in any other way. */
     void forget(MinecraftServer server, UUID rival) {
         Entry gone = waiting.remove(rival);

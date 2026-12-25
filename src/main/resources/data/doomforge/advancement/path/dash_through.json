@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/parry",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.dash_through"
+    },
+    "description": {
+      "translate": "advancement.doomforge.dash_through.about"
+    },
+    "icon": {
+      "id": "minecraft:feather"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "dash_through"
+      }
+    }
+  }
+}

@@ -6,10 +6,12 @@ import dev.doomforge.progress.core.Seal;
 import dev.doomforge.progress.net.NoticePayload;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -21,9 +23,14 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 final class Notices {
     private static final int LIFE_TICKS = 76;
     private static final int FADE_TICKS = 10;
+    /** Advice takes longer to read than news, and waits until there are none. */
+    private static final int HINT_TICKS = 170;
+    private static final int HINT_WIDTH = 230;
     private static final Deque<NoticePayload> WAITING = new ArrayDeque<>();
+    private static final Deque<NoticePayload> HINTS = new ArrayDeque<>();
     private static final Ui HUD = new Ui();
     private static int age;
+    private static int hintAge;
 
     private Notices() {
     }
@@ -35,14 +42,20 @@ final class Notices {
     }
 
     static void add(NoticePayload notice) {
-        WAITING.add(notice);
+        (notice.kind() == NoticePayload.Kind.HINT ? HINTS : WAITING).add(notice);
     }
 
-    /** They wait while something else covers the view. */
-    static void tick(boolean seen) {
-        if (seen && !WAITING.isEmpty() && ++age >= LIFE_TICKS) {
-            WAITING.remove();
-            age = 0;
+    /** They wait while something else covers the view. The forge's screen shows the news, but not the advice. */
+    static void tick(boolean clear, boolean atForge) {
+        if ((clear || atForge) && !WAITING.isEmpty()) {
+            hintAge = 0; // Whatever was being read begins again after this.
+            if (++age >= LIFE_TICKS) {
+                WAITING.remove();
+                age = 0;
+            }
+        } else if (clear && !HINTS.isEmpty() && ++hintAge >= HINT_TICKS) {
+            HINTS.remove();
+            hintAge = 0;
         }
     }
 
@@ -57,12 +70,14 @@ final class Notices {
 
     static void clear() {
         WAITING.clear();
+        HINTS.clear();
         age = 0;
+        hintAge = 0;
     }
 
     private static void renderHud(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (WAITING.isEmpty() || mc.options.hideGui || mc.screen != null || mc.player == null) {
+        if (WAITING.isEmpty() && HINTS.isEmpty() || mc.options.hideGui || mc.screen != null || mc.player == null) {
             return;
         }
         HUD.graphics = graphics;
@@ -71,7 +86,11 @@ final class Notices {
         HUD.height = graphics.guiHeight();
         HUD.partial = delta.getGameTimeDeltaPartialTick(false);
         HUD.time = mc.player.tickCount + HUD.partial;
-        render(HUD, HUD.height / 6);
+        if (WAITING.isEmpty()) {
+            renderHint(HUD, HUD.height / 6);
+        } else {
+            render(HUD, HUD.height / 6);
+        }
     }
 
     /** The one whose turn it is, with its top at {@code y}. */
@@ -105,6 +124,25 @@ final class Notices {
         ui.graphics.setColor(1, 1, 1, 1);
         ui.big(notice.title(), x, y + art + 3, titleScale(ui, notice), Ui.withAlpha(Ui.GOLD, alpha));
         ui.centred(notice.detail(), x, y + art + 23, Ui.withAlpha(Ui.BONE, alpha));
+        ui.graphics.pose().popPose();
+    }
+
+    /** What it is about and one or two lines, small: it must not stand between the player and an enemy. */
+    private static void renderHint(Ui ui, int y) {
+        NoticePayload hint = HINTS.element();
+        float alpha = alpha(hintAge + ui.partial, HINT_TICKS);
+        if (alpha < 0.05F) {
+            return;
+        }
+        int x = ui.width / 2;
+        int most = Math.min(HINT_WIDTH, ui.width - 40);
+        List<FormattedCharSequence> lines = ui.font.split(hint.detail(), most);
+        int text = lines.stream().mapToInt(ui.font::width).max().orElse(0);
+        ui.graphics.pose().pushPose();
+        ui.graphics.pose().translate(0, 0, 250);
+        renderBand(ui, x, y, Math.min(x - 2, Math.max(text, ui.font.width(hint.title())) / 2 + 60), 19 + lines.size() * Ui.LINE, alpha);
+        ui.centred(hint.title(), x, y + 5, Ui.withAlpha(Ui.GOLD, alpha));
+        ui.centredParagraph(hint.detail(), x, y + 17, most, Ui.withAlpha(Ui.BONE, alpha));
         ui.graphics.pose().popPose();
     }
 
@@ -146,7 +184,10 @@ final class Notices {
     }
 
     private static float alpha(Ui ui) {
-        float t = age + ui.partial;
-        return Math.min(1, Math.min(t / FADE_TICKS, (LIFE_TICKS - t) / FADE_TICKS));
+        return alpha(age + ui.partial, LIFE_TICKS);
+    }
+
+    private static float alpha(float t, int life) {
+        return Math.min(1, Math.min(t / FADE_TICKS, (life - t) / FADE_TICKS));
     }
 }

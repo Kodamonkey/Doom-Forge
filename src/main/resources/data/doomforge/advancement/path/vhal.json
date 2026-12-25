@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/deep_forge",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.vhal"
+    },
+    "description": {
+      "translate": "advancement.doomforge.vhal.about"
+    },
+    "icon": {
+      "id": "doomforge:last_blade"
+    },
+    "frame": "challenge",
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "vhal"
+      }
+    }
+  }
+}

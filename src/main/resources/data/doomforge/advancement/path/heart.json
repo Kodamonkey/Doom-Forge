@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/forge",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.heart"
+    },
+    "description": {
+      "translate": "advancement.doomforge.heart.about"
+    },
+    "icon": {
+      "id": "doomforge:murk_heart"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "heart"
+      }
+    }
+  }
+}

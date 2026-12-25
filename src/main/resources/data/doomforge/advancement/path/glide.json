@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/wall_jump",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.glide"
+    },
+    "description": {
+      "translate": "advancement.doomforge.glide.about"
+    },
+    "icon": {
+      "id": "doomforge:ash"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "glide"
+      }
+    }
+  }
+}

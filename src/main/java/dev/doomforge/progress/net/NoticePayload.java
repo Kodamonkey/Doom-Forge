@@ -12,11 +12,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Server to client: something worth telling this player. {@code REFUSED} is the answer to what they just asked
- * for at a forge, in {@code title}. {@code kind} is null when the wire value was out of range.
+ * for at a forge, in {@code title}. {@code HINT} is advice, told lower than the rest. {@code kind} is null when the wire value was out of range.
  */
 public record NoticePayload(Kind kind, Component title, Component detail) implements CustomPacketPayload {
     /** Sent by ordinal: only ever append values. */
-    public enum Kind { EMBER, SEAL, FORGE, PATH, REFUSED }
+    public enum Kind { EMBER, SEAL, FORGE, PATH, REFUSED, HINT }
 
     public static final Type<NoticePayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "progress_notice"));

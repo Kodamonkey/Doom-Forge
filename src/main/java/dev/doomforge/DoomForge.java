@@ -21,10 +21,12 @@ import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityTicker;
 import dev.doomforge.mobility.net.MobilityNetwork;
 import dev.doomforge.mobility.server.ServerMobility;
+import dev.doomforge.path.PathModule;
 import dev.doomforge.sorcery.AegisDeflection;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryEntities;
+import dev.doomforge.sorcery.SorceryParticles;
 import dev.doomforge.sorcery.SorceryTicker;
 import dev.doomforge.sorcery.net.SorceryNetwork;
 import dev.doomforge.sorcery.server.ServerEdge;
@@ -62,6 +64,7 @@ public class DoomForge {
         SorceryAttachments.REGISTRY.register(modBus);
         Stamina.REGISTRY.register(modBus);
         SorceryEntities.REGISTRY.register(modBus);
+        SorceryParticles.REGISTRY.register(modBus);
         CombatAttachments.REGISTRY.register(modBus);
         CombatParticles.REGISTRY.register(modBus);
         GearAttributes.REGISTRY.register(modBus);
@@ -82,6 +85,7 @@ public class DoomForge {
         ProgressModule.register(modBus);
         RivalModule.register(modBus);
         RuinModule.register(modBus);
+        PathModule.register(modBus);
 
         NeoForge.EVENT_BUS.addListener(DebugCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onPlayerTick);

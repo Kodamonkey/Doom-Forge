@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/forge",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.gorm"
+    },
+    "description": {
+      "translate": "advancement.doomforge.gorm.about"
+    },
+    "icon": {
+      "id": "doomforge:anvilbreaker"
+    },
+    "frame": "goal",
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "gorm"
+      }
+    }
+  }
+}

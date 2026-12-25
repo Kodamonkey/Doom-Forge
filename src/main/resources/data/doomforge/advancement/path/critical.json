@@ -1,0 +1,24 @@
+{
+  "parent": "doomforge:path/parry",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.critical"
+    },
+    "description": {
+      "translate": "advancement.doomforge.critical.about"
+    },
+    "icon": {
+      "id": "doomforge:vesperite_sword"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "critical"
+      }
+    }
+  }
+}

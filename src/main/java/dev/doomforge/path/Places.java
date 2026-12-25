@@ -1,0 +1,42 @@
+package dev.doomforge.path;
+
+import dev.doomforge.DoomForge;
+import dev.doomforge.path.core.PlaceKind;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.structure.Structure;
+
+/** The structures behind each {@link PlaceKind}. */
+final class Places {
+    private Places() {
+    }
+
+    /** Empty in a world whose data does not have it. */
+    static Optional<Holder.Reference<Structure>> structure(ServerLevel level, PlaceKind kind) {
+        return level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(ResourceKey.create(Registries.STRUCTURE,
+                ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, kind.structure())));
+    }
+
+    /**
+     * Where exactly the one that starts in this chunk stands, worked out again as the world was made: no chunk is
+     * loaded. Empty if the land does not hold one there. As {@code StructureCheck.canCreateStructure}.
+     */
+    static Optional<BlockPos> exact(ServerLevel level, Structure structure, ChunkPos chunk) {
+        ServerChunkCache chunks = level.getChunkSource();
+        return structure.findValidGenerationPoint(new Structure.GenerationContext(level.registryAccess(), chunks.getGenerator(),
+                chunks.getGenerator().getBiomeSource(), chunks.randomState(), level.getStructureManager(), level.getSeed(), chunk,
+                level, structure.biomes()::contains)).map(Structure.GenerationStub::position);
+    }
+
+    /** Whether both are the same place, for something that belongs to it. */
+    static boolean within(PlaceKind kind, BlockPos place, int x, int z) {
+        return Math.max(Math.abs(place.getX() - x), Math.abs(place.getZ() - z)) <= kind.around();
+    }
+}

@@ -1,0 +1,25 @@
+{
+  "parent": "doomforge:path/vhal",
+  "display": {
+    "title": {
+      "translate": "advancement.doomforge.vhal_dry"
+    },
+    "description": {
+      "translate": "advancement.doomforge.vhal_dry.about"
+    },
+    "icon": {
+      "id": "doomforge:ember_flask"
+    },
+    "frame": "challenge",
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "doomforge:deed",
+      "conditions": {
+        "deed": "vhal_dry"
+      }
+    }
+  }
+}

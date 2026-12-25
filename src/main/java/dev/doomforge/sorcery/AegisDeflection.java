@@ -1,10 +1,13 @@
 package dev.doomforge.sorcery;
 
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.path.Deeds;
+import dev.doomforge.path.core.Deed;
 import dev.doomforge.sorcery.core.AegisRule;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.Vec;
 import dev.doomforge.sorcery.server.SpellEffects;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -77,6 +80,9 @@ public final class AegisDeflection {
             }
             if (arrow != null) {
                 arrow.pickup = pickup;
+            }
+            if (player instanceof ServerPlayer defender) {
+                Deeds.done(defender, Deed.BOLT_RETURNED);
             }
         }
         SpellEffects.aegisBlockSignal(player, at);
