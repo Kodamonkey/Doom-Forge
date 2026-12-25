@@ -17,6 +17,19 @@ Plantilla:
 
 ---
 
+## 2026-12-25 · Primera versión, segunda tanda: armas, bestiario, rivales, ruinas, mazmorra y final
+
+**Quién:** Claude Code, con seis agentes constructores y cinco revisores que no habían construido nada de esto
+**Qué se hizo:** unidas en `primera-version` la picada, el Filo arcano y las armas de guardián; los cuatro mobs de la Bruma; el Caballero y el Arcanista; las ruinas con sus trampas; la Fundición; y la Fragua Honda con Vhal y el final. Lo que no estaba en el diseño, en D-066. Pieza nueva para los guardianes: `rival.Vigil` (quién gana, trofeo, sello, trampa que se cierra, lápidas en la entrada).
+**Comprobado** (compilado o visto correr): 850 pruebas unitarias; `runServer` hasta `Done (4.261s)`, antes de añadir `Vigil`; partida completa en tres juegos a la vez, unas 1130 comprobaciones, 11 fallos. Repetidas a solas esas escenas y las de Vhal que un error había cortado: ninguna sigue fallando. La mayoría eran de tiempo, con tres juegos compartiendo el procesador.
+**Falló o quedó raro:**
+- Un zombi se quedaba 52 ticks quieto frente al jugador antes de su primer golpe, porque el objetivo de ataque de Minecraft descansa 20 ticks entre un acercamiento y otro. Ahora, a menos de 12 bloques, descansa 4; la escena mide 6 ticks.
+- El juego de pruebas se adelantaba a un servidor lento, y un error en una escena cortaba todas las siguientes. Ahora espera al servidor y sigue con la escena que toca.
+- La revisión confirmó 26 defectos de código (uno grave: Vhal podía cargar por su puerta y caer a la lava) y señaló 21 detalles de imagen. Se corrigen en las ramas `fix/*`.
+**Sigue:** unir los tres guardianes, el camino y las correcciones; partida completa; el camino entero en un mundo normal; revisión final.
+
+---
+
 ## 2026-12-25 · Primera versión, primera tanda: seis cimientos unidos
 
 **Quién:** Claude Code, con seis agentes, cada uno en su propia copia del repositorio
