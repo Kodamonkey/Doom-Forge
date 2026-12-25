@@ -17,6 +17,16 @@ Plantilla:
 
 ---
 
+## 2026-12-25 · Todas las ramas juntas en `main`
+
+**Quién:** Claude Code, a pedido del dueño
+**Qué se hizo:** `main` avanzó hasta `primera-version`, que ya contenía todas las demás ramas. Sin conflictos. Las ramas viejas siguen ahí, sin borrar; no se subió nada a GitHub.
+**Comprobado** (compilado o visto correr): en `main`, compilación y 954 pruebas unitarias en verde; `runServer` hasta `Done (4.895s)`. El código es el mismo de `primera-version`, así que la partida no se repitió.
+**Falló o quedó raro:** nada.
+**Sigue:** el juicio del dueño.
+
+---
+
 ## 2026-12-25 · Primera versión, tercera tanda y cierre: guardianes, camino y revisión final
 
 **Quién:** Claude Code, con agentes constructores y revisores

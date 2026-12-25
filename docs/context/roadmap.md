@@ -20,7 +20,7 @@ Diseño: `docs/superpowers/specs/2026-12-19-doomforge-design.md`.
 
 ## Primera versión: tareas
 
-Rama `primera-version`, sin juntar con `main`. Los números son los del plan.
+Está en `main` desde el 2026-12-25. Los números son los del plan.
 
 | Tarea | Estado |
 |---|---|
@@ -45,13 +45,13 @@ Peleas estilo souls: mobs difíciles, rápidos e inteligentes que se superan por
 
 Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
 
-**Lo que sigue:** que el dueño juegue `docs/context/pruebas-primera-version.md` y diga qué cambiar. Nada más bloquea. La rama es `primera-version`, sin juntar con `main`; contiene todas las ramas anteriores.
+**Lo que sigue:** que el dueño juegue `docs/context/pruebas-primera-version.md` y diga qué cambiar. Nada más bloquea. Todas las ramas están juntas en `main` desde el 2026-12-25, en el computador del dueño; falta subirlo a GitHub, si lo pide.
 
 Esa lista reúne lo principal de las anteriores. Las de abajo siguen abiertas, por si el dueño quiere el detalle de una parte.
 
 - **Cambio de rumbo (2026-12-21, D-045, D-046):** DoomForge decidió dejar de depender de Epic Fight, y desde el 2026-12-25 ya no lo usa (D-063). El diseño del combate propio está escrito y revisado: `docs/superpowers/specs/2026-12-21-combate-propio-design.md`, en la rama `combate-propio`. El dueño lo aprobó el 2026-12-21. El paso 1 (combo de espada) está construido, con el plan `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md`. Orden: combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos, rediseño de enemigos. Todo ese orden está construido.
 - **Bloquea el cierre del paso 1:** que el dueño juegue la lista corta de `docs/context/pruebas-combate-paso-1.md` y vea las decisiones D-047 a D-050.
-- **Bloquea el cierre de "Cuerpo, dos hechizos y equipo":** que el dueño juegue `docs/context/pruebas-cuerpo-hechizos-equipo.md` y vea D-053 a D-057. Está en la rama `cuerpo-hechizos-equipo`, sin juntar con `main`.
+- **Bloquea el cierre de "Cuerpo, dos hechizos y equipo":** que el dueño juegue `docs/context/pruebas-cuerpo-hechizos-equipo.md` y vea D-053 a D-057. Está en `main`.
 - **Bloquea el cierre de la Parte 1:** que el dueño juegue `docs/context/pruebas-peleas-parte-1.md` y vea D-063.
 - El dueño aprobó el diseño de la Etapa 2 el 2026-12-20 (`docs/superpowers/specs/2026-12-20-etapa-2-design.md`).
 - El código de las Tareas 1 a 6 de la Parte 2a está hecho y revisado (2026-12-21), incluida la revisión final de toda la rama y sus correcciones.
