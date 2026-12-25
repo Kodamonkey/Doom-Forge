@@ -29,6 +29,7 @@ import net.neoforged.neoforge.event.EventHooks;
  * the first wall or when it has gone its range. An aegis or a barrier may turn it back. Never saved.
  */
 abstract class PiercingShot extends Projectile {
+    private double range;
     private double remainingRange;
     private int remainingLife;
     /** Whom it already struck. */
@@ -48,6 +49,7 @@ abstract class PiercingShot extends Projectile {
      * @param direction a unit vector
      */
     final void aim(Vec3 swept, Vec3 origin, Vec3 direction, double speed, double range) {
+        this.range = range;
         remainingRange = range;
         remainingLife = BoltMath.lifetimeTicks(range, speed);
         sweptTo = swept;
@@ -69,6 +71,11 @@ abstract class PiercingShot extends Projectile {
 
     /** At the start of each tick, on both sides. */
     protected void grow() {
+    }
+
+    /** Whether it has its whole range again once turned back. If not, it only goes what it had left. */
+    protected boolean returnsInFull() {
+        return false;
     }
 
     /** Whether walls may give way to it. */
@@ -172,6 +179,10 @@ abstract class PiercingShot extends Projectile {
     /** An aegis sent it back: whoever it went through before may be hit again, now by its new owner. */
     private void turnBack(Vec3 at) {
         struck.clear();
+        if (returnsInFull()) {
+            remainingRange = range;
+            remainingLife = BoltMath.lifetimeTicks(range, getDeltaMovement().length());
+        }
         setPos(at);
         sweptTo = at;
         hasImpulse = true;

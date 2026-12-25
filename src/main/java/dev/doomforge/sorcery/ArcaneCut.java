@@ -106,6 +106,12 @@ public class ArcaneCut extends PiercingShot {
         return CutMath.crosses(body, from, to, CutMath.side(to.subtract(from).normalized(), roll()), girth());
     }
 
+    /** Its range is so short that otherwise it would fade before it got back to whoever threw it. */
+    @Override
+    protected boolean returnsInFull() {
+        return true;
+    }
+
     /** Enemies only: it goes far and nobody aims with its horns. */
     @Override
     protected boolean canHitEntity(Entity target) {
