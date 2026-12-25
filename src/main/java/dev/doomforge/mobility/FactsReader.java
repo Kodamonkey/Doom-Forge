@@ -3,6 +3,7 @@ package dev.doomforge.mobility;
 import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.mobility.core.Flag;
 import dev.doomforge.mobility.core.MobilityFacts;
+import dev.doomforge.stamina.Stamina;
 import java.util.EnumSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -31,8 +32,7 @@ public final class FactsReader {
         if (EpicFightBridge.isBattleMode(player)) flags.add(Flag.BATTLE_MODE);
         if (EpicFightBridge.isMovementLocked(player)) flags.add(Flag.MOVEMENT_LOCKED);
         if (EpicFightBridge.hasNativeAirJump(player)) flags.add(Flag.NATIVE_AIR_JUMP);
-        return new MobilityFacts(flags, EpicFightBridge.stamina(player), EpicFightBridge.costMultiplier(player),
-                player.level().getGameTime());
+        return new MobilityFacts(flags, Stamina.state(player).amount(), player.level().getGameTime());
     }
 
     /**

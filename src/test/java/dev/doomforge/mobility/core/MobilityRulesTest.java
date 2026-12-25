@@ -7,7 +7,6 @@ import static dev.doomforge.mobility.core.Side.*;
 import static dev.doomforge.mobility.core.TestFixtures.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.EnumSet;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -20,11 +19,12 @@ class MobilityRulesTest {
     @Test void acceptsAirDashInAir() {
         assertEquals(3.0f, MobilityRules.decide(DASH, airborne(5), facts(15f, 100), T, CLIENT).staminaCost());
     }
-    @Test void costIsScaledByMultiplier() {
-        var heavy = new MobilityFacts(EnumSet.noneOf(Flag.class), 2.9f, 1.5f, 100);
-        assertEquals(NO_STAMINA, MobilityRules.decide(DOUBLE_JUMP, airborne(5), heavy, T, SERVER).reason());
-        var enough = new MobilityFacts(EnumSet.noneOf(Flag.class), 3.0f, 1.5f, 100);
-        assertEquals(3.0f, MobilityRules.decide(DOUBLE_JUMP, airborne(5), enough, T, SERVER).staminaCost());
+    @Test void costIsTheTunedOne() {
+        assertEquals(NO_STAMINA, MobilityRules.decide(DOUBLE_JUMP, airborne(5), facts(1.9f, 100), T, SERVER).reason());
+        assertEquals(2f, MobilityRules.decide(DOUBLE_JUMP, airborne(5), facts(2f, 100), T, SERVER).staminaCost());
+    }
+    @Test void aCrumbOfRoundingDoesNotRefuseTheDash() {
+        assertTrue(MobilityRules.decide(DASH, airborne(5), facts(2.9995f, 100), T, SERVER).accepted());
     }
     @ParameterizedTest @EnumSource(value = Flag.class,
         names = {"IN_FLUID","CLIMBING","RIDING","FLYING","GLIDING","SPECTATOR"})

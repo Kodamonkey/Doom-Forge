@@ -1,13 +1,14 @@
 package dev.doomforge.sorcery.client;
 
 import dev.doomforge.DoomForge;
-import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.config.ClientConfig;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.core.StaminaBar;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryStats;
 import dev.doomforge.sorcery.core.EssenceBar;
 import dev.doomforge.sorcery.core.SorceryState;
+import dev.doomforge.stamina.Stamina;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -56,9 +57,8 @@ public final class EssenceHud {
         if (!EssenceBar.visible(ClientConfig.showEssenceBar(), essence, max, ClientSorcery.ticksSinceCast())) {
             return;
         }
-        boolean staminaVisible = StaminaBar.visible(ClientConfig.showStaminaOutsideBattleMode(),
-                EpicFightBridge.isBattleMode(player), EpicFightBridge.stamina(player),
-                EpicFightBridge.maxStamina(player));
+        boolean staminaVisible = StaminaBar.visible(ClientConfig.showStaminaBar(), Stamina.state(player).amount(),
+                ServerConfig.stamina().max());
         int x = graphics.guiWidth() / 2 - BAR_WIDTH / 2;
         int vanillaHeight = Math.max(mc.gui.leftHeight, mc.gui.rightHeight);
         int y = graphics.guiHeight() - EssenceBar.bottomOffset(staminaVisible, vanillaHeight) - BAR_HEIGHT;

@@ -7,7 +7,6 @@ import static dev.doomforge.mobility.core.Side.*;
 import static dev.doomforge.mobility.core.TestFixtures.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.EnumSet;
 import org.junit.jupiter.api.Test;
 
 class MobilityServiceTest {
@@ -21,10 +20,9 @@ class MobilityServiceTest {
         MobilityService.request(DOUBLE_JUMP, s, facts(15f, 100, GROUNDED), T, a -> { called[0] = true; return true; });
         assertFalse(called[0]); assertEquals(0, s.airJumpsUsed());
     }
-    @Test void chargesTheScaledCost() {
+    @Test void anAirDashCostsThree() {
         var s = airborne(5); float[] spent = {0};
-        var heavy = new MobilityFacts(EnumSet.noneOf(Flag.class), 15f, 1.5f, 100);
-        MobilityService.request(DOUBLE_JUMP, s, heavy, T, a -> { spent[0] += a; return true; });
+        MobilityService.request(DASH, s, facts(15f, 100), T, a -> { spent[0] += a; return true; });
         assertEquals(3.0f, spent[0]);
     }
     @Test void portRefusalBecomesNoStamina() {

@@ -8,6 +8,7 @@ import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.MobilityKeys;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.client.SorceryKeys;
+import dev.doomforge.stamina.Stamina;
 import java.util.List;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Options;
@@ -365,11 +366,14 @@ final class Scenes {
         return new Scene("death").at(-10, () -> t.give(0, new ItemStack(Items.IRON_SWORD))).at(0, this::click)
                 .at(1, () -> t.server(p -> {
                     SorceryAttachments.state(p).setEssence(40);
+                    Stamina.spend(p, 15);
                     p.kill();
                     return null;
                 })).at(8, () -> t.player().respawn()).at(20, () -> {
                     t.mc.setScreen(null);
                     t.check("alive again with full essence", t.player().isAlive() && t.essence() == 100, t.essence());
+                    t.check("and full stamina", t.stamina() == 15 && t.staminaShown() == 15,
+                            t.stamina() + " " + t.staminaShown());
                     t.give(0, new ItemStack(Items.IRON_SWORD));
                 }).at(28, this::click).at(31, () -> t.check("the combo works after dying", combo().active(), ""))
                 .at(40, () -> { });

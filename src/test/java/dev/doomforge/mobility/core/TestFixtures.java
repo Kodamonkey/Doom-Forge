@@ -11,7 +11,7 @@ final class TestFixtures {
     static MobilityFacts facts(float stamina, long time, Flag... flags) {
         EnumSet<Flag> set = EnumSet.noneOf(Flag.class);
         for (Flag f : flags) set.add(f);
-        return new MobilityFacts(set, stamina, 1.0f, time);
+        return new MobilityFacts(set, stamina, time);
     }
 
     static MobilityState airborne(int ticks) {

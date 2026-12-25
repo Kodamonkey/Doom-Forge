@@ -1,5 +1,7 @@
 package dev.doomforge.mobility.core;
 
+import dev.doomforge.stamina.core.StaminaState;
+
 /** The eight ordered rules (design 7.2) that decide whether a move is allowed. */
 public final class MobilityRules {
     private MobilityRules() {}
@@ -46,8 +48,8 @@ public final class MobilityRules {
             return Decision.reject(RejectReason.NO_CHARGES);
         }
         // 8
-        float cost = tuning.cost(move) * facts.costMultiplier();
-        if (facts.stamina() < cost) {
+        float cost = tuning.cost(move);
+        if (!StaminaState.covers(facts.stamina(), cost)) {
             return Decision.reject(RejectReason.NO_STAMINA);
         }
         return Decision.accept(cost);

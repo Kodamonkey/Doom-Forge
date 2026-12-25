@@ -7,6 +7,7 @@ import dev.doomforge.combat.core.WeaponProfile;
 import dev.doomforge.mobility.core.MobilityTuning;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.SorceryTuning;
+import dev.doomforge.stamina.core.StaminaTuning;
 import java.util.ArrayList;
 import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -72,6 +73,9 @@ public final class ServerConfig {
     private static final ModConfigSpec.IntValue COMBAT_SLACK_TICKS;
     private static final ProfileValues HEAVY;
     private static final ProfileValues LIGHT;
+    private static final ModConfigSpec.DoubleValue STAMINA_MAX;
+    private static final ModConfigSpec.IntValue STAMINA_REGEN_DELAY_TICKS;
+    private static final ModConfigSpec.DoubleValue STAMINA_REGEN_PER_SECOND;
 
     private static final ModConfigSpec.DoubleValue VESPERITE_SET_REGEN;
 
@@ -118,7 +122,7 @@ public final class ServerConfig {
                 .defineInRange("minAirTicks", d.minAirTicks(), 0, 10);
         SERVER_TIMING_SLACK = b.comment("Ticks of tolerance the server grants on the minimum gap between moves.")
                 .defineInRange("serverTimingSlack", d.serverTimingSlack(), 0, 10);
-        DOUBLE_JUMP_COST = b.comment("Stamina cost of a double jump (Epic Fight's default maximum is 15).")
+        DOUBLE_JUMP_COST = b.comment("Stamina cost of a double jump.")
                 .defineInRange("doubleJumpCost", (double) d.doubleJumpCost(), 0.0, 100.0);
         DASH_COST = b.comment("Stamina cost of a dash, on the ground or in the air.")
                 .defineInRange("airDashCost", (double) d.airDashCost(), 0.0, 100.0);
@@ -216,6 +220,13 @@ public final class ServerConfig {
                 .defineInRange("combatSlackTicks", c.serverSlackTicks(), 0, 10);
         HEAVY = ProfileValues.define(b, "heavy", "doomforge:heavy_weapons", WeaponProfile.defaults(WeaponKind.HEAVY));
         LIGHT = ProfileValues.define(b, "light", "doomforge:light_weapons", WeaponProfile.defaults(WeaponKind.LIGHT));
+        StaminaTuning st = StaminaTuning.defaults();
+        STAMINA_MAX = b.comment("Maximum stamina.")
+                .defineInRange("staminaMax", (double) st.max(), 1.0, 100.0);
+        STAMINA_REGEN_DELAY_TICKS = b.comment("Ticks without spending before stamina starts to come back.")
+                .defineInRange("staminaRegenDelayTicks", st.regenDelayTicks(), 0, 200);
+        STAMINA_REGEN_PER_SECOND = b.comment("Stamina regained per second.")
+                .defineInRange("staminaRegenPerSecond", (double) st.regenPerSecond(), 0.0, 100.0);
         b.pop();
 
         b.push("gear");
@@ -281,6 +292,15 @@ public final class ServerConfig {
             case LIGHT -> LIGHT.read();
         };
         return profile.apply(combat());
+    }
+
+    /** The current stamina tuning; the built-in defaults until the config file has been loaded. */
+    public static StaminaTuning stamina() {
+        if (!SPEC.isLoaded()) {
+            return StaminaTuning.defaults();
+        }
+        return new StaminaTuning(STAMINA_MAX.get().floatValue(), STAMINA_REGEN_DELAY_TICKS.get(),
+                STAMINA_REGEN_PER_SECOND.get().floatValue());
     }
 
     /** Extra share of essence regeneration for the full vesperite armor. */

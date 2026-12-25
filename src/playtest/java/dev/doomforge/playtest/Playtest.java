@@ -2,10 +2,11 @@ package dev.doomforge.playtest;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
-import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.core.SorceryState;
+import dev.doomforge.stamina.Stamina;
+import dev.doomforge.stamina.core.StaminaState;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -161,6 +162,7 @@ final class Playtest {
         all.addAll(new NewSpellScenes(this).all());
         all.addAll(new FlowScenes(this).all());
         all.addAll(new GearScenes(this).all());
+        all.addAll(new StaminaScenes(this).all());
         for (Scene s : all) {
             if (only.isBlank() || Stream.of(only.split(",")).anyMatch(s.name::contains)) {
                 scenes.add(s);
@@ -257,8 +259,9 @@ final class Playtest {
             p.removeAllEffects();
             p.setHealth(p.getMaxHealth());
             p.getFoodData().setFoodLevel(20);
-            // Spending what it lacks, below zero, fills it: scenes in a row would run out and have their dash refused.
-            EpicFightBridge.consumeStamina(p, EpicFightBridge.stamina(p) - EpicFightBridge.maxStamina(p));
+            // Scenes in a row would run out and have their dash refused.
+            p.setData(Stamina.STATE, StaminaState.full(ServerConfig.stamina()));
+            Stamina.sync(p);
             p.setRemainingFireTicks(0);
             p.setData(SorceryAttachments.STATE, SorceryState.full(ServerConfig.sorcery()));
             p.syncData(SorceryAttachments.STATE);
@@ -389,6 +392,15 @@ final class Playtest {
 
     float essence() {
         return server(p -> SorceryAttachments.state(p).essence());
+    }
+
+    float stamina() {
+        return server(p -> Stamina.state(p).amount());
+    }
+
+    /** What the player's own bar shows. */
+    float staminaShown() {
+        return Stamina.state(mc.player).amount();
     }
 
     void shot(String name) {

@@ -28,6 +28,7 @@ import dev.doomforge.sorcery.SorceryTicker;
 import dev.doomforge.sorcery.net.SorceryNetwork;
 import dev.doomforge.sorcery.server.AegisDefense;
 import dev.doomforge.sorcery.server.ServerFarness;
+import dev.doomforge.stamina.Stamina;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
@@ -50,6 +51,7 @@ public class DoomForge {
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         MobilityAttachments.REGISTRY.register(modBus);
         SorceryAttachments.REGISTRY.register(modBus);
+        Stamina.REGISTRY.register(modBus);
         SorceryEntities.REGISTRY.register(modBus);
         CombatAttachments.REGISTRY.register(modBus);
         GearAttributes.REGISTRY.register(modBus);
@@ -66,6 +68,7 @@ public class DoomForge {
         NeoForge.EVENT_BUS.addListener(DebugCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(SorceryTicker::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(Stamina::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(ServerCombat::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(VesperiteArmorItem::onEquipmentChange);
         NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, MobilityTicker::onFall);

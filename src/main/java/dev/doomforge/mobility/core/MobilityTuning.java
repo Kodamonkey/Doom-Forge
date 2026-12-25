@@ -29,7 +29,7 @@ public record MobilityTuning(boolean requireBattleMode, int maxAirJumps, int max
                 dashExitSpeed, dashIFrameTicks, airResponsiveness, groundDashCooldownTicks);
     }
 
-    /** Base stamina cost of a move, before the armor-weight multiplier. */
+    /** Stamina cost of a move. */
     public float cost(MobilityMove move) {
         return move == MobilityMove.DOUBLE_JUMP ? doubleJumpCost : airDashCost;
     }

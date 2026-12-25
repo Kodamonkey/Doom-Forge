@@ -4,8 +4,8 @@ package dev.doomforge.mobility.core;
 public final class StaminaBar {
     private StaminaBar() {}
 
-    public static boolean visible(boolean optionOn, boolean battleMode, float stamina, float max) {
-        return optionOn && !battleMode && max > 0f && stamina < max;
+    public static boolean visible(boolean optionOn, float stamina, float max) {
+        return optionOn && max > 0f && stamina < max;
     }
 
     /** Vanilla never draws the selected item name lower than this many pixels from the bottom. */

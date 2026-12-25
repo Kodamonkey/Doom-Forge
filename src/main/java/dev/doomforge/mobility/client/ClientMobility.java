@@ -22,6 +22,7 @@ import dev.doomforge.mobility.core.MobilityTuning;
 import dev.doomforge.mobility.core.Side;
 import dev.doomforge.mobility.net.MobilityRejectedPayload;
 import dev.doomforge.mobility.net.MobilityRequestPayload;
+import dev.doomforge.stamina.Stamina;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
@@ -240,6 +241,8 @@ public final class ClientMobility {
         if (!decision.accepted()) {
             return false;
         }
+        // The server takes it off too; this only keeps the bar from lagging behind the key.
+        Stamina.state(player).spend(decision.staminaCost(), ServerConfig.stamina());
         if (move == MobilityMove.DOUBLE_JUMP) {
             Vec3 v = player.getDeltaMovement();
             player.setDeltaMovement(v.x, tuning.doubleJumpVelocity(), v.z);

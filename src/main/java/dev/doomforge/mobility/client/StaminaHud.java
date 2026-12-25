@@ -1,9 +1,10 @@
 package dev.doomforge.mobility.client;
 
 import dev.doomforge.DoomForge;
-import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.config.ClientConfig;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.core.StaminaBar;
+import dev.doomforge.stamina.Stamina;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,7 +16,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
-/** Small stamina bar for outside battle mode, where Epic Fight hides its own (D-013). */
+/** Small stamina bar, shown while it is not full. */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class StaminaHud {
     private static final ResourceLocation LAYER_ID = ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "stamina");
@@ -42,10 +43,9 @@ public final class StaminaHud {
         if (mc.options.hideGui || player == null) {
             return;
         }
-        float stamina = EpicFightBridge.stamina(player);
-        float max = EpicFightBridge.maxStamina(player);
-        if (!StaminaBar.visible(ClientConfig.showStaminaOutsideBattleMode(),
-                EpicFightBridge.isBattleMode(player), stamina, max)) {
+        float stamina = Stamina.state(player).amount();
+        float max = ServerConfig.stamina().max();
+        if (!StaminaBar.visible(ClientConfig.showStaminaBar(), stamina, max)) {
             return;
         }
         int x = graphics.guiWidth() / 2 - BAR_WIDTH / 2;

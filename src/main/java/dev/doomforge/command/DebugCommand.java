@@ -5,7 +5,6 @@ import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityTicker;
@@ -23,6 +22,7 @@ import dev.doomforge.sorcery.core.Spell;
 import dev.doomforge.sorcery.core.Vec;
 import dev.doomforge.sorcery.server.ServerFarness;
 import dev.doomforge.sorcery.server.ServerSorcery;
+import dev.doomforge.stamina.Stamina;
 import java.util.Arrays;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
@@ -72,14 +72,10 @@ public final class DebugCommand {
     private static int status(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         String text = String.format(Locale.ROOT,
-                "stamina=%.2f/%.2f costMultiplier=%.2f battleMode=%b movementLocked=%b nativeAirJump=%b"
-                        + " lastLanding=%d now=%d",
-                EpicFightBridge.stamina(player),
-                EpicFightBridge.maxStamina(player),
-                EpicFightBridge.costMultiplier(player),
-                EpicFightBridge.isBattleMode(player),
-                EpicFightBridge.isMovementLocked(player),
-                EpicFightBridge.hasNativeAirJump(player),
+                "stamina=%.2f/%.2f regenDelay=%d lastLanding=%d now=%d",
+                Stamina.state(player).amount(),
+                ServerConfig.stamina().max(),
+                Stamina.state(player).regenDelay(),
                 MobilityTicker.lastServerLanding(player),
                 player.level().getGameTime());
         context.getSource().sendSuccess(() -> Component.literal(text), false);
@@ -89,7 +85,7 @@ public final class DebugCommand {
     private static int drain(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         float amount = FloatArgumentType.getFloat(context, "amount");
-        boolean consumed = EpicFightBridge.consumeStamina(player, amount);
+        boolean consumed = Stamina.spend(player, amount);
         context.getSource().sendSuccess(() -> Component.literal("consumed=" + consumed), false);
         return consumed ? 1 : 0;
     }

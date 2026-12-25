@@ -1,7 +1,6 @@
 package dev.doomforge.mobility.server;
 
 import dev.doomforge.anim.net.AnimNetwork;
-import dev.doomforge.compat.epicfight.EpicFightBridge;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.FactsReader;
 import dev.doomforge.mobility.MobilityAttachments;
@@ -14,6 +13,7 @@ import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.MobilityService;
 import dev.doomforge.mobility.core.MobilityState;
 import dev.doomforge.mobility.net.MobilityRejectedPayload;
+import dev.doomforge.stamina.Stamina;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,8 +30,10 @@ public final class ServerMobility {
         Dir clean = DashMath.sanitize((float) dir.x(), (float) dir.z());
         MobilityState state = MobilityAttachments.state(player);
         Decision decision = MobilityService.request(move, state, FactsReader.read(player), ServerConfig.tuning(),
-                amount -> EpicFightBridge.consumeStamina(player, amount));
+                amount -> Stamina.spend(player, amount));
         if (!decision.accepted()) {
+            // The client already took the cost off its own bar.
+            Stamina.sync(player);
             PacketDistributor.sendToPlayer(player, new MobilityRejectedPayload(
                     move, decision.reason(), flight, state.airJumpsUsed(), state.airDashesUsed()));
             return decision;
