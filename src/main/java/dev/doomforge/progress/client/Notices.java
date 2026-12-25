@@ -117,9 +117,10 @@ final class Notices {
         float scale = words <= room ? 2 : words * 1.5F <= room * 2 ? 1.5F : 1;
         List<FormattedCharSequence> title = ui.font.split(notice.title(), (int) (room * 2 / scale));
         List<FormattedCharSequence> detail = ui.font.split(notice.detail(), room * 2);
-        int half = Math.min(room + AIR, Math.max(Math.round(widest(ui, title) * scale), widest(ui, detail)) / 2 + 46);
+        int text = Math.max(Math.round(widest(ui, title) * scale), widest(ui, detail)) / 2;
+        int half = Math.min(room + AIR, text + 46);
         int under = art + 23 + (title.size() - 1) * Ui.LINE;
-        renderBand(ui, x, y, half, under + 5 + detail.size() * Ui.LINE, alpha);
+        renderBand(ui, x, y, half, text, under + 5 + detail.size() * Ui.LINE, alpha);
         ui.glow(x, y + art / 2 + 2, 70, 0xFF7A2A, alpha * 0.6F);
         ui.graphics.setColor(1, 1, 1, alpha);
         if (seals) {
@@ -153,7 +154,8 @@ final class Notices {
         List<FormattedCharSequence> lines = ui.font.split(hint.detail(), most);
         ui.graphics.pose().pushPose();
         ui.graphics.pose().translate(0, 0, 250);
-        renderBand(ui, x, y, Math.min(room + AIR, Math.max(widest(ui, lines), ui.font.width(hint.title())) / 2 + 60), 19 + lines.size() * Ui.LINE, alpha);
+        int text = Math.max(widest(ui, lines), ui.font.width(hint.title())) / 2;
+        renderBand(ui, x, y, Math.min(room + AIR, text + 60), text, 19 + lines.size() * Ui.LINE, alpha);
         ui.centred(hint.title(), x, y + 5, Ui.withAlpha(Ui.GOLD, alpha));
         ui.centredParagraph(hint.detail(), x, y + 17, most, Ui.withAlpha(Ui.BONE, alpha));
         ui.graphics.pose().popPose();
@@ -163,12 +165,16 @@ final class Notices {
         return lines.stream().mapToInt(ui.font::width).max().orElse(0);
     }
 
-    /** A dark band that fades towards its sides, between two threads of hot metal. */
-    private static void renderBand(Ui ui, int x, int y, int half, int height, float alpha) {
+    /**
+     * A dark band that fades towards its sides, between two threads of hot metal.
+     *
+     * @param words half their width: it never fades under them
+     */
+    private static void renderBand(Ui ui, int x, int y, int half, int words, int height, float alpha) {
         Quads q = Quads.begin(ui.graphics);
         int dark = Ui.withAlpha(0xFF0B080C, alpha * 0.8F);
         int hot = Ui.withAlpha(0xFFFF8A2B, alpha * 0.9F);
-        int core = half * 3 / 5;
+        int core = Math.min(half, Math.max(half * 3 / 5, words + 1));
         q.rect(x - core, y, core * 2, height, dark);
         q.fade(x - half, y, half - core, height, 0x000B080C, dark);
         q.fade(x + core, y, half - core, height, dark, 0x000B080C);
@@ -190,7 +196,7 @@ final class Notices {
         ui.graphics.pose().pushPose();
         ui.graphics.pose().translate(0, 0, 250);
         int text = ui.font.width(notice.title());
-        renderBand(ui, x, y, Math.min(x - 2, text / 2 + 60), 15, alpha);
+        renderBand(ui, x, y, Math.min(x - 2, text / 2 + 60), text / 2, 15, alpha);
         ui.centred(notice.title(), x, y + 4, Ui.withAlpha(Ui.GOLD, alpha));
         ui.graphics.pose().popPose();
     }

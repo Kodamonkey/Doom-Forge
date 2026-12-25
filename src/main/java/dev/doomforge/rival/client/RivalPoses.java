@@ -36,7 +36,7 @@ public final class RivalPoses {
                 pose(-4, 26, 0, 0,   -34, -20, 0, 104,   -50, 24, 0, 60,   71, -148, 0,   -3, 3, 3, 1),
                 pose(16, -28, 0, 0,   -84, -24, 0, 4,   0, 0, -20, 50,   146, -112, 0,   -4, 6, 3, 2));
         register(KnightBlows.REPLY, // From below, with the edge up.
-                pose(18, 50, 0, -6,   14, 18, 20, 20,   -60, 30, 0, 70,   118, -112, 0,   -5, 5, 3, 4),
+                pose(18, 50, 0, -6,   14, 18, 40, 20,   -60, 30, 0, 70,   118, -145, 0,   -5, 5, 3, 4),
                 pose(-12, -30, 0, 0,   -150, -34, 0, 10,   20, 0, -30, 30,   113, -76, 0,   -4, 6, 3, 1));
         register(ArcanistBlows.BOLT, // One hand back beside the head with the circle in it, the other one aiming.
                 pose(-6, 34, 0, 0,   -118, 40, 0, 74,   -84, -18, 0, 10,   0, 0, 0,   -3, 3, 2.5F, 1),

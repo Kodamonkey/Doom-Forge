@@ -265,6 +265,11 @@ final class PathScenes {
                 p.addForge(GlobalPos.of(Level.OVERWORLD, at.offset(-22, 0, 18)));
                 p.setLastSpark(GlobalPos.of(Level.OVERWORLD, at.offset(900, 0, -500)));
             });
+            server(p -> {
+                // Their guardians have fallen: otherwise the next look around says that they have not.
+                ClearedPlaces.spent(p.serverLevel(), "doomforge:gorm", at.offset(-10, 0, -30));
+                ClearedPlaces.spent(p.serverLevel(), "doomforge:oren", at.offset(-600, 0, -30));
+            });
             server(p -> p.setData(PlayerPath.DATA, PlayerPath.veteran().with(new KnownPlaces(List.of(
                     new Known(PlaceKind.TOWER, at.getX() + 30, at.getY(), at.getZ() + 20, false),
                     new Known(PlaceKind.FOUNDRY, at.getX() - 10, at.getY(), at.getZ() - 30, true),
@@ -300,6 +305,7 @@ final class PathScenes {
                 p.setData(PlayerPath.DATA, new PlayerPath(KnownPlaces.NONE, Set.of()));
                 p.setData(ProgressAttachments.PROGRESS, new PlayerProgress());
                 ProgressAttachments.of(p).state().fillFlask(3);
+                ProgressAttachments.sync(p);
             });
         }).at(12, () -> t.check("nothing is said without a reason", told().isEmpty(), told()))
                 .at(13, () -> t.give(0, new ItemStack(Items.IRON_SWORD))).at(28, () -> expect(Hint.SWORD)).at(40, () -> t.shot("sword"))

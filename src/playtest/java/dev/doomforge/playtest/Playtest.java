@@ -501,6 +501,7 @@ final class Playtest {
         orbitPitch = pitch;
         orbitDistance = distance;
         mc.options.hideGui = true;
+        mc.options.damageTiltStrength().set(0.0); // Or it looks at the ground just when a blow lands.
     }
 
     /** A camera that stands still in the world, without the interface, whatever the player does. */
@@ -509,6 +510,7 @@ final class Playtest {
         filmFrom = from;
         filmAt = at;
         mc.options.hideGui = true;
+        mc.options.damageTiltStrength().set(0.0);
     }
 
     void turnCamera(ViewportEvent.ComputeCameraAngles event) {
@@ -602,6 +604,7 @@ final class Playtest {
         orbiting = false;
         filmFrom = null;
         mc.options.hideGui = false;
+        mc.options.damageTiltStrength().set(1.0);
         mc.options.setCameraType(type);
     }
 

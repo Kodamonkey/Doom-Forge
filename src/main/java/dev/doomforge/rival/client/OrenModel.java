@@ -82,9 +82,9 @@ final class OrenModel extends RivalModel<Oren> {
         turn(bannerLow, 3 + fly * 0.6F + 5 * Mth.sin(age * 0.08F - 1.1F), 0, 0);
     }
 
-    /** Above the bar of his posture. */
+    /** Beside his head, on the side of the sword: higher up, at sword range, it is under the health bar or off the screen. */
     @Override
     public Vector3f cueSpot(LivingEntity entity) {
-        return new Vector3f(0.15F, entity.getBbHeight() + 0.62F, 0);
+        return new Vector3f(0.95F, entity.getBbHeight() - 0.1F, 0);
     }
 }

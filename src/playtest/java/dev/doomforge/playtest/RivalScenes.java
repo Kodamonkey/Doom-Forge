@@ -379,7 +379,7 @@ final class RivalScenes {
     private Scene knightStrikes() {
         return new Scene("rival-knight-strikes").at(-10, this::begin).at(0, () -> {
             foe = rival(RivalEntities.RUNE_KNIGHT.get(), 6, 0);
-            t.orbit(120, 16, 6.5);
+            t.orbit(50, 16, 6); // Over the shoulder of the player: it is in the picture from its first step.
         }).during(1, 260, () -> {
             tough();
             double apart = t.server(p -> foe.distanceTo(p));
@@ -403,7 +403,7 @@ final class RivalScenes {
             t.give(0, new ItemStack(Items.IRON_SWORD));
         }).at(0, () -> {
             foe = rival(RivalEntities.RUNE_KNIGHT.get(), 2.4, 0);
-            t.orbit(110, 12, 5);
+            t.orbit(50, 16, 6); // Over the shoulder of the player: what matters is the front of the knight.
         }).at(40, () -> t.server(p -> {
             Strikes.of(foe).cut();
             foe.moveTo(t.x, t.y, t.z + 2.4, 180, 0);
@@ -609,7 +609,7 @@ final class RivalScenes {
                     return null;
                 });
             }
-        }).at(70, () -> t.orbit(120, 25, 8)).shots(t, 60, 68, 76, 84, 92).at(93, () -> {
+        }).at(70, () -> t.orbit(0, 30, 9)).shots(t, 60, 68, 76, 84, 92).at(93, () -> { // From behind: it may go round either way.
             t.check("Farness was up", seen > 20, seen);
             t.check("it walks around the edge", nearest > FarnessField.radius() + 0.2 && furthest < FarnessField.radius() + 6,
                     nearest + " to " + furthest);
@@ -639,7 +639,6 @@ final class RivalScenes {
         Scene scene = new Scene("rival-low-floor").at(-10, () -> {
             begin();
             old.clear();
-            t.orbit(60, 20, 9);
         });
         for (int i = 0; i < FLOORS.size(); i++) {
             String name = FLOORS.get(i);
@@ -656,7 +655,12 @@ final class RivalScenes {
                     return null;
                 });
                 foe = rival(RivalEntities.RENEGADE_ARCANIST.get(), 4, 0);
-            }).during(at + 1, at + 104, this::tough).at(at + 90, () -> t.shot(name.replace(' ', '-'))).at(at + 105, () -> {
+            }).during(at + 1, at + 104, this::tough).at(at + 88, () -> {
+                // From the side, with both of them in it: it does not stay straight ahead.
+                Vec3 it = shown().position();
+                Vec3 middle = new Vec3((t.x + it.x) / 2, t.y, (t.z + it.z) / 2);
+                t.film(middle.add(-6, 2.5, 0), middle.add(0, 1, 0));
+            }).at(at + 90, () -> t.shot(name.replace(' ', '-'))).at(at + 105, () -> {
                 double went = t.server(p -> foe.getZ() - t.z - 4);
                 t.check("it makes room on " + name, went > (name.equals("shallow water") ? 1.5 : 2.5), went);
                 t.server(p -> {
@@ -810,13 +814,13 @@ final class RivalScenes {
             t.check("it stays when they are gone", t.server(p -> p.serverLevel().getEntity(first)) == foe, first);
             t.check("only a player can hurt it", !t.server(p -> foe.hurt(p.damageSources().lava(), 10))
                     && !t.server(p -> foe.hurt(p.damageSources().mobAttack(EntityType.IRON_GOLEM.create(p.serverLevel())), 10)), "");
-            place(20, 0, -6);
+            place(16, 0, -6); // To one side, or the tombstone hides it.
         }).at(44, () -> t.shot("waiting")).at(60, () -> t.shot("sees")).at(84, () -> t.shot("fights")).at(85, () -> {
             t.check("it fights again whoever comes near", t.server(p -> foe.mood()) == Mood.FIGHTING, t.server(p -> foe.mood()));
             kill(foe);
         }).at(88, () -> waits("second death")).at(92, this::comeBack).at(98, () -> t.mc.setScreen(null)).at(100, () -> {
             t.check("still the same one", t.server(p -> p.serverLevel().getEntity(first)) == foe, first);
-            place(20, 0, -5);
+            place(16, 0, -5);
         }).at(104, () -> t.server(p -> {
             foe.setHealth(1);
             Stagger.apply(foe, 40);

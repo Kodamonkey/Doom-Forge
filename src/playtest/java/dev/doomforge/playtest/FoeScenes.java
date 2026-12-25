@@ -238,7 +238,9 @@ final class FoeScenes {
         Scene scene = new Scene(name).at(-10, this::night);
         for (int i = 0; i < foes.length; i++) {
             Foe kind = foes[i];
-            String who = (kind.child ? "baby_" : "") + EntityType.getKey(kind.type).getPath();
+            // The same one several times: each with its own pictures, or the last would be seen in place of all.
+            boolean repeated = List.of(foes).indexOf(kind) != List.of(foes).lastIndexOf(kind);
+            String who = (kind.child ? "baby_" : "") + EntityType.getKey(kind.type).getPath() + (repeated ? i + 1 : "");
             int from = i * TURN;
             scene.at(from, () -> {
                 hits.clear();

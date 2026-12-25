@@ -1003,14 +1003,13 @@ final class GuardianScenes {
             if (gorm != null) {
                 lowest[0] = Math.min(lowest[0], t.server(p -> gorm.getY()) - arena.centre().getY());
             }
-        }).at(60, () -> t.shot("pit")).at(201, () -> {
+        }).at(60, () -> t.shot("pit")).at(196, () -> t.watch(in(-9, 0).add(0, 4, 0), t.server(p -> gorm.position()).add(0, 1.5, 0))).at(201, () -> {
             t.shot("out");
             t.check("he fell into it", lowest[0] < -1.5, lowest[0]);
             double now = t.server(p -> gorm.getY()) - arena.centre().getY();
             t.check("and came out", now > -0.1, now);
             t.check("nobody else will", state(arena.centre().below()).isSolid(), state(arena.centre().below()));
-            end();
-        });
+        }).at(205, this::end);
     }
 
     private Scene wins() {
