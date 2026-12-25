@@ -585,7 +585,7 @@ Orden que propone el asistente, sin confirmar por el dueño:
 | Se mantiene un hechizo | Dash o doble salto | El cuerpo hace el movimiento; la mano y sus luces siguen a la vista y la carga no se pierde |
 | Se carga la Descarga | Égida o Repulsión | Se ve su gesto y después vuelve el de la carga |
 
-- Empezar una carga corta el tajo pero **respeta su recuperación**: se puede soltar gratis, y si no serviría para pegar más rápido. Lanzar el hechizo sí la libera, como antes.
+- Empezar una carga, aunque se suelte enseguida, corta el tajo pero **respeta su recuperación**: se puede soltar gratis, y si no serviría para pegar más rápido. Lanzar el hechizo sí la libera, como antes.
 - **Regla general:** ningún golpe hace daño sin que se vea el arma moverse, y nada desaparece de golpe en primera persona; lo que se corta vuelve a su sitio o se hunde.
 
 **Por qué:** salió de la revisión del conjunto. Antes, cargar un hechizo o saltar a mitad de un tajo borraba la animación, pero el golpe hacía daño igual. Es la base de "espada, magia y movimiento como una sola cosa" (D-052).

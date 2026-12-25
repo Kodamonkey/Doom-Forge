@@ -17,6 +17,26 @@ Plantilla:
 
 ---
 
+## 2026-12-24 · Cuerpo articulado, dos hechizos y equipo propio
+
+**Quién:** Claude (asistente), con varios agentes a la vez, a pedido del dueño (D-051)
+**Qué se hizo:** en la rama `cuerpo-hechizos-equipo`, sin juntar con `main`:
+- **Cuerpo:** codos, rodillas y cintura; marcha propia; gestos para los tajos, el dash, el doble salto, la caída fuerte y los cinco hechizos (D-053, D-054).
+- **Hechizos:** Lejanía (Z) y Convergencia (Y), con una mano de cinco dedos en primera persona (D-055).
+- **Equipo:** vesperita: mena, herramientas, espada, espadón, dagas y armadura (D-056).
+- **Encadenar:** espada, magia y movimiento se cortan unos a otros sin saltos (D-057). Salió de dos revisiones: una del conjunto, con 20 hallazgos (varios repetidos), y otra de esos arreglos, con 6. Todos corregidos. Una tercera revisión, de los últimos arreglos, no encontró nada.
+- El dueño fijó el corazón del mod: peleas estilo souls (D-052). Es la etapa que sigue y no tiene código.
+- Lista corta para el dueño: `pruebas-cuerpo-hechizos-equipo.md`.
+**Comprobado** (compilado o visto correr): `./gradlew build` en verde, 396 pruebas unitarias; búsquedas de `AGENTS.md` limpias (la tercera lista los cuatro `*Network.java`); `runServer` llega a `Done (`, sin errores; `runPlaytest` completo, 309 comprobaciones y ninguna falla. Láminas miradas: todas en la primera partida completa; después, las de lo que tocó cada arreglo.
+**Leído, sin comprobar:** una partida con dos personas de verdad (se probó con un segundo jugador simulado), los sonidos, sombreadores y el rendimiento en un ordenador lento.
+**Falló o quedó raro:**
+- Un golpe podía hacer daño sin que se viera el arma: al saltar, al cargar un hechizo o con un toque muy corto de Convergencia. Corregido, con sus escenas.
+- Una comprobación en verde no ve una mano que desaparece un instante. Esas escenas toman una captura por tick, y hay que mirarlas.
+- La rueda de gestos de Epic Fight no se abre con la Y (D-055).
+**Sigue:** que el dueño juegue la lista. Después, `superpowers:brainstorming` con el dueño para la etapa de peleas (D-052); lo primero es decidir si el parry va antes o después de quitar Epic Fight, porque D-046 y D-052 no coinciden. Nada se subió a GitHub.
+
+---
+
 ## 2026-12-24 · Combate propio, paso 1: animaciones, pruebas que se juegan solas y propuesta nueva
 
 **Quién:** Claude (asistente), a pedido del dueño
