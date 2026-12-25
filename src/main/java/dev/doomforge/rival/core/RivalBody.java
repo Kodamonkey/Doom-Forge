@@ -1,0 +1,10 @@
+package dev.doomforge.rival.core;
+
+/**
+ * The body of a kind of rival.
+ *
+ * @param speed blocks per second while it measures its opponent
+ * @param rush  blocks per second while it goes in to strike
+ */
+public record RivalBody(double health, double armor, double speed, double rush) {
+}
