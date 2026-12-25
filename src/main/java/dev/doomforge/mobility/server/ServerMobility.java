@@ -144,6 +144,7 @@ public final class ServerMobility {
             if (keeps && Stamina.state(player).spend(ServerConfig.tuning().moves().glideCostPerTick(), ServerConfig.stamina())) {
                 player.resetFallDistance();
                 fallSpeed(player, -ServerConfig.tuning().moves().glideFall());
+                player.connection.aboveGroundTickCount = 0; // Not a cheater: these wings are allowed.
             } else {
                 state.stopGliding();
                 Stamina.sync(player);

@@ -61,7 +61,7 @@ final class MoveScenes {
                 sameWall(), shaft(), wallEarly(), ledge(), dashIntoWall(), notLearned(),
                 glide("glide-behind", 0, 12, 6), glide("glide-side", 90, 5, 6), glide("glide-front", 200, 5, 6),
                 glide("glide-above", 30, 60, 6), glideFirstPerson(), glideTurns(), glideLetGo(), glideCatch(),
-                glideDash(), glideHit(), glideHurt(), glideStamina(), glideRefused(), glideOthers(), heldFromTheGround(),
+                glideDash(), glideHit(), glideHurt(), glideLong(), glideStamina(), glideRefused(), glideOthers(), heldFromTheGround(),
                 dashJump(), dashJumpEarly(), dashJumpStanding(), chain("move-chain", 90, 8, 9), chain("move-chain-behind", 0, 14, 8),
                 elytra(), creative(), water(), ladder(),
                 shoulder(), shoulderWall(), shoulderFront(), aim("aim-near", 3), aim("aim-far", 14), aimBlock());
@@ -388,6 +388,24 @@ final class MoveScenes {
             t.check("never falls faster than the wings", tooFast < 0.13, f(tooFast));
             t.release(keys.keyJump);
         }).at(80, () -> { });
+    }
+
+    /** On a server that does not allow flight, which counts the ticks in the air and throws out at 80. */
+    private Scene glideLong() {
+        return fly(new Scene("glide-long").at(-10, () -> t.server(p -> {
+            p.server.setFlightAllowed(false);
+            return null;
+        })), 14).at(9, () -> {
+            count = t.server(p -> p.connection.aboveGroundTickCount);
+            t.check("the server is counting", count > 5, count);
+        }).during(20, 115, () -> count = Math.max(count, t.server(p -> p.connection.aboveGroundTickCount))).at(116, () -> {
+            t.check("a long glide is no cheat", gliding() && count < 40, gliding() + " " + count);
+            t.server(p -> {
+                p.server.setFlightAllowed(true);
+                return null;
+            });
+            t.release(keys.keyJump);
+        }).at(135, () -> { });
     }
 
     private Scene glideStamina() {
