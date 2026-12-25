@@ -3,6 +3,10 @@ package dev.doomforge.playtest;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.progress.PlayerProgress;
+import dev.doomforge.progress.ProgressAttachments;
+import dev.doomforge.progress.client.ClientProgress;
+import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.stamina.Stamina;
@@ -17,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,6 +34,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.player.LocalPlayer;
@@ -68,6 +74,9 @@ final class Playtest {
     /** Ticks between putting the world in order and the first step of a scene. */
     private static final int SETTLE = 12;
     private static final int WARM_UP = 60;
+    private static final int USUAL_SCALE = 2;
+    /** What {@link #reset} teaches: all but what only raises a maximum, for scenes count on the plain ones. */
+    private static final Set<Ability> USUAL = EnumSet.complementOf(EnumSet.of(Ability.LONG_BREATH, Ability.ESSENCE_WELL));
     private static final int GIVE_UP_AFTER_TICKS = 20 * 1500;
     /** Opening a saved world may stop at a question nobody answers. */
     private static final int OPEN_WORLD_TICKS = 1200;
@@ -136,8 +145,7 @@ final class Playtest {
         mc.options.tutorialStep = TutorialSteps.NONE;
         mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
         mc.options.renderDistance().set(4);
-        mc.options.guiScale().set(2);
-        mc.resizeDisplay();
+        interfaceScale(USUAL_SCALE);
         for (String old : List.of("saves", "shots")) {
             deleteOld(out.resolve(old));
         }
@@ -246,8 +254,10 @@ final class Playtest {
             KeyMapping.set(k.getKey(), false);
         }
         mc.setScreen(null);
+        ClientProgress.clear();
         view(CameraType.FIRST_PERSON);
         mainHand(HumanoidArm.RIGHT);
+        interfaceScale(USUAL_SCALE);
         pitch = 10;
         holdLook = true;
         server(p -> {
@@ -270,6 +280,9 @@ final class Playtest {
             p.removeAllEffects();
             p.setHealth(p.getMaxHealth());
             p.getFoodData().setFoodLevel(20);
+            // Nothing earned, no forge known, and every ability at hand.
+            teachUsual(p);
+            p.setRespawnPosition(level.dimension(), null, 0, false, false);
             // Scenes in a row would run out and have their dash refused.
             p.setData(Stamina.STATE, StaminaState.full(ServerConfig.stamina()));
             Stamina.sync(p);
@@ -395,6 +408,47 @@ final class Playtest {
             p.serverLevel().addFreshEntity(mob);
             return mob;
         });
+    }
+
+    /** On the server: what every scene starts knowing. Also for a second player, who otherwise knows nothing. */
+    static void teachUsual(ServerPlayer player) {
+        PlayerProgress progress = new PlayerProgress();
+        progress.state().setKnown(USUAL);
+        player.setData(ProgressAttachments.PROGRESS, progress);
+    }
+
+    /** Exactly these abilities and no others; none at all without arguments. */
+    void knowOnly(Ability... abilities) {
+        server(p -> {
+            ProgressAttachments.of(p).state().setKnown(List.of(abilities));
+            ProgressAttachments.sync(p);
+            return null;
+        });
+    }
+
+    /** The scale of the interface, as in the video options. Every scene starts at 2. */
+    void interfaceScale(int scale) {
+        if (mc.options.guiScale().get() != scale) {
+            mc.options.guiScale().set(scale);
+            mc.resizeDisplay();
+        }
+    }
+
+    /** Puts the pointer on a point of the open screen, in the units of the interface. */
+    void point(double guiX, double guiY) {
+        try {
+            var window = mc.getWindow();
+            for (String axis : List.of("xpos", "ypos")) {
+                var field = MouseHandler.class.getDeclaredField(axis);
+                field.setAccessible(true);
+                field.setDouble(mc.mouseHandler, axis.equals("xpos")
+                        ? guiX * window.getScreenWidth() / window.getGuiScaledWidth()
+                        : guiY * window.getScreenHeight() / window.getGuiScaledHeight());
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        mc.screen.mouseMoved(guiX, guiY);
     }
 
     float health(LivingEntity e) {

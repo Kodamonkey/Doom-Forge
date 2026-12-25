@@ -287,7 +287,8 @@ final class GearScenes {
                         selected.setAccessible(true);
                         selected.set(null, GearTab.TAB.get());
                         t.mc.setScreen(new CreativeModeInventoryScreen(t.player(), t.mc.level.enabledFeatures(), false));
-                        t.check("the tab holds everything", GearTab.TAB.get().getDisplayItems().size() == items().size(),
+                        // Other parts of the mod add theirs after these.
+                        t.check("the tab holds everything", GearTab.TAB.get().getDisplayItems().size() >= items().size(),
                                 GearTab.TAB.get().getDisplayItems().size());
                     } catch (ReflectiveOperationException e) {
                         throw new IllegalStateException(e);
