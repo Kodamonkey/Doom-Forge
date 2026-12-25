@@ -215,17 +215,17 @@ final class DungeonScenes {
             RoomBuilder.buildAll(p.serverLevel(), List.of(entrance), ground.below(RISE), dressing);
             gate = entrance.in();
             return null;
-        })).at(5, () -> outside(away, 45, 0, -10)).at(50, () -> t.shot("day-far"))
-                .at(51, () -> outside(away, 26, 14, -20)).at(75, () -> t.shot("day-near"))
-                .at(76, () -> outside(away, 14, 0, -8)).at(95, () -> t.shot("gate"))
-                .at(96, () -> {
+        })).at(5, () -> outside(away, 45, 0, -10)).at(110, () -> t.shot("day-far"))
+                .at(111, () -> outside(away, 26, 14, -20)).at(135, () -> t.shot("day-near"))
+                .at(136, () -> outside(away, 14, 0, -8)).at(155, () -> t.shot("gate"))
+                .at(156, () -> {
                     t.server(p -> {
                         p.serverLevel().setDayTime(18000);
                         return null;
                     });
                     outside(away, 45, -20, -12);
-                }).at(120, () -> t.shot("night-far"))
-                .at(121, () -> outside(away, 24, -8, -20)).at(145, () -> t.shot("night-near")).at(146, this::end);
+                }).at(180, () -> t.shot("night-far"))
+                .at(181, () -> outside(away, 24, -8, -20)).at(205, () -> t.shot("night-near")).at(206, this::end);
     }
 
     private Side gate = Side.NORTH;
@@ -370,15 +370,17 @@ final class DungeonScenes {
         throw new IllegalStateException("no fire");
     }
 
+    /** Nothing hurts a player in his first 60 ticks in a world. */
+    private static final int READY = 70;
     private int waited;
     private int beat;
 
     /** Does that once the fire of the first line is so many ticks into its warning. */
     private Scene onWarning(Scene scene, int into, Runnable then) {
-        return scene.at(20, () -> {
+        return scene.at(READY, () -> {
             waited = 0;
             beat = beat(find(RoomKind.JETS));
-        }).during(21, 21 + 2 * JetCycle.PERIOD, () -> {
+        }).during(READY + 1, READY + 1 + 2 * JetCycle.PERIOD, () -> {
             long phase = Math.floorMod(clock() - (long) beat * JetCycle.PERIOD / JetCycle.BEATS, (long) JetCycle.PERIOD);
             // The two clocks do not step together: one tick alone may be missed.
             boolean now = phase >= into && phase < into + 3;
@@ -400,11 +402,13 @@ final class DungeonScenes {
             });
             health = 20;
         });
-        for (int tick = 22; tick <= 21 + 2 * JetCycle.PERIOD; tick++) {
+        for (int tick = READY + 2; tick <= READY + 1 + 2 * JetCycle.PERIOD; tick++) {
             scene.at(tick, () -> {
                 if (waited == 0) {
                     return;
                 }
+                // A full stomach heals a little in between.
+                health = Math.min(health, t.health(t.player()));
                 if (waited == 10) {
                     t.shot("warning");
                 }
@@ -415,13 +419,13 @@ final class DungeonScenes {
                     t.shot("burst");
                 }
                 if (waited == JetCycle.WARNING + JetCycle.BURST + 2) {
-                    float lost = 20 - t.health(t.player());
+                    float lost = 20 - health;
                     t.check("one burst hurts once", Math.abs(lost - FoundryConfig.jetDamage()) < 0.01, lost);
                     t.check("and leaves nobody burning", !t.server(p -> p.isOnFire()), "");
                 }
             });
         }
-        return scene.at(23 + 2 * JetCycle.PERIOD, () -> {
+        return scene.at(READY + 3 + 2 * JetCycle.PERIOD, () -> {
             t.check("the round came", waited > JetCycle.WARNING + JetCycle.BURST, waited);
             end();
         });
@@ -437,7 +441,7 @@ final class DungeonScenes {
             t.press(keys().keyUp);
             t.tap(MobilityKeys.DASH);
         });
-        return scene.during(22, 21 + 2 * JetCycle.PERIOD, () -> {
+        return scene.during(READY + 2, READY + 1 + 2 * JetCycle.PERIOD, () -> {
             if (waited == 3) {
                 t.shot("through");
             }
@@ -449,7 +453,7 @@ final class DungeonScenes {
                 t.check("the dash got to the other side", past > 0.5, past);
                 t.check("without a burn", t.health(t.player()) == 20, t.health(t.player()));
             }
-        }).at(22 + 2 * JetCycle.PERIOD, () -> {
+        }).at(READY + 2 + 2 * JetCycle.PERIOD, () -> {
             t.check("the round came", waited > 9, waited);
             end();
         });
