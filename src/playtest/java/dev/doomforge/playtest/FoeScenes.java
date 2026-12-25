@@ -73,6 +73,7 @@ final class FoeScenes {
     private final List<Mob> pack = new ArrayList<>();
     private Mob foe;
     private int mostAtOnce;
+    private long met;
     private int seen;
     private boolean shotTaken;
     private double distance;
@@ -289,25 +290,33 @@ final class FoeScenes {
             t.give(0, new ItemStack(Items.IRON_SWORD));
         }).at(0, () -> {
             foe = foe(EntityType.ZOMBIE, 2, 0, null);
+            began.clear();
             t.server(p -> {
+                met = p.serverLevel().getGameTime();
                 foe.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400);
                 foe.setHealth(400);
                 return null;
             });
-        }).during(1, 81, () -> t.server(p -> {
+        }).during(1, 161, () -> t.server(p -> {
+            if (Strikes.of(foe).busy()) {
+                began.putIfAbsent(foe.getId(), p.level().getGameTime() - Strikes.of(foe).elapsed());
+            }
             // Until it is hit by the critical that three hits earn, which does push.
             if (Strikes.of(foe).busy() && !Stagger.active(foe)) {
                 distance = Math.max(distance, foe.distanceTo(p));
             }
             return null;
-        })).shots(t, 20, 30).at(82, () -> {
+        })).shots(t, 20, 30).at(162, () -> {
             float health = t.health(foe);
-            t.check("clicking without moving still gets a hit", !onPlayer().isEmpty(), onPlayer().size() + " hits");
+            t.check("clicking without moving still gets hits", onPlayer().size() >= 2, onPlayer().size() + " hits");
+            Long first = began.get(foe.getId());
+            t.check("it does not stand there before its first blow", first != null && first - met < 30,
+                    first == null ? "none" : first - met + " ticks");
             t.check("the clicks hurt it all the same", health < 385, health);
             t.check("and do not push it away while it strikes", distance > 0 && distance < 2.6, distance);
         });
         // Five clicks a second, let go in between: without a pause it is holding the button, which is the critical.
-        for (int tick = 5; tick <= 80; tick += 4) {
+        for (int tick = 5; tick <= 160; tick += 4) {
             scene.at(tick, () -> t.tap(t.mc.options.keyAttack));
         }
         return scene;

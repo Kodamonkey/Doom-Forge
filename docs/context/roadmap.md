@@ -12,7 +12,7 @@
 | Combate propio | Combo de espada, estamina propia, quitar Epic Fight, guardia/parry/crítico, cámara de hombro, gestos de hechizos (D-045, D-046) | Pasos 1 a 3 construidos (combo; estamina propia y Epic Fight fuera, 2026-12-25). La guardia, el parry y los enemigos siguen en "Peleas estilo souls"; la cámara de hombro, después | `docs/superpowers/specs/2026-12-21-combate-propio-design.md` | Uno por paso. Paso 1: `docs/superpowers/plans/2026-12-21-combate-propio-paso-1.md` |
 | Cuerpo, dos hechizos y equipo | Steve articulado con gestos para cada habilidad; Lejanía y Convergencia con la mano en primera persona; vesperita: herramientas, armas y armadura (D-051, D-053 a D-057) | Construido, revisado y probado por agentes (2026-12-24); falta la opinión del dueño | `docs/superpowers/specs/2026-12-24-cuerpo-hechizos-equipo-design.md` | `docs/superpowers/plans/2026-12-24-cuerpo-hechizos-equipo.md` |
 | Peleas estilo souls | Quitar Epic Fight (hecho); guardia, parry y crítico; enemigos que avisan; lápida; Caballero y Arcanista con revancha (D-052, D-058 a D-062) | En curso: Parte 1 hecha (2026-12-25); sigue el plan de la Parte 2 | `docs/superpowers/specs/2026-12-25-peleas-design.md` | Uno por parte. Parte 1: `docs/superpowers/plans/2026-12-25-peleas-parte-1.md` |
-| **Primera versión completa** | Camino con principio y final: fraguas, árbol, Bruma, mobs, rivales, ruinas, mazmorra, tres guardianes y Vhal (D-064) | **En curso**: primera tanda unida y jugada (2026-12-25); sigue la segunda. Tabla abajo | `docs/superpowers/specs/2026-12-25-primera-version-design.md` | `docs/superpowers/plans/2026-12-25-primera-version.md` |
+| **Primera versión completa** | Camino con principio y final: fraguas, árbol, Bruma, mobs, rivales, ruinas, mazmorra, tres guardianes y Vhal (D-064) | **En curso**: primera y segunda tanda unidas (2026-12-25); sigue la tercera. Tabla abajo | `docs/superpowers/specs/2026-12-25-primera-version-design.md` | `docs/superpowers/plans/2026-12-25-primera-version.md` |
 | 3. La Bruma | Zonas de niebla, temporizador, Farol de guarda, aparición de mobs, botín | Sin empezar | Sección 9 (a nivel de enfoque) | Por escribir |
 | 4. Primera persona | Indicadores de borde, archivos de punto de vista, opciones de comodidad | Sin empezar | Sección 10 (a nivel de enfoque) | Por escribir |
 
@@ -25,14 +25,14 @@ Rama `primera-version`, sin juntar con `main`. Los números son los del plan.
 | Tarea | Estado |
 |---|---|
 | 1 a 6. Enemigos que avisan; guardia, parry y crítico; movimiento; fragua y árbol; la Bruma; lápida y mapa | Hechas y unidas (2026-12-25). Falta el juicio del dueño |
-| 7. Picada, Filo arcano y armas de guardián | En curso |
-| 8. Mobs de la Bruma | En curso |
-| 9. Caballero, Arcanista y revancha | En curso |
-| 10. Ruinas | En curso |
-| 11. Fundición hundida | En curso |
-| 12. Los tres guardianes | Pendiente |
-| 13. La Fragua Honda, Vhal y el final | En curso |
-| 14. Marcas del mapa, chispa guía y logros | Pendiente |
+| 7. Picada, Filo arcano y armas de guardián | Hecha y unida (2026-12-25). Falta el juicio del dueño |
+| 8. Mobs de la Bruma | Hecha y unida (2026-12-25). Falta el juicio del dueño |
+| 9. Caballero, Arcanista y revancha | Hecha y unida (2026-12-25). Falta el juicio del dueño |
+| 10. Ruinas | Hecha y unida (2026-12-25). Falta el juicio del dueño |
+| 11. Fundición hundida | Hecha y unida (2026-12-25). Falta el juicio del dueño |
+| 12. Los tres guardianes | En curso |
+| 13. La Fragua Honda, Vhal y el final | Hecha y unida (2026-12-25). Falta el juicio del dueño |
+| 14. Marcas del mapa, chispa guía y logros | En curso |
 | 15 a 17. Partida entera, revisión, documentos | Pendientes |
 
 ## El corazón del mod y la etapa que sigue (D-052)

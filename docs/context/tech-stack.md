@@ -134,4 +134,15 @@ Las filas desde "Daño entrante" las leyó un revisor en el código de NeoForge 
   - *Mapas de altura:* el cliente solo recibe `MOTION_BLOCKING` y `WORLD_SURFACE` (leído).
   - *Pruebas:* `PlaySoundEvent` se dispara con el volumen en 0. Las etiquetas de objetos no están cargadas cuando se construyen las escenas. Un `FakePlayer` empieza sin habilidades. Apretar una tecla en cada tick equivale a mantenerla apretada.
 
+- **2026-12-25, segunda tanda de la primera versión.** Igual que arriba: "(leído)" es lo visto en las fuentes; el resto está **comprobado**.
+  - *Estructuras:* `/locate` evalúa `Structure.findGenerationPoint` y el bioma se mira después: si un lugar sirve se decide ahí, sin construir (leído). `StructurePiece.postProcess` corre una vez por chunk con otro azar: todo sale de la posición o de una semilla guardada. `PieceBeardifierModifier` deja que cada pieza elija su ajuste al terreno, pero `terrain_adaptation` no puede ser `none`. La búsqueda devuelve la esquina del chunk.
+  - *Altura del terreno:* `ChunkGenerator.getBaseHeight` cuesta 1,8 ms por columna; bajar por `finalDensity()` desde `initialDensityWithoutJaggedness()` da casi lo mismo tres veces más rápido.
+  - *Bloques al generar:* un bloque cuya clase tiene entidad deja una pendiente aunque `newBlockEntity` devuelva null, y avisa en el registro. Muros, escaleras y barrotes necesitan `markPosForPostprocessing` para unirse. Poner el mismo estado encima conserva la entidad vieja. El liquen y las enredaderas crecen en el aire aunque el bloque esté en `features_cannot_replace`.
+  - *Dimensión propia:* con una dimensión de un mod, Minecraft trata el mundo como experimental y muestra `BackupConfirmScreen` al reabrirlo.
+  - *Límites:* `max_health` no pasa de 1024. Tras reaparecer, el jugador es inmune 60 ticks. `ProjectileDeflection.REVERSE` devuelve a la mitad de la velocidad.
+  - *Datos sincronizados:* lo que se pone en `customServerAiStep` se lee un tick después. Subir la distancia de dibujo no avisa al servidor sin `Options.broadcastOptions()`.
+  - *IA:* `NearestAttackableTargetGoal` busca a intervalos al azar: no se puede esperar que un mob te vea en un tick fijo. `Path.canReach()` es falso para quien está sobre un pilar de 5 bloques. Velocidad en el suelo: unos 44 por el cuadrado del atributo, en bloques por segundo.
+  - *Dibujo:* `RenderType.eyes` en una capa se dibuja aunque el cuerpo devuelva null en `getRenderType`. En primera persona, lo que se dibuja sobre el objeto necesita `endBatch()` antes.
+  - *Pruebas:* pedir un trabajo al servidor desde otro trabajo del servidor lo congela. `KeyMapping.click` en cada tick cuenta como una pulsación nueva cada vez.
+
 Cuando algo de este archivo se confirme compilando o ejecutando, anótalo aquí con la fecha.

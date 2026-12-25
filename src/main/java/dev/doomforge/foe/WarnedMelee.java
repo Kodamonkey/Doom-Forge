@@ -40,6 +40,13 @@ final class WarnedMelee extends Goal {
     private static final int HELD = 15;
     /** Melee goals stop and start again while they fight; this long after one it is still fighting. */
     private static final int STILL_FIGHTING = 20;
+    /**
+     * A melee goal ends when it gets there, and Minecraft lets it look again only after 20 ticks: too long to stand
+     * still in front of a player. This close to one it looks again after 4.
+     */
+    private static final long MELEE_RESTS = 20;
+    private static final int RETHINKS = 4;
+    private static final double WIDE_AWAKE = 12;
     private static final int NO_WAY_TICKS = 40;
     /** Where a monster of the Nether stops while it waits. */
     private static final double BRAIN_WAITS_AT = 4;
@@ -208,11 +215,14 @@ final class WarnedMelee extends Goal {
             Stagger.restBrain(mob.getBrain());
             return true;
         }
+        boolean close = Turns.distance(mob, player) < WIDE_AWAKE;
         for (WrappedGoal wrapped : mob.goalSelector.getAvailableGoals()) {
             if (wrapped.getGoal() instanceof MeleeAttackGoal melee) {
                 melee.ticksUntilNextAttack = HELD;
                 if (wrapped.isRunning()) {
                     lastMelee = now;
+                } else if (close) {
+                    melee.lastCanUseCheck = Math.min(melee.lastCanUseCheck, now - MELEE_RESTS + RETHINKS);
                 }
             } else if (wrapped.getGoal() instanceof Blaze.BlazeAttackGoal blaze
                     && (mob.distanceTo(player) < BLAZE_MELEE || Strikes.of(mob).busy())) {

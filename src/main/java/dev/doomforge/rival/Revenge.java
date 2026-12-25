@@ -1,6 +1,7 @@
 package dev.doomforge.rival;
 
 import dev.doomforge.grave.GraveRule;
+import dev.doomforge.grave.GraveSpot;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
@@ -38,9 +39,14 @@ final class Revenge {
         Rival killer = killer(dead, event.getSource());
         FIGHTS.remove(dead);
         KILLERS.remove(dead);
-        if (killer != null && killer.isAlive() && !killer.isRemoved() && killer.seeksRevenge()) {
+        if (killer == null || !killer.isAlive() || killer.isRemoved()) {
+            return;
+        }
+        if (killer.seeksRevenge()) {
             KILLERS.put(dead, killer);
             killer.await(dead);
+        } else if (killer instanceof Guardian) {
+            KILLERS.put(dead, killer);
         }
     }
 
@@ -70,8 +76,14 @@ final class Revenge {
         }
     }
 
-    /** What the tombstone says of whoever did it. */
+    /** What the tombstone says of whoever did it, and where it stands if that was a guardian. */
     static final class Epitaph implements GraveRule {
+        @Override
+        public GraveSpot place(ServerPlayer dead, DamageSource cause, GraveSpot proposed) {
+            return KILLERS.get(dead) instanceof Guardian guardian && guardian.arena() != null
+                    ? Vigil.grave(dead.serverLevel(), guardian.arena()) : null;
+        }
+
         @Override
         public Component waiting(ServerPlayer dead, DamageSource cause) {
             Rival killer = KILLERS.get(dead);

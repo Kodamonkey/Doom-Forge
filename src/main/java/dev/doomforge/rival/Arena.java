@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
  * @param trap     the block that woke the guardian
  * @param centre   the block where it stands and comes back to, on the floor
  * @param radius   blocks from the centre to the wall; farther than this the guardian gives up
- * @param entrance the floor just outside: tombstones of whoever dies inside go here
+ * @param entrance just outside, the floor or the air over it: tombstones of whoever dies inside go here
  * @param pillars  foot of each pillar, if the fight uses them
  */
 public record Arena(BlockPos trap, BlockPos centre, int radius, BlockPos entrance, List<BlockPos> pillars) {

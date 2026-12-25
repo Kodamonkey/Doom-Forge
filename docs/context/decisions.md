@@ -73,6 +73,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-063 | 2026-12-25 | Epic Fight fuera del mod; estamina propia y un solo lugar que decide las defensas | Dueño (la salida, D-045, y el plan); asistente (los detalles) | Vigente; los números, pendientes de ver por el dueño |
 | D-064 | 2026-12-25 | Construir la primera versión completa, de principio a fin, sin parar entre partes; el diseño queda delegado | Dueño (el pedido y la dirección); asistente (el diseño) | Vigente; el diseño, pendiente de ver por el dueño |
 | D-065 | 2026-12-25 | Cimientos de la primera versión: lo que el diseño no decía de enemigos, guardia, movimiento, fragua, Bruma, lápida y mapa | Asistente (delegado, D-064) | Vigente |
+| D-066 | 2026-12-25 | Segunda tanda de la primera versión: lo que el diseño no decía, o cambió, de armas, mobs, rivales, ruinas, mazmorra y Vhal | Asistente (delegado, D-064) | Vigente; los números, pendientes de ver por el dueño |
 
 ---
 
@@ -750,3 +751,60 @@ Lo que decidieron los agentes que construyeron la primera tanda, y el asistente 
 - El mapa deja el norte arriba y pega al borde solo las tres marcas más cercanas de cada tipo.
 
 **Por qué quedan escritas:** varias parecen errores si no se sabe que son a propósito.
+
+## D-066 · Segunda tanda: lo que el diseño no decía, o cambió
+
+Lo decidieron los agentes que la construyeron, y el asistente al unirla. Los números están en la configuración.
+
+**Números que cambiaron del diseño**, porque en duelos simulados el resultado no era el que pide la sección 14 de las peleas:
+
+- *Caballero rúnico:* vida 100 (era 80), armadura 10 (era 8), tajo 8 (era 6), pausas más cortas, y se cubre más contra quien solo aporrea.
+- *Arcanista renegado:* vida 80 (era 40), armadura 4, Descarga 7, y se mueve y empuja más seguido.
+- *Vhal:* su postura se recupera a 10 por segundo tras 80 ticks sin golpes (era 15 tras 40), porque un buen jugador casi nunca lo quebraba. Recibe el 70 % del golpe cuando descansa, fue parado o está quebrado, y el 25 % el resto; nunca más de 40 por golpe. Las flechas de lejos las aparta.
+
+**Picada, Filo arcano y armas**
+
+- La altura de la picada cuenta desde lo más alto de la caída; el doble salto la reinicia. No gasta estamina.
+- El corte del Filo solo hiere a enemigos o a quien acabas de golpear. Una Égida lo devuelve con todo su alcance.
+- El Filo no se guarda: se apaga al morir, al salir y al cambiar de dimensión. Sin un arma del combo se rechaza con un mensaje.
+- Las cuatro armas de guardián no tienen receta. Daño y velocidad: Juramento 7,5 y 1,6; Aguja velada 5,5 y 2,4; Rompeyunques 10 y 1,0; Última Hoja 8,5 y 1,6.
+
+**Mobs de la Bruma**
+
+- El Acechante pierde la paciencia a los 22 segundos: mirarlo fijo no lo detiene para siempre.
+- El escudo del Centinela también para flechas. Los orbes del Ánima se apagan si ella cae. En la Bruma viene siempre con dos Cenizos.
+- Un mob apagado en la configuración se reemplaza por un zombi momificado en las oleadas del corazón, para que se pueda terminar.
+- Usos de la ceniza: pólvora, tinte gris y compost.
+
+**Rivales**
+
+- Aparecen poco: tras 20 minutos sin ver uno, 4 % cada 400 ticks, a 28 o más bloques, nunca junto a la luz.
+- Si te escondes, sanan; si te vas lejos, vuelven a su lugar y sanan rápido. Caer o quemarte mientras peleas con uno cuenta como que te mató él.
+- Una Descarga de un mob devuelta con la Égida vuelve a toda velocidad hacia donde va quien la lanzó. Un hechizo de un monstruo no hiere a otros monstruos con los que no pelea.
+- El Caballero suelta a veces una espada con runas.
+
+**Ruinas**
+
+- Separación en chunks: fragua 12, bastión 19, torre 22, hondonada 18. En 1.000 mundos simulados siempre hubo una fragua a menos de 700 bloques del inicio.
+- La fragua caída no tiene Rescoldo: es el primer lugar de descanso. A veces guarda un mapa hacia un bastión o una torre.
+- En las ruinas no aparecen monstruos de Minecraft, salvo en la fragua.
+- La hondonada no tiene cofre: el premio es el corazón.
+
+**Fundición hundida**
+
+- Solo la sala de Gorm es irrompible, y solo mientras él vive. El resto se puede excavar. La puerta siempre se abre desde dentro y, una vez abierta, así queda.
+- Los chorros de fuego los para la Égida y los cruza el dash; la guardia no.
+- No cuenta como fragua para el Ascua guía: primero lleva a la fragua caída.
+- Los textos de sus estelas son los de quien construyó la mazmorra; se descartaron dos de las ruinas que los contradecían.
+
+**La Fragua Honda y Vhal**
+
+- La fuerza de su Eco se recuerda por jugador; la Bruma dorada, por mundo. Ganan todos los que estén vivos en la sala cuando cae.
+- Caer a la lava cuesta 6 de vida y te devuelve al suelo de la sala.
+
+**Guardianes** (la base; se construyen en la tercera tanda)
+
+- Ganan todos los que estén vivos en su sala: sello, ascuas y, la primera vez, el arma, que solo puede recoger su dueño.
+- Las lápidas de quienes mata un guardián quedan en la entrada.
+
+**Por qué quedan escritas:** cambian números que el dueño leyó en el diseño, o parecen errores si no se sabe que son a propósito.

@@ -87,6 +87,9 @@ final class Playtest {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** Ticks between putting the world in order and the first step of a scene. */
     private static final int SETTLE = 12;
+    /** Ticks a scene may be ahead of the server before it waits for it. */
+    private static final int MAY_LEAD = 3;
+    private static final int MAX_CRASHES = 5;
     private static final int WARM_UP = 60;
     private static final int USUAL_SCALE = 2;
     /** What {@link #reset} teaches: all but what only raises a maximum, for scenes count on the plain ones. */
@@ -114,6 +117,10 @@ final class Playtest {
     private volatile int current = -1;
     private int tick;
     private int waited;
+    private int crashes;
+    /** What the server had counted when this scene started, and how many ticks the scene has played since. */
+    private int serverStart;
+    private int played;
     /** Playing in a normal world. */
     private boolean terrain;
     private int failures;
@@ -160,7 +167,12 @@ final class Playtest {
         } catch (Throwable t) {
             LOGGER.error("Playtest crashed", t);
             check("no exception", false, String.valueOf(t));
-            finish();
+            if (++crashes > MAX_CRASHES || current < 0) {
+                finish();
+            } else {
+                endScene(); // The others do not have to pay for this one.
+                tick++;
+            }
         }
     }
 
@@ -286,6 +298,15 @@ final class Playtest {
     }
 
     private void step() {
+        // A server that has fallen behind would find the scene already over.
+        int server = mc.getSingleplayerServer().getTickCount();
+        if (server < serverStart) {
+            serverStart = server; // The world was left and opened again.
+            played = 0;
+        }
+        if (current >= 0 && played - (server - serverStart) > MAY_LEAD) {
+            return;
+        }
         tapped.forEach(k -> KeyMapping.set(k.getKey(), false));
         tapped.clear();
         mc.getToasts().clear();
@@ -296,6 +317,8 @@ final class Playtest {
             }
             tick = -SETTLE;
             waited = 0;
+            played = 0;
+            serverStart = mc.getSingleplayerServer().getTickCount();
             forgetSounds();
             if (!scenes.get(current).asLoaded) {
                 reset();
@@ -313,6 +336,7 @@ final class Playtest {
             check(wait.what(), false, "nothing after " + wait.atMostTicks() + " ticks");
         }
         waited = 0;
+        played++;
         List<Runnable> steps = scenes.get(current).steps.get(tick);
         if (steps != null) {
             steps.forEach(Runnable::run);

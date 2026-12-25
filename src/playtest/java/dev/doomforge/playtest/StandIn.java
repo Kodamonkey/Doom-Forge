@@ -37,4 +37,9 @@ final class StandIn extends Husk implements Guardian {
     public void settle(Arena arena) {
         this.arena = arena;
     }
+
+    @Override
+    public Arena arena() {
+        return arena;
+    }
 }

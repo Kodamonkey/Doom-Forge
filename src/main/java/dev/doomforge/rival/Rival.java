@@ -792,10 +792,15 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         ServerPlayer winner = source.getEntity() instanceof ServerPlayer player ? player
                 : getKillCredit() instanceof ServerPlayer player ? player : null;
         if (winner != null) {
-            RivalRecord.won(winner, prize());
-            Progress.award(winner, prize());
+            reward(winner);
         }
         onDefeat(level, winner);
+    }
+
+    /** What whoever defeats it gets. A guardian does it in {@link #onDefeat}, for everybody who was there. */
+    protected void reward(ServerPlayer winner) {
+        RivalRecord.won(winner, prize());
+        Progress.award(winner, prize());
     }
 
     protected void onDefeat(ServerLevel level, @Nullable ServerPlayer winner) {

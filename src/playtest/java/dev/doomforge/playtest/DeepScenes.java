@@ -66,7 +66,11 @@ final class DeepScenes {
         return new Scene(name).at(0, () -> {
             t.holdLook = false;
             server(p -> Progress.gate().descend(p));
-        });
+        }).until(1, "the hall is ready", 200, this::ready);
+    }
+
+    private boolean ready() {
+        return Hall.is(t.mc.level) && t.server(p -> Hall.is(p.level()) && DeepHall.smith() != null);
     }
 
     /** So far from the middle to the south and to the east, looking north. */
@@ -376,7 +380,7 @@ final class DeepScenes {
                     t.server(p -> Graves.of(p).all()));
             t.holdLook = false;
             server(p -> Progress.gate().descend(p));
-        }).at(150, () -> t.shot("stone")).at(152, () -> {
+        }).until(111, "the hall is ready again", 200, this::ready).at(150, () -> t.shot("stone")).at(152, () -> {
             t.check("everything as before the fight", smith(v -> v.stage() == Stage.ASLEEP && v.getHealth() == v.getMaxHealth()), smith(Vhal::stage));
             server(p -> p.connection.teleport(MIDDLE.x + 3.5, MIDDLE.y, MIDDLE.z + 18, 180, 0));
         }).at(180, () -> t.check("their things are back", t.server(p -> p.getInventory().countItem(Items.DIAMOND)) == 5,
@@ -423,7 +427,7 @@ final class DeepScenes {
 
     /** Out to the title and in again, in the middle of the fight. */
     private Scene relog() {
-        return awake("deep-relog", 20).at(80, t::leaveAndComeBack).at(130, () -> {
+        return awake("deep-relog", 20).at(80, t::leaveAndComeBack).until(82, "the hall is ready again", 200, this::ready).at(130, () -> {
             t.holdLook = false;
             t.check("still below", t.server(p -> Hall.is(p.level())), "");
             t.check("the fight is over", smith(v -> v.stage() == Stage.ASLEEP), smith(Vhal::stage));
