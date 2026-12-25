@@ -2,8 +2,9 @@ package dev.doomforge.anim.core;
 
 /**
  * Player model parts a clip can move, seen from outside. {@link #ROOT} turns and moves the whole player about
- * the hips; {@link #BODY} turns the torso about the waist and carries the arms, and the head without turning
- * it. Both always add. Forearms and shins turn about the elbow and the knee, on top of their limb.
+ * the hips; {@link #BODY} turns the torso about the waist and carries the arms. Both take the head along without
+ * turning it, since it looks where the player does, and both always add. Forearms and shins turn about the elbow
+ * and the knee, on top of their limb.
  */
 public enum Part {
     ROOT("root", Mode.ADD),

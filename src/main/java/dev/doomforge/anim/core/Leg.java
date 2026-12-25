@@ -10,6 +10,12 @@ package dev.doomforge.anim.core;
 public record Leg(float thighX, float thighZ, float shin) {
     /** Pixels from the hip to the knee, and from the knee to the sole. */
     public static final double HALF = 6;
+    /** From the middle of the sole to each of its edges. */
+    private static final double SOLE = 2;
+    /** What an edge may sink without being seen. Any less, and a knee barely bent would have to bend much more. */
+    public static final double SUNK = 0.5;
+    /** Each one brings the foot closer to its edge; more change nothing that can be seen. */
+    private static final int TRIES = 4;
 
     /**
      * The leg that puts its foot at this place from the hip, in pixels.
@@ -22,6 +28,22 @@ public record Leg(float thighX, float thighZ, float shin) {
         double knee = 2 * Math.acos(length / (2 * HALF));
         return new Leg((float) -Math.toDegrees(Math.atan2(forward, drop) + knee / 2),
                 (float) -Math.toDegrees(Math.atan2(left, down)), (float) Math.toDegrees(knee));
+    }
+
+    /** Like {@link #to}, but a tilted foot stands on the edge of its sole instead of sinking it. */
+    public static Leg standing(double forward, double left, double down, double reach) {
+        Leg leg = to(forward, left, down, reach);
+        for (int i = 0; i < TRIES; i++) {
+            leg = to(forward, left, down - Math.max(0, leg.edge() - SUNK), reach);
+        }
+        return leg;
+    }
+
+    /** How far below the middle of the sole its lowest edge is. */
+    private double edge() {
+        double tilt = Math.toRadians(thighX + shin);
+        double open = Math.toRadians(thighZ);
+        return SOLE * (Math.abs(Math.sin(open)) + Math.abs(Math.cos(open) * Math.sin(tilt)));
     }
 
     public static Leg lerp(Leg a, Leg b, float t) {

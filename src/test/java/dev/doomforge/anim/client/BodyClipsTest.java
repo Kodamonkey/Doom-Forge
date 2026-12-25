@@ -57,18 +57,39 @@ class BodyClipsTest {
                 double lowest = Math.max(right, left);
                 // A dash skims the ground.
                 double floats = clip.layer() == Layer.FULL && !id.equals(MobilityClips.HARD_LANDING) ? 2 : 0.5;
-                assertTrue(lowest < GROUND + 0.4 && lowest > GROUND - floats, id + " " + tick + ": " + lowest);
+                assertTrue(lowest < GROUND + 0.9 && lowest > GROUND - floats, id + " " + tick + ": " + lowest);
+                double knee = Math.max(knee(clip, tick, -1.9, Part.RIGHT_LEG), knee(clip, tick, 1.9, Part.LEFT_LEG));
+                assertTrue(knee < GROUND - 1.4, id + " " + tick + ": a knee at " + knee);
             }
         }
     }
 
-    /** Height of a sole, in the model's pixels, which grow downwards. */
+    /** The model already keeps the head up when the hips turn: a clip that did it too would look away. */
+    @Test void theClipsLeaveTheHeadToTheModel() throws Exception {
+        for (int hit = 0; hit < 3; hit++) {
+            assertFalse(SwordClipsTest.clip(CombatClips.hit(hit)).parts().containsKey(Part.HEAD));
+        }
+    }
+
+    private static double knee(Clip clip, float tick, double hipX, Part leg) {
+        PartPose root = pose(clip, Part.ROOT, tick);
+        double[] v = turn(pose(clip, leg, tick)).apply(0, 6, 0);
+        return turn(root).apply(v[0] + hipX, v[1], v[2])[1] + 12 + root.offY();
+    }
+
+    /** Height of the lowest edge of a sole, in the model's pixels, which grow downwards. */
     private static double sole(Clip clip, float tick, double hipX, Part leg, Part shin) {
         PartPose root = pose(clip, Part.ROOT, tick);
         PartPose thigh = pose(clip, leg, tick);
-        double[] v = turn(pose(clip, shin, tick)).apply(0, 6, 0);
-        v = turn(thigh).apply(v[0], v[1] + 6, v[2]);
-        return turn(root).apply(v[0] + hipX, v[1], v[2])[1] + 12 + root.offY();
+        double lowest = Double.NEGATIVE_INFINITY;
+        for (int x = -2; x <= 2; x += 4) {
+            for (int z = -2; z <= 2; z += 4) {
+                double[] v = turn(pose(clip, shin, tick)).apply(x, 6, z);
+                v = turn(thigh).apply(v[0], v[1] + 6, v[2]);
+                lowest = Math.max(lowest, turn(root).apply(v[0] + hipX, v[1], v[2])[1] + 12 + root.offY());
+            }
+        }
+        return lowest;
     }
 
     private static Rot turn(PartPose p) {

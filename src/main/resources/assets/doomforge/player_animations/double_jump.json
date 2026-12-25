@@ -71,13 +71,6 @@
       {"tick": 4.4, "rot": [120, 0, 0]},
       {"tick": 8.2, "rot": [22, 0, 0], "ease": "ease_in_out"},
       {"tick": 13, "rot": [44, 0, 0], "ease": "ease_in_out"}
-    ]},
-    "head": {"keyframes": [
-      {"tick": 0, "rot": [0, 0, 0]},
-      {"tick": 2.6, "rot": [-11.2, 0, 0], "ease": "ease_out"},
-      {"tick": 4, "rot": [-9.8, 0, 0]},
-      {"tick": 7.5, "rot": [5.6, 0, 0], "ease": "ease_in_out"},
-      {"tick": 13, "rot": [0, 0, 0], "ease": "ease_in_out"}
     ]}
   }
 }

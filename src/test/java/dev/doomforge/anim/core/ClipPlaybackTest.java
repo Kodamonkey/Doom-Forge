@@ -105,4 +105,13 @@ class ClipPlaybackTest {
         assertEquals(0f, again.legShare(106, 1f), 1e-5);
         assertEquals(1f, again.legShare(107, 1f), 1e-5);
     }
+    @Test void anInterruptedLoopComesBackAsFarAlongAsItWouldBe() {
+        Clip loop = new Clip(10, -1, Layer.UPPER, true, Map.of(Part.RIGHT_ARM, LIN), Map.of());
+        ClipPlayback charge = new ClipPlayback(loop, 100, 0, 0, null);
+        ClipPlayback dash = new ClipPlayback(DASH, 104, 5, 12, charge);
+        ClipPlayback again = charge.resumed(116, dash);
+        assertPose(ClipSampler.sample(LIN, 7).rotX(), 1f, again, 117);
+        assertEquals(0.5f, again.weight(116.5), 1e-5);
+        assertFalse(again.finished(500));
+    }
 }

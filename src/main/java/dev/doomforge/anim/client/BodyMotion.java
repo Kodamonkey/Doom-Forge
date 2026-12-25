@@ -1,10 +1,10 @@
 package dev.doomforge.anim.client;
 
+import com.google.common.collect.MapMaker;
 import dev.doomforge.DoomForge;
 import dev.doomforge.anim.core.Motion;
 import dev.doomforge.mobility.FactsReader;
 import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -16,7 +16,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /** Follows how each player on screen moves, for the gait. */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 final class BodyMotion {
-    private static final Map<Player, Motion> MOTIONS = new WeakHashMap<>();
+    /** By player and not by id, which a player who comes back to life keeps. */
+    private static final Map<Player, Motion> MOTIONS = new MapMaker().weakKeys().makeMap();
 
     private BodyMotion() {
     }

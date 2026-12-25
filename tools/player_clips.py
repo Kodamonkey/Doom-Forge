@@ -2,8 +2,9 @@
 
     python tools/player_clips.py [name ...]
 
-The poses below say where the feet are on the ground; the legs are worked out from there, so that no
-foot floats, sinks or slides when the hips move. "eyes" is the first-person view: x right, y up, z towards
+The poses below say where the feet are on the ground, down to the lowest edge of the sole; the legs are
+worked out from there, so that no foot floats, sinks or slides when the hips move. The head has no track of
+its own: the model keeps it looking where the player does. "eyes" is the first-person view: x right, y up, z towards
 the player, turning the hand with its weapon, and "item" the weapon in the hand, which is the wrist.
 
 Model space, in pixels and degrees: x to the player's left, y down, z backwards; hips at y 12, ground at
@@ -18,7 +19,7 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "src/main/resources/assets/doomforge/player_animations"
 HIP, GROUND, HALF, SIDE = 12.0, 24.0, 6.0, 1.9
-REACH = 11.9
+REACH, SUNK = 11.9, 0.5
 
 
 def matrix(x, y, z):
@@ -59,7 +60,18 @@ def sample(keys, tick):
 
 
 def leg(root, foot, side):
-    """Thigh and shin that put the foot at (x, height, z, turn) with the hips turned and moved by root."""
+    """Thigh and shin that put the foot at (x, height, z) with the hips turned and moved by root."""
+    lift = 0
+    for _ in range(5):
+        thigh, shin = reach(root, (foot[0], foot[1] + lift, foot[2]), side)
+        # A tilted foot stands on its edge, give or take what cannot be seen.
+        corners = [apply(matrix(*root[:3]), apply(matrix(*thigh), apply(matrix(*shin), (x, 0, z))))
+                   for x in (-2, 2) for z in (-2, 2)]
+        lift = max(0, max(c[1] for c in corners) - SUNK)
+    return thigh, shin
+
+
+def reach(root, foot, side):
     rot, off = root[:3], root[3:]
     m = matrix(*rot)
     hip = apply(m, (SIDE * side, 0, 0))
@@ -103,12 +115,6 @@ def write(name, clip):
     else:
         parts.update({p: track(clip[p]) for p in ("right_leg", "right_shin", "left_leg", "left_shin") if p in clip})
 
-    if "root" in clip:
-        # The hips carry the head; the player goes on looking ahead.
-        turns = [(k[0], [a - b * clip.get("steady", 0.9) for a, b in zip(sample(clip.get("head", [(0, [0, 0, 0])]), k[0]),
-                                                                         k[1][:3])], *k[2:]) for k in clip["root"]]
-        parts["head"] = track(turns)
-
     path = OUT / (name + ".json")
     head = {"length": length}
     if "contact" in clip:
@@ -149,11 +155,12 @@ CLIPS["sword_slash_1"] = {
     "left_forearm": [(0, [-30, 0, 0]), (1.5, [-62, 0, 0], OUTWARD), (4.5, [-48, 0, 0], IN_OUT), (8, [-40, 0, 0], IN_OUT)],
     "right_foot": [(0, [-2.2, 0, 0.5]), (1, [-2.4, 0, 1]), (2.1, [-2.6, 1.8, -2]), (3, [-2.8, 0, -5.5], INWARD),
                    (5.5, [-2.8, 0, -5.5]), (6.8, [-2.6, 0.7, -4.4], OUTWARD), (8, [-2.4, 0, -3.4], INWARD)],
-    "left_foot": [(0, [2.2, 0, 0]), (2, [2.4, 0, 0]), (3.5, [2.6, 0.2, 3.5]), (8, [2.4, 0, 3])],
+    "left_foot": [(0, [2.2, 0, 0]), (2, [2.4, 0, 0]), (2.8, [2.5, 0.7, 4]), (3.5, [2.6, 0, 6.8], OUTWARD), (5.5, [2.6, 0, 6.8]),
+                  (6.8, [2.5, 0.4, 5]), (8, [2.4, 0, 3])],
     "eyes": {
         "right_arm": [(0, [0, 0, 0, 0, 0, 0]), (1.5, [14, -14, -14, 4, 4, 1], OUTWARD), (3, [-14, 8, 8, -3, 2, -4], INWARD),
-                      (4.2, [-20, 18, 18, -10, 0, -4], OUTWARD), (5.5, [-18, 20, 20, -11, -0.8, -3], OUTWARD),
-                      (8, [-8, 10, 12, -7, 0.5, -1], IN_OUT)],
+                      (4.2, [-20, 18, 18, -9, 2.4, -4], OUTWARD), (5.5, [-18, 20, 20, -10, 2, -3], OUTWARD),
+                      (8, [-8, 10, 12, -7, 2.2, -1], IN_OUT)],
         "item": [(0, [0, 0, 0]), (1.7, [14, 0, -8], OUTWARD), (3, [-24, 0, 6], INWARD), (4.4, [-34, 0, 58], OUTWARD),
                  (5.8, [-28, 0, 50], IN_OUT), (8, [-10, 0, 30], IN_OUT)],
     },
@@ -173,11 +180,12 @@ CLIPS["sword_slash_2"] = {
     "left_arm": [(0, [20, 0, -24]), (1.5, [26, 0, -16], OUTWARD), (3, [-22, 0, -30], INWARD), (4.5, [-54, 0, -46], OUTWARD),
                  (8, [-40, 0, -22], IN_OUT)],
     "left_forearm": [(0, [-40, 0, 0]), (1.5, [-54, 0, 0], OUTWARD), (4.5, [-26, 0, 0], IN_OUT), (8, [-44, 0, 0], IN_OUT)],
-    "right_foot": [(0, [-2.4, 0, -3.4]), (2, [-2.4, 0, -1.6]), (3.5, [-2.6, 0.2, 3]), (8, [-2.4, 0, 2.6])],
+    "right_foot": [(0, [-2.4, 0, -3.4]), (2, [-2.4, 0, -1.6]), (2.8, [-2.5, 0.7, 3.4]), (3.5, [-2.6, 0, 6.8], OUTWARD),
+                   (5.5, [-2.6, 0, 6.8]), (6.8, [-2.5, 0.4, 4.8]), (8, [-2.4, 0, 2.6])],
     "left_foot": [(0, [2.4, 0, 3]), (1, [2.4, 0.4, 2.6]), (2.1, [2.6, 1.8, -1]), (3, [2.8, 0, -5.5], INWARD),
                   (5.5, [2.8, 0, -5.5]), (6.8, [2.6, 0.7, -4], OUTWARD), (8, [2.4, 0, -2.6], INWARD)],
     "eyes": {
-        "right_arm": [(0, [-8, 10, 12, -7, 0.5, -1]), (1.5, [2, 22, 24, -12, 2, 0], OUTWARD), (3, [-14, 0, 4, -4, 2, -4], INWARD),
+        "right_arm": [(0, [-8, 10, 12, -7, 2.2, -1]), (1.5, [2, 22, 24, -11, 3.4, 0], OUTWARD), (3, [-14, 0, 4, -4, 2, -4], INWARD),
                       (4.3, [-16, -16, -16, 4, 1, -4], OUTWARD), (5.6, [-14, -18, -18, 5, 0, -3], OUTWARD),
                       (8, [2, -8, -8, 2, 2, 0], IN_OUT)],
         "item": [(0, [-10, 0, 30]), (1.7, [-8, 0, 56], OUTWARD), (3, [-30, 0, 16], INWARD), (4.5, [-34, 0, -52], OUTWARD),
@@ -202,11 +210,11 @@ CLIPS["sword_slash_3"] = {
     "left_forearm": [(0, [-44, 0, 0]), (3, [-30, 0, 0], OUTWARD), (6.8, [-52, 0, 0], IN_OUT), (12, [-12, 0, 0], IN_OUT)],
     "right_foot": [(0, [-2.4, 0, 2.6]), (2.6, [-2.4, 0, 2.6]), (3.9, [-2.5, 2.8, -2.5]), (5, [-2.7, 0, -7], INWARD),
                    (8.5, [-2.7, 0, -7]), (10, [-2.4, 0.9, -3.5]), (11.4, [-1.9, 0, 0]), (12, [-1.9, 0, 0])],
-    "left_foot": [(0, [2.4, 0, -2.6]), (1.2, [2.5, 0.8, 0]), (2.4, [2.6, 0, 2.4]), (5, [2.6, 0, 3]), (6.5, [2.6, 0.2, 4]),
-                  (9, [2.6, 0, 4]), (10.4, [2.2, 0.5, 2]), (12, [1.9, 0, 0])],
+    "left_foot": [(0, [2.4, 0, -2.6]), (1.2, [2.5, 0.8, 0]), (2.4, [2.6, 0, 2.4]), (4, [2.6, 0, 3]), (5, [2.6, 0.4, 5.4]), (6, [2.6, 0, 7.2], OUTWARD),
+                  (8.8, [2.6, 0, 7.2]), (10.3, [2.2, 0.8, 3]), (12, [1.9, 0, 0])],
     "eyes": {
         "right_arm": [(0, [2, -8, -8, 2, 2, 0]), (3, [28, 0, 4, -2, 6, 2], OUTWARD), (5, [-26, 0, 5, -4, 1, -5], INWARD),
-                      (6.4, [-42, 0, 5, -4, -1, -5], OUTWARD), (8.5, [-38, 0, 5, -4, -0.6, -4], IN_OUT), (12, [0, 0, 0, 0, 0, 0], IN_OUT)],
+                      (6.4, [-42, 0, 5, -4, 0.8, -5], OUTWARD), (8.5, [-38, 0, 5, -4, 1.2, -4], IN_OUT), (12, [0, 0, 0, 0, 0, 0], IN_OUT)],
         "item": [(0, [0, 0, -18]), (3.3, [34, 0, 0], OUTWARD), (5, [-22, 0, 2], INWARD), (6.3, [-46, 0, 2], OUTWARD),
                  (8.5, [-38, 0, 2], IN_OUT), (12, [0, 0, 0], IN_OUT)],
     },
@@ -229,7 +237,7 @@ CLIPS["dash_forward"] = {
                      (12, [-12, 0, 0], IN_OUT)],
     "right_foot": [(0, [-1.9, 0, 0]), (1.5, [-2.2, 2.6, -4.5], OUTWARD), (5.4, [-2.2, 1.6, -5.5]), (6.8, [-2.4, 0, -7.5], OUTWARD),
                    (9, [-2.4, 0, -6]), (10.4, [-2, 0.8, -2.4]), (12, [-1.9, 0, 0])],
-    "left_foot": [(0, [1.9, 0, 2]), (1.5, [2, 1, 8], OUTWARD), (5.6, [2, 1.6, 8.5]), (8, [2.4, 0, 3], IN_OUT), (12, [1.9, 0, 0])],
+    "left_foot": [(0, [1.9, 0, 2]), (1.5, [2, 0.3, 9], OUTWARD), (5.6, [2, 0.6, 9.4]), (8, [2.4, 0, 4], IN_OUT), (12, [1.9, 0, 0])],
 }
 
 CLIPS["dash_back"] = {
@@ -248,8 +256,8 @@ CLIPS["dash_back"] = {
                      (12, [-12, 0, 0], IN_OUT)],
     "right_foot": [(0, [-1.9, 0, -1]), (1.5, [-2.2, 1.4, -7.5], OUTWARD), (5.6, [-2.2, 1.8, -6.5]), (8, [-2.4, 0, -2.5], IN_OUT),
                    (12, [-1.9, 0, 0])],
-    "left_foot": [(0, [1.9, 0, 0]), (1.5, [2.2, 2.8, -1.5], OUTWARD), (5.2, [2.2, 2.2, 1]), (6.8, [2.6, 0, 7], OUTWARD),
-                  (9, [2.6, 0, 6]), (10.4, [2.1, 0.8, 2.4]), (12, [1.9, 0, 0])],
+    "left_foot": [(0, [1.9, 0, 0]), (1.5, [2.2, 2.8, -1.5], OUTWARD), (5.2, [2.2, 2.2, 1]), (6.8, [2.6, 0, 9], OUTWARD),
+                  (9, [2.6, 0, 8]), (10.4, [2.1, 0.8, 2.4]), (12, [1.9, 0, 0])],
 }
 
 CLIPS["dash_right"] = {
@@ -290,7 +298,7 @@ CLIPS["dash_left"] = other_side(CLIPS["dash_right"])
 
 # Knees to the chest while the arms push the air down, then everything opens at the top.
 CLIPS["double_jump"] = {
-    "length": 13, "layer": "full", "steady": 0.7,
+    "length": 13, "layer": "full",
     "root": [(0, [0, 0, 0, 0, 0, 0]), (2.6, [16, 0, 0, 0, -1, 0], OUTWARD), (4, [14, 0, 0, 0, -1, 0]),
              (7.5, [-8, 0, 0, 0, 0, 0], IN_OUT), (13, [0, 0, 0, 0, 0, 0], IN_OUT)],
     "body": [(0, [0, 0, 0]), (2.4, [22, 0, 0], OUTWARD), (4, [19, 0, 0]), (7.5, [-8, 0, 0], IN_OUT), (13, [2, 0, 0], IN_OUT)],
@@ -315,9 +323,9 @@ CLIPS["double_jump"] = {
 # The knees give, one hand looks for the ground and the other arm flies up; then a slower rise.
 CLIPS["hard_landing"] = {
     "length": 15, "contact": 6, "layer": "full",
-    "root": [(0, [0, 0, 0, 0, 1.5, 0]), (2, [16, -8, 0, 0, 6.6, -0.8], OUTWARD), (3.2, [18, -9, 0, 0, 7.1, -1], OUTWARD),
-             (6, [15, -8, 0, 0, 6.2, -0.8], IN_OUT), (11, [3, -2, 0, 0, 1.3, -0.4], IN_OUT), (15, [0, 0, 0, 0, 0.2, 0], IN_OUT)],
-    "body": [(0, [6, 0, 0]), (2.4, [38, -8, 0], OUTWARD), (3.6, [42, -10, 0], OUTWARD), (6.5, [35, -8, 0], IN_OUT),
+    "root": [(0, [0, 0, 0, 0, 1.5, 0]), (2, [20, -8, 0, 0, 5, -0.8], OUTWARD), (3.2, [23, -9, 0, 0, 5.4, -1], OUTWARD),
+             (6, [19, -8, 0, 0, 4.8, -0.8], IN_OUT), (11, [3, -2, 0, 0, 1.3, -0.4], IN_OUT), (15, [0, 0, 0, 0, 0.2, 0], IN_OUT)],
+    "body": [(0, [6, 0, 0]), (2.4, [46, -8, 0], OUTWARD), (3.6, [50, -10, 0], OUTWARD), (6.5, [43, -8, 0], IN_OUT),
              (11.5, [6, -1, 0], IN_OUT), (15, [0, 0, 0], IN_OUT)],
     "right_arm": [(0, [-10, 0, 40]), (2.4, [-56, 0, 8], OUTWARD), (6, [-52, 0, 8]), (11, [-22, 0, 10], IN_OUT),
                   (15, [-6, 0, 4], IN_OUT)],
@@ -326,7 +334,7 @@ CLIPS["hard_landing"] = {
     "left_arm": [(0, [-10, 0, -50]), (2.6, [46, 0, -58], OUTWARD), (4, [40, 0, -50], IN_OUT), (6.5, [30, 0, -44]),
                  (11.5, [2, 0, -14], IN_OUT), (15, [-4, 0, -4], IN_OUT)],
     "left_forearm": [(0, [-20, 0, 0]), (3, [-30, 0, 0], OUTWARD), (10, [-36, 0, 0], IN_OUT), (15, [-12, 0, 0], IN_OUT)],
-    "right_foot": [(0, [-2.2, 0, 1]), (1.6, [-2.8, 0, 4.6], OUTWARD), (8.4, [-2.8, 0, 4.6]), (10.4, [-2.3, 0.8, 2]),
+    "right_foot": [(0, [-2.2, 0, 1]), (1.6, [-2.8, 0, 1.5], OUTWARD), (8, [-2.8, 0, 1.5]), (10.2, [-2.3, 0.8, 1]),
                    (12, [-1.9, 0, 0]), (15, [-1.9, 0, 0])],
     "left_foot": [(0, [2.2, 0, -1]), (1.4, [2.8, 0, -4], OUTWARD), (10.5, [2.8, 0, -4]), (12.4, [2.3, 0.7, -1.8]),
                   (14, [1.9, 0, 0]), (15, [1.9, 0, 0])],

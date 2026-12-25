@@ -16,6 +16,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 
 /** What each player on screen is playing, by entity id. Times are those of {@link AnimClock}. */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
@@ -23,6 +24,8 @@ public final class PlayerAnimations {
     /** Longest animation time taken from the network, in ticks. */
     private static final int MAX_ANIM_TICKS = 200;
     private static final Map<Integer, Playing> PLAYING = new HashMap<>();
+    /** Loops, like a spell being held, that a dash or a jump cut short: they go on after it. */
+    private static final Map<Integer, Playing> INTERRUPTED = new HashMap<>();
 
     /**
      * A clip on a player.
@@ -50,6 +53,11 @@ public final class PlayerAnimations {
             if (clipId.equals(MobilityClips.HARD_LANDING) && busy(before)) {
                 return;
             }
+            if (clip.layer() != Layer.FULL) {
+                INTERRUPTED.remove(entityId);
+            } else if (before != null && before.clip.clip().loop() && !before.clip.ending(AnimClock.ticks())) {
+                INTERRUPTED.put(entityId, before);
+            }
             // A clip on the other side of the body has nothing to blend from.
             ClipPlayback from = before != null && before.offHand == offHand ? before.clip : null;
             PLAYING.put(entityId, new Playing(clipId, new ClipPlayback(clip, AnimClock.ticks(),
@@ -65,6 +73,10 @@ public final class PlayerAnimations {
 
     /** Lets this clip fade out from now, if it is still the one playing. */
     public static void stop(int entityId, String clipId) {
+        Playing waiting = INTERRUPTED.get(entityId);
+        if (waiting != null && waiting.id.equals(clipId)) {
+            INTERRUPTED.remove(entityId);
+        }
         Playing playing = PLAYING.get(entityId);
         if (playing != null && playing.id.equals(clipId)) {
             playing.clip.stop(AnimClock.ticks());
@@ -91,13 +103,36 @@ public final class PlayerAnimations {
         }
     }
 
+    /** Once what cut in is ending. */
+    private static boolean resume(int entityId, Playing loop, double now) {
+        Playing cutIn = PLAYING.get(entityId);
+        if (cutIn != null && !cutIn.clip.ending(now)) {
+            return false;
+        }
+        ClipPlayback from = cutIn != null && cutIn.offHand == loop.offHand ? cutIn.clip : null;
+        PLAYING.put(entityId, new Playing(loop.id, loop.clip.resumed(now, from), loop.offHand));
+        return true;
+    }
+
     @SubscribeEvent
     public static void onClientTickPost(ClientTickEvent.Post event) {
-        PLAYING.values().removeIf(p -> p.clip.finished(AnimClock.ticks()));
+        double now = AnimClock.ticks();
+        INTERRUPTED.entrySet().removeIf(e -> resume(e.getKey(), e.getValue(), now));
+        PLAYING.values().removeIf(p -> p.clip.finished(now));
+    }
+
+    /** A loop would go on for ever on a player who walks out of sight and comes back. */
+    @SubscribeEvent
+    public static void onLeave(EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide()) {
+            PLAYING.remove(event.getEntity().getId());
+            INTERRUPTED.remove(event.getEntity().getId());
+        }
     }
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         PLAYING.clear();
+        INTERRUPTED.clear();
     }
 }

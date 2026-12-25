@@ -1,6 +1,7 @@
 package dev.doomforge.anim.client;
 
 import dev.doomforge.anim.client.PlayerAnimations.Playing;
+import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.ClipPlayback.Sample;
 import dev.doomforge.anim.core.Gait;
 import dev.doomforge.anim.core.Joint;
@@ -33,6 +34,8 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
     private static final float WALK_PHASE = 0.6662F;
     /** How much further apart than on a chair the knees go on the back of a horse. */
     private static final float ASTRIDE = 2.2F;
+    /** Minecraft draws a crouching player two pixels lower, before it scales the model. */
+    private static final float CROUCH_DRAWN_LOWER = 2 / 0.9375F;
 
     private final Limb rightArmLimb;
     private final Limb leftArmLimb;
@@ -75,18 +78,22 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
         if (!bareArm) { // else Minecraft is drawing the arm in first person
             float partial = Mth.clamp(ageInTicks - player.tickCount, 0.0F, 1.0F);
             Motion.Now motion = BodyMotion.of(player, partial);
-            Pose pose = PlayerAnimations.get(player.getId()).map(playing -> Pose.at(
-                    AnimClock.ticks() + (double) partial, playing, player.getMainArm() == HumanoidArm.LEFT,
-                    // Crouching, the legs are already where they hold the body.
-                    crouching ? 1 : motion.speed())).orElse(null);
+            boolean ownLegs = riding || specialPose(player);
+            // Crouching or in the air, the legs already are where they should be.
+            float walk = crouching ? 1 : Math.max(motion.speed(), motion.air());
+            Pose pose = PlayerAnimations.get(player.getId()).map(playing -> Pose.at(AnimClock.ticks() + (double) partial,
+                    playing, player.getMainArm() == HumanoidArm.LEFT, ownLegs, walk)).orElse(null);
             float waistY = rightLeg.y;
             float waistZ = rightLeg.z;
             if (riding) {
                 sit(player);
-            } else if (!specialPose(player)) {
+            } else if (!ownLegs) {
                 walk(player, limbSwing * WALK_PHASE, limbSwingAmount, ageInTicks, motion, pose);
             }
-            if (pose != null) {
+            if (pose != null && crouching) {
+                standUp(pose.weight(Part.ROOT));
+                applyClip(pose, rightLeg.y, rightLeg.z);
+            } else if (pose != null) {
                 applyClip(pose, waistY, waistZ);
             }
         }
@@ -119,6 +126,10 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
         Gait gait = Gait.of(phase, amount, crouching, age, motion);
         float waistY = rightLeg.y;
         float waistZ = rightLeg.z;
+        if (crouching) {
+            rightLeg.z += Gait.CROUCHED_BACK;
+            leftLeg.z += Gait.CROUCHED_BACK;
+        }
         step(rightLegLimb, gait.right());
         step(leftLegLimb, gait.left());
         if (armsAreFree(player)) {
@@ -152,6 +163,20 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
         return pose == ArmPose.EMPTY || pose == ArmPose.ITEM;
     }
 
+    /** Out of Minecraft's crouch, as far as a clip that is drawn from a standing body owns this one. */
+    private void standUp(float share) {
+        if (share <= 0) {
+            return;
+        }
+        for (ModelPart part : solidParts) {
+            var place = part.getInitialPose();
+            part.x = Mth.lerp(share, part.x, place.x);
+            part.y = Mth.lerp(share, part.y, place.y - CROUCH_DRAWN_LOWER);
+            part.z = Mth.lerp(share, part.z, place.z);
+        }
+        body.xRot = Mth.lerp(share, body.xRot, 0);
+    }
+
     private void applyClip(Pose pose, float waistY, float waistZ) {
         turn(head, pose.of(Part.HEAD));
         turn(rightArm, pose.of(Part.RIGHT_ARM));
@@ -174,7 +199,9 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
         if (whole != null) {
             Rot by = rot(whole);
             for (ModelPart part : solidParts) {
-                put(part, joint(part).carried(by, 0, waistY, waistZ));
+                Joint at = joint(part);
+                // The head goes with the hips but keeps looking where the player does.
+                put(part, part == head ? at.moved(by, 0, waistY, waistZ) : at.carried(by, 0, waistY, waistZ));
                 shift(part, whole);
             }
         }
@@ -233,9 +260,14 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
 
     /** The clip a player is playing, at this moment and on the right side of the body. */
     private record Pose(Playing playing, boolean mirror, double now, float legs) {
-        static Pose at(double now, Playing playing, boolean leftHanded, float walk) {
+        /**
+         * @param ownLegs the body sits or lies: the clip has no say in the legs
+         * @param walk    how much the legs are needed for walking, as in {@link ClipPlayback#legShare}
+         */
+        static Pose at(double now, Playing playing, boolean leftHanded, boolean ownLegs, float walk) {
             // Clips are drawn for right-handed players; the others, and the off hand, get them in a mirror.
-            return new Pose(playing, leftHanded != playing.offHand(), now, playing.clip().legShare(now, walk));
+            return new Pose(playing, leftHanded != playing.offHand(), now,
+                    ownLegs ? 0 : playing.clip().legShare(now, walk));
         }
 
         Sample of(Part part) {

@@ -18,6 +18,8 @@ public final class ClipPlayback {
     private final double startTick;
     private final int targetContact;
     private final int targetDuration;
+    /** Ticks of a loop that went by before it was resumed. */
+    private final float skipped;
     /** What the previous clip was showing when this one started; the fade-in leaves from there. */
     private final Map<Part, Sample> from = new EnumMap<>(Part.class);
     private final Map<FpPart, Sample> fromFirstPerson = new EnumMap<>(FpPart.class);
@@ -35,6 +37,12 @@ public final class ClipPlayback {
      * @param previous       the clip this one replaces, or null; its pose blends into the new one
      */
     public ClipPlayback(Clip clip, double startTick, int targetContact, int targetDuration, ClipPlayback previous) {
+        this(clip, startTick, targetContact, targetDuration, previous, 0f);
+    }
+
+    private ClipPlayback(Clip clip, double startTick, int targetContact, int targetDuration, ClipPlayback previous,
+            float skipped) {
+        this.skipped = skipped;
         this.clip = clip;
         this.startTick = startTick;
         this.targetContact = targetContact;
@@ -52,6 +60,11 @@ public final class ClipPlayback {
     }
 
     public Clip clip() { return clip; }
+
+    /** This loop again after another clip cut in, as far along as if it had gone on all the time. */
+    public ClipPlayback resumed(double now, ClipPlayback interruption) {
+        return new ClipPlayback(clip, now, targetContact, targetDuration, interruption, skipped + elapsed(now));
+    }
 
     /** Freezes the pose and starts fading out, unless that already happened. */
     public void stop(double now) {
@@ -123,7 +136,7 @@ public final class ClipPlayback {
 
     private float clipTick(double now) {
         float elapsed = Math.min(elapsed(now), endElapsed);
-        return clip.loop() ? ClipSampler.localTick(clip, elapsed)
+        return clip.loop() ? ClipSampler.localTick(clip, skipped + elapsed)
                 : TimeWarp.map(elapsed, clip.contactTick(), clip.lengthTicks(), targetContact, targetDuration);
     }
 

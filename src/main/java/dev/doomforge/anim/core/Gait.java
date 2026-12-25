@@ -16,6 +16,10 @@ public record Gait(Leg right, Leg left, float drop, float lean, float twist, flo
     /** From the hips to the ground in Minecraft's model, standing and crouching. */
     public static final double HIP = 12;
     public static final double CROUCHED_HIP = 9.68;
+    /** Crouching, how much further back than Minecraft's the legs hang, so that they stay under the torso. */
+    public static final float CROUCHED_BACK = 1.6f;
+    /** And how far ahead of the hips the feet are, to hold what leans forward. */
+    private static final double CROUCHED_FEET = 2.6;
     /** Sitting on something as high as a chair or a horse, and on the floor of a boat. */
     public static final Leg ON_A_SEAT = new Leg(-80, 0, 76);
     public static final Leg ON_THE_FLOOR = new Leg(-100, 0, 34);
@@ -47,8 +51,9 @@ public record Gait(Leg right, Leg left, float drop, float lean, float twist, flo
         double down = hip - drop;
 
         double back = m.backward() * Math.PI;
-        Leg right = step(phase + back, amount, moving, run, down, m, -1);
-        Leg left = step(phase + back + Math.PI, amount, moving, run, down, m, 1);
+        double ahead = crouching ? CROUCHED_FEET : 0;
+        Leg right = step(phase + back, amount, moving, run, ahead, down, m, -1);
+        Leg left = step(phase + back + Math.PI, amount, moving, run, ahead, down, m, 1);
 
         float air = m.air();
         if (air > 0) {
@@ -71,14 +76,15 @@ public record Gait(Leg right, Leg left, float drop, float lean, float twist, flo
     }
 
     /** @param side 1 for the left leg, -1 for the right one */
-    private static Leg step(double phase, float amount, float moving, float run, double down, Motion.Now m, int side) {
+    private static Leg step(double phase, float amount, float moving, float run, double ahead, double down,
+            Motion.Now m, int side) {
         Foot foot = foot(phase, amount, moving, run);
-        double forward = foot.along * m.forward();
+        double forward = ahead + foot.along * m.forward();
         // Sideways a leg opens and comes back, but does not cross the other one.
         double open = Math.abs(m.left()) * moving;
         double left = foot.along * m.left() * 0.4 + side * open * 2.9;
         double front = moving * (1 - Math.cos(phase)) / 2;
-        return Leg.to(forward, left, down - foot.height, REACH - front * mix(0.12, 0.45, run));
+        return Leg.standing(forward, left, down - foot.height, REACH - front * mix(0.12, 0.45, run));
     }
 
     /** Goes forward through the air from 0 to pi, and back on the ground from pi to 2 pi. */
