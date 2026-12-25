@@ -1,10 +1,23 @@
 package dev.doomforge.sorcery;
 
+import dev.doomforge.DoomForge;
+import java.util.function.Supplier;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.Registries;
+import net.neoforged.neoforge.registries.DeferredRegister;
 import org.joml.Vector3f;
 
 /** Dust of the spells, shared by both sides: arcane green, the essence bar colour 0x3DDC84, and violet. */
 public final class SorceryParticles {
+    public static final DeferredRegister<ParticleType<?>> REGISTRY =
+            DeferredRegister.create(Registries.PARTICLE_TYPE, DoomForge.MOD_ID);
+
+    /** {@link #ARCANE_DUST_SMALL} for the arc of the aegis: it is not seen from too near. */
+    public static final Supplier<SimpleParticleType> AEGIS_MOTE =
+            REGISTRY.register("aegis_mote", () -> new SimpleParticleType(false));
+
     private static final Vector3f ARCANE_GREEN = new Vector3f(0x3D / 255F, 0xDC / 255F, 0x84 / 255F);
 
     /** Rings and impact bursts. */

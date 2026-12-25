@@ -257,7 +257,7 @@ public final class SpellEffects {
             Vec3 out = forward.scale(Math.cos(angle)).add(side.scale(Math.sin(angle))).scale(ARC_RADIUS);
             for (double row : ARC_ROWS) {
                 Vec3 point = eye.add(out).add(up.scale(row));
-                level.sendParticles(SorceryParticles.ARCANE_DUST_SMALL, point.x, point.y, point.z, 1, 0, 0, 0, 0);
+                level.sendParticles(SorceryParticles.AEGIS_MOTE.get(), point.x, point.y, point.z, 1, 0, 0, 0, 0);
             }
         }
         Vec3 center = eye.add(forward.scale(ARC_RADIUS));
