@@ -120,6 +120,24 @@ class DeepRulesTest {
     }
 
     @Test
+    void whoStaysAfterTheEndKeepsNobodyOut() {
+        HallState hall = new HallState();
+        hall.tick(true, true, false, false);
+        assertFalse(hall.busy(0));
+        hall.tick(true, true, true, true);
+        assertTrue(hall.busy(0));
+        hall.won();
+        for (int tick = 1; tick <= EndingScript.OVER; tick++) {
+            hall.tick(true, true, false, false);
+            assertTrue(hall.busy(tick), "while the end is told");
+        }
+        assertFalse(hall.busy(EndingScript.OVER + 1));
+        hall.again();
+        assertEquals(HallState.Order.PREPARE, hall.tick(true, true, false, false));
+        assertEquals(HallState.Now.WAITING, hall.now());
+    }
+
+    @Test
     void whenNobodyIsLeftTheFightIsForgotten() {
         HallState hall = new HallState();
         hall.tick(true, true, false, false);

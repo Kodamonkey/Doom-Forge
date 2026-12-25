@@ -45,6 +45,7 @@ final class DeepDoor implements DeepGate {
         if (deep == null) {
             return;
         }
+        DeepHall.makeRoom(player);
         DeepAttachments.of(player).cameFrom(player);
         player.stopRiding();
         player.stopFallFlying();

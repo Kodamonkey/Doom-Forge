@@ -111,6 +111,7 @@
   "notice.doomforge.forge_lit": "The fire is back. You will return here",
   "notice.doomforge.forge_found": "Its fire knows you now. You will return here",
   "notice.doomforge.travelled": "You step out of its fire",
+  "notice.doomforge.deep_taken_back": "The light has brought you back: somebody else is going down",
   "notice.doomforge.awake": "The forges have gone cold",
   "notice.doomforge.awake.detail": "Use the Guide Ember to find the nearest one",
   "seal.doomforge.oren": "Oren",

@@ -111,6 +111,7 @@
   "notice.doomforge.forge_lit": "El fuego ha vuelto. Regresarás aquí",
   "notice.doomforge.forge_found": "Su fuego ya te conoce. Regresarás aquí",
   "notice.doomforge.travelled": "Sales de su fuego",
+  "notice.doomforge.deep_taken_back": "La luz te ha traído de vuelta: alguien más baja",
   "notice.doomforge.awake": "Las fraguas se han apagado",
   "notice.doomforge.awake.detail": "Usa el Ascua guía para encontrar la más cercana",
   "seal.doomforge.oren": "Oren",

@@ -23,25 +23,22 @@ public final class LastBlade {
         return BuiltInRegistries.ITEM.getOptional(ID);
     }
 
-    /** Settles what the ending owes this player: the blade, the first time they win. */
+    /**
+     * Settles what the ending owes this player: the blade, the first time they win, and the fog of the world. Both at
+     * once, so that nobody who leaves in between loses one of them. Also when they come back, if the game stopped or
+     * they left between the fall of the smith and the end.
+     */
     static void pay(ServerPlayer player) {
         DeepDeeds deeds = DeepAttachments.of(player);
         if (!deeds.owed()) {
             return;
         }
         deeds.paid();
+        Murk.turnGolden(player.server);
         if (deeds.victories() == 1) {
             item().ifPresent(item -> hand(player, new ItemStack(item)));
         }
         DeepAttachments.sync(player);
-    }
-
-    /** The game stopped, or they left, between the fall of the smith and the end. */
-    static void settle(ServerPlayer player) {
-        if (DeepAttachments.of(player).owed()) {
-            pay(player);
-            Murk.turnGolden(player.server);
-        }
     }
 
     /** In their hand if it is free, in the pack if not, and at their feet for ever if that is full. */
