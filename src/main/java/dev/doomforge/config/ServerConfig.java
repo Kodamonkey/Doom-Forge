@@ -138,6 +138,7 @@ public final class ServerConfig {
                 .defineInRange("airResponsiveness", d.airResponsiveness(), 0.0, 1.0);
         GROUND_DASH_COOLDOWN_TICKS = b.comment("Minimum ticks between two dashes started on the ground.")
                 .defineInRange("groundDashCooldownTicks", d.groundDashCooldownTicks(), 0, 40);
+        MovesConfig.define(b);
         b.pop();
 
         SorceryTuning s = SorceryTuning.defaults();
@@ -224,12 +225,20 @@ public final class ServerConfig {
                 .defineInRange("staminaRegenDelayTicks", st.regenDelayTicks(), 0, 200);
         STAMINA_REGEN_PER_SECOND = b.comment("Stamina regained per second.")
                 .defineInRange("staminaRegenPerSecond", (double) st.regenPerSecond(), 0.0, 100.0);
+        GuardConfig.define(b);
         b.pop();
 
         b.push("gear");
         VESPERITE_SET_REGEN = b.comment("Extra essence regeneration while wearing the four pieces of vesperite armor (0.25 = 25% more).")
                 .defineInRange("vesperiteSetRegen", DEFAULT_SET_REGEN, 0.0, 10.0);
         b.pop();
+        FoeConfig.define(b);
+        GraveConfig.define(b);
+        ProgressConfig.define(b);
+        MurkConfig.define(b);
+        RivalConfig.define(b);
+        BestiaryConfig.define(b);
+        DeepConfig.define(b);
         SPEC = b.build();
     }
 

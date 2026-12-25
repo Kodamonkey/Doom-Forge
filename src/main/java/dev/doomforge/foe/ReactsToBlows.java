@@ -1,0 +1,19 @@
+package dev.doomforge.foe;
+
+import dev.doomforge.combat.core.WeaponKind;
+import dev.doomforge.foe.core.BlowKind;
+import dev.doomforge.foe.core.BlowResult;
+import net.minecraft.server.level.ServerPlayer;
+
+/** A mob that may stop a player's blow. Asked once per blow, on the server, right before the damage. */
+public interface ReactsToBlows {
+    /**
+     * @param weapon the kind of weapon in hand; {@link WeaponKind#NORMAL} for spells
+     * @param hit    which hit of the combo, from 0; 0 for anything else
+     */
+    BlowResult onBlow(ServerPlayer attacker, BlowKind kind, WeaponKind weapon, int hit);
+
+    /** This player has parried a blow of this mob. The common stagger is applied by the caller. */
+    default void onParried(ServerPlayer by) {
+    }
+}

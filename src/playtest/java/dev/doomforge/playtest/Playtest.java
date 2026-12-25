@@ -161,6 +161,19 @@ final class Playtest {
         all.addAll(new GearScenes(this).all());
         all.addAll(new StaminaScenes(this).all());
         all.addAll(new DefenseScenes(this).all());
+        all.addAll(new GuardScenes(this).all());
+        all.addAll(new FoeScenes(this).all());
+        all.addAll(new MoveScenes(this).all());
+        all.addAll(new GraveScenes(this).all());
+        all.addAll(new ProgressScenes(this).all());
+        all.addAll(new MurkScenes(this).all());
+        all.addAll(new ArmsScenes(this).all());
+        all.addAll(new BestiaryScenes(this).all());
+        all.addAll(new RivalScenes(this).all());
+        all.addAll(new RuinScenes(this).all());
+        all.addAll(new DungeonScenes(this).all());
+        all.addAll(new GuardianScenes(this).all());
+        all.addAll(new DeepScenes(this).all());
         for (Scene s : all) {
             if (only.isBlank() || Stream.of(only.split(",")).anyMatch(s.name::contains)) {
                 scenes.add(s);
