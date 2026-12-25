@@ -67,7 +67,7 @@ final class Playtest {
     /** Ticks between putting the world in order and the first step of a scene. */
     private static final int SETTLE = 12;
     private static final int WARM_UP = 60;
-    private static final int GIVE_UP_AFTER_TICKS = 20 * 420;
+    private static final int GIVE_UP_AFTER_TICKS = 20 * 1500;
 
     final Minecraft mc = Minecraft.getInstance();
     private final Path out = mc.gameDirectory.toPath().toAbsolutePath().normalize();

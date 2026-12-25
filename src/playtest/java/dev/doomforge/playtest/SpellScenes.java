@@ -2,10 +2,14 @@ package dev.doomforge.playtest;
 
 import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.anim.client.PlayerAnimations.Playing;
+import dev.doomforge.mobility.client.MobilityKeys;
 import dev.doomforge.sorcery.ArcaneBolt;
+import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SpellClips;
 import dev.doomforge.sorcery.client.SorceryKeys;
+import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.Spell;
+import dev.doomforge.sorcery.core.Vec;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.client.KeyMapping;
@@ -49,7 +53,8 @@ final class SpellScenes {
                 holding(tap("hand-other-item", SorceryKeys.REPULSION, Spell.REPULSION, 14), Items.AIR, Items.SHIELD, false),
                 leftHanded(convergence("hand-left")), leftHanded(holding(bolt("hand-left-sword"), Items.IRON_SWORD,
                         Items.AIR, true)),
-                slim(convergence("hand-slim")), walking(), invisible(), cutShort());
+                slim(convergence("hand-slim")), walking(), invisible(), cutShort(), boltRefused(),
+                dashWhileCharging());
     }
 
     private int me() {
@@ -175,5 +180,29 @@ final class SpellScenes {
         return new Scene("hand-invisible").at(-10, () -> t.server(p -> p.addEffect(
                 new MobEffectInstance(MobEffects.INVISIBILITY, 400, 0, false, false))))
                 .at(0, () -> play(SpellClips.charge(Spell.CONVERGENCE))).shots(t, 8, 30);
+    }
+
+    /** The essence is gone by the time the key comes up: no bolt, and the hand must not stay raised for ever. */
+    private Scene boltRefused() {
+        return new Scene("hand-bolt-refused").at(0, () -> t.press(SorceryKeys.BOLT)).at(10, () -> t.server(p -> {
+            p.setData(SorceryAttachments.STATE, new SorceryState(0, 0, null, 0, Vec.ZERO));
+            p.syncData(SorceryAttachments.STATE);
+            return null;
+        })).at(14, () -> t.release(SorceryKeys.BOLT)).shots(t, 12, 16, 24)
+                .at(24, () -> t.check("a refused bolt lowers the hand", playing().equals("nothing"), playing()));
+    }
+
+    /** The whole way with real keys: charge, dash in the middle of it, and let the sphere go. */
+    private Scene dashWhileCharging() {
+        String charge = SpellClips.charge(Spell.CONVERGENCE);
+        return new Scene("hand-dash-charging").at(0, () -> t.press(SorceryKeys.CONVERGENCE))
+                .at(22, () -> t.press(t.mc.options.keyUp)).at(24, () -> t.tap(MobilityKeys.DASH))
+                .at(26, () -> t.check("the dash shows", playing().contains("dash"), playing()))
+                .at(30, () -> t.release(t.mc.options.keyUp))
+                .at(44, () -> t.check("the charge comes back after it", playing().equals(charge), playing()))
+                .at(48, () -> t.release(SorceryKeys.CONVERGENCE))
+                .at(50, () -> t.check("and the sphere leaves", playing().equals(SpellClips.cast(Spell.CONVERGENCE))
+                        && t.essence() < 25, playing() + ", " + t.essence()))
+                .shots(t, 21, 25, 28, 34, 38, 42, 47, 49, 52, 56);
     }
 }

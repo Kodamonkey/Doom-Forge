@@ -309,6 +309,11 @@ public final class ClientSorcery {
                 SorceryFacts.read(player), ServerConfig.sorcery());
         if (!decision.accepted()) {
             fizzle(player);
+            if (HOLDABLE.containsKey(spell)) {
+                // Its charge is over all the same: the hand comes down, here and for everyone else.
+                SpellGestures.giveUp(player, spell);
+                send(SorceryAction.CANCEL_CHARGE, spell);
+            }
             return;
         }
         switch (spell) {
