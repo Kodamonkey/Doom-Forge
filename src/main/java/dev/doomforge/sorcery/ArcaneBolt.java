@@ -10,6 +10,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
@@ -64,9 +65,9 @@ public class ArcaneBolt extends Projectile {
     }
 
     /**
-     * Where a bolt leaves a caster's right hand: 0.5 blocks ahead of the eyes along {@code forward}
-     * (a unit vector), 0.15 to the right and 0.15 down. Shared by the server's cast and the client's
-     * charge circle.
+     * Where a bolt leaves the hand that casts it: 0.5 blocks ahead of the eyes along {@code forward}
+     * (a unit vector), 0.15 to that hand's side and 0.15 down. Shared by the server's cast and the
+     * client's charge circle.
      */
     public static Vec3 handPosition(LivingEntity caster, Vec3 forward) {
         Vec3 right = forward.cross(UP);
@@ -77,7 +78,8 @@ public class ArcaneBolt extends Projectile {
         } else {
             right = right.normalize();
         }
-        return caster.getEyePosition().add(forward.scale(0.5)).add(right.scale(0.15)).add(0, -0.15, 0);
+        double side = caster instanceof Player player && SpellClips.leftHand(player) ? -0.15 : 0.15;
+        return caster.getEyePosition().add(forward.scale(0.5)).add(right.scale(side)).add(0, -0.15, 0);
     }
 
     @Override

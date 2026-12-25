@@ -35,6 +35,8 @@ public final class CastingHand {
     /** From here on the game's own hand is so low that it can be left out. */
     private static final float LOWERED = 0.95F;
     private static final Raise RAISE = new Raise(RISE_TICKS);
+    /** The gesture in view. It outlives its clip when another one, like a hit, takes the clip's place. */
+    private static Playing shown;
 
     private CastingHand() {
     }
@@ -42,6 +44,19 @@ public final class CastingHand {
     private static Playing gesture(LocalPlayer player) {
         return player == null ? null : PlayerAnimations.get(player.getId())
                 .filter(p -> p.clip().clip().gesture()).orElse(null);
+    }
+
+    /** Moves on to the gesture being made; one that was cut short sinks instead of vanishing. */
+    private static void follow(LocalPlayer player) {
+        Playing current = gesture(player);
+        if (current != null) {
+            shown = current;
+        } else if (shown != null) {
+            shown.clip().stop(AnimClock.ticks());
+            if (player == null || shown.clip().finished(AnimClock.ticks())) {
+                shown = null;
+            }
+        }
     }
 
     private static InteractionHand hand(Playing gesture) {
@@ -52,25 +67,26 @@ public final class CastingHand {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onClientTickPost(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        Playing gesture = gesture(mc.player);
-        if (gesture == null) {
+        follow(mc.player);
+        if (shown == null) {
             RAISE.drop();
             return;
         }
         // Minecraft lowers a hand that has just used an item and brings it back up by itself. Doing it on
         // every tick keeps it down for as long as the gesture lasts.
-        mc.getEntityRenderDispatcher().getItemInHandRenderer().itemUsed(hand(gesture));
+        mc.getEntityRenderDispatcher().getItemInHandRenderer().itemUsed(hand(shown));
     }
 
     /** Before the sword, which takes the event for itself. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onRenderHand(RenderHandEvent event) {
         LocalPlayer player = Minecraft.getInstance().player;
-        Playing gesture = gesture(player);
-        if (gesture == null) {
+        Playing gesture = shown;
+        if (player == null || gesture == null) {
             return;
         }
-        if (event.getHand() == hand(gesture) && event.getEquipProgress() > LOWERED) {
+        // Once the gesture has been cut short, what took its place may need this hand.
+        if (gesture == gesture(player) && event.getHand() == hand(gesture) && event.getEquipProgress() > LOWERED) {
             event.setCanceled(true);
         }
         InteractionHand drawnFirst = aimsWithOffHand(player) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;

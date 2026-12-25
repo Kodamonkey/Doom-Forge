@@ -2,6 +2,7 @@ package dev.doomforge.playtest;
 
 import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.anim.client.PlayerAnimations.Playing;
+import dev.doomforge.sorcery.ArcaneBolt;
 import dev.doomforge.sorcery.SpellClips;
 import dev.doomforge.sorcery.client.SorceryKeys;
 import dev.doomforge.sorcery.core.Spell;
@@ -48,7 +49,7 @@ final class SpellScenes {
                 holding(tap("hand-other-item", SorceryKeys.REPULSION, Spell.REPULSION, 14), Items.AIR, Items.SHIELD, false),
                 leftHanded(convergence("hand-left")), leftHanded(holding(bolt("hand-left-sword"), Items.IRON_SWORD,
                         Items.AIR, true)),
-                slim(convergence("hand-slim")), walking(), invisible());
+                slim(convergence("hand-slim")), walking(), invisible(), cutShort());
     }
 
     private int me() {
@@ -67,8 +68,18 @@ final class SpellScenes {
         return new Scene(name).at(0, () -> t.press(SorceryKeys.BOLT)).shots(t, 1, 2, 3, 5, 12, 21)
                 .at(20, () -> t.check("holding the key charges", playing().equals(SpellClips.charge(Spell.BOLT)), playing()))
                 .at(22, () -> t.release(SorceryKeys.BOLT)).shots(t, 23, 24, 25, 26, 28, 31, 33, 35, 37, 39)
+                .at(24, this::boltLeavesTheCastingHand)
                 .at(24, () -> t.check("letting go casts", playing().equals(SpellClips.cast(Spell.BOLT)), playing()))
                 .at(40, () -> t.check("the gesture ends", playing().equals("nothing"), playing()));
+    }
+
+    /** The player looks towards +z, so the right hand is towards -x. */
+    private void boltLeavesTheCastingHand() {
+        double side = t.server(p -> p.serverLevel().getEntitiesOfClass(ArcaneBolt.class, p.getBoundingBox().inflate(40))
+                .stream().mapToDouble(b -> b.getX() - p.getX()).findFirst().orElse(0));
+        boolean left = PlayerAnimations.get(me()).filter(p -> p.offHand() == (t.player().getMainArm() == HumanoidArm.RIGHT))
+                .isPresent();
+        t.check("the bolt leaves the hand that casts", left ? side > 0.1 : side < -0.1, side);
     }
 
     private Scene tap(String name, KeyMapping key, Spell spell, int length) {
@@ -80,9 +91,9 @@ final class SpellScenes {
 
     private Scene farness(String name) {
         String clip = SpellClips.charge(Spell.FARNESS);
-        return new Scene(name).at(0, () -> play(clip)).shots(t, 1, 2, 3, 4, 6, 20, 36, 66, 75, 78, 79, 80, 82, 84, 86)
+        return new Scene(name).at(0, () -> play(clip)).shots(t, 1, 2, 3, 4, 6, 20, 36, 66, 75, 77, 78, 79, 81, 83, 85, 87, 90)
                 .at(74, () -> t.check("held for as long as needed", playing().equals(clip), playing()))
-                .at(76, () -> PlayerAnimations.stop(me(), clip));
+                .at(76, () -> play(SpellClips.cast(Spell.FARNESS)));
     }
 
     private Scene convergence(String name) {
@@ -150,6 +161,14 @@ final class SpellScenes {
     private Scene walking() {
         return body(new Scene("hand-walking"), 120).at(-6, () -> t.press(t.mc.options.keyUp))
                 .at(0, () -> play(SpellClips.charge(Spell.CONVERGENCE))).shots(t, 3, 6, 9, 12, 26, 29, 32, 35);
+    }
+
+    /** A sword hit in the middle of a gesture: the hand sinks, it does not vanish. */
+    private Scene cutShort() {
+        return holding(new Scene("hand-cut-short"), Items.IRON_SWORD, Items.AIR, true)
+                .at(0, () -> play(SpellClips.charge(Spell.CONVERGENCE)))
+                .at(12, () -> t.press(t.mc.options.keyAttack)).at(13, () -> t.release(t.mc.options.keyAttack))
+                .shots(t, 11, 12, 13, 14, 15, 16, 18, 22);
     }
 
     private Scene invisible() {

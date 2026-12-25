@@ -70,6 +70,8 @@ final class HandLights {
             flash(GREEN, 0.5F, 5);
         } else if (clip.equals(SpellClips.cast(Spell.REPULSION))) {
             flash(GREEN, 1.5F, 5);
+        } else if (clip.equals(SpellClips.cast(Spell.FARNESS))) {
+            flash(PALE, 0, 5);
         }
     }
 

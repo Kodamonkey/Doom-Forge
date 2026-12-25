@@ -31,7 +31,7 @@ class SpellGestureClipsTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"bolt_charge", "bolt_cast", "aegis_cast", "repulsion_cast", "farness_charge",
-        "convergence_charge", "convergence_cast"})
+        "farness_cast", "convergence_charge", "convergence_cast"})
     void movesTheWholeBodyAndTheHand(String name) throws Exception {
         Clip clip = read(name);
         assertTrue(clip.gesture());
@@ -56,7 +56,7 @@ class SpellGestureClipsTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"bolt_charge", "bolt_cast", "aegis_cast", "repulsion_cast", "farness_charge",
-        "convergence_charge", "convergence_cast"})
+        "farness_cast", "convergence_charge", "convergence_cast"})
     void theFeetNeitherFloatNorSink(String name) throws Exception {
         Clip clip = read(name);
         for (float tick = 0; tick <= clip.lengthTicks(); tick += 0.25f) {
@@ -65,6 +65,28 @@ class SpellGestureClipsTest {
             // One foot carries the weight; the other may be a little off the ground while it moves.
             assertEquals(GROUND, Math.max(right, left), 0.6, name + " at " + tick);
             assertTrue(Math.min(right, left) > GROUND - 1, name + " at " + tick + ": " + right + ", " + left);
+        }
+    }
+
+    /** A back leg folded behind looks like standing on one foot: a braced one is stretched, heel barely up. */
+    @ParameterizedTest
+    @ValueSource(strings = {"bolt_charge", "farness_charge", "convergence_charge"})
+    void theBackLegHoldsTheBodyWhileCharging(String name) throws Exception {
+        Clip clip = read(name);
+        for (float tick = clip.loopFrom(); tick <= clip.lengthTicks(); tick += 1) {
+            float tilt = pose(clip, Part.RIGHT_LEG, tick).rotX() + pose(clip, Part.RIGHT_SHIN, tick).rotX();
+            assertTrue(tilt < 50, name + " at " + tick + ": " + tilt);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"bolt_charge", "farness_charge", "convergence_charge"})
+    void theHandDoesNotJumpOnceRaised(String name) throws Exception {
+        Clip clip = read(name);
+        Track arm = clip.firstPerson().get(FpPart.RIGHT_ARM);
+        for (float tick = 6; tick < clip.lengthTicks(); tick++) {
+            PartPose a = ClipSampler.sample(arm, tick), b = ClipSampler.sample(arm, tick + 1);
+            assertTrue(Math.hypot(b.offX() - a.offX(), b.offY() - a.offY()) < 0.6, name + " at " + tick);
         }
     }
 
