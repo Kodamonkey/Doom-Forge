@@ -10,17 +10,25 @@ public final class CombatData {
     public long seenDashStart = Long.MIN_VALUE;
     /** Number of casts already taken into account. */
     public int seenCasts;
+    /** Number of charges started already taken into account. */
+    public int seenCharges;
     /** Kind of weapon last seen in the main hand. */
     public WeaponKind seenKind = WeaponKind.NORMAL;
 
     /**
      * A dash, a spell or another kind of weapon since the last call cuts the current hit. Call before
-     * every press and every tick.
+     * every press and every tick. A charge cuts it too, even one already given up, but not its recovery.
      */
-    public void applyCuts(long lastDashStart, int castCount, WeaponKind kind) {
+    public void applyCuts(long lastDashStart, int castCount, int chargeCount, WeaponKind kind) {
         if (kind != seenKind) {
             seenKind = kind;
             combo.loseWeapon();
+        }
+        if (chargeCount != seenCharges) {
+            seenCharges = chargeCount;
+            if (combo.active()) {
+                combo.loseWeapon();
+            }
         }
         boolean dashed = lastDashStart != seenDashStart && lastDashStart != Long.MIN_VALUE;
         boolean cast = castCount != seenCasts;

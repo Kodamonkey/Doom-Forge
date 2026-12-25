@@ -63,11 +63,12 @@ public final class ServerCombat {
         for (ComboEvent e : events) {
             switch (e.type()) {
                 case STARTED -> {
-                    // Attacking gives up what is left of the dash's i-frames (design 7.3). Not if a dash
-                    // already cut this very hit: then the window is the new dash's.
-                    if (!ComboEvent.cancelled(events, e.seq())) {
-                        MobilityAttachments.state(player).endIFrames(now);
+                    // Already cut by a dash or a spell, whose clip everyone else is watching.
+                    if (ComboEvent.cancelled(events, e.seq())) {
+                        break;
                     }
+                    // Attacking gives up what is left of the dash's i-frames (design 7.3).
+                    MobilityAttachments.state(player).endIFrames(now);
                     // Everyone watching this player, but not the player, whose client already plays it.
                     HitSpec spec = tuning.hit(e.hit());
                     AnimNetwork.show(player, CombatClips.hit(e.hit()), spec.impactTick(), spec.durationTicks());
@@ -93,7 +94,8 @@ public final class ServerCombat {
 
     private static void applyCuts(ServerPlayer player, CombatData data) {
         data.applyCuts(MobilityAttachments.state(player).lastDashStart(),
-                SorceryAttachments.state(player).castCount(), CombatWeapons.kind(player.getMainHandItem()));
+                SorceryAttachments.state(player).castCount(), SorceryAttachments.charge(player).count(),
+                CombatWeapons.kind(player.getMainHandItem()));
     }
 
     /** A cancelled charge may tell the server nothing: its mark counts until the next press or until it is too old. */

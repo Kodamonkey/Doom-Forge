@@ -1,12 +1,16 @@
 package dev.doomforge.playtest;
 
 import com.mojang.authlib.GameProfile;
+import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.net.ComboPressPayload;
+import dev.doomforge.combat.server.ServerCombat;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.ArcaneBolt;
 import dev.doomforge.sorcery.ConvergenceSphere;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.SpellClips;
 import dev.doomforge.sorcery.client.ClientSorcery;
 import dev.doomforge.sorcery.client.SorceryKeys;
 import dev.doomforge.sorcery.core.Spell;
@@ -24,6 +28,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -78,7 +83,7 @@ final class NewSpellScenes {
                 farnessSeenLate(), farnessAgainstRepulsion(), farnessAndCrossbow(), farnessFromAbove(),
                 farnessHidesNoCharge(), convergenceTap(), convergenceLine(), convergenceFull(),
                 convergenceSide(), convergenceCharge(), convergenceCancelled(), convergenceBlocksSword(),
-                convergenceBlocksSpells(), convergenceLeftHanded(), convergencePassesBy(), convergenceCarves(), convergenceOther(), convergenceHits(), convergenceAgainstAegis(), convergenceAgainstFarness(), convergenceBystander());
+                convergenceBlocksSpells(), convergenceLeftHanded(), convergencePassesBy(), convergenceCarves(), convergenceOther(), convergenceHits(), convergenceAgainstAegis(), convergenceAgainstFarness(), convergenceBystander(), convergenceOtherAfterHit());
     }
 
     private float hp() {
@@ -458,6 +463,20 @@ final class NewSpellScenes {
                     .forEach(pos -> p.serverLevel().setBlockAndUpdate(pos, block.defaultBlockState()));
             return null;
         });
+    }
+
+    /** An attack and the charge that cuts it reach the server together: the others see the charge. */
+    private Scene convergenceOtherAfterHit() {
+        return new Scene("convergence-other-after-hit").at(-10, () -> bringOther(0, 4, 180,
+                () -> other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD))))
+                .during(-6, -1, this::tickOther).at(0, () -> t.server(p -> {
+                    ServerCombat.onPress(other, new ComboPressPayload(1, true));
+                    request(SorceryAction.START_CHARGE, Spell.CONVERGENCE, 0);
+                    return NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(other));
+                })).during(1, 20, this::tickOther).shots(t, 2, 6, 12).at(6, () -> {
+                    String seen = PlayerAnimations.gesture(other.getId()).map(PlayerAnimations.Playing::id).orElse("nothing");
+                    t.check("everybody sees the charge", seen.equals(SpellClips.charge(Spell.CONVERGENCE)), seen);
+                }).at(18, () -> askOther(SorceryAction.CANCEL_CHARGE, Spell.CONVERGENCE, 0)).at(21, this::sendOtherAway);
     }
 
     /** A client that does not follow the rules gets no charge from behind the barrier. */

@@ -49,10 +49,6 @@ public final class CastingHand {
     private static void follow(LocalPlayer player) {
         Playing current = gesture(player);
         if (current != null) {
-            if (shown != null && current.clip().clip().loop() && !shown.clip().clip().loop()
-                    && shown.clip().ending(AnimClock.ticks())) {
-                RAISE.drop(); // The spell just made took the hand out of view: it comes up again to the one held.
-            }
             shown = current;
         } else if (shown != null) {
             shown.clip().stop(AnimClock.ticks());
@@ -104,8 +100,11 @@ public final class CastingHand {
         boolean left = gesture.offHand() == (player.getMainArm() == HumanoidArm.RIGHT);
         draw(event, player, gesture, FpPart.RIGHT_ARM, left, height, now);
         boolean otherIsFree = !gesture.offHand() && player.getOffhandItem().isEmpty();
-        if (otherIsFree && gesture.clip().clip().firstPerson().containsKey(FpPart.LEFT_ARM)) {
-            draw(event, player, gesture, FpPart.LEFT_ARM, !left, height, now);
+        // On its own height: only some gestures use it, and it leaves while the first hand stays.
+        float otherHeight = Math.min(height,
+                gesture.clip().sampleFirstPerson(FpPart.LEFT_ARM, now).map(Sample::weight).orElse(0.0F));
+        if (otherIsFree && otherHeight > 0) {
+            draw(event, player, gesture, FpPart.LEFT_ARM, !left, otherHeight, now);
         }
     }
 

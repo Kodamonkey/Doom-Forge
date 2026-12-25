@@ -42,6 +42,9 @@ public final class FirstPersonCombat {
                 .filter(p -> !p.offHand() && !p.clip().clip().gesture())
                 .map(PlayerAnimations.Playing::clip).orElse(null);
         if (playing != null) {
+            if (last != null && playing != last && !last.finished(AnimClock.ticks())) {
+                playing.takeFirstPerson(last, AnimClock.ticks()); // Also if it was on its way back after a spell.
+            }
             last = playing;
         } else if (last != null) {
             last.stop(AnimClock.ticks());

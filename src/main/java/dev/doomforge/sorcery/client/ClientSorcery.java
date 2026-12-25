@@ -62,6 +62,8 @@ public final class ClientSorcery {
     private static int ticksSinceCast = Integer.MAX_VALUE;
     /** Accepted local casts. Never reset: only a change in it means something. */
     private static int castCount;
+    /** Spells that started being held. Never reset either. */
+    private static int chargeCount;
 
     private ClientSorcery() {
     }
@@ -78,6 +80,11 @@ public final class ClientSorcery {
     /** Goes up by one with every cast accepted here, so the combo can notice a new one. */
     public static int castCount() {
         return castCount;
+    }
+
+    /** Goes up by one with every spell that starts being held, even one given up in the same tick. */
+    public static int chargeCount() {
+        return chargeCount;
     }
 
     /** Static state must not leak into the next world. */
@@ -164,6 +171,7 @@ public final class ClientSorcery {
         }
         held = spell;
         heldTicks = 0;
+        chargeCount++;
         farnessSeenUp = false;
         SpellGestures.charge(player, spell);
         send(SorceryAction.START_CHARGE, spell);

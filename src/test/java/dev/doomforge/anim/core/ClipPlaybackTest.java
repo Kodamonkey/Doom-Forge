@@ -152,6 +152,28 @@ class ClipPlaybackTest {
         ClipPlayback again = charge.resumed(114, new ClipPlayback(other, 104, -1, 10, charge), false);
         assertEquals(50f, again.sampleFirstPerson(FpPart.THUMB, 114).orElseThrow().pose().rotX(), 1e-4);
     }
+    static final Clip HELD = new Clip(10, -1, Layer.UPPER, true, Map.of(), Map.of(FpPart.RIGHT_ARM, LIN));
+    @Test void aHandThatNeverLeftTheViewDoesNotFadeInAgain() {
+        ClipPlayback charge = new ClipPlayback(HELD, 100, 0, 0, null);
+        ClipPlayback cast = new ClipPlayback(new Clip(10, -1, Layer.UPPER, false, Map.of(), Map.of(FpPart.RIGHT_ARM, LIN)),
+                108, -1, 10, new ClipPlayback(DASH, 104, 5, 12, charge));
+        assertEquals(0f, cast.sampleFirstPerson(FpPart.RIGHT_ARM, 108).orElseThrow().weight(), 1e-5);
+        cast.takeFirstPerson(charge, 108);
+        ClipPlayback.Sample first = cast.sampleFirstPerson(FpPart.RIGHT_ARM, 108).orElseThrow();
+        assertEquals(1f, first.weight(), 1e-5);
+        assertEquals(ClipSampler.sample(LIN, 8).rotX(), first.pose().rotX(), 1e-4);
+    }
+    @Test void takingTheFirstPersonForgetsWhatWasThere() {
+        ClipPlayback dash = new ClipPlayback(DASH, 104, 5, 12, new ClipPlayback(HELD, 100, 0, 0, null));
+        assertTrue(dash.sampleFirstPerson(FpPart.RIGHT_ARM, 104).isPresent());
+        dash.takeFirstPerson(new ClipPlayback(DASH, 100, 5, 12, null), 104);
+        assertTrue(dash.sampleFirstPerson(FpPart.RIGHT_ARM, 104).isEmpty());
+    }
+    @Test void aLoopResumedTwiceKeepsCounting() {
+        ClipPlayback charge = new ClipPlayback(HELD, 100, 0, 0, null);
+        ClipPlayback again = charge.resumed(109, new ClipPlayback(C, 104, 3, 8, charge), false);
+        assertEquals(17f, again.resumed(116, null, false).elapsedTicks(117), 1e-5);
+    }
     @Test void elapsedTicksStandStillOnceItFadesOut() {
         ClipPlayback p = new ClipPlayback(C, 100, 3, 8, null);
         assertEquals(0f, p.elapsedTicks(99), 1e-5); assertEquals(2.5f, p.elapsedTicks(102.5), 1e-5);

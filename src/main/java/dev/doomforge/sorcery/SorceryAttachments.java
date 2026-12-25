@@ -119,14 +119,21 @@ public final class SorceryAttachments {
     public static final class ChargeMark {
         private Spell spell;
         private long start;
+        private int count;
 
         public void begin(Spell spell, long now) {
             this.spell = spell;
             this.start = now;
+            count++;
         }
 
         public void clear() {
             spell = null;
+        }
+
+        /** Goes up by one with every charge that starts, so the combo can notice one already over. */
+        public int count() {
+            return count;
         }
 
         /** The spell being charged, or null. */

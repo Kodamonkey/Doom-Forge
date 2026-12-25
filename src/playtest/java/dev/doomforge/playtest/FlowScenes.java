@@ -54,7 +54,10 @@ final class FlowScenes {
                 chargeCutsHit("flow-hit-convergence", SorceryKeys.CONVERGENCE, CHARGING_SPHERE),
                 doubleJumpInAHit("flow-hit-double-jump", false), doubleJumpInAHit("flow-hit-double-jump-body", true),
                 daggers("flow-daggers-dash", false), daggers("flow-daggers-dash-body", true), poorBolt(),
-                stopAndDashAtOnce(), otherLeftBehind());
+                releaseInADash("flow-bolt-dash-release", Items.AIR), releaseInADash("flow-bolt-dash-release-sword", Items.IRON_SWORD),
+                releaseInAJump(), boltAfterAegis(), dashInAGestureInABolt("flow-bolt-aegis-dash", Items.IRON_SWORD, SorceryKeys.AEGIS),
+                dashInAGestureInABolt("flow-bolt-repulsion-dash", Items.AIR, SorceryKeys.REPULSION), hitAfterCut(), dashAfterCut(),
+                tapCutsHit(), stopAndDashAtOnce(), otherLeftBehind());
     }
 
     private String playing() {
@@ -147,6 +150,53 @@ final class FlowScenes {
         return hold(name, GearItems.VESPERITE_DAGGERS, outside).at(0, () -> t.press(SorceryKeys.CONVERGENCE))
                 .at(8, () -> t.tap(MobilityKeys.DASH)).at(28, () -> t.release(SorceryKeys.CONVERGENCE))
                 .shots(t, 0, 1, 2, 3, 6, 10, 14, 18, 20, 22, 26, 44, 46, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58);
+    }
+
+    /** The hand that held the bolt is the one that throws it, also in the middle of a dash. */
+    private Scene releaseInADash(String name, ItemLike item) {
+        return film(hold(name, item, false).at(0, () -> t.press(SorceryKeys.BOLT)).at(8, () -> t.tap(MobilityKeys.DASH))
+                .at(12, () -> t.release(SorceryKeys.BOLT)).at(14, () -> expect("the bolt leaves", SpellClips.cast(Spell.BOLT))), 7, 18);
+    }
+
+    private Scene releaseInAJump() {
+        return film(hold("flow-bolt-jump-release", Items.AIR, false).at(0, () -> t.press(SorceryKeys.BOLT))
+                .at(4, () -> t.tap(keys.keyJump)).at(10, () -> t.tap(keys.keyJump)).at(13, () -> t.release(SorceryKeys.BOLT))
+                .at(15, () -> expect("the bolt leaves", SpellClips.cast(Spell.BOLT))), 9, 19);
+    }
+
+    /** A charge that starts while the hand of the last spell is still in view takes over from it. */
+    private Scene boltAfterAegis() {
+        return film(hold("flow-aegis-then-bolt", Items.AIR, false).at(0, () -> t.tap(SorceryKeys.AEGIS))
+                .at(20, () -> t.press(SorceryKeys.BOLT)).at(23, () -> expect("the bolt charges", CHARGING_BOLT))
+                .at(28, () -> t.release(SorceryKeys.BOLT)), 17, 26);
+    }
+
+    private Scene dashInAGestureInABolt(String name, ItemLike item, KeyMapping spell) {
+        return film(hold(name, item, false).at(0, () -> t.press(SorceryKeys.BOLT)).at(5, () -> t.tap(spell))
+                .at(10, () -> t.tap(MobilityKeys.DASH)).at(30, () -> expect("the charge comes back", CHARGING_BOLT))
+                .at(32, () -> t.release(SorceryKeys.BOLT)), 9, 16);
+    }
+
+    /** The sword on its way back goes into the next slash from where it is. */
+    private Scene hitAfterCut() {
+        return film(hold("flow-hit-spell-hit", Items.IRON_SWORD, false).at(0, () -> t.tap(keys.keyAttack))
+                .at(4, () -> t.tap(SorceryKeys.REPULSION)).at(5, () -> t.tap(keys.keyAttack))
+                .at(7, () -> expect("the next hit goes at once", CombatClips.hit(0))), 3, 10);
+    }
+
+    private Scene dashAfterCut() {
+        return film(hold("flow-hit-spell-dash", Items.IRON_SWORD, false).at(0, () -> t.tap(keys.keyAttack))
+                .at(4, () -> t.tap(SorceryKeys.REPULSION)).at(5, () -> t.tap(MobilityKeys.DASH)), 3, 10);
+    }
+
+    /** A tap too short for the sphere takes the sword away all the same: no blow without a sword to be seen. */
+    private Scene tapCutsHit() {
+        return hold("flow-hit-convergence-tap", GearItems.VESPERITE_GREATSWORD, false)
+                .at(-9, () -> target = t.spawn(EntityType.HUSK, 2.3, 0, false)).at(0, () -> t.tap(keys.keyAttack)).at(2, () -> {
+                    t.press(SorceryKeys.CONVERGENCE);
+                    t.release(SorceryKeys.CONVERGENCE);
+                }).shots(t, 1, 2, 3, 4, 5, 6, 8)
+                .at(12, () -> t.check("the hit it cuts does no damage", t.health(target) == 20, t.health(target)));
     }
 
     /** With 20 of essence only a quarter of the charge can be paid: the sphere in the hand has to say so. */

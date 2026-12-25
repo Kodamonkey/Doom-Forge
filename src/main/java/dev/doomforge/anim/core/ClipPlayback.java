@@ -67,7 +67,9 @@ public final class ClipPlayback {
         }
     }
 
-    private void takeFirstPerson(ClipPlayback previous, double now) {
+    /** Makes the first-person view leave from what this other clip shows there, and not from the clip replaced. */
+    public void takeFirstPerson(ClipPlayback previous, double now) {
+        fromFirstPerson.clear();
         for (FpPart part : FpPart.values()) {
             previous.sampleFirstPerson(part, now).ifPresent(s -> fromFirstPerson.put(part, s));
         }
@@ -85,7 +87,6 @@ public final class ClipPlayback {
         ClipPlayback again = new ClipPlayback(clip, now, targetContact, targetDuration, interruption, otherSide,
                 skipped + elapsed(now));
         if (interruption == null || otherSide || !interruption.clip.gesture()) {
-            again.fromFirstPerson.clear();
             again.takeFirstPerson(this, now);
         }
         return again;

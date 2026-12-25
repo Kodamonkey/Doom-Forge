@@ -56,18 +56,26 @@ public final class PlayerAnimations {
                     || clipId.equals(MobilityClips.DOUBLE_JUMP) && !before.clip.clip().loop())) {
                 return;
             }
+            double tick = AnimClock.ticks();
+            Playing hand = clip.gesture() ? gesture(entityId).orElse(null) : null;
             boolean hit = clip.layer() != Layer.FULL && !clip.gesture();
             if (clip.loop() || hit || releases(clipId, before) || releases(clipId, INTERRUPTED.get(entityId))) {
                 INTERRUPTED.remove(entityId);
-            } else if (before != null && before.clip.clip().loop() && !before.clip.ending(AnimClock.ticks())) {
+            } else if (before != null && before.clip.clip().loop() && !before.clip.ending(tick)) {
                 INTERRUPTED.put(entityId, before);
+            } else if (busy(before) && clip.layer() == Layer.FULL) {
+                // A dash in a short spell that had cut into a held one: the hand goes back to that one now.
+                INTERRUPTED.computeIfPresent(entityId, (id, loop) -> resumed(loop, before, tick));
             }
             int contactTick = duration == 0 ? clip.contactTick() : contact;
             int durationTicks = duration == 0 ? clip.lengthTicks() : duration;
             ClipPlayback now = before != null && before.offHand != offHand
-                    ? ClipPlayback.onTheOtherSide(clip, AnimClock.ticks(), contactTick, durationTicks, before.clip)
-                    : new ClipPlayback(clip, AnimClock.ticks(), contactTick, durationTicks,
+                    ? ClipPlayback.onTheOtherSide(clip, tick, contactTick, durationTicks, before.clip)
+                    : new ClipPlayback(clip, tick, contactTick, durationTicks,
                             before == null ? null : before.clip);
+            if (hand != null && hand != before && hand.offHand == offHand) {
+                now.takeFirstPerson(hand.clip, tick); // The dash moved the body, but this hand never left the view.
+            }
             PLAYING.put(entityId, new Playing(clipId, now, offHand));
         });
     }
@@ -132,9 +140,13 @@ public final class PlayerAnimations {
         if (cutIn != null && !cutIn.clip.ending(now)) {
             return false;
         }
-        PLAYING.put(entityId, new Playing(loop.id, loop.clip.resumed(now, cutIn == null ? null : cutIn.clip,
-                cutIn != null && cutIn.offHand != loop.offHand), loop.offHand));
+        PLAYING.put(entityId, resumed(loop, cutIn, now));
         return true;
+    }
+
+    private static Playing resumed(Playing loop, Playing cutIn, double now) {
+        return new Playing(loop.id, loop.clip.resumed(now, cutIn == null ? null : cutIn.clip,
+                cutIn != null && cutIn.offHand != loop.offHand), loop.offHand);
     }
 
     @SubscribeEvent
