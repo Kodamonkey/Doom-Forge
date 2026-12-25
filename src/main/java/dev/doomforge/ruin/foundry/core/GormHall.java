@@ -235,14 +235,16 @@ final class GormHall {
         for (int b = 0; b < HEIGHT; b++) {
             for (int x = -1; x <= 1; x++) {
                 for (int z = -1; z <= 1; z++) {
-                    boolean corner = x != 0 && z != 0;
-                    Mat mat = b == 0 || b == HEIGHT - 1 ? Mat.PLATE
-                            : b == 5 ? corner ? Mat.PLATE : Mat.LAMP
-                            : corner ? Mat.BRICK : Mat.BASALT_PILLAR;
-                    p.set(a + x, b, c + z, mat);
+                    p.set(a + x, b, c + z, pillar(x, b, z));
                 }
             }
         }
+    }
+
+    /** @param x,z from its middle, from -1 to 1 */
+    static Mat pillar(int x, int b, int z) {
+        boolean corner = x != 0 && z != 0;
+        return b == 0 || b == HEIGHT - 1 ? Mat.PLATE : b == 5 ? corner ? Mat.PLATE : Mat.LAMP : corner ? Mat.BRICK : Mat.BASALT_PILLAR;
     }
 
     private static void doorway(Painter p) {

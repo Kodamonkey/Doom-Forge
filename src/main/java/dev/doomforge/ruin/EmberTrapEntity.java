@@ -3,6 +3,7 @@ package dev.doomforge.ruin;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.doomforge.config.GormConfig;
 import dev.doomforge.config.RuinConfig;
 import dev.doomforge.murk.MurkSpawns;
 import dev.doomforge.progress.ProgressRegistry;
@@ -178,7 +179,8 @@ public final class EmberTrapEntity extends BlockEntity {
     private List<EntityType<?>> types() {
         List<EntityType<?>> types = new ArrayList<>();
         for (TrapPlan.Group group : plan.groups()) {
-            Optional.ofNullable(ResourceLocation.tryParse(group.kind())).flatMap(BuiltInRegistries.ENTITY_TYPE::getOptional)
+            Optional.ofNullable(ResourceLocation.tryParse(group.kind())).filter(GormConfig::allows)
+                    .flatMap(BuiltInRegistries.ENTITY_TYPE::getOptional)
                     .ifPresent(type -> {
                         for (int i = 0; i < group.count(); i++) {
                             types.add(type);

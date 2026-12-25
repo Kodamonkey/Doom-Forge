@@ -14,6 +14,7 @@ public final class RivalModule {
     public static void register(IEventBus modBus) {
         RivalEntities.touch();
         RivalEntities.REGISTRY.register(modBus);
+        GormEntities.register(modBus);
         RivalRecord.REGISTRY.register(modBus);
         modBus.addListener(RivalEntities::onAttributes);
         modBus.addListener(RivalEntities::onPlacements);
