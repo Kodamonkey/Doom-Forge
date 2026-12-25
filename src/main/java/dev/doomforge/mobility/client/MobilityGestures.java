@@ -7,6 +7,7 @@ import dev.doomforge.mobility.MobilityClips;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.Heading;
 import dev.doomforge.mobility.core.Landing;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -19,10 +20,13 @@ import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerFlyableFallEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-/** What the body does in a dash, a double jump and a hard landing. */
+/** What the body does in a dash, in every kind of jump and in a hard landing. */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class MobilityGestures {
-    /** Share of the way to the crosshair that the body turns in each tick of a sideways dash. */
+    /** Clips drawn sideways: the body has to face the crosshair for them to point the right way. */
+    private static final Set<String> SIDEWAYS = Set.of(MobilityClips.DASH_LEFT, MobilityClips.DASH_RIGHT,
+            MobilityClips.WALL_JUMP_LEFT, MobilityClips.WALL_JUMP_RIGHT, MobilityClips.WALL_JUMP_BACK);
+    /** Share of the way to the crosshair that the body turns in each tick of one of them. */
     private static final float TURN = 0.8F;
 
     private MobilityGestures() {
@@ -38,14 +42,28 @@ public final class MobilityGestures {
         PlayerAnimations.play(player.getId(), MobilityClips.DOUBLE_JUMP, false);
     }
 
+    static void dashJump(LocalPlayer player) {
+        PlayerAnimations.play(player.getId(), MobilityClips.DASH_JUMP, false);
+    }
+
+    /** @param away the way out of the wall */
+    static void wallJump(LocalPlayer player, Dir away) {
+        PlayerAnimations.play(player.getId(), MobilityClips.wallJump(Heading.of(player.getYRot(), away)), false);
+    }
+
     static void dashRefused(LocalPlayer player) {
         for (Heading heading : Heading.values()) {
             PlayerAnimations.stop(player.getId(), MobilityClips.dash(heading));
         }
     }
 
-    static void doubleJumpRefused(LocalPlayer player) {
-        PlayerAnimations.stop(player.getId(), MobilityClips.DOUBLE_JUMP);
+    static void leapRefused(LocalPlayer player) {
+        stopLeap(player);
+    }
+
+    private static void stopLeap(Player player) {
+        PlayerAnimations.get(player.getId()).map(PlayerAnimations.Playing::id).filter(MobilityClips::isLeap)
+                .ifPresent(id -> PlayerAnimations.stop(player.getId(), id));
     }
 
     /** Minecraft works out falls on the client too, for the player who plays there. */
@@ -74,11 +92,11 @@ public final class MobilityGestures {
             return;
         }
         if (player.onGround()) {
-            PlayerAnimations.stop(player.getId(), MobilityClips.DOUBLE_JUMP);
+            stopLeap(player);
         }
         // Minecraft turns the body to where it moves, and then a sideways lean would point elsewhere.
         PlayerAnimations.get(player.getId()).map(PlayerAnimations.Playing::id)
-                .filter(id -> id.equals(MobilityClips.DASH_LEFT) || id.equals(MobilityClips.DASH_RIGHT))
+                .filter(SIDEWAYS::contains)
                 .ifPresent(id -> player.yBodyRot += Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot) * TURN);
     }
 }

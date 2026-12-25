@@ -53,7 +53,7 @@ public final class PlayerAnimations {
         ClipLibrary.get(clipId).ifPresent(clip -> {
             Playing before = PLAYING.get(entityId);
             if (busy(before) && (clipId.equals(MobilityClips.HARD_LANDING)
-                    || clipId.equals(MobilityClips.DOUBLE_JUMP) && !before.clip.clip().loop())) {
+                    || MobilityClips.isLeap(clipId) && !before.clip.clip().loop())) {
                 return;
             }
             double tick = AnimClock.ticks();

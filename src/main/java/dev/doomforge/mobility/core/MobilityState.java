@@ -4,6 +4,10 @@ package dev.doomforge.mobility.core;
 public final class MobilityState {
     private int airJumpsUsed;
     private int airDashesUsed;
+    private int wallJumpsUsed;
+    private Wall lastWall;
+    private boolean gliding;
+    private long glidingSince;
     private int flight;
     private int airTicks;
     private boolean onGround = true;
@@ -12,12 +16,40 @@ public final class MobilityState {
     private boolean hasDash;
     private long dashStart;
     private int dashIFrames;
+    private boolean dashFromGround;
+    private boolean momentum;
 
     public MobilityState() {}
 
     public int airJumpsUsed() { return airJumpsUsed; }
 
     public int airDashesUsed() { return airDashesUsed; }
+
+    public int wallJumpsUsed() { return wallJumpsUsed; }
+
+    /** Charges of this move spent in this flight. */
+    int used(MobilityMove move) {
+        return switch (move) {
+            case DOUBLE_JUMP -> airJumpsUsed;
+            case DASH -> airDashesUsed;
+            case WALL_JUMP -> wallJumpsUsed;
+            case GLIDE -> 0;
+        };
+    }
+
+    /** The wall of the last wall jump of this flight, or null. */
+    public Wall lastWall() { return lastWall; }
+
+    /** The ash wings are open. */
+    public boolean gliding() { return gliding; }
+
+    /** Game time at which the wings opened for the last time. */
+    public long glidingSince() { return glidingSince; }
+
+    public void stopGliding() { gliding = false; }
+
+    /** In the jump that came out of a dash, until landing. */
+    public boolean momentum() { return momentum; }
 
     /** How many times the player has left the ground. */
     public int flight() { return flight; }
@@ -32,18 +64,52 @@ public final class MobilityState {
      * like an air dash, it becomes the last move and opens the i-frame window.
      */
     public void record(MobilityMove move, long gameTime, MobilityTuning tuning, boolean grounded) {
-        if (move == MobilityMove.DOUBLE_JUMP) {
-            airJumpsUsed++;
-        } else {
-            if (!grounded) {
-                airDashesUsed++;
+        record(move, gameTime, tuning, grounded, null);
+    }
+
+    /** Books the move that was accepted with these facts. */
+    public void record(MobilityMove move, MobilityFacts facts, MobilityTuning tuning) {
+        record(move, facts.gameTime(), tuning, facts.has(Flag.GROUNDED), facts.wall());
+    }
+
+    private void record(MobilityMove move, long gameTime, MobilityTuning tuning, boolean grounded, Wall wall) {
+        gliding = move == MobilityMove.GLIDE;
+        switch (move) {
+            case DOUBLE_JUMP -> airJumpsUsed++;
+            case DASH -> {
+                if (!grounded) {
+                    airDashesUsed++;
+                }
+                hasDash = true;
+                dashStart = gameTime;
+                dashIFrames = tuning.dashIFrameTicks();
+                dashFromGround = grounded;
             }
-            hasDash = true;
-            dashStart = gameTime;
-            dashIFrames = tuning.dashIFrameTicks();
+            case WALL_JUMP -> {
+                wallJumpsUsed++;
+                lastWall = wall;
+            }
+            case GLIDE -> {
+                glidingSince = gameTime;
+                return; // Wings hold nothing else back.
+            }
         }
         lastMove = move;
         lastMoveTime = gameTime;
+    }
+
+    /**
+     * A jump from the ground. Returns whether it comes out of a ground dash: during its push or in the ticks
+     * after it, and only once per dash. Then its speed is kept until landing.
+     */
+    public boolean jumped(long gameTime, MobilityTuning tuning, int slack) {
+        int window = tuning.dashTicks() + tuning.moves().dashJumpTicks() + slack;
+        if (!hasDash || !dashFromGround || gameTime < dashStart || gameTime - dashStart >= window) {
+            return false;
+        }
+        dashFromGround = false;
+        momentum = true;
+        return true;
     }
 
     public void tickGround(boolean grounded) {
@@ -58,17 +124,21 @@ public final class MobilityState {
         }
     }
 
-    /** Resets charges and air time; keeps the last move and the dash window. */
+    /** Resets charges and air time and closes the wings; keeps the last move and the dash window. */
     public void land() {
         airJumpsUsed = 0;
         airDashesUsed = 0;
+        wallJumpsUsed = 0;
+        lastWall = null;
+        gliding = false;
+        momentum = false;
         airTicks = 0;
         onGround = true;
     }
 
-    public boolean tooSoon(long gameTime, MobilityTuning tuning, int slack) {
+    public boolean tooSoon(MobilityMove next, long gameTime, MobilityTuning tuning, int slack) {
         if (lastMove == null) return false;
-        return gameTime - lastMoveTime < Math.max(0, tuning.minGapAfter(lastMove) - slack);
+        return gameTime - lastMoveTime < Math.max(0, tuning.minGap(lastMove, next) - slack);
     }
 
     /**
@@ -105,10 +175,11 @@ public final class MobilityState {
      * other than NO_CHARGES, and for a reply that arrives after a newer prediction. A rejection
      * must never refund a move.
      */
-    public boolean applyRejection(int flight, int airJumpsUsed, int airDashesUsed) {
+    public boolean applyRejection(int flight, int airJumpsUsed, int airDashesUsed, int wallJumpsUsed) {
         if (flight != this.flight) return false;
         this.airJumpsUsed = Math.max(this.airJumpsUsed, airJumpsUsed);
         this.airDashesUsed = Math.max(this.airDashesUsed, airDashesUsed);
+        this.wallJumpsUsed = Math.max(this.wallJumpsUsed, wallJumpsUsed);
         return true;
     }
 }

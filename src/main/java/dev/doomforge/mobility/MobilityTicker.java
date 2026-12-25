@@ -2,13 +2,14 @@ package dev.doomforge.mobility;
 
 import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.mobility.core.Landing;
+import dev.doomforge.mobility.server.ServerMobility;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerFlyableFallEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-/** Tracks landings and air time. Common code: the tick listener runs on both logical sides. */
+/** Tracks landings, air time and the glide. Common code: the tick listener runs on both logical sides. */
 public final class MobilityTicker {
     private MobilityTicker() {
     }
@@ -16,6 +17,9 @@ public final class MobilityTicker {
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
         MobilityAttachments.state(player).tickGround(FactsReader.groundedForTick(player));
+        if (player instanceof ServerPlayer serverPlayer) {
+            ServerMobility.tick(serverPlayer);
+        }
     }
 
     /**

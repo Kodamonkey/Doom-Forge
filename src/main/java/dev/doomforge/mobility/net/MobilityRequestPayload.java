@@ -8,7 +8,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Client to server: "I performed this move". {@code move} is null when the wire value was out of
+ * Client to server: "I performed this move". The direction is where a dash goes, or the way out of the wall of a
+ * wall jump. {@code move} is null when the wire value was out of
  * range; the server ignores such requests.
  */
 public record MobilityRequestPayload(MobilityMove move, float dirX, float dirZ, int flight)

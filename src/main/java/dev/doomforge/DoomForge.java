@@ -18,6 +18,7 @@ import dev.doomforge.gear.VesperiteArmorItem;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityTicker;
 import dev.doomforge.mobility.net.MobilityNetwork;
+import dev.doomforge.mobility.server.ServerMobility;
 import dev.doomforge.sorcery.AegisDeflection;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
@@ -86,6 +87,7 @@ public class DoomForge {
         NeoForge.EVENT_BUS.addListener(VesperiteArmorItem::onEquipmentChange);
         NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, MobilityTicker::onFall);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onFlyableFall);
+        NeoForge.EVENT_BUS.addListener(ServerMobility::onJump);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DefenseListener::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, FarnessField::onProjectileImpact);
         NeoForge.EVENT_BUS.addListener(FarnessField::onEntityTickPre);

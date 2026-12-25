@@ -120,6 +120,8 @@ def write(name, clip):
     if "contact" in clip:
         head["contact"] = clip["contact"]
     head["layer"] = clip["layer"]
+    if "loop_from" in clip:
+        head["loop"], head["loop_from"] = True, clip["loop_from"]
     lines = ["{"] + ["  %s: %s," % (json.dumps(k), json.dumps(v)) for k, v in head.items()]
     for title, tracks in (("parts", parts), ("first_person", {p: track(k) for p, k in clip.get("eyes", {}).items()})):
         if not tracks:
@@ -318,6 +320,106 @@ CLIPS["double_jump"] = {
                  (13, [8, 0, -3], IN_OUT)],
     "left_shin": [(0, [30, 0, 0]), (3, [126, 0, 0], OUTWARD), (4.4, [120, 0, 0]), (8.2, [22, 0, 0], IN_OUT),
                   (13, [44, 0, 0], IN_OUT)],
+}
+
+# Off a wall. A foot on it, the leg that kicks stretches, and the body opens up like after a double jump.
+# This one with the wall behind.
+CLIPS["wall_jump_forward"] = {
+    "length": 13, "layer": "full",
+    "root": [(0, [8, 0, 0, 0, 0, 0]), (1.8, [34, 0, 0, 0, -1, -1], OUTWARD), (4, [28, 0, 0, 0, -1, -1]),
+             (8, [4, 0, 0, 0, 0, 0], IN_OUT), (13, [0, 0, 0, 0, 0, 0], IN_OUT)],
+    "body": [(0, [10, 0, 0]), (1.8, [8, 14, 0], OUTWARD), (4, [8, 11, 0]), (8, [-6, 2, 0], IN_OUT), (13, [2, 0, 0], IN_OUT)],
+    "right_arm": [(0, [-30, 0, 10]), (2, [58, 0, 30], OUTWARD), (4.5, [50, 0, 34]), (8.5, [-10, 0, 60], IN_OUT),
+                  (13, [-6, 0, 22], IN_OUT)],
+    "right_forearm": [(0, [-60, 0, 0]), (2, [-30, 0, 0], OUTWARD), (4.5, [-34, 0, 0]), (8.5, [-22, 0, 0], IN_OUT),
+                      (13, [-34, 0, 0], IN_OUT)],
+    "left_arm": [(0, [20, 0, -14]), (2.2, [-142, 0, -12], OUTWARD), (4.5, [-130, 0, -16]), (8.5, [-34, 0, -58], IN_OUT),
+                 (13, [-6, 0, -22], IN_OUT)],
+    "left_forearm": [(0, [-50, 0, 0]), (2.2, [-14, 0, 0], OUTWARD), (4.5, [-20, 0, 0]), (8.5, [-26, 0, 0], IN_OUT),
+                     (13, [-34, 0, 0], IN_OUT)],
+    "right_leg": [(0, [4, 0, 3]), (1.6, [38, 0, 4], OUTWARD), (4, [34, 0, 4]), (8, [-6, 0, 4], IN_OUT), (13, [-26, 0, 3], IN_OUT)],
+    "right_shin": [(0, [104, 0, 0]), (1.6, [4, 0, 0], OUTWARD), (4, [14, 0, 0]), (8, [54, 0, 0], IN_OUT), (13, [30, 0, 0], IN_OUT)],
+    "left_leg": [(0, [-40, 0, -4]), (2, [-108, 0, -6], OUTWARD), (4.4, [-102, 0, -6]), (8.5, [-20, 0, -4], IN_OUT),
+                 (13, [8, 0, -3], IN_OUT)],
+    "left_shin": [(0, [70, 0, 0]), (2, [104, 0, 0], OUTWARD), (4.4, [98, 0, 0]), (8.5, [40, 0, 0], IN_OUT), (13, [44, 0, 0], IN_OUT)],
+}
+
+# The wall in front: thrown back with the chest open and the arms still reaching for it.
+CLIPS["wall_jump_back"] = {
+    "length": 13, "layer": "full",
+    "root": [(0, [6, 0, 0, 0, 0, 0]), (1.8, [-30, 0, 0, 0, -1, 1], OUTWARD), (4, [-26, 0, 0, 0, -1, 1]),
+             (8, [4, 0, 0, 0, 0, 0], IN_OUT), (13, [0, 0, 0, 0, 0, 0], IN_OUT)],
+    "body": [(0, [16, 0, 0]), (1.8, [14, -10, 0], OUTWARD), (4, [12, -8, 0]), (8, [2, 0, 0], IN_OUT), (13, [2, 0, 0], IN_OUT)],
+    "right_arm": [(0, [-86, 0, 10]), (2, [-66, 0, 34], OUTWARD), (4.5, [-58, 0, 40]), (8.5, [-10, 0, 66], IN_OUT),
+                  (13, [-6, 0, 22], IN_OUT)],
+    "right_forearm": [(0, [-70, 0, 0]), (2, [-8, 0, 0], OUTWARD), (4.5, [-14, 0, 0]), (8.5, [-22, 0, 0], IN_OUT),
+                      (13, [-34, 0, 0], IN_OUT)],
+    "left_arm": [(0, [-86, 0, -10]), (2.2, [-84, 0, -30], OUTWARD), (4.5, [-74, 0, -36]), (8.5, [-14, 0, -66], IN_OUT),
+                 (13, [-6, 0, -22], IN_OUT)],
+    "left_forearm": [(0, [-70, 0, 0]), (2.2, [-12, 0, 0], OUTWARD), (4.5, [-16, 0, 0]), (8.5, [-22, 0, 0], IN_OUT),
+                     (13, [-34, 0, 0], IN_OUT)],
+    "right_leg": [(0, [-96, 0, 3]), (1.6, [-74, 0, 4], OUTWARD), (4, [-66, 0, 4]), (8, [-28, 0, 4], IN_OUT), (13, [-26, 0, 3], IN_OUT)],
+    "right_shin": [(0, [100, 0, 0]), (1.6, [6, 0, 0], OUTWARD), (4, [14, 0, 0]), (8, [34, 0, 0], IN_OUT), (13, [30, 0, 0], IN_OUT)],
+    "left_leg": [(0, [-50, 0, -4]), (2, [-42, 0, -6], OUTWARD), (4.4, [-34, 0, -6]), (8.5, [4, 0, -4], IN_OUT),
+                 (13, [8, 0, -3], IN_OUT)],
+    "left_shin": [(0, [80, 0, 0]), (2, [92, 0, 0], OUTWARD), (4.4, [84, 0, 0]), (8.5, [46, 0, 0], IN_OUT), (13, [44, 0, 0], IN_OUT)],
+}
+
+# The wall on the left, and off to the right.
+CLIPS["wall_jump_right"] = {
+    "length": 13, "layer": "full",
+    "root": [(0, [6, 0, 6, 0, 0, 0]), (1.8, [8, 0, -32, 0, -1, 0], OUTWARD), (4, [8, 0, -27, 0, -1, 0]),
+             (8, [4, 0, -4, 0, 0, 0], IN_OUT), (13, [0, 0, 0, 0, 0, 0], IN_OUT)],
+    "body": [(0, [10, 0, 4]), (1.8, [6, 8, -8], OUTWARD), (4, [6, 7, -7]), (8, [-4, 0, 0], IN_OUT), (13, [2, 0, 0], IN_OUT)],
+    "right_arm": [(0, [-20, 0, 10]), (2, [-30, 0, 118], OUTWARD), (4.5, [-28, 0, 108]), (8.5, [-12, 0, 70], IN_OUT),
+                  (13, [-6, 0, 22], IN_OUT)],
+    "right_forearm": [(0, [-60, 0, 0]), (2, [-16, 0, 0], OUTWARD), (4.5, [-20, 0, 0]), (8.5, [-22, 0, 0], IN_OUT),
+                      (13, [-34, 0, 0], IN_OUT)],
+    "left_arm": [(0, [-20, 0, -60]), (2.2, [10, 0, -44], OUTWARD), (4.5, [8, 0, -48]), (8.5, [-10, 0, -66], IN_OUT),
+                 (13, [-6, 0, -22], IN_OUT)],
+    "left_forearm": [(0, [-60, 0, 0]), (2.2, [-12, 0, 0], OUTWARD), (4.5, [-16, 0, 0]), (8.5, [-22, 0, 0], IN_OUT),
+                     (13, [-34, 0, 0], IN_OUT)],
+    "right_leg": [(0, [-50, 0, 6]), (2, [-84, 0, 12], OUTWARD), (4.4, [-78, 0, 11]), (8.5, [-28, 0, 5], IN_OUT),
+                  (13, [-26, 0, 3], IN_OUT)],
+    "right_shin": [(0, [80, 0, 0]), (2, [104, 0, 0], OUTWARD), (4.4, [98, 0, 0]), (8.5, [36, 0, 0], IN_OUT), (13, [30, 0, 0], IN_OUT)],
+    "left_leg": [(0, [-60, 0, -40]), (1.6, [4, 0, -40], OUTWARD), (4, [4, 0, -34]), (8, [6, 0, -8], IN_OUT), (13, [8, 0, -3], IN_OUT)],
+    "left_shin": [(0, [100, 0, 0]), (1.6, [4, 0, 0], OUTWARD), (4, [10, 0, 0]), (8, [36, 0, 0], IN_OUT), (13, [44, 0, 0], IN_OUT)],
+}
+CLIPS["wall_jump_left"] = other_side(CLIPS["wall_jump_right"])
+
+# Out of a dash: one long stride through the air.
+CLIPS["dash_jump"] = {
+    "length": 14, "layer": "full",
+    "root": [(0, [14, 0, 0, 0, 1, 0]), (2.4, [16, 0, 0, 0, -1, 0], OUTWARD), (7, [12, 0, 0, 0, -1, 0]), (14, [0, 0, 0, 0, 0, 0], IN_OUT)],
+    "body": [(0, [12, 0, 0]), (2.4, [8, -16, 0], OUTWARD), (7, [8, -13, 0]), (14, [2, 0, 0], IN_OUT)],
+    "right_arm": [(0, [30, 0, 10]), (2.6, [62, 0, 22], OUTWARD), (7, [54, 0, 26]), (14, [-6, 0, 22], IN_OUT)],
+    "right_forearm": [(0, [-30, 0, 0]), (2.6, [-26, 0, 0], OUTWARD), (7, [-30, 0, 0]), (14, [-34, 0, 0], IN_OUT)],
+    "left_arm": [(0, [0, 0, -10]), (2.6, [-104, 0, -8], OUTWARD), (7, [-94, 0, -12]), (14, [-6, 0, -22], IN_OUT)],
+    "left_forearm": [(0, [-50, 0, 0]), (2.6, [-24, 0, 0], OUTWARD), (7, [-28, 0, 0]), (14, [-34, 0, 0], IN_OUT)],
+    "right_leg": [(0, [-40, 0, 3]), (2.6, [-92, 0, 3], OUTWARD), (7, [-86, 0, 3]), (14, [-26, 0, 3], IN_OUT)],
+    "right_shin": [(0, [70, 0, 0]), (2.6, [34, 0, 0], OUTWARD), (7, [24, 0, 0]), (14, [30, 0, 0], IN_OUT)],
+    "left_leg": [(0, [20, 0, -3]), (2.6, [44, 0, -3], OUTWARD), (7, [40, 0, -3]), (14, [8, 0, -3], IN_OUT)],
+    "left_shin": [(0, [20, 0, 0]), (2.6, [30, 0, 0], OUTWARD), (7, [46, 0, 0]), (14, [44, 0, 0], IN_OUT)],
+}
+
+# Hanging from the wings: chest to the ground ahead, arms back and out, legs trailing. The wings are drawn apart.
+CLIPS["glide"] = {
+    "length": 48, "loop_from": 8, "layer": "full",
+    "root": [(0, [6, 0, 0, 0, -1, 0]), (3, [18, 0, 0, 0, -2, 0], OUTWARD), (8, [40, 0, 0, 0, 0, 0], IN_OUT),
+             (28, [43, 0, 0, 0, 0.8, 0], IN_OUT), (48, [40, 0, 0, 0, 0, 0], IN_OUT)],
+    "body": [(0, [2, 0, 0]), (3, [-10, 0, 0], OUTWARD), (8, [6, 0, 0], IN_OUT), (28, [4, 0, 0], IN_OUT), (48, [6, 0, 0], IN_OUT)],
+    "right_arm": [(0, [-10, 0, 30]), (3, [-20, 0, 96], OUTWARD), (8, [34, 0, 46], IN_OUT), (28, [37, 0, 49], IN_OUT),
+                  (48, [34, 0, 46], IN_OUT)],
+    "right_forearm": [(0, [-30, 0, 0]), (3, [-10, 0, 0], OUTWARD), (8, [-18, 0, 0], IN_OUT), (28, [-14, 0, 0], IN_OUT),
+                      (48, [-18, 0, 0], IN_OUT)],
+    "left_arm": [(0, [-10, 0, -30]), (3, [-20, 0, -96], OUTWARD), (8, [34, 0, -46], IN_OUT), (28, [37, 0, -49], IN_OUT),
+                 (48, [34, 0, -46], IN_OUT)],
+    "left_forearm": [(0, [-30, 0, 0]), (3, [-10, 0, 0], OUTWARD), (8, [-18, 0, 0], IN_OUT), (28, [-14, 0, 0], IN_OUT),
+                     (48, [-18, 0, 0], IN_OUT)],
+    "right_leg": [(0, [-20, 0, 3]), (3, [-40, 0, 4], OUTWARD), (8, [16, 0, 5], IN_OUT), (28, [12, 0, 5], IN_OUT), (48, [16, 0, 5], IN_OUT)],
+    "right_shin": [(0, [30, 0, 0]), (3, [60, 0, 0], OUTWARD), (8, [16, 0, 0], IN_OUT), (28, [22, 0, 0], IN_OUT), (48, [16, 0, 0], IN_OUT)],
+    "left_leg": [(0, [4, 0, -3]), (3, [-20, 0, -4], OUTWARD), (8, [2, 0, -5], IN_OUT), (28, [6, 0, -5], IN_OUT), (48, [2, 0, -5], IN_OUT)],
+    "left_shin": [(0, [40, 0, 0]), (3, [66, 0, 0], OUTWARD), (8, [44, 0, 0], IN_OUT), (28, [38, 0, 0], IN_OUT), (48, [44, 0, 0], IN_OUT)],
 }
 
 # The knees give, one hand looks for the ground and the other arm flies up; then a slower rise.
