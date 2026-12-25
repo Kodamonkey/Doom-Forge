@@ -15,6 +15,7 @@ public final class ClientConfig {
     private static final boolean DEFAULT_RESPONSIVE_AIR = true;
     private static final boolean DEFAULT_SHOULDER_CAMERA = true;
     private static final double DEFAULT_SHOULDER_OFFSET = 0.75;
+    private static final int DEFAULT_IMPACT_PAUSE = 1;
     private static final ModConfigSpec.BooleanValue SHOW_STAMINA_BAR;
     private static final ModConfigSpec.BooleanValue SHOW_ESSENCE_BAR;
     private static final ModConfigSpec.BooleanValue SHOW_THREATS;
@@ -24,6 +25,7 @@ public final class ClientConfig {
     private static final ModConfigSpec.BooleanValue RESPONSIVE_AIR_MOVEMENT;
     private static final ModConfigSpec.BooleanValue SHOULDER_CAMERA;
     private static final ModConfigSpec.DoubleValue SHOULDER_OFFSET;
+    private static final ModConfigSpec.IntValue IMPACT_PAUSE;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -64,6 +66,9 @@ public final class ClientConfig {
         SHOULDER_OFFSET = b
                 .comment("Blocks to the right. Below 0, over the left shoulder.")
                 .defineInRange("shoulderOffset", DEFAULT_SHOULDER_OFFSET, -1.5, 1.5);
+        IMPACT_PAUSE = b
+                .comment("How long the drawing holds still when a blow lands: 0 not at all, 1 as designed, 2 twice as long.")
+                .defineInRange("impactPause", DEFAULT_IMPACT_PAUSE, 0, 2);
         b.pop();
         SPEC = b.build();
     }
@@ -105,5 +110,10 @@ public final class ClientConfig {
     /** Blocks to the right of the player's eyes. */
     public static double shoulderOffset() {
         return SPEC.isLoaded() ? SHOULDER_OFFSET.get() : DEFAULT_SHOULDER_OFFSET;
+    }
+
+    /** Times the pause of a blow that lands, from 0 to 2. */
+    public static int impactPause() {
+        return SPEC.isLoaded() ? IMPACT_PAUSE.get() : DEFAULT_IMPACT_PAUSE;
     }
 }

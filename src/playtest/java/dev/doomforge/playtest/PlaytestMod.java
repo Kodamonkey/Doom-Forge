@@ -15,6 +15,14 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class PlaytestMod {
     public PlaytestMod(IEventBus modBus) {
         StandIn.register(modBus);
+        if (ArenaHost.WANTED) {
+            new ArenaHost();
+        } else {
+            play();
+        }
+    }
+
+    private static void play() {
         Playtest play = new Playtest();
         // First, because real keys arrive before the tick starts and the mod reads them at its beginning.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ClientTickEvent.Pre e) -> play.tick());

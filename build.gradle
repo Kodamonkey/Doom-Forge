@@ -95,6 +95,14 @@ neoForge {
             systemProperty 'doomforge.playtest.world', world ? file(world).absolutePath : ''
         }
 
+        // The arena, for a person: one room to try the combat in (ArenaHost). Its options last from one time to the next.
+        arena {
+            client()
+            sourceSet = sourceSets.playtest
+            gameDirectory = file('build/arena')
+            systemProperty 'doomforge.arena', 'true'
+        }
+
         server {
             server()
             programArgument '--nogui'
@@ -148,9 +156,21 @@ neoForge {
 
     // By default every run would load every mod above.
     runs.configureEach {
-        loadedMods = name == 'playtest' ? [mods.doomforge, mods.doomforge_playtest] : [mods.doomforge]
+        loadedMods = name in ['playtest', 'arena'] ? [mods.doomforge, mods.doomforge_playtest] : [mods.doomforge]
     }
     addModdingDependenciesTo(sourceSets.playtest)
+}
+
+// The first time, the arena takes the keys, the sound and the language of the owner's own game, or else only Spanish.
+tasks.matching { it.name == 'runArena' }.configureEach {
+    def own = file('run/options.txt')
+    def options = file('build/arena/options.txt')
+    doFirst {
+        if (!options.exists()) {
+            options.parentFile.mkdirs()
+            options.setText(own.exists() ? own.getText('UTF-8') : 'lang:es_es\n', 'UTF-8')
+        }
+    }
 }
 
 // Sets up a dependency configuration called 'localRuntime'.
