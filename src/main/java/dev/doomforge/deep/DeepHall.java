@@ -81,9 +81,26 @@ public final class DeepHall {
         running = null;
     }
 
-    /** Somebody is fighting there, or watching the end: nobody else goes down. */
+    /** Nobody else goes down for now. */
     static boolean busy() {
-        return running != null && (running.state.now() == HallState.Now.FIGHT || running.state.now() == HallState.Now.ENDING);
+        return running != null && running.state.busy(running.ending);
+    }
+
+    /**
+     * Somebody is about to come down. If the end has been told and there is somebody left in the hall, the light takes
+     * them home: he has to be at his anvil again, and as strong as whoever comes down has earned.
+     */
+    static void makeRoom(ServerPlayer coming) {
+        if (running == null || running.state.now() != HallState.Now.ENDING) {
+            return;
+        }
+        for (ServerPlayer player : List.copyOf(running.level.players())) {
+            if (player != coming && player.isAlive() && !player.isSpectator()) {
+                DeepDoor.goBack(player);
+                player.displayClientMessage(Component.translatable("notice.doomforge.deep_taken_back"), true);
+            }
+        }
+        running.state.again();
     }
 
     static boolean ending() {
@@ -257,7 +274,7 @@ public final class DeepHall {
             case BLADE_GIVEN -> giveBlade();
             case FORGE_BURNS -> {
                 Hall.stoke(level, HallBlock.BURNING);
-                Hall.heat(level, -1, HallBlock.RUNNING);
+                Hall.heat(level, -1, HallBlock.BURNING);
                 sound(SoundEvents.BLAZE_SHOOT, 4, 0.4F);
                 sound(SoundEvents.ENDER_DRAGON_GROWL, 1.5F, 0.5F);
                 MomentPayload.shake(level, Hall.MIDDLE, 1);

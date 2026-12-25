@@ -60,6 +60,20 @@ class HallPlanTest {
     }
 
     @Test
+    void theFloorBearsUpToItsEdgeAndToTheEndOfTheLanding() {
+        assertTrue(HallPlan.bears(0, 0) && HallPlan.bears(-20, 5) && HallPlan.bears(0, 25.4) && HallPlan.bears(2.4, 24));
+        assertFalse(HallPlan.bears(0, 25.6));
+        assertFalse(HallPlan.bears(0, 27));
+        assertFalse(HallPlan.bears(24, 0));
+        assertFalse(HallPlan.bears(6, 24));
+        for (double x = -26; x <= 26; x += 0.25) {
+            for (double z = -26; z <= 27; z += 0.25) {
+                if (HallPlan.bears(x, z)) assertTrue(HallPlan.holds(x, 0, z), "thrown back from the floor at " + x + " " + z);
+            }
+        }
+    }
+
+    @Test
     void eachThirdIsAThirdOfTheHall() {
         int[] count = new int[HallPlan.THIRDS];
         int all = 0;

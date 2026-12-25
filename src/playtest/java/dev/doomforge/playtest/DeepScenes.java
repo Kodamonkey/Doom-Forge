@@ -1,11 +1,13 @@
 package dev.doomforge.playtest;
 
+import com.mojang.authlib.GameProfile;
 import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.deep.DeepHall;
 import dev.doomforge.deep.FloorMark;
 import dev.doomforge.deep.Hall;
 import dev.doomforge.deep.LastBlade;
 import dev.doomforge.deep.Vhal;
+import dev.doomforge.deep.VhalShadow;
 import dev.doomforge.deep.core.HallPlan;
 import dev.doomforge.deep.core.VhalPhase;
 import dev.doomforge.deep.core.VhalStages.Stage;
@@ -16,21 +18,26 @@ import dev.doomforge.murk.MurkWorld;
 import dev.doomforge.progress.Progress;
 import dev.doomforge.progress.core.Seal;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 /** The Deep Forge, the last smith and the ending. */
 final class DeepScenes {
@@ -44,7 +51,7 @@ final class DeepScenes {
 
     List<Scene> all() {
         return List.of(hall(), enter(), wake(), hammer(), parry(), slag(), lit(), drawn(), chains(), judgement(), channels(), death(), fall(), rules(),
-                relog(), win(), echo(), brawl());
+                relog(), win(), echo(), brawl(), gate(), anvilParried(), lastParried(), echoSeen(), leavesEarly(), lingers());
     }
 
     // ---- What the scenes share
@@ -204,6 +211,114 @@ final class DeepScenes {
         }).at(180, () -> t.shot("hurt")).at(228, () -> t.shot("up"));
     }
 
+    /** The Anvil turned back in time: neither its wave nor its line of fire comes out of the floor. */
+    private Scene anvilParried() {
+        Scene scene = awake("deep-parry-anvil", 20).at(72, this::side).at(73, () -> t.give(0, new ItemStack(Items.NETHERITE_SWORD)));
+        parries(scene, 76, "the hammer");
+        return parries(scene.at(130, () -> share(0.66F)), 230, "the hammer in the lit forge");
+    }
+
+    private Scene parries(Scene scene, int at, String what) {
+        return scene.at(at, () -> {
+            stand(8, 0);
+            move(5);
+            server(ServerPlayer::removeAllEffects);
+            t.player().setYRot(180);
+        }).at(at + 4, () -> {
+            before = t.server(ServerPlayer::getHealth);
+            shaken = smith(Vhal::posture);
+            perform(v -> v.blows().anvil());
+        }).at(at + 23, () -> t.press(t.mc.options.keyUse)).at(at + 28, () -> t.shot("parried" + at)).at(at + 30, () -> t.release(t.mc.options.keyUse))
+                .at(at + 40, () -> {
+                    t.shot("after" + at);
+                    t.check(what + " is parried", smith(Vhal::posture) < shaken, smith(Vhal::posture));
+                    t.check("and nothing else comes of it", t.server(ServerPlayer::getHealth) >= before, t.server(ServerPlayer::getHealth));
+                    t.check("nor out of the floor", t.server(p -> p.serverLevel().getEntitiesOfClass(FloorMark.class,
+                            new AABB(MIDDLE, MIDDLE).inflate(24), m -> m.kind() == FloorMark.Kind.FIRE).isEmpty()), "");
+                });
+    }
+
+    private float shaken;
+
+    /** The last cut of a chain, parried, and then the same cut from his shadow, parried too. */
+    private Scene lastParried() {
+        return bladed("deep-parry-echo").at(228, this::side).at(229, () -> t.give(0, new ItemStack(Items.NETHERITE_SWORD))).at(230, () -> {
+            stand(8, 0);
+            move(5);
+            t.player().setYRot(180);
+        }).at(234, () -> {
+            shaken = smith(Vhal::posture);
+            perform(v -> v.blows().chains().getFirst());
+        }).at(272, () -> t.press(t.mc.options.keyUse)).at(277, () -> t.shot("parried")).at(279, () -> {
+            t.release(t.mc.options.keyUse);
+            t.check("the last cut is parried", smith(Vhal::posture) < shaken - 0.1F, smith(Vhal::posture));
+            shaken = smith(Vhal::posture);
+            t.check("and his shadow stays to repeat it", shadow() != null, shadow());
+        }).at(286, () -> t.shot("shadow")).at(292, () -> t.press(t.mc.options.keyUse)).at(294, () -> t.shot("comes")).at(297, () -> t.shot("again")).at(299, () -> {
+            t.release(t.mc.options.keyUse);
+            t.check("a parry of the shadow wears him down", smith(Vhal::posture) < shaken - 0.1F, smith(Vhal::posture));
+            t.check("and saves whoever does it", t.server(p -> p.hurtTime) == 0, t.server(p -> p.hurtTime));
+        });
+    }
+
+    private Vec3 shadow() {
+        return t.server(p -> p.serverLevel().getEntitiesOfClass(VhalShadow.class, new AABB(MIDDLE, MIDDLE).inflate(24)).stream()
+                .findFirst().map(VhalShadow::position).orElse(null));
+    }
+
+    /** Whoever is about to be cut has to see which of the two does it. */
+    private Scene echoSeen() {
+        Scene scene = bladed("deep-echo-eyes").at(226, () -> t.view(CameraType.FIRST_PERSON));
+        for (int chain = 0; chain < 3; chain++) {
+            int which = chain;
+            int at = 230 + 110 * chain;
+            scene.at(at, () -> {
+                stand(8, 0);
+                move(4);
+                t.player().setYRot(180);
+                perform(v -> v.blows().chains().get(which));
+            });
+            int last = new int[] {41, 42, 53}[chain];
+            for (int after : new int[] {4, 9, 14, 18, 21}) {
+                scene.at(at + last + after, () -> t.shot("e" + which + "-" + (after < 10 ? "0" : "") + after));
+            }
+            scene.at(at + last + 10, () -> {
+                Vec3 shadow = shadow();
+                double apart = shadow == null ? 0 : shadow.distanceTo(smith(Vhal::position));
+                t.check("he does not stand inside it", apart > 1.8, apart);
+            });
+        }
+        return scene;
+    }
+
+    private double lowest;
+
+    /** He charges at somebody in the gate, and there is no floor behind them. */
+    private Scene gate() {
+        Scene scene = awake("deep-gate", 20).at(70, () -> server(p -> p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100000, 3, false, false))))
+                .at(72, () -> film(9, 4, 19, 0, 1, 24));
+        List<Function<Vhal, Attack>> all = List.of(v -> v.blows().charge(), v -> v.blows().thrust(), v -> v.blows().step(6));
+        for (int i = 0; i < all.size(); i++) {
+            Function<Vhal, Attack> which = all.get(i);
+            int from = i == 2 ? 18 : 15;
+            int at = 76 + 120 * i;
+            scene.at(at, () -> {
+                lowest = 100;
+                stand(24, 0);
+                move(from);
+            }).at(at + 2, () -> perform(which)).during(at + 3, at + 70, () -> lowest = Math.min(lowest, smith(v -> v.getY() - MIDDLE.y)))
+                    .at(at + 38, () -> t.shot("edge" + from + at)).at(at + 70, () -> {
+                        t.check("he stays on the floor", lowest > -0.1, lowest);
+                        t.check("and in the hall", smith(v -> Hall.holds(v.position())), smith(Vhal::position));
+                    });
+        }
+        return scene.at(440, () -> smith(v -> {
+            v.moveTo(MIDDLE.x, MIDDLE.y - 1, MIDDLE.z + 30, 0, 0);
+            return null;
+        })).at(460, () -> t.shot("back")).at(465, () -> t.check("whatever throws him out, he comes back",
+                smith(v -> Hall.holds(v.position()) && v.onGround()), smith(Vhal::position)));
+    }
+
     private Scene slag() {
         return awake("deep-slag", 20).at(72, () -> film(7, 6, 16, 0, 0.5, 8)).at(76, () -> {
             stand(12, 0);
@@ -306,15 +421,28 @@ final class DeepScenes {
                 .at(332, () -> {
                     server(p -> p.removeAllEffects());
                     before = t.server(ServerPlayer::getHealth);
+                    burnt = before;
                 }).during(333, 520, () -> {
+                    if (burnt < before) {
+                        return;
+                    }
+                    burnt = t.server(ServerPlayer::getHealth);
+                    if (burnt < before) {
+                        // Whoever dies here leaves the scenes that follow without a hall.
+                        stand(3, 0);
+                        server(p -> p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100000, 4, false, false)));
+                        return;
+                    }
                     FloorMark mark = thirds();
                     if (mark != null && mark != seen && mark.tickCount > 5 && mark.tickCount < 12) {
                         seen = mark;
                         double a = HallPlan.middle((int) mark.shape().size());
                         stand(Math.cos(a) * 12, Math.sin(a) * 12);
                     }
-                }).at(521, () -> t.check("whoever stays on it burns", t.server(ServerPlayer::getHealth) < before, t.server(ServerPlayer::getHealth)));
+                }).at(521, () -> t.check("whoever stays on it burns", burnt < before && t.server(ServerPlayer::isAlive), burnt));
     }
+
+    private float burnt;
 
     private FloorMark seen;
 
@@ -473,6 +601,77 @@ final class DeepScenes {
                         MurkWorld.reset(p.server);
                         return null;
                     });
+                });
+    }
+
+    /** He falls to one blow, at 240. */
+    private Scene beaten(String name) {
+        return bladed(name).at(236, () -> {
+            stand(9, 0);
+            move(3);
+            share(0.1F);
+        }).at(238, () -> smith(v -> {
+            v.endJudgement();
+            v.setHealth(1);
+            v.invulnerableTime = 0;
+            v.hurt(v.damageSources().playerAttack(player(v)), 60);
+            return null;
+        })).at(242, () -> t.check("he falls", smith(v -> v.stage() == Stage.FALLING), smith(Vhal::stage)));
+    }
+
+    /** Out of the world with the blade in hand and before the last words. */
+    private Scene leavesEarly() {
+        return beaten("deep-leaves-early").until(243, "the blade is theirs", 200,
+                () -> LastBlade.item().isPresent() && t.server(p -> p.getInventory().countItem(LastBlade.item().get())) == 1)
+                .at(243, () -> t.check("nothing has been said yet", t.server(p -> !DeepHall.open()), ""))
+                .at(244, t::leaveAndComeBack).until(246, "the hall is ready again", 300, this::ready).at(260, () -> {
+                    t.holdLook = false;
+                    t.check("the victory counts", t.server(p -> DeepAttachments.of(p).victories()) == 1, "");
+                    t.check("and the Murk is golden", t.server(p -> Murk.golden(p.server.overworld())), "");
+                    server(p -> MurkWorld.reset(p.server));
+                });
+    }
+
+    private Lingerer other;
+
+    /** Nobody is at the other end of their connection, so they cannot really change world: they say where they were sent. */
+    private static final class Lingerer extends FakePlayer {
+        private ServerLevel sent;
+
+        Lingerer(ServerLevel level) {
+            super(level, new GameProfile(UUID.randomUUID(), "lingers"));
+        }
+
+        @Override
+        public boolean teleportTo(ServerLevel to, double x, double y, double z, Set<RelativeMovement> relative, float yaw, float pitch) {
+            sent = to;
+            serverLevel().removePlayerImmediately(this, RemovalReason.CHANGED_DIMENSION);
+            return true;
+        }
+    }
+
+    /** Somebody who has won stays there and does nothing; another one wants to come down. */
+    private Scene lingers() {
+        return beaten("deep-lingers").at(250, () -> server(p -> {
+            other = new Lingerer(p.serverLevel());
+            other.setPos(MIDDLE.add(2, 0, 10));
+            p.serverLevel().addNewPlayer(other);
+        })).at(255, () -> t.check("nobody comes down while the end is told", t.server(p -> Progress.gate().refusal(p).isPresent()), ""))
+                .until(256, "the way back opens", 400, () -> t.server(p -> DeepHall.open())).at(290, () ->
+                        server(p -> p.connection.teleport(MIDDLE.x, MIDDLE.y, MIDDLE.z + 23.6, 180, 0)))
+                .until(291, "back in the world", 100, () -> t.server(p -> p.level().dimension() == Level.OVERWORLD)).at(330, () -> {
+                    t.check("the other one is still there", t.server(p -> other.sent == null && other.serverLevel().players().contains(other)), "");
+                    t.check("and keeps nobody out", t.server(p -> Progress.gate().refusal(p).isEmpty()),
+                            t.server(p -> Progress.gate().refusal(p).toString()));
+                    t.holdLook = false;
+                    server(p -> Progress.gate().descend(p));
+                }).until(331, "the smith is there again", 100, this::ready).at(350, () -> {
+                    t.check("asleep", smith(v -> v.stage() == Stage.ASLEEP), smith(Vhal::stage));
+                    t.check("with the way back open", t.server(p -> DeepHall.open()), "");
+                    t.check("and the other one has been taken back", other.sent == t.server(p -> p.server.overworld())
+                            && t.server(p -> p.serverLevel().players().size() == 1), other.sent);
+                    t.shot("again");
+                    server(p -> MurkWorld.reset(p.server));
                 });
     }
 

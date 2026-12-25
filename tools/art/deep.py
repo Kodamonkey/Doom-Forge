@@ -611,6 +611,63 @@ def blaze(tone, spread, frames=16):
     return out
 
 
+MOUTH = 192
+
+
+def flames(seed, h, top, wild, hot, coolest=0, cells=(24, 12, 6), frames=24):
+    """
+    One picture as wide as the great mouth, so that nothing of it repeats, and with its frames in six columns.
+    top(x) is how high the tongues reach at x, from -1 to 1, as a share of the picture; hot(x), how hot they burn there.
+    """
+    rng = np.random.default_rng(seed)
+
+    def blotches(cw, ch):
+        grid = rng.random((h // ch, MOUTH // cw))
+        ys, xs = np.mgrid[0:h, 0:MOUTH].astype(float)
+        ys, xs = ys / ch, xs / cw
+        y0, x0 = ys.astype(int), xs.astype(int)
+        fy, fx = ys - y0, xs - x0
+        fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
+
+        def at(y, x):
+            return grid[y % grid.shape[0], x % grid.shape[1]]
+        return (at(y0, x0) * (1 - fx) + at(y0, x0 + 1) * fx) * (1 - fy) \
+            + (at(y0 + 1, x0) * (1 - fx) + at(y0 + 1, x0 + 1) * fx) * fy
+    big, middle, fine = blotches(cells[0], h // 2), blotches(cells[1], h // 4), blotches(cells[2], h // 8)
+    ys, xs = np.mgrid[0:h, 0:MOUTH]
+    up, x = (h - 1 - ys) / h, (xs - (MOUTH - 1) / 2) / (MOUTH / 2)
+    share = up / np.maximum(top(x), 1e-3)
+    colours = np.array([rgb(c) for c in FIRE])
+    out = []
+    for i in range(frames):
+        turn = i / frames
+        sway = np.round((1.5 + 4 * up[:, 0]) * np.sin(2 * np.pi * (up[:, 0] * 1.5 - turn))).astype(int)
+        n = 0.5 * np.roll(big, -int(h * turn), 0) + 0.33 * np.roll(middle, -int(2 * h * turn), 0) \
+            + 0.17 * np.roll(fine, -int(2 * h * turn), 0) - 0.5
+        n = np.array([np.roll(n[y], sway[y]) for y in range(h)])
+        # From 1 at the foot to 0 where the tongues end; none of them is cut by the edge of the picture.
+        body = 1 - share + n * wild * (0.35 + share) - 3 * np.clip(up - 0.78, 0, 1)
+        warm = np.clip(body, 0, 1) ** 0.9 * hot(x) * 0.62 + n * 0.95 + 0.12
+        frame = np.zeros((h, MOUTH, 4), np.uint8)
+        frame[..., :3] = colours[np.clip((warm * 7).astype(int), coolest, 6)]
+        frame[..., 3] = np.select([body <= 0, body < 0.05, body < 0.12], [0, 120, 190], 255)
+        out.append(frame)
+    return np.concatenate([np.concatenate(out[i:i + 6], 1) for i in range(0, frames, 6)], 0)
+
+
+def great_fire():
+    """What burns behind the teeth: three sheets one before the other, the nearest the lowest and the hottest."""
+    (TEXTURES / "environment").mkdir(exist_ok=True)
+    for name, sheet in (
+            ("back", flames(400, 208, lambda x: 1.05 * np.sqrt(np.clip(1 - 0.72 * x ** 2, 0, 1)), 1.7,
+                            lambda x: 0.95 - 0.6 * np.abs(x) ** 1.3)),
+            ("middle", flames(401, 160, lambda x: 0.86 * np.exp(-(x / 0.62) ** 2) + 0.14, 2.3,
+                              lambda x: 1.15 - 0.5 * np.abs(x), 2, (16, 8, 8))),
+            ("front", flames(402, 96, lambda x: 0.7 * np.exp(-(x / 0.75) ** 4) + 0.1, 2.6,
+                             lambda x: 1.25 - 0.35 * np.abs(x), 3, (16, 8, 4)))):
+        Image.fromarray(sheet, "RGBA").save(TEXTURES / f"environment/great_fire_{name}.png")
+
+
 def strip(path, frames, time, interpolate=True):
     Image.fromarray(np.concatenate(frames).astype(np.uint8), "RGB").save(path)
     Path(str(path) + ".mcmeta").write_text(json.dumps({"animation": {"frametime": time, "interpolate": interpolate}}, indent=2) + "\n",
@@ -700,14 +757,15 @@ def blocks():
     side = np.minimum(np.minimum(xs, 15 - xs), np.minimum(ys, 15 - ys)) < 1
     crust = cracks(np.random.default_rng(161), 16, 16, 5.5)
     cold = ramp(COAL, np.clip(grain(np.random.default_rng(162), 0.35, 0.2, 0.1), 0, 0.99))
-    for name, tone, limit, spread, time in (("cold", 0.2, 0.55, 0.22, 10), ("running", 0.55, 1.7, 0.5, 6),
+    # Metal that only runs harms nobody: a dull red, so that orange on the floor always means that it burns.
+    for name, tone, limit, spread, time in (("cold", 0.2, 0.55, 0.22, 10), ("running", 0.24, 1.7, 0.2, 6),
                                              ("warning", 0.74, 3.2, 0.5, 3), ("burning", 0.86, 9, 0.5, 2)):
         frames = []
         for f in heat(8, 163, tone, spread):
-            hot = ramp(FIRE, np.clip(f + 0.12 * (1 - crust / limit), 0.12, 0.99))
+            hot = ramp(FIRE, np.clip(f + 0.12 * (1 - crust / limit), 0.12, 0.42 if name == "running" else 0.99))
             frames.append(np.where(side[..., None], lip, np.where((crust < limit)[..., None], hot, cold)))
         strip(out / f"hall_channel_{name}.png", frames, time)
-    # What burns behind the teeth, from a sleeping furnace to a roaring one.
+    # The embers of the far wall of the great mouth and what burns in the vents over it, from a sleeping furnace to a roaring one.
     for name, tone, spread, time in (("low", 0.4, 0.75, 5), ("high", 0.6, 0.7, 3), ("roaring", 0.78, 0.6, 2)):
         strip(out / f"hall_fire_{name}.png", [ramp(FIRE, np.clip(f, 0, 0.99)) for f in blaze(tone, spread)], time)
 
@@ -730,6 +788,10 @@ def ghosts():
     shade[..., :3] = ramp(VIOLET, np.clip(0.15 + grey * 1.7 + lit * 0.9, 0, 0.99))
     shade[..., 3] = np.where(on, np.clip(150 + lit * 200, 0, 235), 0)
     Image.fromarray(shade.astype(np.uint8), "RGBA").save(out / "shadow.png")
+    # Its blade is what cuts, so it is the one solid thing of it.
+    shade[..., :3] = ramp(VIOLET, np.clip(0.62 + grey * 1.1 + lit * 0.4, 0, 0.99))
+    shade[..., 3] = np.where(on, 255, 0)
+    Image.fromarray(shade.astype(np.uint8), "RGBA").save(out / "shadow_blade.png")
 
 
 def bar():
@@ -794,7 +856,7 @@ def models():
     for i, name in enumerate(("low", "high", "high", "roaring")):
         for x in range(4):
             for y in range(4):
-                face = {"uv": [x * 4, 12 - y * 4, x * 4 + 4, 16 - y * 4], "texture": "#fire"}
+                face = {"uv": [x * 4, 12 - y * 4, x * 4 + 4, 16 - y * 4], "texture": "#fire", "tintindex": 0}
                 model = f"hall_fire_{name}_{x}{y}"
                 write(assets / f"models/block/{model}.json", {
                     "parent": "minecraft:block/block",
@@ -810,6 +872,7 @@ if __name__ == "__main__":
     placed = body()
     ghosts()
     blocks()
+    great_fire()
     bar()
     models()
     if len(sys.argv) > 1:

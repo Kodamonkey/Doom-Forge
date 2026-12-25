@@ -34,6 +34,20 @@ public final class HallState {
 
     public Now now() { return now; }
 
+    /**
+     * Somebody is fighting there, or watching the end: nobody else goes down. Whoever stays after it keeps nobody out.
+     *
+     * @param ending ticks since he fell
+     */
+    public boolean busy(int ending) {
+        return now == Now.FIGHT || now == Now.ENDING && ending <= EndingScript.OVER;
+    }
+
+    /** Somebody comes down when the end has been told: everything begins again. */
+    public void again() {
+        if (now == Now.ENDING) now = Now.EMPTY;
+    }
+
     /** He fell to a player's hand. */
     public void won() { now = Now.ENDING; }
 

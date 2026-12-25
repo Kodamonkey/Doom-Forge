@@ -84,6 +84,8 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
     /** 5.4 with the blade. */
     private static final double BLADE_SPEED = 0.386;
     private static final int GIVE_UP = 40;
+    /** What somebody pushed along the floor keeps of their speed each tick. */
+    private static final double SLIDE = 0.546;
     /** He sees those who fight him this far from the middle of his floor. */
     private static final double FIELD = 40;
     private static final int CINDERLINGS_AT = 160;
@@ -121,6 +123,12 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
     /** He gives way to this stagger, and to no other. */
     private boolean yielding;
     private int helplessUntil;
+    private int brokenUntil;
+    /** Whom the blow under way is for: a parry makes {@link Strikes} forget it before the blow is over. */
+    @Nullable
+    private LivingEntity aim;
+    /** One more step and there is no floor. */
+    private boolean atEdge;
     @Nullable
     private Player lastToHurt;
     @Nullable
@@ -304,12 +312,39 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
             case CHANGING -> change(level);
             case FALLING -> falling(level);
         }
+        if (Hall.is(level)) {
+            stayInHall(level);
+        }
         entityData.set(STAGE, stages.stage().ordinal());
         entityData.set(PHASE, stages.phase().ordinal());
         entityData.set(GUARD, stages.stage() == Stage.FIGHTING && mind.guarding() && !Strikes.of(this).busy());
         entityData.set(POSTURE, posture.share());
         bar.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0, 1));
         bar.setVisible(stages.stage() != Stage.ASLEEP);
+    }
+
+    /** The border is open at the gate, and beyond it there is only lava. No run of his goes over the edge. */
+    private void stayInHall(ServerLevel level) {
+        if (!Hall.holds(position())) {
+            // Whatever has thrown him out, nobody has to fight somebody they cannot reach.
+            Strikes.of(this).cut();
+            Vec3 to = awake() ? Hall.backFrom(position()) : post;
+            moveTo(to.x, to.y, to.z, getYRot(), 0);
+            setDeltaMovement(Vec3.ZERO);
+            slam(level, to, 0.6F);
+        }
+        atEdge = !Hall.bears(position().add(getDeltaMovement()));
+        if (atEdge) {
+            setDeltaMovement(0, getDeltaMovement().y, 0);
+        }
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (atEdge && !level().isClientSide) {
+            horizontalCollision = true; // The edge ends a charge like a wall.
+        }
     }
 
     /** Alive, playing and near his floor. */
@@ -669,8 +704,25 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
     }
 
     @Override
+    public void onBlowStart(Blow blow) {
+        aim = Strikes.of(this).target();
+    }
+
+    @Override
     public void onBlowImpact(Blow blow, boolean hurt) {
         ServerLevel level = (ServerLevel) level();
+        if (!Stagger.active(this)) {
+            strikeFloor(level, blow); // A parry turns it back before it gets there.
+        }
+        if (VhalBlows.leavesEcho(stages.phase(), blow, Strikes.of(this).index()) && aim != null && tickCount >= brokenUntil) {
+            VhalShadow.cast(this, blows.echo(blow), aim);
+            // One push, and the floor stops him in the right place.
+            setDeltaMovement(Vec3.directionFromRotation(0, getYRot()).scale(-VhalBlows.ECHO_BACK * (1 - SLIDE))
+                    .add(0, getDeltaMovement().y, 0));
+        }
+    }
+
+    private void strikeFloor(ServerLevel level, Blow blow) {
         boolean lit = stages.phase() == VhalPhase.LIT_FORGE;
         switch (blow.id()) {
             case VhalBlows.ANVIL -> {
@@ -692,10 +744,6 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
                 level.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, getSoundSource(), 3, 0.4F);
             }
             default -> { }
-        }
-        if (stages.phase() == VhalPhase.LAST_BLADE && blow.shape().kind() == BlowShape.Kind.CONE && blow.power().steel()
-                && Strikes.of(this).index() >= 2 && blow.recovery() >= 26 && Strikes.of(this).target() != null) {
-            VhalShadow.cast(this, blows.echo(blow), Strikes.of(this).target());
         }
     }
 
@@ -761,6 +809,10 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
         if (!yielding && !parried) {
             return 0;
         }
+        if (!yielding) {
+            // A parry never gives less time than letting the blow go by.
+            ticks = Math.max(ticks, strikes.blow().recovery());
+        }
         helplessUntil = tickCount + ticks;
         return ticks;
     }
@@ -777,6 +829,7 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
     }
 
     private void breakPosture() {
+        brokenUntil = tickCount + VhalPosture.BROKEN_TICKS;
         yielding = true;
         Stagger.apply(this, VhalPosture.BROKEN_TICKS);
         yielding = false;

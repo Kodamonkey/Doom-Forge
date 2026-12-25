@@ -221,7 +221,8 @@ public final class VhalMind {
     }
 
     private Order start(Move move, int cooldown, Attack attack) {
-        ready.put(move, now + attack.lastImpact() + cooldown);
+        // This clock stands still while he strikes, so it counts from the end of the attack.
+        ready.put(move, now + cooldown);
         repeated = move == last ? repeated + 1 : 1;
         last = move;
         farSince = farSince < 0 ? -1 : now;

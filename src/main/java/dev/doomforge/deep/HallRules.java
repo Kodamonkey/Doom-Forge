@@ -168,7 +168,7 @@ final class HallRules implements GraveRule {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        LastBlade.settle(player);
+        LastBlade.pay(player);
         if (Hall.is(player.level()) && player.isAlive()) {
             if (DeepConfig.enabled()) {
                 Hall.build(player.serverLevel());

@@ -65,6 +65,18 @@ class VhalMindTest {
         }
     }
 
+    /** His clock stands still while he strikes: the length of a chain is not to be waited for again after it. */
+    @Test
+    void afterEachChainHeWaitsOnlyForThePauseHeTakes() {
+        next(VhalPhase.LAST_BLADE, at(1.5), 400);
+        for (int i = 0; i < 200; i++) {
+            mind.onAttackOver(VhalPhase.LAST_BLADE, false);
+            int waited = 1;
+            while (mind.think(VhalPhase.LAST_BLADE, at(1.5)).attack() == null) waited++;
+            assertTrue(waited >= 8 && waited <= 24, "waited " + waited);
+        }
+    }
+
     @Test
     void whoeverDrinksInHisFaceIsShoved() {
         VhalMind.Order order = next(VhalPhase.HAMMER, new VhalMind.Sight(3, false, true, true, true, -1, false), 5);
