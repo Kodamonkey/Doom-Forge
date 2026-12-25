@@ -8,6 +8,7 @@ import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryFacts;
 import dev.doomforge.sorcery.SorcerySounds;
+import dev.doomforge.sorcery.SorceryStats;
 import dev.doomforge.sorcery.SpellClips;
 import dev.doomforge.sorcery.core.FarnessRules;
 import dev.doomforge.sorcery.core.SorceryState;
@@ -48,7 +49,7 @@ public final class ServerFarness {
         if (!FarnessField.isUp(player)) {
             return;
         }
-        SorceryAttachments.state(player).dropFarness(ServerConfig.sorcery());
+        SorceryAttachments.state(player).dropFarness(SorceryStats.tuning(player));
         player.setData(SorceryAttachments.FARNESS, false);
         player.syncData(SorceryAttachments.STATE);
         AnimNetwork.stop(player, SpellClips.charge(Spell.FARNESS));

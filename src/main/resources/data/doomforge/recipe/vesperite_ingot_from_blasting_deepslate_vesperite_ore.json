@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "group": "vesperite_ingot",
+  "ingredient": {
+    "item": "doomforge:deepslate_vesperite_ore"
+  },
+  "result": {
+    "id": "doomforge:vesperite_ingot"
+  },
+  "experience": 0.9,
+  "cookingtime": 100
+}

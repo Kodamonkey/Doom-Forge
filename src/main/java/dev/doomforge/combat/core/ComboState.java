@@ -15,6 +15,8 @@ public final class ComboState {
     private boolean active;
     private boolean impactDone;
     private int hitIndex;
+    /** The hit in progress keeps the numbers it started with, whatever is in the hand now. */
+    private HitSpec hit;
     private long hitStart;
     private int activeSeq;
     private boolean buffered;
@@ -78,19 +80,17 @@ public final class ComboState {
     /** Advances to {@code now}. Returns, in order, everything that happened since the previous call. */
     public List<ComboEvent> tick(long now, Set<ComboFlag> flags, ComboTuning t, boolean server) {
         if (active && (!t.enabled() || flags.contains(ComboFlag.NO_WEAPON) || flags.contains(ComboFlag.BAD_STATE))) {
-            long end = hitStart + t.hit(hitIndex).durationTicks();
-            cancel();
-            recoverUntil = end;
+            loseWeapon();
         }
         if (active) {
-            impactIfDue(now, t);
-            if (now - hitStart >= t.hit(hitIndex).durationTicks()) end(now, t);
+            impactIfDue(now);
+            if (now - hitStart >= hit.durationTicks()) end(now, t);
         }
         if (!active && buffered && now >= recoverUntil && !flags.contains(ComboFlag.DASHING)) {
             buffered = false;
             if (!blocked(flags, t)) {
                 start(now, bufferedSeq, bufferedStartOver, t, server);
-                impactIfDue(now, t);
+                impactIfDue(now);
             } else {
                 emitDropped();
             }
@@ -111,6 +111,16 @@ public final class ComboState {
         buffered = false;
         nextHit = 0;
         recoverUntil = Long.MIN_VALUE;
+    }
+
+    /**
+     * The weapon is gone, or one of another kind is in the hand: like {@link #cancel}, but no other hit
+     * starts until this one would have ended, so that changing weapons does not skip the recovery.
+     */
+    public void loseWeapon() {
+        long until = active ? hitStart + hit.durationTicks() : recoverUntil;
+        cancel();
+        recoverUntil = until;
     }
 
     /**
@@ -135,6 +145,7 @@ public final class ComboState {
 
     private void start(long now, int seq, boolean startOver, ComboTuning t, boolean server) {
         hitIndex = !startOver && now - lastEnd <= t.chainWindow(server) ? nextHit % t.hitCount() : 0;
+        hit = t.hit(hitIndex);
         hitStart = now;
         activeSeq = seq;
         active = true;
@@ -142,8 +153,8 @@ public final class ComboState {
         emit(ComboEvent.Type.STARTED);
     }
 
-    private void impactIfDue(long now, ComboTuning t) {
-        if (impactDone || now - hitStart < t.hit(hitIndex).impactTick()) return;
+    private void impactIfDue(long now) {
+        if (impactDone || now - hitStart < hit.impactTick()) return;
         impactDone = true;
         emit(ComboEvent.Type.IMPACT);
     }

@@ -118,7 +118,8 @@ public final class PlayerAnimations {
     public static void onClientTickPost(ClientTickEvent.Post event) {
         double now = AnimClock.ticks();
         INTERRUPTED.entrySet().removeIf(e -> resume(e.getKey(), e.getValue(), now));
-        PLAYING.values().removeIf(p -> p.clip.finished(now));
+        // A tick late, for whoever follows a clip a little behind (the second dagger). Finished, it shows nothing.
+        PLAYING.values().removeIf(p -> p.clip.finished(now - 1));
     }
 
     /** A loop would go on for ever on a player who walks out of sight and comes back. */

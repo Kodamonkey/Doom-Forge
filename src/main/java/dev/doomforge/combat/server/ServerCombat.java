@@ -6,6 +6,7 @@ import dev.doomforge.combat.CombatClips;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatFacts;
 import dev.doomforge.combat.CombatSounds;
+import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboTuning;
 import dev.doomforge.combat.core.HitSpec;
@@ -39,7 +40,7 @@ public final class ServerCombat {
         // a press means that the charge is over.
         SorceryAttachments.charge(player).clear();
         PressResult result = data.combo.press(now, payload.seq(), payload.startOver(),
-                CombatFacts.read(player, holdingSpell(player, now)), ServerConfig.combat(), true);
+                CombatFacts.read(player, holdingSpell(player, now)), CombatWeapons.tuning(player), true);
         if (result == PressResult.IGNORED) {
             reject(player, payload.seq());
         }
@@ -54,7 +55,7 @@ public final class ServerCombat {
             return;
         }
         long now = player.level().getGameTime();
-        ComboTuning tuning = ServerConfig.combat();
+        ComboTuning tuning = CombatWeapons.tuning(player);
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
         List<ComboEvent> events =
@@ -75,7 +76,7 @@ public final class ServerCombat {
                     // playSound(player, ...) excludes that player: they hear it from client prediction.
                     player.level().playSound(player, player.getX(), player.getY(), player.getZ(),
                             CombatSounds.SLASH, SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME,
-                            CombatSounds.slashPitch(e.hit()));
+                            CombatSounds.slashPitch(e.hit(), data.seenKind));
                     StrikeExecutor.strike(player, e.hit(), tuning);
                 }
                 case CANCELLED -> {
@@ -92,7 +93,7 @@ public final class ServerCombat {
 
     private static void applyCuts(ServerPlayer player, CombatData data) {
         data.applyCuts(MobilityAttachments.state(player).lastDashStart(),
-                SorceryAttachments.state(player).castCount());
+                SorceryAttachments.state(player).castCount(), CombatWeapons.kind(player.getMainHandItem()));
     }
 
     /** A cancelled charge may tell the server nothing: its mark counts until the next press or until it is too old. */

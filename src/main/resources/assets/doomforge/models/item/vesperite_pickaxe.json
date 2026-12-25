@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:item/handheld",
+  "loader": "neoforge:item_layers",
+  "textures": {
+    "layer0": "doomforge:item/vesperite_pickaxe",
+    "layer1": "doomforge:item/vesperite_pickaxe_veins"
+  },
+  "render_types": {
+    "neoforge:item_unlit": [
+      1
+    ]
+  },
+  "neoforge_data": {
+    "layers": {
+      "1": {
+        "block_light": 13,
+        "sky_light": 0
+      }
+    }
+  }
+}

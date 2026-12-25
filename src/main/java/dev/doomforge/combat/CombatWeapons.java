@@ -1,9 +1,13 @@
 package dev.doomforge.combat;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.combat.core.ComboTuning;
+import dev.doomforge.combat.core.WeaponKind;
+import dev.doomforge.config.ServerConfig;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -13,6 +17,12 @@ public final class CombatWeapons {
     /** All swords by default, including modded ones tagged {@code minecraft:swords}. */
     public static final TagKey<Item> COMBO_WEAPONS =
             TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "combo_weapons"));
+    /** Slow, hard and long. Also combo weapons. */
+    public static final TagKey<Item> HEAVY_WEAPONS =
+            TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "heavy_weapons"));
+    /** Quick, soft and short. Also combo weapons. */
+    public static final TagKey<Item> LIGHT_WEAPONS =
+            TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "light_weapons"));
     /** Blocks a combo weapon breaks with the attack button instead of striking. */
     public static final TagKey<Block> WEAPON_BREAKABLE =
             TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "weapon_breakable"));
@@ -22,5 +32,14 @@ public final class CombatWeapons {
 
     public static boolean isComboWeapon(ItemStack stack) {
         return !stack.isEmpty() && stack.is(COMBO_WEAPONS);
+    }
+
+    public static WeaponKind kind(ItemStack stack) {
+        return stack.is(HEAVY_WEAPONS) ? WeaponKind.HEAVY : stack.is(LIGHT_WEAPONS) ? WeaponKind.LIGHT : WeaponKind.NORMAL;
+    }
+
+    /** The combo as this player's weapon plays it. The only way to read it for a hit, on both sides. */
+    public static ComboTuning tuning(Player player) {
+        return ServerConfig.combat(kind(player.getMainHandItem()));
     }
 }

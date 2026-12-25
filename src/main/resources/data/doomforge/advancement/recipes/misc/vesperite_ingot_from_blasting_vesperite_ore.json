@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_vesperite_ore": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "doomforge:vesperite_ore"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "doomforge:vesperite_ingot_from_blasting_vesperite_ore"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_vesperite_ore"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "doomforge:vesperite_ingot_from_blasting_vesperite_ore"
+    ]
+  }
+}

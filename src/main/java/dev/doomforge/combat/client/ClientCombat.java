@@ -104,10 +104,8 @@ public final class ClientCombat {
             event.setCanceled(true);
             event.setSwingHand(false);
             if (!attackWasDown) {
-                // A new click that this tick's hotbar change hid from onClientTickPre. Minecraft only
-                // reports the change next tick, and the server would refuse a press with the old item.
+                // A new click that this tick's hotbar change hid from onClientTickPre.
                 pendingPresses++;
-                mc.player.connection.send(new ServerboundSetCarriedItemPacket(mc.player.getInventory().selected));
             }
             if (mc.gameMode.isDestroying()) {
                 mc.gameMode.stopDestroyBlock(); // Mining with another tool when the sword came out.
@@ -127,13 +125,17 @@ public final class ClientCombat {
             return;
         }
         long now = AnimClock.ticks();
-        ComboTuning tuning = ServerConfig.combat();
+        ComboTuning tuning = CombatWeapons.tuning(player);
         CombatData data = CombatAttachments.data(player);
-        data.applyCuts(MobilityAttachments.state(player).lastDashStart(), ClientSorcery.castCount());
+        data.applyCuts(MobilityAttachments.state(player).lastDashStart(), ClientSorcery.castCount(),
+                CombatWeapons.kind(player.getMainHandItem()));
         Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.holdingSpell());
         if (pressed) {
             int seq = ++nextSeq;
             if (data.combo.press(now, seq, flags, tuning, false) != PressResult.IGNORED) {
+                // Minecraft only reports a hotbar change next tick, and the server would judge the press by the
+                // old item: refuse it, or start a hit of another kind of weapon and then cut it.
+                player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
                 PacketDistributor.sendToServer(new ComboPressPayload(seq, data.combo.startsOver()));
             }
         }
@@ -150,7 +152,7 @@ public final class ClientCombat {
                 }
                 case IMPACT -> player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
                         CombatSounds.SLASH, SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME,
-                        CombatSounds.slashPitch(e.hit()), false);
+                        CombatSounds.slashPitch(e.hit(), data.seenKind), false);
                 case CANCELLED -> PlayerAnimations.stop(player.getId(), CombatClips.hit(e.hit()));
                 case ENDED, DROPPED -> {
                 }

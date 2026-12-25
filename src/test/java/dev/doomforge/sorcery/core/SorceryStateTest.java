@@ -112,4 +112,15 @@ class SorceryStateTest {
         assertEquals(0, s.cooldown(Spell.FARNESS));
         assertEquals(0, s.regenDelay());
     }
+
+    @Test void equipmentRaisesTheMaximumAndTheRegen() {
+        SorceryTuning better = T.withMaxEssence(140).withRegenPerSecond(5);
+        SorceryState s = SorceryState.full(T);
+        s.tick(better);
+        assertEquals(100.25f, s.essence(), 1e-4);
+        for (int i = 0; i < 200; i++) s.tick(better);
+        assertEquals(140f, s.essence(), 1e-4);
+        s.clampTo(T);
+        assertEquals(100f, s.essence(), 1e-4);
+    }
 }

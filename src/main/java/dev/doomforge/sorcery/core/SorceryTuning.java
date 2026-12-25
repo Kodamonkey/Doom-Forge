@@ -32,6 +32,14 @@ public record SorceryTuning(boolean enabled, float maxEssence, float regenPerSec
                 aimToleranceDegrees, chargeSlackTicks, farness, convergence);
     }
 
+    public SorceryTuning withRegenPerSecond(float value) {
+        return new SorceryTuning(enabled, maxEssence, value, regenDelayTicks, boltMinCost, boltMaxCost,
+                boltMinDamage, boltMaxDamage, boltChargeTicks, boltCancelTicks, boltCooldownTicks, boltSpeed,
+                boltRange, aegisCost, aegisTicks, aegisCooldownTicks, aegisConeDegrees, repulsionCost,
+                repulsionCooldownTicks, repulsionRadius, repulsionHorizontal, repulsionVertical, repulsionDamage,
+                aimToleranceDegrees, chargeSlackTicks, farness, convergence);
+    }
+
     /** Essence cost of a cast; only the bolt depends on its charge. */
     public float cost(Spell spell, int chargeTicks) {
         return switch (spell) {

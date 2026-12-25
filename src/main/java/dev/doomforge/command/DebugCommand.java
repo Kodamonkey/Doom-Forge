@@ -15,6 +15,7 @@ import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.server.ServerMobility;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.SorceryStats;
 import dev.doomforge.sorcery.core.CastDecision;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.SorceryTuning;
@@ -130,7 +131,7 @@ public final class DebugCommand {
         ServerPlayer player = context.getSource().getPlayerOrException();
         SorceryState state = SorceryAttachments.state(player);
         String text = String.format(Locale.ROOT, "essence=%.2f/%.2f regenDelay=%d cooldowns=%s aegisTicks=%d farness=%b",
-                state.essence(), ServerConfig.sorcery().maxEssence(), state.regenDelay(),
+                state.essence(), SorceryStats.tuning(player).maxEssence(), state.regenDelay(),
                 Arrays.toString(state.cooldownsCopy()), state.aegisTicks(), state.farnessUp());
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
@@ -138,7 +139,7 @@ public final class DebugCommand {
 
     private static int essenceSet(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
-        SorceryTuning tuning = ServerConfig.sorcery();
+        SorceryTuning tuning = SorceryStats.tuning(player);
         SorceryState state = SorceryAttachments.state(player);
         state.setEssence(FloatArgumentType.getFloat(context, "amount"));
         state.clampTo(tuning);

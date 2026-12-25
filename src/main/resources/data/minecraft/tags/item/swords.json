@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "doomforge:vesperite_sword",
+    "doomforge:vesperite_greatsword",
+    "doomforge:vesperite_daggers"
+  ]
+}

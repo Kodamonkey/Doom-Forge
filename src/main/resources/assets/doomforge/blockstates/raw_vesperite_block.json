@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "doomforge:block/raw_vesperite_block"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_vesperite_block": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "doomforge:vesperite_block"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "doomforge:vesperite_ingot_from_vesperite_block"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_vesperite_block"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "doomforge:vesperite_ingot_from_vesperite_block"
+    ]
+  }
+}

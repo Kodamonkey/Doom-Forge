@@ -7,6 +7,7 @@ import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryFacts;
 import dev.doomforge.sorcery.SorceryParticles;
 import dev.doomforge.sorcery.SorcerySounds;
+import dev.doomforge.sorcery.SorceryStats;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.CastDecision;
 import dev.doomforge.sorcery.core.CastRules;
@@ -227,7 +228,7 @@ public final class ClientSorcery {
                 send(SorceryAction.CANCEL_CHARGE, held);
                 SpellGestures.cast(player, held);
                 // Not waiting for the server's word, or the next spell would be refused in the meantime.
-                SorceryAttachments.state(player).dropFarness(ServerConfig.sorcery());
+                SorceryAttachments.state(player).dropFarness(SorceryStats.tuning(player));
                 letGo();
             }
             case AEGIS, REPULSION -> throw new IllegalStateException("Not a held spell: " + held);
