@@ -377,7 +377,11 @@ public class Ysra extends RenegadeArcanist implements Guardian {
             goingTo = null;
         }
         LivingEntity target = getTarget();
-        fallen = target != null && below(target);
+        boolean down = target != null && below(target);
+        if (fallen && !down && target != null) {
+            seesAgain(); // They are about to step on her floor: she has not waited all this time to give up now.
+        }
+        fallen = down;
         if (entityData.get(DARK) != ysra().dark()) {
             tellFloor();
             entityData.set(DARK, ysra().dark());

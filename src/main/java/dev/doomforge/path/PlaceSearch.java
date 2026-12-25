@@ -3,6 +3,7 @@ package dev.doomforge.path;
 import dev.doomforge.murk.Murk;
 import dev.doomforge.path.core.PlaceKind;
 import dev.doomforge.path.core.Road.Leg;
+import dev.doomforge.ruin.Standing;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -135,21 +136,25 @@ public final class PlaceSearch {
         ResourceLocation id = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(found.structure);
         CollectFields saved = new CollectFields(new FieldSelector("structures", CompoundTag.TYPE, "starts"),
                 new FieldSelector("Level", "Structures", CompoundTag.TYPE, "Starts"));
+        boolean builds = !(found.structure instanceof Standing ours) || ours.builds();
         return level.getChunkSource().chunkScanner().scanChunk(found.chunk, saved)
-                .handle((nothing, unreadable) -> unreadable == null && holds(saved.getResult(), String.valueOf(id)));
+                .handle((nothing, unreadable) -> unreadable == null && holds(saved.getResult(), String.valueOf(id), builds));
     }
 
-    /** @param chunk what is saved of it, empty if nobody has been there */
-    private static boolean holds(@Nullable Tag chunk, String structure) {
+    /**
+     * @param chunk  what is saved of it, empty if nobody has been there
+     * @param builds new land gets it
+     */
+    private static boolean holds(@Nullable Tag chunk, String structure, boolean builds) {
         if (!(chunk instanceof CompoundTag tag)) {
-            return true;
+            return builds;
         }
         if (tag.contains("Level", Tag.TAG_COMPOUND)) {
             return false; // As Minecraft 1.17 saved them.
         }
         CompoundTag structures = tag.getCompound("structures");
         if (!structures.contains("starts", Tag.TAG_COMPOUND)) {
-            return true; // Not that far in the making.
+            return builds; // Not that far in the making.
         }
         CompoundTag start = structures.getCompound("starts").getCompound(structure);
         return !start.isEmpty() && !StructureStart.INVALID_START_ID.equals(start.getString("id"));

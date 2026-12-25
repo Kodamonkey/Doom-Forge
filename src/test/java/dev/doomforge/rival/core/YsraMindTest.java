@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.doomforge.combat.core.WeaponKind;
+import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.rival.core.Pillars.Place;
 import java.util.HashSet;
@@ -64,6 +65,23 @@ class YsraMindTest {
         struckThreeTimes(START);
         assertEquals(Plan.Dodge.BACK, mind.think(START + 3, at(2.8, false)).dodge());
         assertEquals(Stance.RETREAT, mind.stance());
+    }
+
+    @Test
+    void shePutsUpWithNothingFromWhoeverStrikesHerFromBelow() {
+        mind.told(1, true, true);
+        assertNull(firstAttack(0, 400), "She waits for whoever has fallen");
+        mind.answer(new Hit(BlowKind.BOLT, WeaponKind.NORMAL, 0, true, 5), START + 400);
+        assertNotNull(firstAttack(401, 500));
+    }
+
+    /** What she casts at somebody in sight between those two ticks, or null. */
+    private Attack firstAttack(int from, int to) {
+        for (int i = from; i < to; i++) {
+            Plan plan = mind.think(START + i, at(8, false));
+            if (plan.attack() != null) return plan.attack();
+        }
+        return null;
     }
 
     @Test

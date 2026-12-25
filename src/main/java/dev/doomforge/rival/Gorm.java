@@ -87,6 +87,8 @@ public class Gorm extends Rival implements Guardian {
     private static final float STOPPED = 0.3F;
     private static final int UP_TO = 11;
     private static final double STEPS_HOME = 3.5;
+    /** Ticks under his own floor before he fills whatever he is in. */
+    private static final int CLIMBS_AFTER = 20;
 
     @Nullable
     private Arena arena;
@@ -98,6 +100,7 @@ public class Gorm extends Rival implements Guardian {
     private int balls;
     private int nextBall;
     private boolean ran;
+    private int sunk;
     private boolean yields;
     private boolean asNew;
     private long insideAt;
@@ -364,10 +367,30 @@ public class Gorm extends Rival implements Guardian {
                 setPos(x, getY(), z);
                 horizontalCollision = true; // It stops him as a wall would.
             }
-            if (getY() < centre.y - 2) {
-                moveTo(centre.x, centre.y, centre.z);
+            sunk = getY() < centre.y - 0.9 ? sunk + 1 : 0;
+            if (sunk > CLIMBS_AFTER && level() instanceof ServerLevel level) {
+                climbOut(level, centre.y);
+                sunk = 0;
             }
         }
+    }
+
+    /** Nobody buries him in his own hall: slag fills the pit under him, and lifts whoever is in it with him. */
+    private void climbOut(ServerLevel level, double floor) {
+        BlockPos low = BlockPos.containing(getX() - 1.5, Math.max(getY(), floor - 2), getZ() - 1.5);
+        BlockPos high = BlockPos.containing(getX() + 1.5, floor - 0.5, getZ() + 1.5);
+        for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, AABB.encapsulatingFullBlocks(low, high))) {
+            one.teleportTo(one.getX(), floor, one.getZ());
+            one.resetFallDistance();
+        }
+        for (BlockPos at : BlockPos.betweenClosed(low, high)) {
+            if (level.getBlockState(at).canBeReplaced()) {
+                level.setBlockAndUpdate(at, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+            }
+        }
+        teleportTo(getX(), floor, getZ());
+        say(SoundEvents.LAVA_EXTINGUISH, 1.6F, 0.5F);
+        dust(level, position(), 30, 1.5);
     }
 
     @Override

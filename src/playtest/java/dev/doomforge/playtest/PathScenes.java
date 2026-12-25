@@ -13,6 +13,7 @@ import dev.doomforge.murk.MurkWorld;
 import dev.doomforge.path.ClearedPlaces;
 import dev.doomforge.path.Deeds;
 import dev.doomforge.path.Hints;
+import dev.doomforge.path.PathGuide;
 import dev.doomforge.path.PathModule;
 import dev.doomforge.path.PlaceSearch;
 import dev.doomforge.path.PlayerPath;
@@ -105,7 +106,7 @@ final class PathScenes {
     }
 
     List<Scene> all() {
-        return List.of(earned(), past(), tab(), marks(), hints(), queue(), answers(), keys(), experimental(), road(), everything(), leave());
+        return List.of(earned(), past(), tab(), marks(), hints(), queue(), answers(), keys(), experimental(), road(), everything(), again(), standing(), leave());
     }
 
     // ---- What the scenes share
@@ -749,6 +750,52 @@ final class PathScenes {
             t.check("and land that was made without one does not get it", other != null && !search.isThere(
                     new PlaceSearch.Found(PlaceKind.TOWER, found.at(), found.chunk(), other)).join(), other);
         });
+    }
+
+    /** Whoever keeps using the ember while it looks still gets their answer. */
+    private Scene again() {
+        int[] first = new int[1];
+        return new Scene("path-again").inTerrain().at(0, () -> {
+            first[0] = 0;
+            server(p -> new PathGuide().ask(p, answer -> first[0]++));
+        }).during(1, 100, () -> server(p -> {
+            if (first[0] == 0) {
+                new PathGuide().ask(p, answer -> { });
+            }
+        })).at(101, () -> t.check("the first question is answered", first[0] == 1, first[0]));
+    }
+
+    /** With no more ruins in new land, those that stand are still there. */
+    private Scene standing() {
+        BlockPos[] told = new BlockPos[1];
+        return new Scene("path-standing").inTerrain().at(0, () -> {
+            told[0] = t.server(p -> new PathGuide().next(p).target()).pos();
+            t.travel(told[0].getX(), 140, told[0].getZ(), GameType.CREATIVE);
+        }).until(4, "the land is there", 2400, t::loaded).at(30, () -> {
+            build(false);
+            try {
+                GlobalPos now = t.server(p -> new PathGuide().next(p).target());
+                t.check("the ember still knows of it", now != null && now.pos().equals(told[0]), told[0] + " " + now);
+                boolean more = t.server(p -> {
+                    PlaceSearch far = new PlaceSearch(p.serverLevel(), told[0].offset(5000, 0, 5000), 3000,
+                            List.of(new Road.Leg(PlaceKind.TOWER, 1)), (k, at) -> false, List.of());
+                    return far.isThere(far.next().orElseThrow()).join();
+                });
+                t.check("and of none where nobody has been", !more, more);
+            } finally {
+                build(true);
+            }
+        });
+    }
+
+    private static void build(boolean ruins) {
+        try {
+            var field = dev.doomforge.config.RuinConfig.class.getDeclaredField("structures");
+            field.setAccessible(true);
+            ((net.neoforged.neoforge.common.ModConfigSpec.BooleanValue) field.get(null)).set(ruins);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** The longest of the searches of the ember, the one that goes through everything within reach. The game must not notice. */

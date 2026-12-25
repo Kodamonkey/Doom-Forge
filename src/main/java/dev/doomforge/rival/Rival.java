@@ -489,6 +489,11 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
                 rival -> rival instanceof Guardian && rival.isAlive() && rival.fighting() && rival.getTarget() == who).isEmpty();
     }
 
+    /** As if it had just seen whoever it fights: what it remembers begins to count again. */
+    protected final void seesAgain() {
+        seenAt = level().getGameTime();
+    }
+
     private Moods.Facts facts(@Nullable LivingEntity target) {
         if (target != null && tickCount % PATH_EVERY == 0 && !Strikes.of(this).busy() && !Stagger.active(this)) {
             reaches = canReach(target);

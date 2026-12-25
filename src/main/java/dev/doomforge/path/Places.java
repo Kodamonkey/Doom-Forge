@@ -2,6 +2,7 @@ package dev.doomforge.path;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.path.core.PlaceKind;
+import dev.doomforge.ruin.Standing;
 import dev.doomforge.ruin.core.RuinKind;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -27,13 +28,16 @@ final class Places {
 
     /**
      * Where exactly the one that starts in this chunk stands, worked out again as the world was made: no chunk is
-     * loaded. Empty if the land does not hold one there. As {@code StructureCheck.canCreateStructure}.
+     * loaded. Empty if the land does not hold one there. As {@code StructureCheck.canCreateStructure}, except that
+     * those the config no longer builds are found too: they may have been built before.
      */
     static Optional<BlockPos> exact(ServerLevel level, Structure structure, ChunkPos chunk) {
         ServerChunkCache chunks = level.getChunkSource();
-        return structure.findValidGenerationPoint(new Structure.GenerationContext(level.registryAccess(), chunks.getGenerator(),
+        Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), chunks.getGenerator(),
                 chunks.getGenerator().getBiomeSource(), chunks.randomState(), level.getStructureManager(), level.getSeed(), chunk,
-                level, structure.biomes()::contains)).map(Structure.GenerationStub::position);
+                level, structure.biomes()::contains);
+        return (structure instanceof Standing ours ? ours.whereItStands(context) : structure.findValidGenerationPoint(context))
+                .map(Structure.GenerationStub::position);
     }
 
     /**

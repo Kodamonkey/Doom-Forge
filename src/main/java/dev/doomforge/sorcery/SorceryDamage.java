@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
@@ -55,6 +56,15 @@ public final class SorceryDamage {
     /** Damage dealt by a cut in flight, credited the same way. */
     public static DamageSource arcaneCut(Level level, Entity cut, @Nullable Entity owner) {
         return level.damageSources().source(ARCANE_CUT, cut, owner);
+    }
+
+    /**
+     * A bolt of this caster has just hit them. Bolts do not wait for the pause after a hit, but several thrown at once by
+     * a monster are one blow, however close they are thrown from.
+     */
+    static boolean justStruck(@Nullable Entity caster, Entity target) {
+        return caster != null && target instanceof LivingEntity living && living.invulnerableTime > 10
+                && living.getLastDamageSource() instanceof DamageSource last && last.is(ARCANE_BOLT) && last.getEntity() == caster;
     }
 
     /** The spells of a monster go by the others, unless it is fighting them. */

@@ -164,8 +164,8 @@ public class ArcaneBolt extends Projectile {
             return;
         }
         Entity target = result.getEntity();
-        if (!(getOwner() instanceof ServerPlayer caster) || Blows.ask(caster, target,
-                charged ? BlowKind.CHARGED_BOLT : BlowKind.BOLT) == BlowResult.LANDS) {
+        if (getOwner() instanceof ServerPlayer caster ? Blows.ask(caster, target,
+                charged ? BlowKind.CHARGED_BOLT : BlowKind.BOLT) == BlowResult.LANDS : !SorceryDamage.justStruck(getOwner(), target)) {
             target.hurt(SorceryDamage.bolt(level(), this, getOwner()), damage);
         }
         Vec3 from = position();

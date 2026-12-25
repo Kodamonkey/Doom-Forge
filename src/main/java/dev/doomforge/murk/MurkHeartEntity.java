@@ -154,7 +154,9 @@ public final class MurkHeartEntity extends BlockEntity {
             return;
         }
         // Dying takes them longer than from one look to the next: one that is not there was not killed.
-        mobs.removeIf(id -> level.getEntity(id) instanceof Entity mob && !mob.isAlive());
+        if (mobs.removeIf(id -> level.getEntity(id) instanceof Entity mob && !mob.isAlive())) {
+            setChanged(); // Or whoever leaves now would find them alive again.
+        }
         left = mobs.size();
         missing = around && mobs.stream().anyMatch(id -> level.getEntity(id) == null) ? missing + LOOK_EVERY : 0;
         for (UUID id : mobs) {
