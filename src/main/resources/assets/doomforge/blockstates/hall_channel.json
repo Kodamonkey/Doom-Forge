@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "heat=0": {
+      "model": "doomforge:block/hall_channel_cold"
+    },
+    "heat=1": {
+      "model": "doomforge:block/hall_channel_running"
+    },
+    "heat=2": {
+      "model": "doomforge:block/hall_channel_warning"
+    },
+    "heat=3": {
+      "model": "doomforge:block/hall_channel_burning"
+    }
+  }
+}

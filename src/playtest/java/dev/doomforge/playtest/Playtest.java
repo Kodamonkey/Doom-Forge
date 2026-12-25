@@ -3,6 +3,7 @@ package dev.doomforge.playtest;
 import com.mojang.logging.LogUtils;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.grave.Graves;
 import dev.doomforge.progress.PlayerProgress;
 import dev.doomforge.progress.ProgressAttachments;
@@ -38,11 +39,16 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.BackupConfirmScreen;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -122,6 +128,9 @@ final class Playtest {
     private float orbitYaw;
     private float orbitPitch;
     private double orbitDistance;
+    /** Set by {@link #film}: where the camera stands and where it looks. */
+    private Vec3 filmFrom;
+    private Vec3 filmAt;
     boolean holdLook = true;
 
     void tick() {
@@ -141,6 +150,8 @@ final class Playtest {
                 if (++warmUp > WARM_UP) {
                     step();
                 }
+            } else if (mc.screen instanceof BackupConfirmScreen question) {
+                skipBackup(question);
             } else if (current < 0 && ++opening > OPEN_WORLD_TICKS) {
                 check("the world opens", false, mc.screen == null ? "no screen"
                         : mc.screen.getClass().getSimpleName() + ": " + mc.screen.getTitle().getString());
@@ -150,6 +161,17 @@ final class Playtest {
             LOGGER.error("Playtest crashed", t);
             check("no exception", false, String.valueOf(t));
             finish();
+        }
+    }
+
+    /** Minecraft asks it once of a world that has a dimension of a mod. Another tick may be needed for its buttons. */
+    private void skipBackup(BackupConfirmScreen question) {
+        for (var child : List.copyOf(question.children())) {
+            if (child instanceof Button button && button.getMessage().getContents() instanceof TranslatableContents words
+                    && words.getKey().equals("selectWorld.backupJoinSkipButton")) {
+                button.onPress();
+                return;
+            }
         }
     }
 
@@ -331,7 +353,7 @@ final class Playtest {
         pitch = 10;
         holdLook = true;
         server(p -> {
-            ServerLevel level = p.serverLevel();
+            ServerLevel level = p.server.overworld(); // The scene before may have ended somewhere else.
             if (y == 0) {
                 BlockPos spawn = level.getSharedSpawnPos();
                 x = spawn.getX() + 0.5;
@@ -349,6 +371,7 @@ final class Playtest {
             }
             p.setGameMode(GameType.SURVIVAL);
             p.getInventory().clearContent();
+            p.getInventory().selected = 0;
             p.removeAllEffects();
             p.setHealth(p.getMaxHealth());
             p.getFoodData().setFoodLevel(20);
@@ -364,6 +387,7 @@ final class Playtest {
             p.setData(SorceryAttachments.STATE, SorceryState.full(ServerConfig.sorcery()));
             p.syncData(SorceryAttachments.STATE);
             p.removeData(Graves.DATA);
+            p.removeData(DeepAttachments.DEEDS);
             p.teleportTo(level, x, y, z, 0, 0);
             return null;
         });
@@ -390,6 +414,13 @@ final class Playtest {
     }
 
     // What scenes can do.
+
+    /** Out to the title, saving, and into the same world again. The scene goes on with its next tick once inside. */
+    void leaveAndComeBack() {
+        mc.level.disconnect();
+        mc.disconnect(new GenericMessageScreen(Component.literal("playtest")));
+        mc.createWorldOpenFlows().openWorld("playtest", () -> check("the world opens again", false, "refused"));
+    }
 
     LocalPlayer player() {
         return mc.player;
@@ -433,7 +464,20 @@ final class Playtest {
         mc.options.hideGui = true;
     }
 
+    /** A camera that stands still in the world, without the interface, whatever the player does. */
+    void film(Vec3 from, Vec3 at) {
+        view(CameraType.THIRD_PERSON_BACK);
+        filmFrom = from;
+        filmAt = at;
+        mc.options.hideGui = true;
+    }
+
     void turnCamera(ViewportEvent.ComputeCameraAngles event) {
+        if (filmFrom != null) {
+            Vec3 way = filmAt.subtract(filmFrom);
+            event.setYaw((float) Math.toDegrees(Math.atan2(way.z, way.x)) - 90);
+            event.setPitch((float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
+        }
         if (orbiting && mc.player != null) {
             event.setYaw(mc.player.getYRot() - orbitYaw);
             event.setPitch(orbitPitch);
@@ -442,17 +486,18 @@ final class Playtest {
 
     /** Minecraft puts the camera at the eyes and then moves it back; here it starts from the middle of the body. */
     void placeCamera(CalculateDetachedCameraDistanceEvent event) {
-        if (!orbiting || mc.player == null) {
+        if (filmFrom == null && !orbiting || mc.player == null) {
             return;
         }
         try {
             var move = Camera.class.getDeclaredMethod("setPosition", Vec3.class);
             move.setAccessible(true);
-            move.invoke(event.getCamera(), mc.player.getPosition(event.getCamera().getPartialTickTime()).add(0, 1.0, 0));
+            move.invoke(event.getCamera(), filmFrom != null ? filmFrom
+                    : mc.player.getPosition(event.getCamera().getPartialTickTime()).add(0, 1.0, 0));
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
-        event.setDistance((float) orbitDistance);
+        event.setDistance(filmFrom != null ? 0 : (float) orbitDistance);
     }
 
     /** How many chunks are seen. Every scene starts at 4 on the flat world and at 10 on a normal one. */
@@ -512,6 +557,7 @@ final class Playtest {
 
     void view(CameraType type) {
         orbiting = false;
+        filmFrom = null;
         mc.options.hideGui = false;
         mc.options.setCameraType(type);
     }
