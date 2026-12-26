@@ -224,6 +224,7 @@ final class Playtest {
         all.addAll(new ProgressScenes(this).all());
         all.addAll(new WawiTreeScenes(this).all());
         all.addAll(new WawiScenes(this).all());
+        all.addAll(new WawiFoeScenes(this).all());
         all.addAll(new MurkScenes(this).all());
         all.addAll(new TieScenes(this).all());
         all.addAll(new ArmsScenes(this).all());
@@ -385,8 +386,11 @@ final class Playtest {
                 z = spawn.getZ() + 0.5;
             }
             level.setDayTime(6000);
-            level.getEntities((Entity) null, new AABB(p.blockPosition()).inflate(80), e -> !(e instanceof Player))
-                    .forEach(Entity::discard);
+            // Around the player and around the place: whoever comes back from the Nether is not where the scene was.
+            for (BlockPos around : List.of(p.blockPosition(), BlockPos.containing(x, y, z))) {
+                level.getEntities((Entity) null, new AABB(around).inflate(80), e -> !(e instanceof Player))
+                        .forEach(Entity::discard);
+            }
             BlockPos feet = BlockPos.containing(x, y, z);
             if (!terrain) {
                 BlockPos.betweenClosed(feet.offset(-4, 0, -4), feet.offset(4, 5, 6))

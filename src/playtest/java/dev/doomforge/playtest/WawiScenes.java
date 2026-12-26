@@ -31,6 +31,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -41,10 +42,8 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 /** The forms of the wawi branch as they are played: the guard held and a click. */
 final class WawiScenes {
     private static final float WHOLE = 500;
-    private static final Ability[] ALL = {Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE,
+    static final Ability[] ALL = {Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE,
             Ability.EDGE_STORM};
-    /** Everything but the storm. */
-    private static final Ability[] CALM = {Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE};
 
     private final Playtest t;
     private final Options keys;
@@ -60,18 +59,19 @@ final class WawiScenes {
     List<Scene> all() {
         List<Scene> all = new ArrayList<>();
         for (boolean core : new boolean[] {false, true}) {
-            all.addAll(List.of(wind(core, "side"), wind(core, "eyes"), cross(core, "front"), cross(core, "side"), cross(core, "eyes"),
-                    counter(core, "side"), counter(core, "eyes"), storm(core, "front"), storm(core, "side"), storm(core, "eyes"),
-                    twin(core, true), twin(core, false), noStamina(core), order(core), cutByDash(core), cutByGuard(core), oneStep(core)));
+            all.addAll(List.of(wind(core, "side"), wind(core, "front"), wind(core, "eyes"), cross(core, "front"), cross(core, "side"), cross(core, "eyes"),
+                    counter(core, "side"), counter(core, "front"), counter(core, "eyes"), storm(core, "front"), storm(core, "side"), storm(core, "eyes"),
+                    twin(core, true), twin(core, false), noStamina(core), order(core), cutByDash(core), cutByGuard(core), oneStep(core), counterMoving(core),
+                    counterWide(core), withSword(core), nothingLearnt(core)));
         }
-        all.addAll(List.of(windRange(), windWall(), counterWall(), counterLedge(), counterMoving(), counterTwoPlayers(), withSword(),
-                nothingLearnt(), keptClick(), swapped(), died(), elsewhere(), away(), turnedBack(), peace()));
+        all.addAll(List.of(windRange(), windWall(), counterWall(), counterLedge(), counterGap(), counterTwoPlayers(),
+                keptClick(), swapped(), died(), away(), elsewhere(), turnedBack(), players(false), players(true)));
         return all;
     }
 
     // ---- Helpers
 
-    private Scene scene(String name, boolean core, Ability... known) {
+    Scene scene(String name, boolean core, Ability... known) {
         return new Scene("wawi-form-" + name + (core ? "-new" : "")).at(-11, () -> {
             ArenaSettings.newCore(core);
             t.knowOnly(known);
@@ -80,7 +80,7 @@ final class WawiScenes {
         });
     }
 
-    private void on(Consumer<ServerPlayer> job) {
+    void on(Consumer<ServerPlayer> job) {
         t.server(p -> {
             job.accept(p);
             return null;
@@ -100,15 +100,15 @@ final class WawiScenes {
         one.setHealth(WHOLE);
     }
 
-    private CombatData mine() {
+    CombatData mine() {
         return CombatAttachments.data(t.player());
     }
 
-    private Form form() {
+    Form form() {
         return mine().form.active() ? mine().form.form() : null;
     }
 
-    private boolean serverActive() {
+    boolean serverActive() {
         return t.server(p -> CombatAttachments.data(p).form.active());
     }
 
@@ -122,7 +122,7 @@ final class WawiScenes {
         t.check(what, Math.abs(got - share) < 0.02F, got);
     }
 
-    private void charge() {
+    void charge() {
         on(p -> {
             CombatAttachments.data(p).streak.charge(p.level().getGameTime(), CriticalTuning.defaults());
             p.setData(CombatAttachments.STREAK, CombatAttachments.data(p).streak.hits());
@@ -160,7 +160,7 @@ final class WawiScenes {
 
     /** From its side, a camera that does not follow whoever goes through the enemy. */
     private void fromTheSide() {
-        t.film(new Vec3(t.x + 5.5, t.y + 2.2, t.z + 2), new Vec3(t.x, t.y + 0.9, t.z + 2));
+        t.film(new Vec3(t.x + 3.9, t.y + 1.8, t.z + 2), new Vec3(t.x, t.y + 0.9, t.z + 2));
     }
 
     // ---- Each form
@@ -172,7 +172,9 @@ final class WawiScenes {
             other = husk(8, 0.3);
         }).at(-9, () -> {
             if (view.equals("side")) {
-                t.film(new Vec3(t.x + 8, t.y + 2.5, t.z + 4), new Vec3(t.x, t.y + 1, t.z + 4));
+                t.film(new Vec3(t.x + 6, t.y + 2, t.z + 4), new Vec3(t.x, t.y + 1, t.z + 4));
+            } else if (view.equals("front")) {
+                t.film(new Vec3(t.x + 1.6, t.y + 1.7, t.z + 4.4), new Vec3(t.x, t.y + 1, t.z));
             }
         }).at(0, () -> t.press(keys.keyUse)).at(4, () -> t.tap(keys.keyAttack)).shots(t, ticks(6, 19)).at(6, () -> {
             t.check("the wind blade begins", form() == Form.WIND_BLADE && serverActive(), form());
@@ -203,6 +205,7 @@ final class WawiScenes {
     private Scene parried(Scene scene) {
         return scene.at(-2, () -> t.press(keys.keyUse)).at(0, () -> blow(foe)).at(5, () -> {
             t.check("the blow was parried", mine().defendedBy == foe.getId(), mine().defendedBy);
+            t.check("and the streak is full", CombatAttachments.streak(t.player()) >= 3, CombatAttachments.streak(t.player()));
             began = t.player().position();
             t.holdLook = false; // The gesture turns it.
             t.tap(keys.keyAttack);
@@ -211,9 +214,11 @@ final class WawiScenes {
 
     private Scene counter(boolean core, String view) {
         List<Float> turn = new ArrayList<>();
-        return parried(scene("counter-" + view, core, CALM).at(-10, () -> foe = husk(2, 0)).at(-9, () -> {
+        return parried(scene("counter-" + view, core, ALL).at(-10, () -> foe = husk(2, 0)).at(-9, () -> {
             if (view.equals("side")) {
                 fromTheSide();
+            } else if (view.equals("front")) {
+                t.film(new Vec3(t.x + 1.8, t.y + 1.9, t.z + 6.6), new Vec3(t.x, t.y + 0.9, t.z + 2));
             }
         })).shots(t, ticks(4, 17)).during(5, 12, () -> turn.add(t.player().getYRot())).at(7, () -> blow(foe)).at(18, () -> {
             boolean even = true;
@@ -229,9 +234,9 @@ final class WawiScenes {
             t.check("on the floor", t.player().onGround() && Math.abs(t.player().getY() - t.y) < 0.01, t.player().getY());
             double apart = t.server(p -> p.position().distanceTo(t.player().position()));
             t.check("where the server has them", apart < 0.1, apart);
-            letGo();
         }).at(20, () -> t.tap(keys.keyAttack)).at(22, () ->
-                t.check("one defence, one counter", form() != Form.COUNTER_EDGE, form())).at(34, () -> { });
+                t.check("one defence, one counter: the streak is still full, so the storm", form() == Form.EDGE_STORM, form()))
+                .at(34, this::letGo);
     }
 
     private Scene storm(boolean core, String view) {
@@ -247,7 +252,7 @@ final class WawiScenes {
             t.check("the three marks are gone", CombatAttachments.streak(t.player()) == 0, CombatAttachments.streak(t.player()));
         }).at(20, () -> {
             at[0] = lost(foe);
-            t.check("cut after cut", at[0] > 1 && at[0] < 1.9, at[0]);
+            t.check("cut after cut", at[0] > 1.3 && at[0] < 2.6, at[0]);
         }).during(5, 30, () -> on(p -> foe.moveTo(foe.getX(), foe.getY(), foe.getZ() + 0.06, 180, 0))).at(48, () -> {
             lost("nine small ones and a big one", foe, FormSpec.of(Form.EDGE_STORM).damage());
             t.check("after the enemy", t.player().getZ() - began.z > 1.2, t.player().getZ() - began.z);
@@ -294,7 +299,7 @@ final class WawiScenes {
                 .at(5, () -> t.check("far, the wind blade", form() == Form.WIND_BLADE, form())).at(20, () -> {
                     on(p -> foe.moveTo(t.x, t.y, t.z + 2.2, 180, 0));
                     refill();
-                }).at(24, () -> t.tap(keys.keyAttack)).at(26, () -> t.check("near, the steel cross", form() == Form.STEEL_CROSS, form()))
+                }).at(28, () -> t.tap(keys.keyAttack)).at(30, () -> t.check("near, the steel cross", form() == Form.STEEL_CROSS, form()))
                 .at(44, () -> {
                     refill();
                     charge();
@@ -305,24 +310,23 @@ final class WawiScenes {
                     t.tap(MobilityKeys.DASH);
                 }).at(94, () -> blow(foe)).at(95, () -> {
                     t.release(keys.keyLeft);
-                    on(p -> foe.moveTo(p.getX() + 1.5, t.y, t.z + 2.5, 180, 0)); // It goes after them.
-                }).at(98, () -> {
+                }).at(98, () -> on(p -> foe.moveTo(p.getX(), t.y, p.getZ() + 2.2, 180, 0))).at(102, () -> { // It goes after them.
                     t.check("the dodge is known here", mine().defendedBy == foe.getId(), mine().defendedBy);
                     t.holdLook = false;
                     t.tap(keys.keyAttack);
-                }).at(105, () -> t.check("after a dodge, the counter", mine().form.form() == Form.COUNTER_EDGE, mine().form.form()))
+                }).at(104, () -> t.check("after a dodge, the counter", mine().form.form() == Form.COUNTER_EDGE, mine().form.form()))
                 .at(116, this::letGo);
     }
 
-    private void refill() {
+    void refill() {
         on(p -> {
             p.setData(Stamina.STATE, StaminaState.full(Stamina.tuning(p)));
             Stamina.sync(p);
         });
     }
 
-    private Scene withSword() {
-        return scene("sword", false, ALL).at(-10, () -> {
+    private Scene withSword(boolean core) {
+        return scene("sword", core, ALL).at(-10, () -> {
             t.give(0, new ItemStack(Items.IRON_SWORD));
             foe = husk(2, 0);
         }).at(0, () -> t.press(keys.keyUse)).at(4, () -> t.tap(keys.keyAttack)).at(6, () -> {
@@ -331,8 +335,8 @@ final class WawiScenes {
         }).at(16, this::letGo);
     }
 
-    private Scene nothingLearnt() {
-        return scene("nothing-learnt", false).at(-10, () -> foe = husk(2, 0)).at(0, () -> t.press(keys.keyUse))
+    private Scene nothingLearnt(boolean core) {
+        return scene("nothing-learnt", core).at(-10, () -> foe = husk(2, 0)).at(0, () -> t.press(keys.keyUse))
                 .at(4, () -> t.tap(keys.keyAttack)).at(6, () -> {
                     t.check("the click does what it always did", form() == null && mine().combo.active(), form());
                 }).at(16, this::letGo);
@@ -386,7 +390,7 @@ final class WawiScenes {
 
     /** No room behind it nor at its sides. */
     private Scene counterWall() {
-        return parried(scene("counter-wall", false, CALM).at(-10, () -> {
+        return parried(scene("counter-wall", false, ALL).at(-10, () -> {
             blocks(-2, 0, 3, 2, 2, 3);
             blocks(-1, 0, 2, -1, 2, 2);
             blocks(1, 0, 2, 1, 2, 2);
@@ -399,7 +403,7 @@ final class WawiScenes {
 
     /** On a ledge three blocks high: behind the enemy there is only air. */
     private Scene counterLedge() {
-        return parried(scene("counter-ledge", false, CALM).at(-12, () -> blocks(-1, 0, -2, 1, 2, 2)).at(-10, () -> {
+        return parried(scene("counter-ledge", false, ALL).at(-12, () -> blocks(-1, 0, -2, 1, 2, 2)).at(-10, () -> {
             foe = husk(2, 0);
             on(p -> {
                 foe.moveTo(t.x, t.y + 3, t.z + 2.3, 180, 0);
@@ -411,13 +415,45 @@ final class WawiScenes {
         });
     }
 
-    private Scene counterMoving() {
-        return parried(scene("counter-moving", true, CALM).at(-10, () -> foe = husk(2, 0)).at(-9, this::fromTheSide))
+    private Scene counterMoving(boolean core) {
+        return parried(scene("counter-moving", core, ALL).at(-10, () -> foe = husk(2, 0)).at(-9, this::fromTheSide))
                 .during(5, 11, () -> on(p -> foe.moveTo(foe.getX() + 0.2, foe.getY(), foe.getZ() + 0.1, 180, 0)))
                 .shots(t, ticks(5, 16)).at(18, () -> {
                     lands("after an enemy that walks");
                     t.check("behind it", t.player().getZ() > foe.getZ() + 0.3, t.player().position().subtract(foe.position()));
                 });
+    }
+
+    /** A hole right behind the enemy, on a platform three blocks high: there is room to a side of it. */
+    private Scene counterGap() {
+        return parried(scene("counter-gap", false, ALL).at(-12, () -> {
+            blocks(-2, 0, -2, 2, 2, 5);
+            on(p -> BlockPos.betweenClosed(BlockPos.containing(t.x, t.y, t.z + 3), BlockPos.containing(t.x, t.y + 2, t.z + 4))
+                    .forEach(b -> p.level().setBlockAndUpdate(b, Blocks.AIR.defaultBlockState())));
+        }).at(-10, () -> {
+            foe = husk(2, 0);
+            on(p -> {
+                foe.moveTo(t.x, t.y + 3, t.z + 2, 180, 0);
+                foe.setHealth(foe.getMaxHealth()); // It was inside the stone for a moment.
+                p.teleportTo(t.x, t.y + 3, t.z);
+            });
+        }).at(-9, () -> t.film(new Vec3(t.x + 4.5, t.y + 7, t.z + 5), new Vec3(t.x, t.y + 3.5, t.z + 2.2)))).shots(t, ticks(5, 16)).at(18, () -> {
+            lands("beside a hole");
+            t.check("still on the platform", Math.abs(t.player().getY() - t.y - 3) < 0.01, t.player().getY());
+            t.check("behind the enemy", t.player().getZ() > foe.getZ() + 0.3, t.player().position().subtract(foe.position()));
+        });
+    }
+
+    /** Somebody as wide as two: the player has further to go in the same time. */
+    private Scene counterWide(boolean core) {
+        return parried(scene("counter-wide", core, ALL).at(-10, () -> {
+            foe = t.spawn(EntityType.RAVAGER, 2.6, 0, false);
+            on(p -> stout(foe));
+        }).at(-9, () -> t.film(new Vec3(t.x + 7.5, t.y + 3, t.z + 2.6), new Vec3(t.x, t.y + 1, t.z + 2.6)))).shots(t, ticks(5, 16)).at(18, () -> {
+            lands("through somebody wide");
+            t.check("out of its body", !t.player().getBoundingBox().intersects(foe.getBoundingBox()), t.player().position().subtract(foe.position()));
+            t.check("behind it", t.player().getZ() > foe.getZ() + 1.2, t.player().position().subtract(foe.position()));
+        });
     }
 
     /** Somebody else's parry says nothing to this player. */
@@ -475,7 +511,7 @@ final class WawiScenes {
 
     /** The other way round: what is asked for in the very tick of the start waits for the crossing. */
     private Scene oneStep(boolean core) {
-        return parried(scene("dash-in-crossing", core, CALM).at(-10, () -> foe = husk(2, 0))).at(7, () -> t.tap(MobilityKeys.DASH))
+        return parried(scene("dash-in-crossing", core, ALL).at(-10, () -> foe = husk(2, 0))).at(7, () -> t.tap(MobilityKeys.DASH))
                 .at(18, () -> {
                     lost("the crossing is not cut", foe, 1.8F);
                     t.check("nothing is left", form() == null && !serverActive(), form());
@@ -533,6 +569,7 @@ final class WawiScenes {
                 .at(54, this::letGo);
     }
 
+    /** Played before the trip to the Nether: closing a world whose chunks are still being made hangs Minecraft. */
     private Scene away() {
         return inStorm("relog", () -> { }).at(10, t::leaveAndComeBack).at(30, () -> {
             t.check("nothing is stuck after coming back", form() == null && !serverActive(), form());
@@ -554,7 +591,7 @@ final class WawiScenes {
             stout(mob);
             mob.answer = BlowResult.BLOCKED;
             return mob;
-        })).at(0, () -> t.press(keys.keyUse)).at(3, () -> t.tap(keys.keyAttack)).at(11, () -> {
+        })).at(0, () -> t.press(keys.keyUse)).at(3, () -> t.tap(keys.keyAttack)).at(13, () -> {
             t.check("a guard throws the cross back", form() == null && !serverActive() && one[0].asked.equals(List.of("FORM LIGHT 0")), one[0].asked);
             lost("unhurt", one[0], 0);
         }).at(36, () -> {
@@ -567,31 +604,52 @@ final class WawiScenes {
         }).at(62, () -> t.check("until somebody parries it", form() == null && !serverActive(), form())).at(70, this::letGo);
     }
 
-    /** With no fights between players, nobody is cut by any of them. */
-    private Scene peace() {
+    /** A fake one never ticks, so the three seconds in which nobody can hurt who has just come in would not end. */
+    private static void arrived(ServerPlayer one) {
+        try {
+            var left = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            left.setAccessible(true);
+            left.setInt(one, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Another player in the way: with no fights between players nobody is cut by any of them. */
+    private Scene players(boolean fight) {
         FakePlayer[] friend = new FakePlayer[1];
         boolean[] before = new boolean[1];
-        return scene("no-pvp", false, ALL).at(-10, () -> on(p -> {
+        return scene(fight ? "pvp" : "no-pvp", false, ALL).at(-10, () -> on(p -> {
             before[0] = p.server.isPvpAllowed();
-            p.server.setPvpAllowed(false);
+            p.server.setPvpAllowed(fight);
             friend[0] = new FakePlayer(p.serverLevel(), new GameProfile(UUID.randomUUID(), "friend")) {
                 @Override
                 public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
                     return false;
                 }
+
+                @Override
+                public boolean canHarmPlayer(Player other) {
+                    return p.server.isPvpAllowed(); // What a real one answers.
+                }
             };
             friend[0].moveTo(t.x, t.y, t.z + 2, 180, 0);
+            arrived(friend[0]);
             p.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(friend[0])));
             p.serverLevel().addNewPlayer(friend[0]);
         })).at(0, () -> t.press(keys.keyUse)).at(3, () -> t.tap(keys.keyAttack)).at(6, () ->
                 t.check("the form comes out all the same", form() == Form.STEEL_CROSS && serverActive(), form())).at(20, () -> {
                     float health = t.server(p -> friend[0].getHealth());
-                    t.check("and does not touch a friend", health == 20, health);
+                    t.check(fight ? "and cuts a rival" : "and does not touch a friend", fight == health < 20, health);
+                    on(p -> {
+                        friend[0].setHealth(20);
+                        friend[0].invulnerableTime = 0;
+                    });
                     on(p -> friend[0].moveTo(t.x, t.y, t.z + 5, 180, 0));
-                }).at(24, () -> t.tap(keys.keyAttack)).at(27, () -> t.check("nor does the wind", form() == Form.WIND_BLADE, form()))
-                .at(44, () -> {
+                }).at(30, () -> t.tap(keys.keyAttack)).at(33, () -> t.check("so does the wind", form() == Form.WIND_BLADE, form()))
+                .at(50, () -> {
                     float health = t.server(p -> friend[0].getHealth());
-                    t.check("that goes by", health == 20, health);
+                    t.check(fight ? "that cuts too" : "that goes by", fight == health < 20, health);
                     on(p -> {
                         friend[0].discard();
                         p.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(friend[0].getUUID())));
