@@ -12,14 +12,14 @@ class SecondEdgeTest {
     private final SecondEdge edge = new SecondEdge();
 
     @Test
-    void theOtherBladeCutsTwoTicksLaterForAQuarter() {
+    void theOtherBladeCutsTwoTicksLaterForAFraction() {
         edge.follow(100, 1, HIT);
         assertEquals(List.of(), edge.due(100));
         assertEquals(List.of(), edge.due(101));
         List<SecondEdge.Echo> cuts = edge.due(102);
         assertEquals(1, cuts.size());
         assertEquals(1, cuts.getFirst().hit());
-        assertEquals(0.2f, cuts.getFirst().spec().damageFraction(), 1e-6);
+        assertEquals(0.12f, cuts.getFirst().spec().damageFraction(), 1e-6);
         assertEquals(0, cuts.getFirst().spec().knockback());
         assertEquals(List.of(), edge.due(103), "once");
     }

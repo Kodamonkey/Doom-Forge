@@ -27,7 +27,7 @@ class FormSpecTest {
         numbers(Form.WIND_BLADE, 5, 0.8f, 6, 2);
         assertEquals(12, FormSpec.of(Form.WIND_BLADE).duration());
         assertEquals(10, FormSpec.of(Form.WIND_BLADE).reach());
-        numbers(Form.STEEL_CROSS, 5, 1.6f, 22, 3);
+        numbers(Form.STEEL_CROSS, 5, 1.6f, 22, 3.5f);
         assertEquals(14, FormSpec.of(Form.STEEL_CROSS).duration());
         assertEquals(3, FormSpec.of(Form.STEEL_CROSS).reach());
         assertEquals(90, FormSpec.of(Form.STEEL_CROSS).arc());
@@ -41,13 +41,13 @@ class FormSpecTest {
         assertEquals(List.of(4, 7, 10, 13, 16, 19, 22, 25, 28, 32), ticks(Form.EDGE_STORM));
         List<FormSpec.Contact> all = FormSpec.of(Form.EDGE_STORM).contacts();
         for (FormSpec.Contact cut : all.subList(0, 9)) {
-            assertEquals(0.3f, cut.damage());
+            assertEquals(0.35f, cut.damage());
             assertEquals(3, cut.posture());
             assertEquals(0, cut.knockback(), "it would push the enemy out of the next one");
         }
-        assertEquals(1.5f, all.getLast().damage());
+        assertEquals(1.8f, all.getLast().damage());
         assertEquals(15, all.getLast().posture());
-        assertEquals(4.2f, FormSpec.of(Form.EDGE_STORM).damage(), 1e-4);
+        assertEquals(4.95f, FormSpec.of(Form.EDGE_STORM).damage(), 1e-4);
     }
 
     @Test
@@ -73,6 +73,6 @@ class FormSpecTest {
     @Test
     void aContactIsAHitForTheRestOfTheCombat() {
         assertEquals(new HitSpec(5, 14, 1.6f, 0.5f), FormSpec.of(Form.STEEL_CROSS).hit(0));
-        assertEquals(new HitSpec(32, 40, 1.5f, 0.5f), FormSpec.of(Form.EDGE_STORM).hit(9));
+        assertEquals(new HitSpec(32, 40, 1.8f, 0.5f), FormSpec.of(Form.EDGE_STORM).hit(9));
     }
 }

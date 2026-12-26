@@ -27,7 +27,7 @@ public record FormSpec(List<Contact> contacts, int duration, double reach, doubl
     private static final double ARC = 90;
     private static final Map<Form, FormSpec> ALL = new EnumMap<>(Map.of(
             Form.WIND_BLADE, new FormSpec(List.of(new Contact(5, 0.8f, 0.1f, 6)), 12, 10, ARC, 2, 0, false, 0),
-            Form.STEEL_CROSS, new FormSpec(List.of(new Contact(5, 1.6f, 0.5f, 22)), 14, 3, ARC, 3, 0, false, 0),
+            Form.STEEL_CROSS, new FormSpec(List.of(new Contact(5, 1.6f, 0.5f, 22)), 14, 3, ARC, 3.5f, 0, false, 0),
             Form.COUNTER_EDGE, new FormSpec(List.of(new Contact(4, 1.8f, 0.25f, 15)), 10, 3, ARC, 3, 4, false, 0),
             Form.EDGE_STORM, new FormSpec(storm(), 40, 3, ARC, 4, 0, true, 0.3)));
 
@@ -51,9 +51,9 @@ public record FormSpec(List<Contact> contacts, int duration, double reach, doubl
     private static List<Contact> storm() {
         List<Contact> cuts = new ArrayList<>();
         for (int i = 0; i < 9; i++) {
-            cuts.add(new Contact(4 + 3 * i, 0.3f, 0, 3));
+            cuts.add(new Contact(4 + 3 * i, 0.35f, 0, 3));
         }
-        cuts.add(new Contact(32, 1.5f, 0.5f, 15));
+        cuts.add(new Contact(32, 1.8f, 0.5f, 15));
         return cuts;
     }
 

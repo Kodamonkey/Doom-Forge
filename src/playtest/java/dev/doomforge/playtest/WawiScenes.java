@@ -7,6 +7,7 @@ import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.wawi.Form;
 import dev.doomforge.combat.core.wawi.FormSpec;
+import dev.doomforge.combat.core.wawi.SecondEdge;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.gear.GearItems;
 import dev.doomforge.mobility.client.MobilityKeys;
@@ -42,7 +43,7 @@ final class WawiScenes {
     private static final float WHOLE = 500;
     private static final Ability[] ALL = {Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE,
             Ability.EDGE_STORM};
-    /** A parry fills the streak, and then the storm goes before the counter. */
+    /** Everything but the storm. */
     private static final Ability[] CALM = {Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE};
 
     private final Playtest t;
@@ -267,8 +268,8 @@ final class WawiScenes {
                 .at(8, () -> t.tap(keys.keyAttack)).shots(t, ticks(1, 20)).at(30, () -> {
                     var tuning = t.server(p -> dev.doomforge.combat.CombatWeapons.tuning(p));
                     float sum = (float) tuning.hits().stream().mapToDouble(h -> h.damageFraction()).sum();
-                    usual[0] = sum * (learnt ? 1.25F : 1);
-                    lost("the three hits" + (learnt ? " and a quarter more" : ", no more and no less"), foe, usual[0]);
+                    usual[0] = sum * (learnt ? 1 + SecondEdge.SHARE : 1);
+                    lost("the three hits" + (learnt ? " and a little more" : ", no more and no less"), foe, usual[0]);
                     t.check("three marks", CombatAttachments.streak(t.player()) == 3, CombatAttachments.streak(t.player()));
                     t.check("no form", form() == null, form());
                 });

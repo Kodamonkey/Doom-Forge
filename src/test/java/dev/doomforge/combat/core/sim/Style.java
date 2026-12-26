@@ -1,5 +1,6 @@
 package dev.doomforge.combat.core.sim;
 
+import dev.doomforge.combat.core.wawi.Form;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.rival.core.Stance;
@@ -61,12 +62,22 @@ public interface Style {
     /** The same, with a form also at the start of every opening. */
     static Style formReader() { return new Watcher(Nerves.READER, false, false, Answers.PARRY, Forms.ALWAYS); }
 
+    /** The first one, with a storm at the start of an opening when the streak is full. */
+    static Style stormReader() { return new Watcher(Nerves.READER, false, false, Answers.PARRY, Forms.STORM); }
+
+    static Style stormMaster() { return new Watcher(Nerves.MASTER, true, true, Answers.PARRY, Forms.STORM); }
+
     static Style bladeMaster() { return new Watcher(Nerves.MASTER, true, true, Answers.PARRY, Forms.ANSWER); }
 
     static Style formMaster() { return new Watcher(Nerves.MASTER, true, true, Answers.PARRY, Forms.ALWAYS); }
 
     /** When a {@link Watcher} asks for a form of the wawi branch. */
-    enum Forms { NEVER, ANSWER, ALWAYS }
+    enum Forms {
+        NEVER, ANSWER, STORM, ALWAYS;
+
+        /** At the start of an opening, with this one to be had. */
+        boolean opensWith(Form form) { return this == ALWAYS || this == STORM && form == Form.EDGE_STORM; }
+    }
 
     /** On the beat and out of its movements, without a parry. */
     static Style dancer() { return new Watcher(Nerves.DANCER, true, false, Answers.DANCE); }
@@ -247,7 +258,7 @@ public interface Style {
 
         private void strike(PlayerSim p) {
             if (answers == Answers.WAIT && !p.criticalReady()) return;
-            if (forms == Forms.ALWAYS && !p.hands.combo.active() && p.hands.blades.next().isPresent()) {
+            if (!p.hands.combo.active() && p.hands.blades.next().filter(forms::opensWith).isPresent()) {
                 p.hands.raiseGuard();
                 asks = true;
                 lowerAt = p.now + GUARD_TICKS;

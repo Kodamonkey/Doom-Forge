@@ -15,7 +15,8 @@ public final class FormChoice {
     private static final int COUNTER_TICKS = 20;
     /** Adding a tick's share over and over leaves crumbs in the stamina. */
     private static final float CRUMBS = 1e-4f;
-    private static final List<Form> ORDER = List.of(Form.EDGE_STORM, Form.COUNTER_EDGE, Form.STEEL_CROSS, Form.WIND_BLADE);
+    /** The counter before the storm: a parry fills the streak, and whoever knew both would never see the counter. */
+    private static final List<Form> ORDER = List.of(Form.COUNTER_EDGE, Form.EDGE_STORM, Form.STEEL_CROSS, Form.WIND_BLADE);
 
     private FormChoice() {}
 

@@ -10,8 +10,8 @@ import java.util.List;
 /** The other blade, which repeats each hit of the chain a moment later. Not thread-safe; one per player and per side. */
 public final class SecondEdge {
     public static final int DELAY_TICKS = 2;
-    /** Of the damage of the hit it repeats. */
-    public static final float SHARE = 0.25f;
+    /** Of the damage of the hit it repeats. More than this, and striking without looking beats the Rune Knight. */
+    public static final float SHARE = 0.15f;
 
     private final Deque<Echo> waiting = new ArrayDeque<>();
 

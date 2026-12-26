@@ -67,11 +67,27 @@ class FormChoiceTest {
         f.foeAt = 2;
         f.sinceDefence = 3;
         f.defendedAt = 2;
+        gives(Form.COUNTER_EDGE, f);
+        f.sinceDefence = 21;
         gives(Form.EDGE_STORM, f);
         f.streakFull = false;
-        gives(Form.COUNTER_EDGE, f);
-        f.sinceDefence = FormChoice.NEVER;
         gives(Form.STEEL_CROSS, f);
+    }
+
+    /** A parry fills the streak: with the storm first, whoever knows both would never see the counter. */
+    @Test
+    void aFreshDefenceGivesTheCounterAndSpentItTheStorm() {
+        FormChoice.Facts f = ready();
+        f.streakFull = true;
+        f.foeAt = 4;
+        f.sinceDefence = 0;
+        f.defendedAt = 4;
+        gives(Form.COUNTER_EDGE, f);
+        f.known = EnumSet.of(Form.EDGE_STORM);
+        gives(Form.EDGE_STORM, f);
+        f.known = EnumSet.allOf(Form.class);
+        f.sinceDefence = FormChoice.NEVER;
+        gives(Form.EDGE_STORM, f);
     }
 
     @Test
@@ -103,10 +119,10 @@ class FormChoiceTest {
     void whatCannotBePaidForIsStillTheOneChosen() {
         FormChoice.Facts f = ready();
         f.foeAt = 2;
-        f.stamina = 2.9f;
+        f.stamina = 3.4f;
         gives(Form.STEEL_CROSS, f);
         assertFalse(FormChoice.pays(Form.STEEL_CROSS, f));
-        f.stamina = 3;
+        f.stamina = 3.5f;
         assertTrue(FormChoice.pays(Form.STEEL_CROSS, f));
     }
 
