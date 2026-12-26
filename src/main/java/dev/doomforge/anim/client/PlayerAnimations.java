@@ -4,6 +4,7 @@ import dev.doomforge.DoomForge;
 import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.Layer;
 import dev.doomforge.anim.net.PlayerAnimPayload;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityClips;
 import dev.doomforge.sorcery.SpellClips;
 import java.util.HashMap;
@@ -76,6 +77,9 @@ public final class PlayerAnimations {
             if (hand != null && hand != before && hand.offHand == offHand) {
                 now.takeFirstPerson(hand.clip, tick); // The dash moved the body, but this hand never left the view.
             }
+            if (ServerConfig.newCore()) {
+                now.unwinding();
+            }
             PLAYING.put(entityId, new Playing(clipId, now, offHand));
         });
     }
@@ -103,6 +107,12 @@ public final class PlayerAnimations {
         if (playing != null && playing.id.equals(clipId)) {
             playing.clip.stop(AnimClock.ticks());
         }
+    }
+
+    /** An impact: what this player is playing all but stops for so many ticks, and then catches up. */
+    public static void hold(int entityId, float ticks) {
+        double now = AnimClock.ticks();
+        get(entityId).map(Playing::clip).filter(clip -> !clip.warning(now)).ifPresent(clip -> clip.hold(now, ticks));
     }
 
     public static Optional<Playing> get(int entityId) {

@@ -180,4 +180,96 @@ class ClipPlaybackTest {
         p.stop(104);
         assertEquals(4f, p.elapsedTicks(106), 1e-5);
     }
+
+    /** The same turn of the hips and of an arm, once around. */
+    static final Track AROUND = new Track(Mode.ADD, List.of(
+            new Keyframe(0, PartPose.ZERO, Ease.LINEAR), new Keyframe(10, new PartPose(600, 0, 0, 0, 0, 0), Ease.LINEAR)));
+    static final Clip ROLL = new Clip(10, 6, Layer.FULL, false, Map.of(Part.ROOT, AROUND, Part.RIGHT_ARM, AROUND), Map.of());
+    static final Clip NOD = new Clip(10, 4, Layer.UPPER, false, Map.of(Part.HEAD, LIN), Map.of());
+    static final Clip SOFT = new Clip(10, 3, Layer.FULL, false, 0, 2.5f, Map.of(Part.ROOT, AROUND), Map.of());
+
+    @Test void anImpactHoldsThePoseAndItCatchesUp() {
+        ClipPlayback p = new ClipPlayback(C, 100, 4, 10, null);
+        float before = p.sample(Part.RIGHT_ARM, 106).orElseThrow().pose().rotX();
+        p.hold(104, 1);
+        float landed = p.sample(Part.RIGHT_ARM, 104).orElseThrow().pose().rotX();
+        assertTrue(p.sample(Part.RIGHT_ARM, 105).orElseThrow().pose().rotX() - landed < 0.11f * 10);
+        assertTrue(p.sample(Part.RIGHT_ARM, 106).orElseThrow().pose().rotX() < before);
+        assertEquals(before + 10, p.sample(Part.RIGHT_ARM, 107).orElseThrow().pose().rotX(), 0.01f);
+        assertTrue(p.ending(110));
+    }
+
+    @Test void theLegsAreGivenBackOnTimeWhateverTheImpact() {
+        ClipPlayback p = new ClipPlayback(DASH, 100, 6, 10, null);
+        float before = p.legShare(107.5, 1);
+        p.hold(106, 3);
+        assertEquals(before, p.legShare(107.5, 1));
+    }
+
+    @Test void theNextClipIsNotLate() {
+        ClipPlayback p = new ClipPlayback(C, 100, 4, 10, null);
+        p.hold(104, 3);
+        ClipPlayback next = new ClipPlayback(C, 105, 4, 10, p);
+        assertEquals(20, next.sample(Part.RIGHT_ARM, 107).orElseThrow().pose().rotX(), 0.01f);
+    }
+
+    @Test void aClipBlendsForAsLongAsItSays() {
+        ClipPlayback p = new ClipPlayback(SOFT, 100, 3, 10, null);
+        assertEquals(0.4f, p.sample(Part.ROOT, 101).orElseThrow().weight(), 1e-4f);
+        assertEquals(1f, p.sample(Part.ROOT, 102.5).orElseThrow().weight(), 1e-4f);
+    }
+
+    /** At tick 4 the hips are at 240 degrees: 120 more and they are upright. */
+    @Test void cutPastHalfATurnTheBodyFinishesItAndAnArmDoesNot() {
+        ClipPlayback roll = new ClipPlayback(ROLL, 100, 6, 10, null).unwinding();
+        ClipPlayback next = new ClipPlayback(NOD, 104, 4, 10, roll);
+        assertEquals(-120, next.sample(Part.ROOT, 104).orElseThrow().pose().rotX(), 0.01f);
+        assertEquals(240, next.sample(Part.RIGHT_ARM, 104).map(s -> s.pose().rotX()).orElseThrow(), 0.01f);
+        ClipPlayback early = new ClipPlayback(C, 102, 4, 10, roll);
+        assertEquals(120, early.sample(Part.ROOT, 102).orElseThrow().pose().rotX(), 0.01f);
+    }
+
+    @Test void stoppedPastHalfATurnItFinishesItToo() {
+        ClipPlayback roll = new ClipPlayback(ROLL, 100, 6, 10, null).unwinding();
+        assertEquals(239.9f, roll.sample(Part.ROOT, 103.999).orElseThrow().pose().rotX(), 0.1f);
+        roll.stop(104);
+        assertEquals(-120, roll.sample(Part.ROOT, 105).orElseThrow().pose().rotX(), 0.01f);
+    }
+
+    /** Upside down when it is cut, it passes over its back, where the hips are nearer the ground than at either end. */
+    @Test void whileItFinishesTheTurnItLiesOnTheGround() {
+        Track upright = new Track(Mode.ADD, List.of(new Keyframe(0, PartPose.ZERO, Ease.LINEAR)));
+        Clip blow = new Clip(10, 3, Layer.FULL, false, 0, 2f, Map.of(Part.ROOT, upright), Map.of());
+        ClipPlayback next = new ClipPlayback(blow, 103, 3, 10, new ClipPlayback(ROLL, 100, 6, 10, null).unwinding());
+        assertEquals(0, next.sample(Part.ROOT, 103).orElseThrow().pose().offY(), 0.01f);
+        assertEquals(8, next.sample(Part.ROOT, 104).orElseThrow().pose().offY(), 0.01f);
+        assertEquals(0, next.sample(Part.ROOT, 105).orElseThrow().pose().offY(), 0.01f);
+        ClipPlayback soon = new ClipPlayback(blow, 101, 3, 10, new ClipPlayback(ROLL, 100, 6, 10, null).unwinding());
+        assertEquals(0, soon.sample(Part.ROOT, 101.5).orElseThrow().pose().offY(), 0.01f, "not yet over");
+    }
+
+    /** The combat as it was: a turn that is cut is undone at the height it had. */
+    @Test void onlyATurnThatIsFinishedLiesDown() {
+        Track upright = new Track(Mode.ADD, List.of(new Keyframe(0, PartPose.ZERO, Ease.LINEAR)));
+        Clip blow = new Clip(10, 3, Layer.FULL, false, 0, 2f, Map.of(Part.ROOT, upright), Map.of());
+        ClipPlayback next = new ClipPlayback(blow, 103, 3, 10, new ClipPlayback(ROLL, 100, 6, 10, null));
+        for (double now = 103; now <= 105; now += 0.25) {
+            assertEquals(0, next.sample(Part.ROOT, now).orElseThrow().pose().offY(), 0.001f, "at " + now);
+        }
+    }
+
+    @Test void withoutBeingToldToTheTurnIsKeptAsItIs() {
+        ClipPlayback roll = new ClipPlayback(ROLL, 100, 6, 10, null);
+        ClipPlayback next = new ClipPlayback(C, 104, 4, 10, roll);
+        assertEquals(240, next.sample(Part.ROOT, 104).orElseThrow().pose().rotX(), 0.01f);
+    }
+
+    /** A blow to the left turns the hips to the left. */
+    @Test void saysWhichWayTheBodyTurns() {
+        Track left = new Track(Mode.ADD, List.of(new Keyframe(0, PartPose.ZERO, Ease.LINEAR),
+                new Keyframe(10, new PartPose(0, -50, 0, 0, 0, 0), Ease.LINEAR)));
+        Clip blow = new Clip(10, 4, Layer.UPPER, false, Map.of(Part.ROOT, left), Map.of());
+        assertEquals(-5, new ClipPlayback(blow, 100, 4, 10, null).turning(104), 0.01f);
+        assertEquals(0, new ClipPlayback(C, 100, 4, 10, null).turning(104));
+    }
 }

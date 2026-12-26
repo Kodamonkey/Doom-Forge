@@ -33,9 +33,10 @@ final class BodyLean {
 
     static void apply(LivingEntity entity, FoeMove move, float partialTick, PoseStack pose) {
         Lean lean = LEANS.getOrDefault(move.id(), COMMON);
-        float raised = move.raised(entity, partialTick);
-        float struck = move.struck(entity, partialTick);
-        float slumped = move.slumped(entity, partialTick);
+        float held = StruckPause.partial(entity, partialTick);
+        float raised = move.raised(entity, held);
+        float struck = move.struck(entity, held);
+        float slumped = move.slumped(entity, held);
         float pitch = lean.raised.pitch * raised + lean.struck.pitch * struck + SLUMP.pitch * slumped;
         float ahead = lean.raised.ahead * raised + lean.struck.ahead * struck;
         float height = 1 + (lean.raised.height - 1) * raised + (lean.struck.height - 1) * struck

@@ -9,12 +9,19 @@ import java.util.Map;
  *
  * @param contactTick when the weapon lands, or -1 if the clip has no such mark
  * @param loopFrom    tick a loop goes back to when it ends; what comes before plays only once, as an entry
+ * @param blendTicks  how long it takes to leave the pose of the clip before it
  */
-public record Clip(int lengthTicks, int contactTick, Layer layer, boolean loop, int loopFrom,
+public record Clip(int lengthTicks, int contactTick, Layer layer, boolean loop, int loopFrom, float blendTicks,
         Map<Part, Track> parts, Map<FpPart, Track> firstPerson) {
     public Clip {
         parts = copy(Part.class, parts);
         firstPerson = copy(FpPart.class, firstPerson);
+    }
+
+    /** Blends as fast as they do unless they say otherwise. */
+    public Clip(int lengthTicks, int contactTick, Layer layer, boolean loop, int loopFrom, Map<Part, Track> parts,
+            Map<FpPart, Track> firstPerson) {
+        this(lengthTicks, contactTick, layer, loop, loopFrom, ClipPlayback.FADE_IN_TICKS, parts, firstPerson);
     }
 
     /** Without an entry. */

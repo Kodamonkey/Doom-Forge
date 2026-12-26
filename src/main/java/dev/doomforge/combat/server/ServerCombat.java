@@ -130,10 +130,9 @@ public final class ServerCombat {
                     AnimNetwork.show(player, CombatClips.hit(e.hit()), spec.impactTick(), spec.durationTicks());
                 }
                 case IMPACT -> {
-                    // playSound(player, ...) excludes that player: they hear it from client prediction.
-                    player.level().playSound(player, player.getX(), player.getY(), player.getZ(),
-                            CombatSounds.SLASH, SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME,
-                            CombatSounds.slashPitch(e.hit(), data.seenKind));
+                    if (!ServerConfig.newCore()) {
+                        slash(player, e.hit(), data);
+                    }
                     land(player, data, e.hit(), tuning, now);
                 }
                 case CANCELLED -> {
@@ -150,6 +149,9 @@ public final class ServerCombat {
                 case ENDED -> {
                 }
             }
+        }
+        if (CombatSounds.whistles(data.combo, now)) {
+            slash(player, data.combo.hitIndex(), data);
         }
         data.streak.tick(now, ServerGuard.critical(player));
         showStreak(player);
@@ -184,6 +186,12 @@ public final class ServerCombat {
             data.streak.connect(now, critical);
             showStreak(player);
         }
+    }
+
+    /** The player does not get it: their client already played it. */
+    private static void slash(ServerPlayer player, int hit, CombatData data) {
+        player.level().playSound(player, player.getX(), player.getY(), player.getZ(), CombatSounds.SLASH,
+                SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME, CombatSounds.slashPitch(hit, data.seenKind));
     }
 
     private static void applyCuts(ServerPlayer player, CombatData data) {

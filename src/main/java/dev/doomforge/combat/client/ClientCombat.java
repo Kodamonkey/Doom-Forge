@@ -181,16 +181,26 @@ public final class ClientCombat {
                     PlayerAnimations.play(player.getId(), CombatClips.hit(e.hit()), spec.impactTick(),
                             spec.durationTicks());
                 }
-                case IMPACT -> player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
-                        CombatSounds.SLASH, SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME,
-                        CombatSounds.slashPitch(e.hit(), data.seenKind), false);
+                case IMPACT -> {
+                    if (!ServerConfig.newCore()) {
+                        slash(player, e.hit(), data);
+                    }
+                }
                 case CANCELLED -> PlayerAnimations.stop(player.getId(), CombatClips.hit(e.hit()));
                 case ENDED -> lastEnd = now;
                 case DROPPED -> {
                 }
             }
         }
+        if (CombatSounds.whistles(data.combo, now)) {
+            slash(player, data.combo.hitIndex(), data);
+        }
         ClientGuard.update(player, data, CombatFacts.read(player, ClientSorcery.holdingSpell()), now);
+    }
+
+    private static void slash(LocalPlayer player, int hit, CombatData data) {
+        player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), CombatSounds.SLASH,
+                SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME, CombatSounds.slashPitch(hit, data.seenKind), false);
     }
 
     /**

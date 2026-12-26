@@ -74,7 +74,7 @@ public final class Biped {
             return;
         }
         dirty = true;
-        float partial = Mth.clamp(ageInTicks - entity.tickCount, 0, 1);
+        float partial = StruckPause.partial(entity, Mth.clamp(ageInTicks - entity.tickCount, 0, 1));
         if (move.staggered()) {
             float sway = Mth.sin(ageInTicks * 0.35f) * 3;
             pose(entity, SLUMP, move.slumped(entity, partial), SLUMP, 0, sway);
