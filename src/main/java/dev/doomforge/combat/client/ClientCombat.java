@@ -166,6 +166,7 @@ public final class ClientCombat {
         ComboTuning tuning = CombatWeapons.tuning(player);
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data, now);
+        ClientGuard.hearParries(data, now);
         ClientGuard.readButton(mc, player, data, now);
         Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.holdingSpell(), now);
         ClientForms.tick(player, data, flags, now);
@@ -209,7 +210,7 @@ public final class ClientCombat {
                 }
                 case IMPACT -> {
                     if (Forms.doubled(player, data, e.move())) {
-                        data.second.follow(now, e.hit(), data.combo.hit());
+                        data.second.follow(now, e.hit(), data.combo.hit(), data.combo.hitStart());
                     }
                     if (ServerConfig.newCore()) {
                         touch(player, data, tuning);

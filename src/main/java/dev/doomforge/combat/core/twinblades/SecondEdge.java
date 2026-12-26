@@ -18,16 +18,21 @@ public final class SecondEdge {
     /**
      * One cut of the other blade.
      *
-     * @param hit  the one of the chain it repeats, from 0
-     * @param spec its numbers: no push of its own
+     * @param hit   the one of the chain it repeats, from 0
+     * @param spec  its numbers: no push of its own
+     * @param since when that one began. By now a critical may have taken its place
      */
-    public record Echo(long at, int hit, HitSpec spec) {}
+    public record Echo(long at, int hit, HitSpec spec, long since) {}
 
-    /** A hit of the chain has just made its contact, on somebody or on the air. The critical has no echo. */
-    public void follow(long now, int hit, HitSpec spec) {
+    /**
+     * A hit of the chain has just made its contact, on somebody or on the air. The critical has no echo.
+     *
+     * @param since when it began
+     */
+    public void follow(long now, int hit, HitSpec spec, long since) {
         if (hit == ComboState.CRITICAL) return;
         waiting.add(new Echo(now + DELAY_TICKS, hit,
-                new HitSpec(spec.impactTick(), spec.durationTicks(), spec.damageFraction() * SHARE, 0)));
+                new HitSpec(spec.impactTick(), spec.durationTicks(), spec.damageFraction() * SHARE, 0), since));
     }
 
     /** Those that cut by now, the oldest first. Each is given once. */

@@ -138,6 +138,66 @@ class FormDelayTest {
             }
         }
     }
+    /**
+     * The same with the next strike of the combo, or the next form, already in progress when the news comes. Both sides
+     * wait for what was left of the form that was thrown back, and not for the end of what the player had begun since.
+     */
+    @Test void afterAFormThatBouncedBothWaitTheSame() {
+        int late = 0;
+        for (Form form : List.of(Form.WIND_BLADE, Form.STEEL_CROSS, Form.EDGE_STORM)) {
+            int lasts = FormSpec.of(form).duration();
+            for (int ticks : new int[] {6, 8}) {
+                for (int up = 0; up <= FARTHEST; up++) {
+                    for (int down = 0; down <= FARTHEST; down++) {
+                        for (int lowered : new int[] {3, LAST}) {
+                            TwoSides game = new TwoSides(up, down).daggers(form).guards(-10, lowered).click(0, lasts - 2)
+                                    .turnsBack(FormSpec.of(form).contacts().getLast().tick(), ticks);
+                            if (form == Form.EDGE_STORM) game.streak(-20);
+                            game.play(LAST);
+                            String at = form + ", " + up + " there and " + down + " back: shown " + game.shown + ", played " + game.played;
+                            assertEquals(lasts + ticks, game.serverFree, at);
+                            assertEquals(Math.max(game.serverFree, FormSpec.of(form).contacts().getLast().tick() + up + down), game.clientFree, at);
+                            assertEquals(game.clientStamina, game.serverStamina, at);
+                            if (game.shown.size() > 1) late++;
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(late > 50, "only " + late + " had begun something else by then");
+    }
+    /** The other way round: a slash was thrown back, and the player has cut it with the guard and begun a form since. */
+    @Test void afterASlashThatBouncedAFormBegunSinceAddsNothing() {
+        int late = 0, light = MoveTable.of(WeaponKind.LIGHT, WeaponProfile.defaults(WeaponKind.LIGHT).apply(ComboTuning.defaults()),
+                CriticalTuning.defaults().hit()).spec(Move.CHAIN, 0).hit().durationTicks();
+        for (int up = 0; up <= FARTHEST; up++) {
+            for (int down = 0; down <= FARTHEST; down++) {
+                TwoSides game = new TwoSides(up, down).daggers(Form.STEEL_CROSS).turnsBack(0, 6).click(0).guards(4, LAST).click(light);
+                game.play(LAST);
+                String at = up + " there and " + down + " back: shown " + game.shown + ", played " + game.played;
+                assertEquals(light + 6, game.serverFree, at);
+                assertTrue(game.clientFree <= Math.max(game.serverFree, 3 + up + down), at + ", free at " + game.clientFree);
+                if (game.shown.size() > 1) late++;
+            }
+        }
+        assertTrue(late > 10, "only " + late);
+    }
+    /** So the next click comes out on both on the same tick. */
+    @Test void aClickAfterAFormThatWasParried() {
+        for (int up = 0; up <= FARTHEST; up++) {
+            for (int down = 0; down <= FARTHEST; down++) {
+                for (int next = 10; next <= 15; next++) {
+                    for (int last = Math.max(next, 5 + up + down) + 1; last <= 32; last++) {
+                        TwoSides game = new TwoSides(up, down).daggers(ALL).guards(-10, 3).turnsBack(0, 8).click(0, next, last);
+                        game.play(LAST);
+                        String at = up + " there and " + down + " back, clicks at " + next + " and " + last + ": shown " + game.shown
+                                + ", played " + game.played + ", refused " + game.refused;
+                        assertEquals(game.shown.getLast(), game.played.getLast(), at);
+                    }
+                }
+            }
+        }
+    }
     /** Somebody else has the critical first; the opening of another one is theirs, with a form in between. */
     @Test void aRefusedCriticalWhoseNewsComesDuringAForm() {
         for (int up = 0; up <= FARTHEST; up++) {
@@ -229,17 +289,36 @@ class FormDelayTest {
         }
     }
 
-    private static void fights(int seeds, boolean rich) {
-        int bad = 0, all = 0;
+    /** The same fight with the enemy striking back: often just after the guard goes up, and at any other time. */
+    private static void anyBlow(Random blows, TwoSides g) {
+        for (int t = 0; t < LAST - 12; t++) {
+            if (blows.nextInt(7) == 0) g.guards(t, t + 1 + blows.nextInt(14)).parries(t + blows.nextInt(8), 1 + blows.nextInt(2), 30);
+            if (blows.nextInt(20) == 0) g.parries(t, 1 + blows.nextInt(2), 30);
+        }
+    }
+
+    private enum Blows { NONE, KEEP_THE_STREAK, ALL }
+
+    /** @param known null for the sword, or the forms that the daggers know */
+    private static void fights(boolean rich, Blows blows, Form... known) {
+        int bad = 0, all = 0, parried = 0, stopped = 0, hurt = 0, lost = 0;
         StringBuilder said = new StringBuilder();
-        for (int seed = 0; seed < seeds; seed++) {
+        for (int seed = 0; seed < 300; seed++) {
             for (int up = 0; up <= FARTHEST; up++) {
                 for (int down = 0; down <= FARTHEST; down++) {
-                    TwoSides game = new TwoSides(up, down).daggers(ALL);
+                    TwoSides game = new TwoSides(up, down);
+                    if (known != null) game.daggers(known);
                     anyFight(new Random(seed), game, rich);
+                    if (blows != Blows.NONE) anyBlow(new Random(seed + 7919), game);
+                    if (blows == Blows.KEEP_THE_STREAK) game.keepsStreak();
                     game.play(LAST);
                     all++;
-                    boolean same = game.mistaken.isEmpty() && game.shown.equals(game.played) && game.clientStamina == game.serverStamina;
+                    parried += game.parried;
+                    stopped += game.stopped;
+                    hurt += game.hurt;
+                    if (game.lostStreak > 0) lost++;
+                    boolean same = game.mistaken.isEmpty() && game.clientStamina == game.serverStamina
+                            && (game.shown.equals(game.played) || game.lostStreak > 0) && (up + down > 0 || game.heldAfterParry == 0);
                     if (!same && bad++ < 14) {
                         said.append("\nseed ").append(seed).append(", ").append(up).append(" there and ").append(down).append(" back\n  shown  ")
                                 .append(game.shown).append("\n  played ").append(game.played).append("\n  landed ").append(game.landed)
@@ -248,12 +327,30 @@ class FormDelayTest {
                 }
             }
         }
+        String blown = parried + " parried, " + stopped + " stopped, " + hurt + " hurt, " + lost + " lost the streak unheard";
         assertEquals(0, bad, "of " + all + said);
+        if (blows != Blows.NONE) assertTrue(Math.min(parried, Math.min(stopped, hurt)) > all / 2, blown);
+        if (blows != Blows.ALL) assertEquals(0, lost, blown);
     }
 
     private static String name(String strike) { return strike.replaceAll(" at .*", ""); }
 
-    @Test void anyFightIsTheSameOnBothSides() { fights(300, false); }
+    @Test void anyFightIsTheSameOnBothSides() { fights(false, Blows.NONE, ALL); }
 
-    @Test void soItIsWithSpellsAndBolts() { fights(300, true); }
+    @Test void soItIsWithSpellsAndBolts() { fights(true, Blows.NONE, ALL); }
+
+    /** Every blow is judged on the server, and the news of a parry finds the player already doing something else. */
+    @Test void soItIsWithParriesThatComeAndParriesThatFail() { fights(false, Blows.KEEP_THE_STREAK, ALL); }
+
+    @Test void soItIsWithParriesSpellsAndBolts() { fights(true, Blows.KEEP_THE_STREAK, ALL); }
+
+    @Test void soItIsWithParriesForWhoeverKnowsNoForm() { fights(true, Blows.KEEP_THE_STREAK); }
+
+    @Test void soItIsWithParriesAndTheSword() { fights(true, Blows.KEEP_THE_STREAK, (Form[]) null); }
+
+    /** A blow that hurts takes the streak, and a critical asked for before hearing of it is refused. Nothing else differs. */
+    @Test void onlyAStreakLostUnheardMakesThemDiffer() {
+        fights(true, Blows.ALL, ALL);
+        fights(true, Blows.ALL, (Form[]) null);
+    }
 }

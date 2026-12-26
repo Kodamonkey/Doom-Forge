@@ -11,10 +11,12 @@ import net.minecraft.resources.ResourceLocation;
  * Server to client: how a blow on this player's guard, or this player's own blow on another's, turned out.
  *
  * @param seq the press that started the player's hit that was stopped, or {@link ComboState#NO_PRESS}. The news may
- *            arrive when the client is already in the next hit
- * @param by  id of whoever was parried or dodged, or -1
+ *            arrive when the client is already in the next hit. For a parry with the new core, the last strike or form
+ *            that had begun on the server by then
+ * @param by    id of whoever was parried or dodged, or -1
+ * @param parry with the new core, the number of the parry, which the client answers with {@link ParryHeardPayload}
  */
-public record GuardOutcomePayload(Outcome outcome, int ticks, int seq, int by) implements CustomPacketPayload {
+public record GuardOutcomePayload(Outcome outcome, int ticks, int seq, int by, int parry) implements CustomPacketPayload {
     public enum Outcome {
         BLOCKED,
         PARRIED,
@@ -30,6 +32,10 @@ public record GuardOutcomePayload(Outcome outcome, int ticks, int seq, int by) i
         DODGED
     }
 
+    public GuardOutcomePayload(Outcome outcome, int ticks, int seq, int by) {
+        this(outcome, ticks, seq, by, 0);
+    }
+
     public GuardOutcomePayload(Outcome outcome, int ticks, int seq) {
         this(outcome, ticks, seq, -1);
     }
@@ -43,9 +49,10 @@ public record GuardOutcomePayload(Outcome outcome, int ticks, int seq, int by) i
                 buf.writeVarInt(p.ticks);
                 buf.writeVarInt(p.seq);
                 buf.writeVarInt(p.by);
+                buf.writeVarInt(p.parry);
             },
             buf -> new GuardOutcomePayload(buf.readEnum(Outcome.class), buf.readVarInt(), buf.readVarInt(),
-                    buf.readVarInt()));
+                    buf.readVarInt(), buf.readVarInt()));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

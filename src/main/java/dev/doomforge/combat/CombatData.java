@@ -10,6 +10,7 @@ import dev.doomforge.combat.core.SpentStreak;
 import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.Toll;
+import dev.doomforge.combat.core.UnheardParries;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.combat.core.twinblades.Form;
 import dev.doomforge.combat.core.twinblades.FormRun;
@@ -26,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 public final class CombatData {
     private static final long LONG_AGO = Long.MIN_VALUE / 2;
     /** The most that is left to wait after a form that was cut. */
-    private static final int FORM_DEBT_TICKS = 10;
+    public static final int FORM_DEBT_TICKS = 10;
 
     public final ComboState combo = new ComboState();
     public final GuardState guard = new GuardState();
@@ -87,6 +88,9 @@ public final class CombatData {
     public long defendedAt = LONG_AGO;
     public int defendedBy = -1;
 
+    /** Server only, with the new core: what a parry gives waits here until the player knows of it. */
+    public final UnheardParries unheard = new UnheardParries();
+
     /** @param covered the guard was up when it was asked for */
     public record Asked(Form form, int seq, boolean covered, long at) {}
 
@@ -102,6 +106,17 @@ public final class CombatData {
     public void defended(long now, int by) {
         defendedAt = now;
         defendedBy = by;
+    }
+
+    /** The number of the last strike or form that has begun on this side. */
+    public int lastBegun() {
+        return Math.max(combo.activeSeq(), form.seq());
+    }
+
+    /** Server only, with the new core: see {@link UnheardParries#heard}. The counter still counts from the blow. */
+    public void heardOfParry(int number, long now) {
+        unheard.heard(number, now, lastBegun(), combo).filter(parry -> parry.at() >= defendedAt)
+                .ifPresent(parry -> defended(parry.at(), parry.by()));
     }
 
     public void forgetDefence() {

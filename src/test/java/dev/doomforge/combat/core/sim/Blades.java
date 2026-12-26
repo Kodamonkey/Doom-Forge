@@ -141,7 +141,7 @@ final class Blades {
 
     /** A hit of the chain has made its contact. */
     void follows(int hit, HitSpec spec) {
-        if (sim.weapon.doubled()) second.follow(sim.now, hit, spec);
+        if (sim.weapon.doubled()) second.follow(sim.now, hit, spec, sim.now - spec.impactTick());
     }
 
     void cancelEcho() { second.cancel(); }

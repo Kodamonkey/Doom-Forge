@@ -15,13 +15,17 @@ import dev.doomforge.combat.core.CutMatrix.Action;
 import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.GuardTuning;
 import dev.doomforge.combat.core.ImpactKind;
+import dev.doomforge.combat.core.UnheardParries;
 import dev.doomforge.combat.core.UseOrder;
 import dev.doomforge.combat.net.GuardOutcomePayload;
 import dev.doomforge.combat.net.GuardPayload;
+import dev.doomforge.combat.net.ParryHeardPayload;
 import dev.doomforge.config.GuardConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.sorcery.client.ClientSorcery;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
@@ -64,6 +68,8 @@ public final class ClientGuard {
     private static boolean toldDown;
     /** A parried hit keeps the player in place until then. */
     private static long heldUntil;
+    /** With the new core: parries that the server has told of since the last tick. */
+    private static final List<GuardOutcomePayload> parries = new ArrayList<>();
 
     private ClientGuard() {
     }
@@ -210,6 +216,18 @@ public final class ClientGuard {
         }
     }
 
+    /**
+     * With the new core, once per tick before the clicks are looked at: the hands are free, and the server is told right
+     * before what they do with it. Told as soon as the news comes, the answer could get there a tick before the strike.
+     */
+    static void hearParries(CombatData data, long now) {
+        for (GuardOutcomePayload news : parries) {
+            UnheardParries.frees(now, news.seq(), data.lastBegun(), data.combo);
+            PacketDistributor.sendToServer(new ParryHeardPayload(news.parry()));
+        }
+        parries.clear();
+    }
+
     /** Network handler. Runs on the main thread, on a client only. */
     public static void onOutcome(GuardOutcomePayload payload) {
         LocalPlayer player = Minecraft.getInstance().player;
@@ -219,6 +237,9 @@ public final class ClientGuard {
         CombatData data = CombatAttachments.data(player);
         long now = AnimClock.ticks();
         GuardPose.Stage screen = screen(player);
+        if (payload.outcome() != GuardOutcomePayload.Outcome.PARRIED) {
+            hearParries(data, now); // In the order in which they happened.
+        }
         switch (payload.outcome()) {
             case BLOCKED -> data.pose.moment(now, GuardPose.Moment.BLOCK, data.seenKind, screen);
             case PARRIED -> {
@@ -226,7 +247,7 @@ public final class ClientGuard {
                 data.guard.markParried();
                 data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, screen);
                 if (ServerConfig.newCore()) {
-                    data.combo.parried(now);
+                    parries.add(payload);
                     Impact.landed(ImpactKind.PARRY, player.level().getEntity(payload.by()));
                 }
             }
@@ -242,11 +263,11 @@ public final class ClientGuard {
                 PlayerAnimations.play(player.getId(), CombatClips.REELING, false);
             }
             case BOUNCED -> {
-                data.combo.interrupt(now, payload.ticks() + ClientForms.thrownBack(data, now), payload.seq());
+                ClientForms.thrownBack(data, now, payload.ticks(), payload.seq());
                 PlayerAnimations.play(player.getId(), CombatClips.BOUNCE, false);
             }
             case CUT -> {
-                data.combo.interrupt(now, payload.ticks() + ClientForms.thrownBack(data, now), payload.seq());
+                ClientForms.thrownBack(data, now, payload.ticks(), payload.seq());
                 data.guard.breakFor(now, payload.ticks());
                 heldUntil = now + payload.ticks();
                 data.pose.forget(screen);
@@ -263,5 +284,6 @@ public final class ClientGuard {
         wasBusy = false;
         toldDown = false;
         heldUntil = 0;
+        parries.clear();
     }
 }

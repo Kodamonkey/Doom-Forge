@@ -1,5 +1,6 @@
 package dev.doomforge.combat.core.twinblades;
 
+import dev.doomforge.combat.core.ComboState;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,9 +12,14 @@ public final class FormRun {
     private boolean active;
     private Form form;
     private long start;
+    /** Ticks that this side goes behind the player's own. */
+    private int behind;
     private int seq;
     /** The first cut that has not come yet. */
     private int next;
+    /** The form before that one, and when it was over or would have been. */
+    private int previousSeq;
+    private long previousEnd;
 
     /** One of its cuts, from 0, or {@link #END}. */
     public record Step(int contact) {
@@ -22,11 +28,23 @@ public final class FormRun {
 
     /** @param seq the press that asked for it, so that a refusal can name it */
     public void start(long now, Form form, int seq) {
+        previousSeq = this.seq;
+        previousEnd = this.form == null ? now : end();
         this.form = form;
         this.seq = seq;
         start = now;
+        behind = 0;
         next = 0;
         active = true;
+    }
+
+    /**
+     * The same for the server, which goes one tick behind whoever goes through an enemy: they tell where they are at the
+     * end of each tick. The form lasts as long as on their own side all the same, and what is left of it counts from there.
+     */
+    public void startBehind(long now, Form form, int seq) {
+        start(now + 1, form, seq);
+        behind = 1;
     }
 
     public boolean active() { return active; }
@@ -91,8 +109,16 @@ public final class FormRun {
         return steps.stream().filter(step -> !step.ended()).toList();
     }
 
-    /** Ticks until its end; 0 if there is none. */
-    public int left(long now) { return active ? (int) Math.max(0, start + FormSpec.of(form).duration() - now) : 0; }
+    /** Ticks until its end, by the count of the player's own side; 0 if there is none. */
+    public int left(long now) { return active ? (int) Math.max(0, end() - now) : 0; }
+
+    /** The form that {@code seq} asked for is this one or the one before, so {@link #endOf} knows it. */
+    public boolean knows(int seq) { return seq != ComboState.NO_PRESS && (seq == this.seq || seq == previousSeq); }
+
+    /** When that one was over, or would have been if nothing had cut it. */
+    public long endOf(int seq) { return seq == this.seq ? end() : previousEnd; }
+
+    private long end() { return start - behind + FormSpec.of(form).duration(); }
 
     /** Whether this little of it is left, or nothing: what the player's own side has begun after it may take its place. */
     public boolean nearlyOver(long now, int early) { return left(now) <= early; }

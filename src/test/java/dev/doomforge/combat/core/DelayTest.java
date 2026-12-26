@@ -135,6 +135,42 @@ class DelayTest {
         everywhere(g -> g.click(0).air(5, 24).click(25), g -> plays(g, "CHAIN 0 at 0", "CHAIN 0 at 25"));
     }
 
+    // A parry, which only the server sees.
+
+    /** A slash cut by the guard at 1 owes until 8. The click waits, and comes out as soon as the player knows of the parry. */
+    @Test void aParryLetsTheHeldClickOutAtOnce() {
+        for (int up = 0; up <= FARTHEST; up++) {
+            for (int down = 0; down <= FARTHEST; down++) {
+                TwoSides game = new TwoSides(up, down).aims(2).rival(2, 9).click(0).guard(1).parries(2, 1, 30).click(2);
+                game.play(LAST);
+                String at = up + " there and " + down + " back";
+                int knows = 2 + up + Math.max(1, down); // It moves before the server in each tick.
+                assertEquals(List.of("CHAIN 0 at 0", "CHAIN 0 at " + Math.min(8, knows)), game.shown, at);
+                assertEquals(game.shown, game.played, at);
+            }
+        }
+    }
+    @Test void andTheNextOneAfterwards() {
+        for (int click = 2; click <= 14; click++) {
+            int at = click;
+            everywhere(g -> g.aims(2).rival(2, 9).click(0).guard(1).parries(3, 1, 30).click(at), g -> assertEquals(2, g.played.size()));
+            everywhere(g -> g.click(0).guard(1).parries(3, 1, 30).click(at), g -> assertEquals(g.clientStamina, g.serverStamina));
+        }
+    }
+    /** It strikes again and covers itself again before it knows. What that slash owes, it owes. */
+    @Test void aSlashBegunBeforeHearingOfItOwesItsOwn() {
+        everywhere(g -> g.aims(2).rival(2, 9).guard(-1).parries(0, 1, 30).click(1).guard(2).click(4), g -> assertEquals(2, g.played.size()));
+        TwoSides far = new TwoSides(6, 6).aims(2).rival(2, 9).guard(-1).parries(0, 1, 30).click(1).guard(2).click(4);
+        far.play(LAST);
+        assertEquals(List.of("CHAIN 0 at 1", "CHAIN 0 at 9"), far.played);
+    }
+    @Test void aHeldClickAndAParryUnevenly() {
+        for (int blow = 2; blow <= 6; blow++) {
+            int at = blow;
+            unevenly(g -> g.aims(2).rival(2, 9).click(0).guard(1).parries(at, 1, 30).click(4, 14), g -> { });
+        }
+    }
+
     // What arrives sooner or later than what was sent before it.
 
     /** The server forgives two ticks, and no more. */
@@ -312,6 +348,21 @@ class DelayTest {
         TwoSides game = new TwoSides(0, 0).opens(-20, 1, 100);
         skipsNoRecovery(4, game, (t, last) -> game.claimsCritical(t, last + 1, last, 1).claimsGuard(t));
         assertEquals(List.of(), game.spent);
+    }
+    /** It keeps the parry in its pocket until it owes something. */
+    @Test void aParryHeardOfLaterForgivesNoRecovery() {
+        for (int told = 5; told <= 9; told++) {
+            TwoSides game = new TwoSides(0, 0).silent().guard(-1).parries(0, 1, 60);
+            game.claimsPress(1, 10).claimsGuard(5).claimsHeard(told, 1).claimsPress(told, 20).play(LAST);
+            assertEquals(1, game.parried);
+            assertEquals(List.of("CHAIN 0 at 4", "CHAIN 0 at 12"), game.landed, "told at " + told);
+        }
+    }
+    /** Nor is one that never was, or that has been heard of. */
+    @Test void norDoesAParryThatNobodyMade() {
+        TwoSides game = new TwoSides(0, 0).guard(-1).parries(0, 1, 60);
+        game.claimsPress(1, 10).claimsGuard(5).claimsHeard(5, 1).claimsHeard(5, 2).claimsHeard(5, -1).claimsPress(5, 20).play(LAST);
+        assertEquals(List.of("CHAIN 0 at 4", "CHAIN 0 at 12"), game.landed);
     }
     /** It earns one, and with another request says that it was for nobody. */
     @Test void norDoesOneWhoseRivalIsTakenBack() {

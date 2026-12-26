@@ -24,6 +24,7 @@ import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.combat.net.GuardOutcomePayload;
+import dev.doomforge.combat.net.ParryHeardPayload;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.mobility.MobilityAttachments;
@@ -114,6 +115,13 @@ public final class ServerCombat {
         }
     }
 
+    /** Network entry point, with the new core: the player's own side knows of a parry, and what it gives counts from now. */
+    public static void onParryHeard(ServerPlayer player, ParryHeardPayload payload) {
+        CombatData data = CombatAttachments.data(player);
+        applyCuts(player, data);
+        data.heardOfParry(payload.parry(), player.level().getGameTime());
+    }
+
     /**
      * With the new core: something stopped this player for longer than the slack, and their own side does not know it
      * yet. When it does it takes its critical back, so that one is not kept for later.
@@ -133,7 +141,8 @@ public final class ServerCombat {
         if (!parried && data.form.active() && !data.form.bounces()) {
             return; // The small cuts of a storm go on over a guard.
         }
-        int seq = data.combo.active() ? data.combo.activeSeq() : ComboState.NO_PRESS;
+        int seq = data.combo.active() ? data.combo.activeSeq()
+                : ServerConfig.newCore() && data.form.active() ? data.form.seq() : ComboState.NO_PRESS;
         int debt = data.formDebt(now);
         data.turnedBack = true;
         data.form.stop();
@@ -204,7 +213,7 @@ public final class ServerCombat {
                     if (!land(player, data, tuning, now).turnedBack()) {
                         Trophies.swung(player, e.move().likeHit(e.hit()));
                         if (Forms.doubled(player, data, e.move())) {
-                            data.second.follow(now, e.hit(), data.combo.hit());
+                            data.second.follow(now, e.hit(), data.combo.hit(), data.combo.hitStart());
                             data.secondOf = data.combo.spec();
                         }
                     }

@@ -16,6 +16,7 @@ import dev.doomforge.combat.core.twinblades.FormRun;
 import dev.doomforge.combat.core.twinblades.FormSpec;
 import dev.doomforge.combat.net.FormPayload;
 import dev.doomforge.config.GuardConfig;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.ClientMobility;
 import dev.doomforge.sorcery.client.ClientSorcery;
@@ -205,12 +206,20 @@ public final class ClientForms {
         }
     }
 
-    /** Somebody threw it back. Returns what the next strike has to wait besides. */
-    static int thrownBack(CombatData data, long now) {
+    /**
+     * Somebody threw back the form or the hit that the press {@code seq} started. Whatever is in progress by now stops,
+     * and the next strike waits {@code ticks} more than what was left of the one that was thrown back.
+     */
+    static void thrownBack(CombatData data, long now, int ticks, int seq) {
         int debt = data.formDebt(now);
         data.form.stop();
         data.second.cancel();
-        return debt;
+        if (data.form.knows(seq)) {
+            data.combo.interruptAfter(Math.min(data.form.endOf(seq), now + CombatData.FORM_DEBT_TICKS), ticks);
+        } else {
+            // With the new core the server names the form that it stops: this one never began there.
+            data.combo.interrupt(now, ServerConfig.newCore() ? ticks : ticks + debt, seq);
+        }
     }
 
     /** The form moves the player and not the keys. */

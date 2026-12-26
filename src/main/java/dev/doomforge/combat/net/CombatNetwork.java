@@ -41,6 +41,12 @@ public final class CombatNetwork {
                         ServerGuard.onButton(player, payload);
                     }
                 });
+        registrar.playToServer(ParryHeardPayload.TYPE, ParryHeardPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        ServerCombat.onParryHeard(player, payload);
+                    }
+                });
         registrar.playToServer(PlungeEndPayload.TYPE, PlungeEndPayload.STREAM_CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) {

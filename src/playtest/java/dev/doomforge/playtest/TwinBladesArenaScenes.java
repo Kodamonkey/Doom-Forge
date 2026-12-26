@@ -1,5 +1,6 @@
 package dev.doomforge.playtest;
 
+import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.core.Move;
@@ -48,7 +49,7 @@ final class TwinBladesArenaScenes {
             all.addAll(List.of(jumpInCrossing(core), refusedNearTheEnd(core)));
         }
         for (int late : new int[] {0, 2, 6}) {
-            all.addAll(List.of(formThenCritical(late), oneStorm(late)));
+            all.addAll(List.of(formThenCritical(late), oneStorm(late), parryCounterCritical(late)));
         }
         return all;
     }
@@ -176,6 +177,32 @@ final class TwinBladesArenaScenes {
         }).at(12, () -> t.tap(keys.keyAttack)).at(16, () -> t.release(keys.keyUse)).at(20, () -> t.tap(keys.keyAttack))
                 .shots(t, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 36).at(59, () ->
                         played(Form.STEEL_CROSS.name(), Move.CRITICAL.name()));
+    }
+
+    /** A parry, the counter as soon as the player knows of it, and the critical on whoever the parry left open. */
+    private Scene parryCounterCritical(int late) {
+        boolean[] did = new boolean[3];
+        return late("parry-counter-critical", late, 70).at(-10, () -> Arrays.fill(did, false)).at(0, () -> t.press(keys.keyUse)).during(1, 40, () -> {
+            forms.on(p -> {
+                if (!did[0] && CombatAttachments.data(p).guard.held()) {
+                    did[0] = true;
+                    p.invulnerableTime = 0;
+                    foe.doHurtTarget(p);
+                }
+            });
+            CombatData data = CombatAttachments.data(t.player());
+            if (!did[1] && data.defendedBy == foe.getId()) {
+                did[1] = true;
+                t.holdLook = false; // The counter turns to the enemy by itself.
+                t.tap(keys.keyAttack);
+            } else if (did[1] && !did[2] && data.form.active() && data.form.form() == Form.COUNTER_EDGE
+                    && data.form.left(AnimClock.ticks()) <= 3) {
+                did[2] = true;
+                t.release(keys.keyUse);
+                t.tap(keys.keyAttack);
+            }
+        }).shots(t, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 34).at(69, () ->
+                played(Form.COUNTER_EDGE.name(), Move.CRITICAL.name()));
     }
 
     /** A dash cuts the storm that took the streak. Until the server says so it still looks full, and it is not. */

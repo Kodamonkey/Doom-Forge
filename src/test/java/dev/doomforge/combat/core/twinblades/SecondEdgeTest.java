@@ -13,7 +13,7 @@ class SecondEdgeTest {
 
     @Test
     void theOtherBladeCutsTwoTicksLaterForAFraction() {
-        edge.follow(100, 1, HIT);
+        edge.follow(100, 1, HIT, 100 - 2);
         assertEquals(List.of(), edge.due(100));
         assertEquals(List.of(), edge.due(101));
         List<SecondEdge.Echo> cuts = edge.due(102);
@@ -26,29 +26,36 @@ class SecondEdgeTest {
 
     @Test
     void theCriticalHasNone() {
-        edge.follow(100, ComboState.CRITICAL, HIT);
+        edge.follow(100, ComboState.CRITICAL, HIT, 100 - 2);
         assertEquals(List.of(), edge.due(110));
     }
 
     @Test
     void whatCutsTheHitCutsItsEcho() {
-        edge.follow(100, 0, HIT);
+        edge.follow(100, 0, HIT, 100 - 2);
         edge.cancel();
         assertEquals(List.of(), edge.due(102));
     }
 
     @Test
     void quickHitsKeepOneEach() {
-        edge.follow(100, 0, HIT);
-        edge.follow(101, 1, HIT);
+        edge.follow(100, 0, HIT, 100 - 2);
+        edge.follow(101, 1, HIT, 101 - 2);
         assertEquals(List.of(0), edge.due(102).stream().map(SecondEdge.Echo::hit).toList());
         assertEquals(List.of(1), edge.due(103).stream().map(SecondEdge.Echo::hit).toList());
     }
 
     @Test
     void aLateTickGivesThemAllInOrder() {
-        edge.follow(100, 0, HIT);
-        edge.follow(101, 1, HIT);
+        edge.follow(100, 0, HIT, 100 - 2);
+        edge.follow(101, 1, HIT, 101 - 2);
         assertEquals(List.of(0, 1), edge.due(120).stream().map(SecondEdge.Echo::hit).toList());
+    }
+
+    /** A critical on somebody open may start between a hit and its echo: whoever reacts to it does so to the hit. */
+    @Test
+    void anEchoBelongsToTheHitItRepeats() {
+        edge.follow(100, 0, HIT, 98);
+        assertEquals(98, edge.due(102).getFirst().since());
     }
 }

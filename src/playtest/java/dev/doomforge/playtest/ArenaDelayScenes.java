@@ -2,6 +2,7 @@ package dev.doomforge.playtest;
 
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.StrikeOrder;
@@ -10,6 +11,7 @@ import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.gear.GearItems;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.MobilityKeys;
 import dev.doomforge.sorcery.SorceryAttachments;
@@ -84,6 +86,9 @@ final class ArenaDelayScenes {
         List<Scene> all = new ArrayList<>();
         for (int late : new int[] {0, 2, 5}) {
             all.addAll(List.of(onceForEach(late), keptTired(late), atTheClosedOne(late), offTheEdge(late), string(late)));
+        }
+        for (int late : new int[] {0, 1, 2, 6}) {
+            all.add(heldAcrossParry(late));
         }
         all.addAll(List.of(boltThenAnother(0), boltThenAnother(2), brokenThenRoll(), falseEdge(), unpaidEdge(), edgeThenCritical(),
                 impatient(false), impatient(true), taken(5), bounced(5)));
@@ -235,6 +240,48 @@ final class ArenaDelayScenes {
                     agree();
                     t.check("with one critical", mine.moves.stream().filter(m -> m == Move.CRITICAL).count() == 1, mine.moves);
                 });
+    }
+
+    /**
+     * A slash that the guard cuts, a click that has to wait for it and a parry in between, which only the server sees. The
+     * click comes out as soon as the player knows, on both sides, and as they know by then that the enemy is open it is a
+     * critical. From too far away the news comes when the slash is over, and the click has come out as one more.
+     */
+    private Scene heldAcrossParry(int late) {
+        boolean[] struck = new boolean[2];
+        long[] knows = new long[1];
+        int[] owed = new int[1];
+        return scene("held-parry", late, 70).at(-9, () -> {
+            t.give(0, new ItemStack(GearItems.VESPERITE_GREATSWORD.get())); // The one that has to wait the longest.
+            ahead = sparring(0, 2);
+            struck[0] = struck[1] = false;
+            knows[0] = Long.MIN_VALUE;
+        }).at(0, click()).at(2, () -> {
+            owed[0] = CombatAttachments.data(t.player()).combo.hit().durationTicks();
+            t.press(keys.keyUse);
+        }).at(late > 2 ? 8 : 3, click()).at(9, () -> t.release(keys.keyUse)).during(2, 30, () -> {
+            t.server(p -> {
+                CombatData data = CombatAttachments.data(p);
+                if (!struck[0] && data.guard.held() && !data.combo.active()) {
+                    struck[0] = true;
+                    p.invulnerableTime = 0;
+                    struck[1] = ahead.doHurtTarget(p);
+                }
+                return null;
+            });
+            CombatData data = CombatAttachments.data(t.player());
+            if (knows[0] == Long.MIN_VALUE && data.defendedBy == ahead.getId()) {
+                knows[0] = data.defendedAt;
+            }
+        }).shots(t, 1, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 22).at(68, () -> {
+            agree();
+            t.check("the blow was parried", struck[0] && !struck[1] && ahead.parried == 1 && knows[0] > Long.MIN_VALUE, ahead.parried);
+            long over = mine.starts.isEmpty() ? 0 : mine.starts.getFirst() + owed[0];
+            t.check("a slash and what the click gives by then",
+                    mine.moves.equals(List.of(Move.CHAIN, knows[0] < over ? Move.CRITICAL : Move.CHAIN)), mine.moves);
+            t.check("which waits for nothing but the news", mine.starts.size() > 1 && mine.starts.get(1) - Math.min(knows[0], over) <= 1,
+                    mine.starts + ", known at " + knows[0] + ", over at " + over);
+        });
     }
 
     /** With a bolt waiting for the edge of a strike, the key of another held spell waits for the bolt. */

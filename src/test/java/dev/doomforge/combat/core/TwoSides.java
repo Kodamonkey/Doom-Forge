@@ -28,7 +28,7 @@ import java.util.TreeMap;
  * comes out is what each one played: with a steady delay it has to be the same, and with an {@link #uneven} one almost.
  */
 final class TwoSides {
-    static final int DASH_TICKS = 6, PARRY_TICKS = 6;
+    static final int DASH_TICKS = 6;
     static final float CRITICAL_COST = 4, LATE = 0.3f;
     static final double REACH = 4.5, SLACK = 2;
     /** Ticks more that a body still looks staggered to the client. */
@@ -37,6 +37,7 @@ final class TwoSides {
     private static final long NEVER = -1000;
     private static final ComboTuning T = ComboTuning.defaults();
     private static final CriticalTuning CRITICAL = CriticalTuning.defaults();
+    private static final GuardTuning GUARD = GuardTuning.defaults().withNewCore();
     private static final MoveTable SWORD = MoveTable.SWORD;
 
     /** One that can be opened. {@code told} is what the client knows of it. */
@@ -66,6 +67,14 @@ final class TwoSides {
     final List<String> mistaken = new ArrayList<>();
     /** Bolts that can still be paid for, and those that left with an edge on the server. */
     int essence = 3, edges;
+    /** Blows that were parried, that the raised guard stopped, and that hurt. */
+    int parried, stopped, hurt;
+    /** Parries that the client heard of and that did not free its hands: they had begun something else meanwhile. */
+    int heldAfterParry;
+    /** After a blow that was thrown back, when each side lets the next one come, by the clock of the client. */
+    long clientFree = NEVER, serverFree = NEVER;
+    /** Criticals and storms that were refused because a blow had taken the streak and the client did not know. */
+    int lostStreak;
 
     private final int up, down;
     /** Ticks more that what is sent in each tick takes, or null. */
@@ -74,6 +83,7 @@ final class TwoSides {
     private long lastUp = NEVER, lastDown = NEVER;
     private boolean bolt;
     private int turnedFrom = Integer.MAX_VALUE, turnedFor;
+    private boolean keepsStreak, silent;
     private final PriorityQueue<Message> toServer = queue(), toClient = queue();
     private final Map<Integer, List<Runnable>> keys = new TreeMap<>(), world = new TreeMap<>();
     private final ComboState client = new ComboState(), server = new ComboState();
@@ -82,14 +92,16 @@ final class TwoSides {
     private final AskedOpenings asked = new AskedOpenings();
     private final SpentStreak spentStreak = new SpentStreak();
     private final StreakState streak = new StreakState();
+    private final UnheardParries unheard = new UnheardParries();
     private int streakShown, sent, seq, openFoe, offset, airTicks, serverAirTicks;
     private long now, lastEnd = -100, openSince;
     private boolean clicked, down_, held, aloft, serverAloft;
     /** The weapon in the hand; and with the daggers, the forms that the player knows. */
     private MoveTable table = SWORD;
     private Set<Form> known = Set.of();
-    private boolean guards, serverGuards;
-    private long keptAt = NEVER, defendedAt = NEVER, serverDefendedAt = NEVER, serverRaisedAt = NEVER;
+    private boolean guards;
+    private final GuardState serverGuard = new GuardState();
+    private long keptAt = NEVER, defendedAt = NEVER, serverDefendedAt = NEVER;
     private int serverAimed = 1;
     /** The guards, dashes and spells that wait for the form in progress to let them out. */
     private final List<Runnable> waiting = new ArrayList<>();
@@ -148,7 +160,7 @@ final class TwoSides {
     TwoSides guards(int from, int to) {
         return guard(from).key(from, () -> guards = true).key(to, () -> {
             guards = false;
-            tell(() -> serverGuards = false);
+            tell(() -> serverGuard.hold(false));
         });
     }
     private void raise() {
@@ -158,28 +170,72 @@ final class TwoSides {
         tell(() -> {
             cutShort();
             server.cutByGuard(now);
-            serverGuards = stays;
-            serverRaisedAt = now;
+            serverGuard.pressPerfect(now, GUARD, true);
+            serverGuard.hold(stays);
         });
     }
     /**
-     * A blow of that one lands on the server, by the clock of the client. With the guard just raised it is parried: they
-     * are open, and the counter is there. Otherwise nothing comes of it.
+     * A blow of that one lands on the server, by the clock of the client. As {@code DefenseListener}: only the server
+     * judges it, by when it heard of the guard, and the player hears of it later. Parried, it opens whoever gave it; if
+     * not it is stopped, or it hurts and the streak is gone.
      */
     TwoSides parries(int t, int id, int ticks) {
         world.computeIfAbsent(t + up, k -> new ArrayList<>()).add(() -> {
-            if (now - serverRaisedAt > PARRY_TICKS || server.active() || serverForm.active()) return;
-            server.parried(now);
-            serverDefendedAt = now;
-            streak.charge(now, CRITICAL);
-            showStreak();
-            answer(() -> {
-                client.parried(now);
-                defendedAt = now;
-            });
-            open(id, ticks);
+            if (serverForm.untouchable(now)) return;
+            updateGuard();
+            Parry how = serverGuard.judge(now, 0, GUARD);
+            if (how != Parry.NONE) {
+                parry(id, ticks, how);
+            } else if (serverGuard.up(now, GUARD)) {
+                stopped++;
+            } else {
+                hurt++;
+                if (keepsStreak) return;
+                streak.lose();
+                showStreak();
+            }
         });
         return this;
+    }
+    /** Being hurt takes no streak away: nothing happens that only the server knows but the parries. */
+    TwoSides keepsStreak() {
+        keepsStreak = true;
+        return this;
+    }
+    /** As {@code ServerGuard.parry} and {@code ClientGuard.onOutcome}. */
+    private void parry(int id, int ticks, Parry how) {
+        parried++;
+        serverGuard.markParried(how);
+        UnheardParries.One one = unheard.add(now, id, started(server, serverForm), server);
+        float stamina = DefenseAward.of(how).stamina();
+        serverStamina += stamina;
+        streak.charge(now, CRITICAL);
+        showStreak();
+        answer(() -> {
+            clientStamina += stamina;
+            UnheardParries.frees(now, one.started(), started(client, clientForm), client);
+            if (client.owes(now)) heldAfterParry++;
+            defendedAt = now;
+            if (!silent) tell(() -> heard(one.number()));
+        });
+        open(id, ticks);
+    }
+    private void heard(int parry) {
+        unheard.heard(parry, now, started(server, serverForm), server).ifPresent(p -> serverDefendedAt = p.at());
+    }
+
+    /** A client that is not ours does not say that it has heard of a parry, or says it when it likes. */
+    TwoSides silent() {
+        silent = true;
+        return this;
+    }
+    TwoSides claimsHeard(int t, int parry) { return key(t, () -> tell(() -> heard(parry))); }
+
+    private static int started(ComboState combo, FormRun form) { return Math.max(combo.activeSeq(), form.seq()); }
+
+    private void updateGuard() {
+        serverGuard.opensKept(now, GUARD, true);
+        serverGuard.update(now, flags(serverFeet), server.active() || serverForm.active(), GUARD);
     }
     /** The key of a bolt goes up: with a hit on its way, it leaves with its edge. */
     TwoSides bolt(int t) { return key(t, () -> { if (client.active() && !client.landed()) bolt = true; else cast(); }); }
@@ -448,19 +504,31 @@ final class TwoSides {
             }
         }
         streak.tick(now, CRITICAL);
+        updateGuard();
     }
 
     private void turnBack() {
-        int number = server.active() ? server.activeSeq() : ComboState.NO_PRESS, ticks = turnedFor;
+        int number = server.active() ? server.activeSeq() : serverForm.active() ? serverForm.seq() : ComboState.NO_PRESS, ticks = turnedFor;
         turnedFrom = Integer.MAX_VALUE;
         int debt = Math.min(serverForm.left(now), 10);
         serverForm.stop();
         server.interrupt(now, ticks + debt);
+        serverFree = freeFrom(server) - up;
         answer(() -> {
-            int owed = Math.min(clientForm.left(now), 10);
             clientForm.stop();
-            client.interrupt(now, ticks + owed, number);
+            if (clientForm.knows(number)) {
+                client.interruptAfter(Math.min(clientForm.endOf(number), now + 10), ticks);
+            } else {
+                client.interrupt(now, ticks, number);
+            }
+            clientFree = freeFrom(client);
         });
+    }
+
+    private long freeFrom(ComboState combo) {
+        long at = now;
+        while (combo.owes(at)) at++;
+        return at;
     }
 
     private void edge() {
@@ -472,24 +540,26 @@ final class TwoSides {
 
     /** As {@code ServerForms}. */
     private void formAsked(Form form, int number) {
-        formAsked = new FormAsked(form, number, serverGuards, now);
+        formAsked = new FormAsked(form, number, serverGuard.held(), now);
         answerForm();
     }
 
     private void answerForm() {
         FormAsked asks = formAsked;
+        if (serverForm.nearlyOver(now, 0)) formOver();
         boolean waits = FormRules.waits(serverForm, server, flags(serverFeet), now);
         if (waits && now - asks.at < T.serverSlackTicks() + 1) return;
         formAsked = null;
         FormSpec spec = FormSpec.of(asks.form);
         FormChoice.Facts facts = formFacts(asks.covered, streak.charged(CRITICAL), serverStamina + LATE, serverDefendedAt, serverAimed);
-        if (waits || !FormChoice.allows(asks.form, facts, T.serverSlackTicks() + Math.min(up + down, 8), 0.5)) {
+        if (waits || !FormChoice.allows(asks.form, facts, T.serverSlackTicks() + Math.min(up + down, 12), 0.5)) {
+            if (!waits && asks.form == Form.EDGE_STORM && !facts.streakFull) lostStreak++;
             refuse(asks.number);
             answer(() -> clientStamina += spec.stamina());
             return;
         }
         serverStamina = Math.max(0, serverStamina - spec.stamina());
-        serverForm.start(spec.crossing() > 0 ? now + 1 : now, asks.form, asks.number);
+        if (spec.crossing() > 0) serverForm.startBehind(now, asks.form, asks.number); else serverForm.start(now, asks.form, asks.number);
         if (asks.form == Form.COUNTER_EDGE) serverDefendedAt = NEVER;
         if (spec.spendsStreak()) {
             streak.lose();
@@ -545,6 +615,7 @@ final class TwoSides {
 
     private void asked(int number, int instead, int foe, long since) {
         if (!serverForm.nearlyOver(now, T.serverSlackTicks() + 1) || server.owes(now + T.serverSlackTicks()) || !earns(foe, since)) {
+            if (!granted(foe, since) && !streak.charged(CRITICAL)) lostStreak++;
             server.withdraw(instead);
             refuse(number);
             giveBack();

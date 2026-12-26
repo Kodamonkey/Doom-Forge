@@ -79,6 +79,7 @@ public final class ComboState {
     /** It is for somebody open: it does not wait for the end of a hit that has landed. */
     private boolean criticalHurries;
     private int criticalSeq;
+    private int stops;
 
     public ComboState() {}
 
@@ -421,7 +422,14 @@ public final class ComboState {
         }
     }
 
+    /** The same about a form, which is over by {@code end}: whatever has started since is cut too. */
+    public void interruptAfter(long end, int extraTicks) { stopAt(end, end, extraTicks); }
+
+    /** How many times something else than the player has made the hands wait: {@link #interrupt}. */
+    int stops() { return stops; }
+
     private void stopAt(long end, long link, int extraTicks) {
+        stops++;
         long until = recoverUntil;
         active = false;
         cancel();

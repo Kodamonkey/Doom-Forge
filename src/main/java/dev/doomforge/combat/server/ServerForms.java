@@ -24,6 +24,7 @@ import dev.doomforge.combat.core.twinblades.SecondEdge;
 import dev.doomforge.combat.net.FormPayload;
 import dev.doomforge.combat.net.GuardOutcomePayload;
 import dev.doomforge.config.GuardConfig;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.mobility.MobilityAttachments;
@@ -64,6 +65,8 @@ public final class ServerForms {
     private static final int MILLIS_PER_TICK = 50;
     /** However far the client is, it is not believed about what happened longer ago than this. */
     private static final int MOST_LATE_TICKS = 8;
+    /** The same with the new core, which is made for 6 ticks each way. */
+    private static final int MOST_LATE_TICKS_NEW_CORE = 12;
     /** A dash or a guard may be heard of this many ticks before its time: what the client saw land before it, lands. */
     private static final int EARLY = 1;
     private static final Toll NO_TOLL = new Toll(0, 0);
@@ -114,6 +117,9 @@ public final class ServerForms {
     /** Lets what was asked for begin, refuses it, or waits a moment for what this side has not seen end yet. */
     private static void answer(ServerPlayer player, CombatData data, long now) {
         CombatData.Asked asked = data.asked;
+        if (ServerConfig.newCore() && data.form.active() && data.form.left(now) == 0) {
+            over(player, data); // On the player's own side it has ended: this one may go a tick behind.
+        }
         Set<ComboFlag> flags = CombatFacts.read(player, ServerCombat.holdingSpell(player, now), now);
         ComboTuning tuning = CombatWeapons.tuning(player);
         boolean waits = FormRules.waits(data.form, data.combo, flags, now);
@@ -129,7 +135,8 @@ public final class ServerForms {
                 e -> e != player && !e.isSpectator())) {
             facts.foeAt = Math.min(facts.foeAt, Forms.away(player, near));
         }
-        int late = tuning.serverSlackTicks() + Math.min(player.connection.latency() / MILLIS_PER_TICK, MOST_LATE_TICKS);
+        int late = tuning.serverSlackTicks() + Math.min(player.connection.latency() / MILLIS_PER_TICK,
+                ServerConfig.newCore() ? MOST_LATE_TICKS_NEW_CORE : MOST_LATE_TICKS);
         if (waits || Forms.stops(flags) || !FormChoice.allows(asked.form(), facts, late, SLACK)
                 || !Stamina.spend(player, FormSpec.of(asked.form()).stamina())) {
             ServerCombat.reject(player, asked.seq());
@@ -142,7 +149,13 @@ public final class ServerForms {
     private static void start(ServerPlayer player, CombatData data, Form form, int seq, long now) {
         FormSpec spec = FormSpec.of(form);
         // Whoever goes through an enemy tells where they are at the end of each tick: this side goes one behind.
-        data.form.start(spec.crossing() > 0 ? now + 1 : now, form, seq);
+        if (spec.crossing() == 0) {
+            data.form.start(now, form, seq);
+        } else if (ServerConfig.newCore()) {
+            data.form.startBehind(now, form, seq);
+        } else {
+            data.form.start(now + 1, form, seq);
+        }
         data.formConnected = false;
         data.formFoe = -1;
         if (form == Form.COUNTER_EDGE) {
@@ -288,7 +301,7 @@ public final class ServerForms {
         }
         HitSpec spec = echo.spec();
         strike(player, data, StrikeTargets.reached(player, data.secondOf, tuning, e -> Blows.isRival(player, e)),
-                new Cut(BlowKind.SECOND_EDGE, echo.hit(), spec.damageFraction(), spec.knockback(), null, data.combo.hitStart(), false),
+                new Cut(BlowKind.SECOND_EDGE, echo.hit(), spec.damageFraction(), spec.knockback(), null, echo.since(), false),
                 false);
     }
 

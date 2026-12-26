@@ -35,6 +35,35 @@ class FormRunTest {
         assertEquals(List.of(4, 7, 10, 13, 16, 19, 22, 25, 28, 32, 40), play(Form.EDGE_STORM));
     }
 
+    /** Its cuts come a tick later than on the player's own side; what is left of it is what they see. */
+    @Test
+    void oneTickBehindItIsOverWithTheirs() {
+        FormRun theirs = new FormRun();
+        theirs.start(T, Form.COUNTER_EDGE, 7);
+        run.startBehind(T, Form.COUNTER_EDGE, 7);
+        assertEquals(T + 1, run.startedAt());
+        int ends = FormSpec.of(Form.COUNTER_EDGE).duration();
+        for (int i = 0; i < ends; i++) {
+            assertEquals(theirs.left(T + i), run.left(T + i));
+            assertEquals(theirs.tick(T + i), run.tick(T + i + 1));
+        }
+        assertTrue(run.nearlyOver(T + ends, 0));
+    }
+
+    /** The news that one was thrown back may come during the next one. */
+    @Test
+    void theOneBeforeIsRemembered() {
+        assertFalse(run.knows(0), "no press at all");
+        run.start(T, Form.STEEL_CROSS, 7);
+        assertTrue(run.knows(7));
+        run.stop();
+        run.start(T + 20, Form.WIND_BLADE, 9);
+        assertTrue(run.knows(7) && run.knows(9));
+        assertFalse(run.knows(8) || run.knows(0));
+        assertEquals(T + 14, run.endOf(7));
+        assertEquals(T + 32, run.endOf(9));
+    }
+
     /** What takes its place may be heard of a little before its end, and by then every cut has landed. */
     @Test
     void givesWayOnlyNearItsEnd() {

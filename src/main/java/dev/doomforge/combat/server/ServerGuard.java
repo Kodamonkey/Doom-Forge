@@ -21,6 +21,7 @@ import dev.doomforge.combat.core.GuardMath;
 import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.GuardTuning;
 import dev.doomforge.combat.core.Parry;
+import dev.doomforge.combat.core.UnheardParries;
 import dev.doomforge.combat.net.GuardOutcomePayload;
 import dev.doomforge.combat.net.GuardOutcomePayload.Outcome;
 import dev.doomforge.combat.net.GuardPayload;
@@ -148,16 +149,20 @@ public final class ServerGuard {
         long now = player.level().getGameTime();
         Parry how = ServerConfig.newCore() ? judge(player, now) : Parry.NONE;
         data.guard.markParried(how);
-        if (how != Parry.NONE) {
-            data.combo.parried(now);
-        }
         data.streak.charge(now, critical(player));
         ServerCombat.showStreak(player);
         data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, onlookers(player));
         LivingEntity attacker = (LivingEntity) source.getEntity();
-        data.defended(now, attacker.getId());
-        PacketDistributor.sendToPlayer(player,
-                new GuardOutcomePayload(Outcome.PARRIED, 0, ComboState.NO_PRESS, attacker.getId()));
+        if (how == Parry.NONE) {
+            data.defended(now, attacker.getId());
+            PacketDistributor.sendToPlayer(player,
+                    new GuardOutcomePayload(Outcome.PARRIED, 0, ComboState.NO_PRESS, attacker.getId()));
+        } else {
+            // The free hands and the counter wait for the player to know, or a click they still hold would come out only here.
+            UnheardParries.One news = data.unheard.add(now, attacker.getId(), data.lastBegun(), data.combo);
+            PacketDistributor.sendToPlayer(player,
+                    new GuardOutcomePayload(Outcome.PARRIED, 0, news.started(), attacker.getId(), news.number()));
+        }
         Blows.showParry(player.serverLevel(), Blows.contact(player, attacker), how);
         int stagger = tuning.staggerTicks() + Trophies.longerStagger(player);
         Stagger.apply(attacker, stagger);
