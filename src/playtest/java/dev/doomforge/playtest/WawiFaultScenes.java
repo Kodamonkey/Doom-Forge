@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.client.Options;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
@@ -76,6 +77,7 @@ final class WawiFaultScenes {
                     oneBehind("golem", core, EntityType.IRON_GOLEM)));
         }
         all.add(earlyCharge(false, Spell.BOLT)); // With the new core it does not take the hands.
+        all.add(screenInCrossing());
         all.add(villagerBefore());
         all.add(friendBefore());
         all.add(breaks("offhand", false, 5, () -> t.tap(keys.keySwapOffhand)));
@@ -137,6 +139,24 @@ final class WawiFaultScenes {
                     t.tap(keys.keyAttack);
                 }).at(7, () -> t.check("the counter begins", forms.form() == Form.COUNTER_EDGE && forms.serverActive(), forms.form()))
                 .shots(t, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18);
+    }
+
+    /** A screen that opens while the player crosses gives up the bolt that they were holding, as it does at any time. */
+    private Scene screenInCrossing() {
+        float[] essence = new float[1];
+        return crossing("screen", true).at(2, () -> t.press(SorceryKeys.BOLT)).at(7, () -> {
+            t.check("the bolt is held", t.server(p -> SorceryAttachments.charge(p).spell()) == Spell.BOLT, "");
+            essence[0] = t.essence();
+            t.mc.setScreen(new InventoryScreen(t.player()));
+        }).at(8, () -> {
+            t.release(SorceryKeys.BOLT);
+            t.mc.setScreen(null);
+        }).at(20, () -> {
+            t.check("no bolt goes out by itself", t.server(p -> SorceryAttachments.state(p).castCount()) == 0 && t.essence() >= essence[0],
+                    essence[0] + " and then " + t.essence());
+            t.check("the cut lands", t.server(p -> foe.getHealth() < foe.getMaxHealth()), "");
+            t.release(keys.keyUse);
+        });
     }
 
     /** A spell asked for while the player crosses waits for the blow, and then goes out. */

@@ -154,7 +154,9 @@ public final class ClientSorcery {
         }
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player != null && ServerConfig.newCore()
+        // Opening a screen or dying gives the spell up, whatever else is going on: a paused game would hold it for good.
+        boolean plays = player != null && mc.screen == null && player.isAlive();
+        if (plays && ServerConfig.newCore()
                 && CombatAttachments.data(player).feet.holds(Action.SPELL, AnimClock.ticks())) {
             // The keys are left alone, and wait for the end of the first ticks of a roll.
             if (held != null) {
@@ -162,7 +164,7 @@ public final class ClientSorcery {
             }
             return;
         }
-        if (player != null && ClientForms.crosses(player)) {
+        if (plays && ClientForms.crosses(player)) {
             covered = held != null; // By a form, as by any strike: only a bolt gets this far, and it does not grow.
             return;
         }
@@ -176,8 +178,8 @@ public final class ClientSorcery {
                 pressed = entry.getKey();
             }
         }
-        if (player == null || mc.screen != null || !player.isAlive()) {
-            // Opening a screen or dying gives the spell up; so does leaving the world (silently).
+        if (!plays) {
+            // So does leaving the world (silently).
             if (held != null) {
                 giveUp(player);
             }
