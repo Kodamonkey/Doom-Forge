@@ -24,7 +24,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** What the new core draws: its three gestures, the pause of an impact and the whistle of the blade. */
 final class ImpactScenes {
@@ -58,7 +57,6 @@ final class ImpactScenes {
         all.add(whistle(false));
         return all;
     }
-
 
     private Scene scene(String name) {
         return new Scene("impact-" + name).at(-10, () -> {

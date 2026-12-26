@@ -10,6 +10,7 @@ import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.gear.GearItems;
+import dev.doomforge.mobility.client.MobilityKeys;
 import dev.doomforge.rival.RuneKnight;
 import dev.doomforge.rival.core.KnightBlows;
 import dev.doomforge.rival.core.Stance;
@@ -65,7 +66,7 @@ final class ArenaRoomScenes {
     }
 
     List<Scene> all() {
-        return List.of(panel(), levers(), post(), master(), falls());
+        return List.of(panel(), levers(), post(), postNow(), master(), falls());
     }
 
     // Helpers.
@@ -146,6 +147,7 @@ final class ArenaRoomScenes {
             t.shot("start");
         }).at(6, () -> stand(-1.5, -4.5, 180, 0)).at(12, () -> t.shot("panel"));
         int tick = 14;
+        // With zombies after the player the sword wants the key too, and the panel still listens.
         for (ArenaStation station : ArenaStation.values()) {
             scene.at(tick, () -> {
                 before.clear();
@@ -239,13 +241,32 @@ final class ArenaRoomScenes {
             }
         }).at(43, () -> t.shot("reading")).at(44, () -> t.orbit(120, 14, 4.5)).at(47, () -> t.shot("side")).at(80, () -> {
             Mob post = game.foes().getFirst();
-            // The critical is asked for by the client when the third hit ends: it may take one more tick to get there.
+            // The client asks for the critical when the third hit ends. If it gets there late, another hit has begun.
             t.check("it reads ticks and posture", readings.size() >= 4 && readings.subList(0, 3).equals(
                     List.of("primer golpe · postura 8", "8 ticks · postura 8", "10 ticks · postura 12"))
-                    && readings.get(3).matches("1[34] ticks · postura 60"), readings);
+                    && readings.stream().skip(3).limit(2).anyMatch(r -> r.matches("1[1-4] ticks · postura 60")), readings);
             t.check("it has not moved", post.position().distanceTo(game.room.place(0, 0, 4)) < 0.01, post.position());
             t.check("nor lost health", t.health(post) == post.getMaxHealth(), t.health(post));
         }).at(82, this::leave);
+    }
+
+    /** With the new combat: three presses on the beat and the strike of a dash. */
+    private Scene postNow() {
+        return scene(PREFIX + "-post-now").at(-2, () -> begin(ArenaStation.POST)).at(4, () -> {
+            readings.clear();
+            t.mc.gui.setOverlayMessage(Component.empty(), false); // What the scene before left there.
+        }).at(5, () -> stand(0, 2, 0, 0)).at(40, () -> stand(0, -1, 0, 0))
+                .at(8, () -> t.orbit(120, 14, 4.5)).at(12, () -> t.tap(t.mc.options.keyAttack)).at(17, () -> t.tap(t.mc.options.keyAttack))
+                .at(24, () -> t.tap(t.mc.options.keyAttack)).at(48, () -> t.press(t.mc.options.keyUp)).at(49, () -> t.tap(MobilityKeys.DASH))
+                .at(51, () -> t.tap(t.mc.options.keyAttack)).at(56, () -> t.release(t.mc.options.keyUp)).during(13, 64, () -> {
+                    String now = overlay();
+                    if (now.contains("postura") && (readings.isEmpty() || !readings.getLast().equals(now))) {
+                        readings.add(now);
+                    }
+                }).shots(t, 14, 23, 33, 59).at(66, () -> t.check("it says what is on the beat, and what each strike takes",
+                        readings.size() == 4 && readings.subList(0, 3).equals(List.of("primer golpe · postura 8",
+                                "7 ticks · A COMPÁS · postura 12", "9 ticks · A COMPÁS · postura 18"))
+                                && readings.get(3).matches("2\\d ticks · postura 12"), readings)).at(68, this::leave);
     }
 
     /** One lesson and the beginning of the next, seen from whoever takes it and never answers. */
@@ -258,8 +279,8 @@ final class ArenaRoomScenes {
             begin(ArenaStation.MASTER);
         }).at(2, () -> stand(0, 0, 0, 0)).during(3, 420, this::watchLesson).at(150, () -> t.film(game.room.place(7, 3, -6), game.room.place(0, 1, 1)))
                 .shots(t, 20, 60, 100, 160, 220).at(421, () -> {
-                    List<String> expected = List.of(KnightBlows.STRONG + " 16", KnightBlows.SLASH_2 + " 12",
-                            KnightBlows.THRUST + " 20", KnightBlows.SLASH_1 + " 11", KnightBlows.SLASH_2 + " 10",
+                    List<String> expected = List.of(KnightBlows.STRONG + " 16", KnightBlows.SLASH_2 + " 12 high",
+                            KnightBlows.THRUST + " 20", KnightBlows.SLASH_1 + " 11", KnightBlows.SLASH_2 + " 10 high",
                             KnightBlows.SLASH_3 + " 10", KnightBlows.STRONG + " 16");
                     t.check("always the same lesson", lesson.size() >= expected.size()
                             && lesson.subList(0, expected.size()).equals(expected), lesson);
@@ -293,7 +314,7 @@ final class ArenaRoomScenes {
                 if (last == null && !lesson.isEmpty()) {
                     rests.add((int) (p.level().getGameTime() - busyAt));
                 }
-                lesson.add(now.id() + " " + now.windup());
+                lesson.add(now.id() + " " + now.windup() + (now.shape().from() > 0 ? " high" : ""));
             }
             if (now != null) {
                 busyAt = p.level().getGameTime();

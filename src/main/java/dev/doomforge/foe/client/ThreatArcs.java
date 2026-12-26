@@ -50,6 +50,8 @@ public final class ThreatArcs {
     private record Threat(LivingEntity by, FoeMove move) {}
 
     private static final List<Threat> THREATS = new ArrayList<>();
+    /** Somebody was about to strike this player when the last tick ended. */
+    private static boolean warned;
 
     private ThreatArcs() {
     }
@@ -60,6 +62,7 @@ public final class ThreatArcs {
     }
 
     static void startTick() {
+        warned = THREATS.stream().anyMatch(threat -> striking(threat, 0));
         THREATS.clear();
     }
 
@@ -70,14 +73,12 @@ public final class ThreatArcs {
         }
     }
 
-    /** Somebody is about to strike this player, in sight or not. */
+    /**
+     * Somebody is about to strike this player, in sight or not. The player moves before most mobs do in each tick, when
+     * those have not been noticed yet: this is what the tick before knew.
+     */
     public static boolean warned() {
-        for (Threat threat : THREATS) {
-            if (striking(threat, 1)) {
-                return true;
-            }
-        }
-        return false;
+        return warned;
     }
 
     private static boolean striking(Threat threat, float partialTick) {

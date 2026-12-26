@@ -6,13 +6,16 @@ import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.Parry;
+import dev.doomforge.combat.net.GuardPayload;
 import dev.doomforge.combat.server.DefenseListener;
+import dev.doomforge.combat.server.ServerGuard;
 import dev.doomforge.config.GuardConfig;
 import dev.doomforge.config.RivalConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.Strikes;
+import dev.doomforge.foe.client.StruckPause;
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.mobility.MobilityAttachments;
@@ -67,9 +70,10 @@ final class ArenaDefenceScenes {
     }
 
     List<Scene> all() {
-        return List.of(highSweep(), parryWindow(), parrySeen(), parryInDash(), criticalSeen(), criticalSteps(), criticalTired(),
-                criticalOnce(), stepWindow(), stepSeen(), stepStrikes(), useOrder(), cast(), castOnTheEdge(), castGivenUp(), cutHit(), cutCritical(),
-                cutParry(), cutDeflected(), off());
+        return List.of(highSweep(), rollsUnder(), parryWindow(), parrySeen(), parryInDash(), parryInDashOnce(),
+                criticalSeen(), criticalSteps(), criticalTired(), criticalOnce(), criticalDash(), criticalRoll(), dashCritical(),
+                criticalBreaks(), stepWindow(), stepSeen(), stepStrikes(), useOrder(), cast(), castOnTheEdge(), castGivenUp(),
+                cutHit(), cutCritical(), cutParry(), cutDeflected(), off());
     }
 
     /** A knight that does only what it is told, and tells what happens in each tick of its blows. */
@@ -252,6 +256,50 @@ final class ArenaDefenceScenes {
         }), 201);
     }
 
+    /** With the keys: the same roll at the same moment of its first slash and of its second. */
+    private Scene rollsUnder() {
+        float[] took = new float[2];
+        boolean[] rolled = new boolean[2];
+        Scene scene = scene("sweep-roll").at(-9, () -> t.orbit(90, 8, 5));
+        for (int i = 0; i < 2; i++) {
+            int me = i;
+            int at = i * 50;
+            boolean[] asked = new boolean[1];
+            scene.at(at, () -> {
+                t.server(p -> {
+                    p.setHealth(20);
+                    p.invulnerableTime = 0;
+                    p.teleportTo(p.serverLevel(), t.x, t.y, t.z, 0, 0);
+                    return null;
+                });
+                doll = doll(2);
+            }).at(at + 8, () -> t.server(p -> Strikes.of(doll).start(
+                    Attack.of(KnightBlows.chain(RivalConfig.knight(), 3).blows().get(1 - me)), p))).during(at + 9, at + 26, () -> {
+                boolean now = t.server(p -> Strikes.of(doll).busy()
+                        && Strikes.of(doll).blow().windup() - Strikes.of(doll).elapsed() <= 2);
+                if (now && !asked[0]) {
+                    asked[0] = true;
+                    t.press(keys.keyUp);
+                    t.tap(keys.keyShift);
+                }
+                rolled[me] |= t.server(p -> p.getBbHeight() == 0.6F);
+            }).at(at + 26, () -> {
+                t.release(keys.keyUp);
+                t.release(keys.keyShift);
+                took[me] = t.server(p -> 20 - p.getHealth());
+                t.server(p -> {
+                    doll.discard();
+                    return null;
+                });
+            }).shots(t, at + 15, at + 17, at + 18, at + 19, at + 20, at + 22);
+        }
+        return ends(scene.at(90, () -> {
+            t.check("it rolled both times", rolled[0] && rolled[1], rolled[0] + " " + rolled[1]);
+            t.check("a roll goes under the second slash", took[0] == 0, took[0]);
+            t.check("and not under the first", took[1] > 0, took[1]);
+        }), 91);
+    }
+
     // Parry.
 
     /** On the server alone: a press so many ticks ago and a real blow. */
@@ -305,6 +353,13 @@ final class ArenaDefenceScenes {
         }), 20);
     }
 
+    /** What has just been struck is drawn a moment late. */
+    private boolean struckLate;
+
+    private void watchPause(LivingEntity who) {
+        struckLate |= t.mc.level.getEntity(who.getId()) instanceof LivingEntity e && StruckPause.partial(e, 0) < 0;
+    }
+
     private Scene parrySeen() {
         return ends(scene("parry").at(-9, () -> {
             t.orbit(150, 10, 3.6);
@@ -317,9 +372,10 @@ final class ArenaDefenceScenes {
             boolean hurt = blow(rival);
             Parry how = t.server(p -> CombatAttachments.data(p).guard.lastParry());
             t.check("a real press parries perfectly", !hurt && how == Parry.PERFECT, how);
-        }).shots(t, 1, 2, 3, 4, 5, 7, 10, 14).at(6, () -> {
+        }).at(-1, () -> struckLate = false).during(2, 5, () -> watchPause(rival)).shots(t, 1, 2, 3, 4, 5, 7, 10, 14).at(6, () -> {
             t.check("it is seen and heard, and the streak is full", playing().endsWith("_parry") && streak() == 3
                     && t.heard(CombatSounds.PERFECT_PARRY.get(1).sound()), playing() + " " + streak());
+            t.check("and the rival stops for a moment", struckLate, struckLate);
             t.check("the client sees the opening", t.mc.level.getEntity(rival.getId()) instanceof LivingEntity e
                     && FoeMove.of(e) != null && FoeMove.of(e).open(), "");
         }).at(16, () -> t.release(keys.keyUse)), 18);
@@ -334,7 +390,35 @@ final class ArenaDefenceScenes {
             boolean shielded = t.server(p -> MobilityAttachments.state(p).invulnerableAt(p.level().getGameTime()));
             t.check("the parry is there in the tick after the click, inside the dash", first.equals("PARRY"), first);
             t.check("and it has ended the protection of the dash", !shielded, shielded);
+            t.check("a real blow is parried there", !blow(rival) && rival.parried == 1, rival.parried);
         }).shots(t, 1, 3, 4, 5, 6, 8).at(12, () -> t.release(keys.keyUse)), 14);
+    }
+
+    /** On the server, where the ticks are exact: a dash that would be a perfect step, and the parry on top of it. */
+    private Scene parryInDashOnce() {
+        return ends(scene("dash-parry-once").at(0, () -> {
+            t.server(p -> {
+                tire(p);
+                return null;
+            });
+            doll = doll(2);
+        }).at(6, () -> t.server(p -> {
+            Attack jab = KnightBlows.jab(RivalConfig.knight());
+            doll.eachTick = elapsed -> {
+                if (elapsed == jab.firstImpact() - 3) {
+                    before = Stamina.state(p).amount();
+                    ServerMobility.request(p, MobilityMove.DASH, new Dir(0, -1), MobilityAttachments.state(p).flight());
+                } else if (elapsed == jab.firstImpact() - 1) {
+                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.PRESS));
+                }
+            };
+            postureBefore = postureOf(doll);
+            return Strikes.of(doll).start(jab, p);
+        })).at(18, () -> {
+            float cost = ServerConfig.tuning().cost(MobilityMove.DASH);
+            expect("a parry inside a dash pays as a parry and not as a perfect step too",
+                    "health 20.0, streak 3, stamina " + (3 - cost) + ", posture 42.0, open 30");
+        }), 20);
     }
 
     // The direct critical.
@@ -378,7 +462,8 @@ final class ArenaDefenceScenes {
         }).at(3, () -> t.release(keys.keyUse)).at(7, () -> {
             from = t.player().position();
             click();
-        }).during(7, 26, this::watchCritical).during(8, 26, () -> {
+            struckLate = false;
+        }).during(12, 18, () -> watchPause(doll)).during(7, 26, this::watchCritical).during(8, 26, () -> {
             if (doll.hurtAt > 0 && seen[1] == 0) {
                 seen[1] = t.server(p -> doll.hurtAt - CombatAttachments.data(p).combo.hitStart());
                 seen[2] = t.server(p -> postureOf(doll));
@@ -387,6 +472,7 @@ final class ArenaDefenceScenes {
         }).at(27, () -> {
             t.check("one click gives the critical in the same tick", startedAfter == 0, startedAfter);
             t.check("it lands in 6 ticks", landedAfter == 6, landedAfter);
+            t.check("and stops its rival for a moment", struckLate, struckLate);
             t.check("on the server too", seen[1] == 6, seen[1]);
             t.check("it takes 15 of posture", near(seen[0] - seen[2], 15), seen[0] + " to " + seen[2]);
             t.check("the streak is empty", seen[3] == 1 && streak() == 0, seen[3] - 1);
@@ -433,6 +519,75 @@ final class ArenaDefenceScenes {
                             && moves.get(1) != null && moves.get(1) != Move.CRITICAL, moves);
                     t.check("though it is still staggered", t.server(p -> Stagger.active(rival)), "");
                 }), 40);
+    }
+
+    /** Somebody open so far away, and a click on them in tick 3. */
+    private Scene onOpen(String name, double away) {
+        return scene(name).at(-9, () -> {
+            t.orbit(180, 14, 6);
+            rival = t.server(p -> sparring(p, away));
+        }).at(0, () -> opens(rival)).at(2, () -> from = t.player().position());
+    }
+
+    private double wentAside() {
+        return Math.abs(t.player().getX() - from.x);
+    }
+
+    private double gap() {
+        return rival.getBoundingBox().minZ - t.player().getZ();
+    }
+
+    /** A dash out of the critical goes its whole way: nothing pulls it back to the rival. */
+    private Scene criticalDash() {
+        return ends(onOpen("critical-dash", 4.4).at(3, this::click).at(5, () -> t.press(keys.keyRight))
+                .at(6, () -> t.tap(MobilityKeys.DASH)).at(7, () -> t.check("the dash cuts the critical", !mine().combo.active(), playing()))
+                .at(8, () -> t.release(keys.keyRight)).shots(t, 4, 6, 7, 8, 10, 12).at(15, () -> {
+                    t.check("and goes as far as any", wentAside() > 4.3 && wentAside() < 5.6, wentAside());
+                    t.check("with nobody struck", rival.asked.isEmpty(), rival.asked);
+                }), 17);
+    }
+
+    /** A roll asked for in the middle of it waits for the contact, and is whole. */
+    private Scene criticalRoll() {
+        return ends(onOpen("critical-roll", 4.4).at(3, this::click).at(6, () -> t.press(keys.keyRight))
+                .at(6, () -> t.tap(keys.keyShift)).at(12, () -> t.release(keys.keyRight)).shots(t, 4, 7, 9, 10, 11, 12, 14)
+                .at(18, () -> {
+                    t.check("the critical has struck", rival.asked.equals(List.of("CRITICAL NORMAL 0")), rival.asked);
+                    t.check("and the roll goes as far as any", wentAside() > 2.4 && wentAside() < 3.1, wentAside());
+                }), 20);
+    }
+
+    /** A dash towards somebody open and a click: it stops before them, not beyond. */
+    private Scene dashCritical() {
+        double[] nearest = {9};
+        return ends(onOpen("dash-critical", 5).at(2, () -> t.press(keys.keyUp)).at(3, () -> t.tap(MobilityKeys.DASH))
+                .at(5, this::click).during(4, 20, () -> nearest[0] = Math.min(nearest[0], gap())).at(6, () -> t.release(keys.keyUp))
+                .shots(t, 4, 6, 8, 10, 12, 13, 14, 16).at(22, () -> {
+                    t.check("the critical has struck", rival.asked.equals(List.of("CRITICAL NORMAL 0")), rival.asked);
+                    t.check("and it has kept its distance", nearest[0] > 0.8 && nearest[0] < 1.3, nearest[0]);
+                }), 24);
+    }
+
+    /** The blow that breaks a posture lets the critical out at once: here the second, on the beat. */
+    private Scene criticalBreaks() {
+        List<String> began = new ArrayList<>();
+        long[] seen = {-1};
+        return ends(scene("critical-breaks").at(-9, () -> {
+            t.orbit(130, 10, 4.2);
+            doll = doll(1.8);
+        }).at(-6, () -> t.server(p -> {
+            doll.onStepped(p, 97);
+            return null;
+        })).at(0, this::click).at(5, () -> t.tap(keys.keyAttack)).at(11, () -> t.tap(keys.keyAttack)).during(1, 24, () -> {
+            if (mine().combo.active() && mine().combo.hitStart() != seen[0]) {
+                began.add(mine().combo.move() + " " + (seen[0] < 0 ? 0 : mine().combo.hitStart() - seen[0]));
+                seen[0] = mine().combo.hitStart();
+            }
+        }).shots(t, 3, 5, 9, 11, 12, 14, 16, 18, 20).at(25, () -> {
+            t.check("chain, chain on the beat, and the critical without waiting for its end", began.size() == 3
+                    && began.subList(0, 2).equals(List.of("CHAIN 0", "CHAIN 7")) && began.get(2).matches("CRITICAL [3-6]"), began);
+            t.check("for the server too", t.server(p -> CombatAttachments.data(p).combo.move() == Move.CRITICAL), "");
+        }), 27);
     }
 
     // The perfect step.
@@ -562,11 +717,11 @@ final class ArenaDefenceScenes {
                     }
                     dashed[0]++;
                     t.release(keys.keyDown);
-                    if (dashed[0] == 4) {
+                    if (dashed[0] == 3) {
                         t.check("the dash goes on", MobilityAttachments.state(t.player())
                                 .dashPushActive(t.player().level().getGameTime(), ServerConfig.tuning()), playing());
                         t.tap(keys.keyAttack);
-                    } else if (dashed[0] == 5) {
+                    } else if (dashed[0] == 4) {
                         t.check("and a click strikes at once", mine().combo.active(), playing());
                     }
                     if (dashed[0] <= 12) {

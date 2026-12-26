@@ -116,6 +116,11 @@ final class ArenaRoom {
         return state.hasProperty(LeverBlock.POWERED) && state.getValue(LeverBlock.POWERED);
     }
 
+    /** One of its buttons or levers. */
+    boolean onPanel(BlockPos at) {
+        return at.getZ() == block(0, 0, PANEL).getZ() && at.getY() == block(0, BUTTON_HEIGHT, 0).getY();
+    }
+
     /** What to do, in large letters over the heads of the enemies, and what the panel is, over it. */
     void hang(Component board) {
         letters(place(0, 2.4, FURTHEST + 0.9), 180, 2.4F, board);

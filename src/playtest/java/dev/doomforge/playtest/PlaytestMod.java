@@ -5,6 +5,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
+import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
@@ -29,6 +30,8 @@ public final class PlaytestMod {
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> play.frame());
         NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> play.sound(e));
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles e) -> play.turnCamera(e));
+        // Whoever uses the computer meanwhile moves the real mouse. This sensitivity makes the game multiply it by nothing.
+        NeoForge.EVENT_BUS.addListener((CalculatePlayerTurnEvent e) -> e.setMouseSensitivity(-1.0 / 3));
         // Last: an orbit has the last word over the mod's own camera.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,
                 (CalculateDetachedCameraDistanceEvent e) -> play.placeCamera(e));

@@ -1,5 +1,6 @@
 package dev.doomforge.playtest;
 
+import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.gear.GearItems;
@@ -20,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -40,6 +42,8 @@ final class ArenaGame {
     private ArenaStation station = ArenaStation.EMPTY;
     private List<Mob> foes = List.of();
     private boolean won;
+    /** The guard was up on the last tick. */
+    private boolean guarding;
     /** Whoever falls comes back as somebody new. */
     private ServerPlayer player;
 
@@ -68,6 +72,7 @@ final class ArenaGame {
             player = now;
             begin(station);
         }
+        readGuard();
         readButtons();
         readLevers();
         if (!room.inside().contains(player.position())) {
@@ -77,6 +82,16 @@ final class ArenaGame {
             won = true;
             player.displayClientMessage(ArenaTexts.beaten(), true);
         }
+    }
+
+    /** With an enemy near, the sword takes that key for the guard: on the panel it presses all the same. */
+    private void readGuard() {
+        boolean now = CombatAttachments.data(player).guard.held();
+        if (now && !guarding && player.pick(player.blockInteractionRange(), 1, false) instanceof BlockHitResult hit
+                && room.onPanel(hit.getBlockPos())) {
+            level.getBlockState(hit.getBlockPos()).useWithoutItem(level, player, hit);
+        }
+        guarding = now;
     }
 
     private void readButtons() {

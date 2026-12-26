@@ -528,9 +528,9 @@ final class ArenaMoveScenes {
                     return null;
                 })).at(9, () -> t.release(keys.keyUse)).at(9, click()), () -> {
                     t.check("it was parried", foe.parried == 1, foe.parried);
-                    t.check("after a parry the next hit comes at once", mine.starts.equals(List.of(0L, 9L)), mine.starts);
-                    t.check("and is the second", CombatAttachments.data(t.player()).combo.hitIndex() == 1,
-                            CombatAttachments.data(t.player()).combo.hitIndex());
+                    t.check("after a parry the next strike comes at once", mine.starts.equals(List.of(0L, 9L)), mine.starts);
+                    t.check("and is a critical, for the parry has opened them",
+                            CombatAttachments.data(t.player()).combo.move() == Move.CRITICAL, CombatAttachments.data(t.player()).combo.move());
                 }),
                 cut("bolt-hit", 40, s -> s.at(-8, () -> t.press(SorceryKeys.BOLT)).at(12, click())
                         .at(14, () -> t.release(SorceryKeys.BOLT)).at(12, () -> before = t.essence()).at(14, () -> held = t.essence()), () -> {
