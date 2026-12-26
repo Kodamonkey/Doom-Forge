@@ -12,7 +12,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 
-/** One of the four pages of the forge's screen. Draws between the header and the footer; its buttons may go in the footer. */
+/** One of the pages of the forge's screen. Draws between the header and the footer; its buttons may go in the footer. */
 abstract class ForgeTab {
     protected final ForgeScreen screen;
     protected final List<HoldButton> buttons = new ArrayList<>();

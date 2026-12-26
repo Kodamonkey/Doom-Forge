@@ -25,5 +25,7 @@ public final class ProgressNetwork {
                 (payload, context) -> ClientProgress.onNotice(payload));
         registrar.playToClient(SparkPayload.TYPE, SparkPayload.STREAM_CODEC,
                 (payload, context) -> ClientProgress.onSpark(payload));
+        registrar.playToClient(NextStepPayload.TYPE, NextStepPayload.STREAM_CODEC,
+                (payload, context) -> ClientProgress.onNextStep(payload));
     }
 }

@@ -61,9 +61,9 @@ public record PlayerPath(KnownPlaces places, Set<Hint> told) {
         return new PlayerPath(places, more);
     }
 
-    /** Somebody who needs no advice. */
+    /** Somebody who needs no advice, but may not know that there is a guide. */
     public static PlayerPath veteran() {
-        return new PlayerPath(KnownPlaces.NONE, EnumSet.allOf(Hint.class));
+        return new PlayerPath(KnownPlaces.NONE, EnumSet.complementOf(EnumSet.of(Hint.GUIDE)));
     }
 
     /** Anything that is not understood is left out by itself. */

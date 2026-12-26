@@ -6,6 +6,7 @@ import dev.doomforge.config.ServerConfig;
 import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.grave.Graves;
 import dev.doomforge.path.PlayerPath;
+import dev.doomforge.path.core.Hint;
 import dev.doomforge.progress.PlayerProgress;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.client.ClientProgress;
@@ -243,6 +244,7 @@ final class Playtest {
         all.addAll(new ArenaDefenceScenes(this).all());
         all.addAll(new ArenaRoomScenes(this).all());
         all.addAll(new WawiBodyScenes(this).all());
+        all.addAll(new GuideScenes(this).all()); // Last: its ending turns the Murk golden.
         String seed = System.getProperty("doomforge.playtest.terrain", "");
         terrain = !seed.isBlank();
         for (Scene s : all) {
@@ -425,7 +427,7 @@ final class Playtest {
         p.syncData(SorceryAttachments.STATE);
         p.removeData(Graves.DATA);
         p.removeData(DeepAttachments.DEEDS);
-        p.setData(PlayerPath.DATA, PlayerPath.veteran()); // No advice over the pictures, and no place on the map.
+        p.setData(PlayerPath.DATA, PlayerPath.veteran().with(Hint.GUIDE)); // No advice over the pictures, and no place on the map.
     }
 
     /** The same on the client, for what only it knows. */

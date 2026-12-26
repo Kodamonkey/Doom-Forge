@@ -15,14 +15,14 @@ import net.minecraft.resources.ResourceLocation;
  * Client to server: something chosen in the forge's screen. All of it is a claim that the server checks.
  *
  * @param action null when the wire value was out of range; the server ignores it
- * @param forge  the forge the player is at; not looked at by the creative buttons
+ * @param forge  the forge the player is at; not looked at by the creative buttons nor by the guide
  * @param arg    the ability's ordinal or the slot of the weapon
  * @param target where to travel
  */
 public record ForgeRequestPayload(Action action, BlockPos forge, int arg, Optional<GlobalPos> target)
         implements CustomPacketPayload {
-    /** Sent by ordinal. */
-    public enum Action { LEARN, MELT, TEMPER, TRAVEL, DESCEND, LEARN_ALL, FORGET_ALL }
+    /** Sent by ordinal: only ever append values. */
+    public enum Action { LEARN, MELT, TEMPER, TRAVEL, DESCEND, LEARN_ALL, FORGET_ALL, WHAT_NEXT }
 
     public static final Type<ForgeRequestPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "forge_request"));

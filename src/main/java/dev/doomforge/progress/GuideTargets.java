@@ -1,5 +1,6 @@
 package dev.doomforge.progress;
 
+import dev.doomforge.guide.core.NextStep;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
@@ -18,6 +19,11 @@ public interface GuideTargets {
     /** The same without making the world wait: the answer may come some ticks later, or never if they leave. */
     default void ask(ServerPlayer player, Consumer<Answer> then) {
         then.accept(next(player));
+    }
+
+    /** Only what comes next, for the quick guide: nothing is searched. */
+    default NextStep step(ServerPlayer player) {
+        return NextStep.NO_RUINS;
     }
 
     /**
