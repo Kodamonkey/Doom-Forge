@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class NextStepTest {
     private static NextStep now(ProgressState state, boolean lit, boolean finished, boolean ruins) {
-        return NextStep.of(Road.next(state, lit, finished).goal(), ruins);
+        return NextStep.of(Road.next(state, lit, finished).goal(), ruins, true);
     }
 
     /** From the first minute to what is left after the ending, with the rule of the guide ember. */
@@ -43,5 +43,17 @@ class NextStepTest {
         }
         assertEquals(NextStep.DOOR, now(state, true, false, false));
         assertEquals(NextStep.ECHO, now(state, true, true, false), "the hearts are ruins too");
+    }
+
+    /** Without fog there are no hearts, and the guide ember goes on to the way down. */
+    @Test
+    void sendsNobodyToLookForHeartsWhereThereIsNoMurk() {
+        assertEquals(NextStep.ECHO, NextStep.of(Road.Goal.HEART, true, false));
+        assertEquals(NextStep.HEART, NextStep.of(Road.Goal.HEART, true, true));
+        for (Road.Goal goal : Road.Goal.values()) {
+            if (goal != Road.Goal.HEART) {
+                assertEquals(NextStep.of(goal, true, true), NextStep.of(goal, true, false), goal.name());
+            }
+        }
     }
 }

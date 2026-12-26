@@ -1,6 +1,7 @@
 package dev.doomforge.path;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.config.MurkConfig;
 import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.guide.core.NextStep;
 import dev.doomforge.path.PlaceSearch.Found;
@@ -136,7 +137,12 @@ public final class PathGuide implements GuideTargets {
 
     @Override
     public NextStep step(ServerPlayer player) {
-        return NextStep.of(road(player).goal(), hasRuins(player.server));
+        return allowed(player.server, road(player).goal());
+    }
+
+    /** As far as this world allows that goal. */
+    private static NextStep allowed(MinecraftServer server, Goal goal) {
+        return NextStep.of(goal, hasRuins(server), MurkConfig.enabled());
     }
 
     private static Step road(ServerPlayer player) {
@@ -159,9 +165,11 @@ public final class PathGuide implements GuideTargets {
         if (step.legs().isEmpty()) {
             return new Search(step, null, ownForge(player, step.goal()));
         }
+        if (step.goal() == Goal.HEART && allowed(player.server, step.goal()) != NextStep.HEART) {
+            return new Search(step, null, ownForge(player, Goal.ECHO));
+        }
         if (!hasRuins(player.server)) {
-            return new Search(step, null, step.goal() == Goal.HEART ? ownForge(player, Goal.ECHO)
-                    : Answer.nothing(Component.translatable("guide.doomforge.no_structures")));
+            return new Search(step, null, Answer.nothing(Component.translatable("guide.doomforge.no_structures")));
         }
         return new Search(step, new PlaceSearch(overworld, player.blockPosition(), RANGE, step.legs(),
                 (kind, place) -> kind != PlaceKind.FORGE && ClearedPlaces.isCleared(overworld, kind, place),

@@ -65,7 +65,7 @@ public final class ClientProgress {
 
     public static void onNextStep(NextStepPayload payload) {
         if (payload.step() != null && Minecraft.getInstance().screen instanceof ForgeScreen screen) {
-            screen.guide().onNext(payload.step());
+            screen.guide().onAnswer(payload);
         }
     }
 

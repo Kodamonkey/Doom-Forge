@@ -3,6 +3,7 @@ package dev.doomforge.guide.core;
 import dev.doomforge.guide.core.Arg.Fact;
 import dev.doomforge.guide.core.Arg.Key;
 import dev.doomforge.guide.core.Arg.Word;
+import dev.doomforge.guide.core.GuideFacts.Loss;
 import dev.doomforge.guide.core.Piece.Control;
 import dev.doomforge.guide.core.Piece.Cue;
 import dev.doomforge.guide.core.Piece.Heading;
@@ -67,6 +68,9 @@ public final class Book {
             case ECHO -> lead("next.echo", new Word("screen.doomforge.tab.descend"));
             case NO_RUINS -> lead("next.no_ruins");
         }
+        if (facts.next() != NextStep.FORGE && facts.next() != NextStep.NO_RUINS) {
+            text("next.travel", new Word("screen.doomforge.tab.travel"));
+        }
         if (facts.tree() && facts.embers() > 0) {
             text("next.unspent", Fact.EMBERS, new Word("screen.doomforge.tab.tree"));
         }
@@ -97,12 +101,14 @@ public final class Book {
         heading("controls.sword");
         if (facts.combat()) {
             control("controls.strike", "key.attack");
-            control("controls.guard", "key.use");
+            if (facts.guard()) {
+                control("controls.guard", "key.use");
+            }
             control("controls.critical", "key.attack");
+            ability(Ability.PLUNGE, "key.attack");
         }
-        ability(Ability.PLUNGE, "key.attack");
         ability(Ability.ARCANE_EDGE, "key.doomforge.arcane_edge");
-        if (facts.known().stream().anyMatch(LIGHT::contains)) {
+        if (facts.guard() && facts.known().stream().anyMatch(LIGHT::contains)) {
             heading("controls.light");
             for (Ability technique : List.of(Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE, Ability.EDGE_STORM)) {
                 ability(technique, "key.use", "key.attack");
@@ -146,30 +152,39 @@ public final class Book {
         heading("fight.basics");
         if (facts.combat()) {
             text("fight.chain", STRIKE, Fact.CHAIN_HITS);
-            text("fight.guard", USE);
-            text("fight.parry");
+            if (facts.guard()) {
+                text("fight.guard", USE);
+                text("fight.parry");
+            }
         }
         text("fight.dash", DASH);
         if (facts.combat()) {
             cue(Sign.STREAK, "fight.critical", Fact.STREAK_HITS, STRIKE, Fact.CRITICAL_TIMES);
         }
-        text("fight.posture");
+        text(guarding("fight.posture"));
         if (facts.newCore()) {
             heading("new.fight");
             text("new.fight.roll", new Key("key.sneak"));
             if (facts.combat()) {
                 text("new.fight.beat", STRIKE);
-                text("new.fight.open", STRIKE);
+                text(guarding("new.fight.open"), STRIKE);
             }
         }
         heading("fight.warnings");
-        text("fight.warned");
-        cue(Sign.PLAIN, "fight.plain");
-        cue(Sign.STRONG, "fight.strong");
-        cue(Sign.UNSTOPPABLE, "fight.unstoppable");
-        cue(Sign.MAGIC, "fight.magic");
-        cue(Sign.BOW, "fight.bow");
+        text(facts.warned() ? "fight.warned" : "fight.warned.few");
+        cue(Sign.PLAIN, guarding("fight.plain"));
+        cue(Sign.STRONG, guarding("fight.strong"));
+        cue(Sign.UNSTOPPABLE, guarding("fight.unstoppable"));
+        cue(Sign.MAGIC, guarding("fight.magic"));
+        if (facts.warned()) {
+            cue(Sign.BOW, "fight.bow");
+        }
         cue(Sign.ARC, "fight.arc");
+    }
+
+    /** The same words without a guard or a parry in them, for a world where nothing guards. */
+    private String guarding(String id) {
+        return facts.guard() ? id : id + ".no_guard";
     }
 
     // ---- Abilities
@@ -193,7 +208,7 @@ public final class Book {
             text("abilities.tree_off");
         }
         heading("abilities.bars");
-        cue(Sign.STAMINA, "abilities.stamina");
+        cue(Sign.STAMINA, guarding("abilities.stamina"));
         cue(Sign.ESSENCE, "abilities.essence");
     }
 
@@ -232,6 +247,7 @@ public final class Book {
             text("murk.none");
         } else if (facts.golden()) {
             text("murk.golden");
+            text("murk.heart.golden"); // They still have to be beaten, and still give embers.
         } else {
             text("murk.what", Fact.MURK_SAFE);
             text("murk.breath", Fact.BREATH_MINUTES, Fact.MURK_HEARTS);
@@ -243,13 +259,18 @@ public final class Book {
 
     private void death() {
         heading("death.title");
-        if (facts.graves()) {
-            cue(Sign.TOMBSTONE, "death.tombstone");
-            text("death.map", MAP);
-        } else {
-            text("death.plain");
+        switch (facts.loss()) {
+            case TOMBSTONE -> {
+                cue(Sign.TOMBSTONE, "death.tombstone");
+                text("death.guardian");
+                text("death.map", MAP);
+            }
+            case DROPPED -> text("death.plain");
+            case NOTHING -> text("death.nothing");
         }
-        text("death.keep");
+        if (facts.loss() != Loss.NOTHING) {
+            text("death.keep");
+        }
         text("death.back");
         cue(Sign.RIVAL, "death.rival");
     }

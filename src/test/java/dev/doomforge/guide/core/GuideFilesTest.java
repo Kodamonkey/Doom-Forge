@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.doomforge.guide.core.GuideFacts.Loss;
 import dev.doomforge.progress.core.Ability;
 import java.io.IOException;
 import java.io.InputStream;
@@ -39,11 +40,11 @@ class GuideFilesTest {
     private static List<GuideFacts> readers() {
         List<GuideFacts> all = new ArrayList<>();
         for (NextStep step : NextStep.values()) {
-            for (int i = 0; i < 1 << 7; i++) {
+            for (int i = 0; i < 1 << 9; i++) {
                 boolean finished = (i & 1) != 0;
                 all.add(new GuideFacts(step, (i & 2) != 0, (i & 4) != 0, finished, 1, 3,
                         (i & 8) != 0 ? EnumSet.allOf(Ability.class) : Set.of(), (i & 16) != 0, (i & 32) != 0,
-                        (i & 64) != 0, (i & 2) != 0, finished, (i & 4) != 0));
+                        (i & 128) != 0, (i & 256) != 0, (i & 64) != 0, (i & 2) != 0, finished, Loss.values()[i % 3]));
             }
         }
         return all;

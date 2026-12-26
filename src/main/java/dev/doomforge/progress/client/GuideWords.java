@@ -1,6 +1,10 @@
 package dev.doomforge.progress.client;
 
+import dev.doomforge.combat.core.CriticalTuning;
+import dev.doomforge.combat.core.Move;
+import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.WeaponKind;
+import dev.doomforge.config.FoeConfig;
 import dev.doomforge.config.GraveConfig;
 import dev.doomforge.config.GuardConfig;
 import dev.doomforge.config.MurkConfig;
@@ -10,10 +14,12 @@ import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.guide.core.Arg;
 import dev.doomforge.guide.core.Arg.Fact;
 import dev.doomforge.guide.core.GuideFacts;
+import dev.doomforge.guide.core.GuideFacts.Loss;
 import dev.doomforge.guide.core.NextStep;
 import dev.doomforge.guide.core.OreDepth;
 import dev.doomforge.murk.Murk;
 import dev.doomforge.path.core.Road;
+import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.EmberFlaskItem;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.core.Ability;
@@ -21,6 +27,7 @@ import dev.doomforge.progress.core.EmberSource;
 import dev.doomforge.progress.core.ProgressState;
 import dev.doomforge.progress.core.Seal;
 import dev.doomforge.progress.core.Tempering;
+import dev.doomforge.progress.net.NextStepPayload;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -38,17 +45,18 @@ final class GuideWords {
     }
 
     /** @param told what the server answered, or null while it has not */
-    static GuideFacts facts(LocalPlayer player, @Nullable NextStep told) {
+    static GuideFacts facts(LocalPlayer player, @Nullable NextStepPayload told) {
         ProgressState state = ProgressAttachments.of(player).state();
         boolean hadForge = !ProgressAttachments.of(player).forges().isEmpty();
         boolean finished = DeepAttachments.of(player).victories() > 0;
-        NextStep next = told != null ? told : NextStep.of(Road.next(state, hadForge, finished).goal(), true);
+        NextStep next = told != null ? told.step()
+                : NextStep.of(Road.next(state, hadForge, finished).goal(), true, MurkConfig.enabled());
         Level level = player.level();
         return new GuideFacts(next, hadForge, level.dimension() == Level.OVERWORLD, finished, state.seals().size(), state.embers(),
                 ProgressConfig.enabled() ? state.known() : EnumSet.allOf(Ability.class), ProgressConfig.enabled(),
-                ServerConfig.combatEnabled(), ServerConfig.newCore(),
+                ServerConfig.combatEnabled(), GuardConfig.guard().enabled(), FoeConfig.active(), ServerConfig.newCore(),
                 MurkConfig.enabled() && level.getDifficulty() != Difficulty.PEACEFUL, Murk.golden(level),
-                GraveConfig.enabled() && !level.getLevelData().isHardcore());
+                Loss.of(told != null && told.keeps(), GraveConfig.enabled(), level.getLevelData().isHardcore()));
     }
 
     /** One of ours; the text around it says what it is about. */
@@ -103,7 +111,7 @@ final class GuideWords {
             case EMBERS -> state.embers();
             case CHAIN_HITS -> ServerConfig.combat().hitCount();
             case STREAK_HITS -> GuardConfig.critical(WeaponKind.NORMAL).streakHits();
-            case CRITICAL_TIMES -> GuardConfig.critical(WeaponKind.NORMAL).hit().damageFraction();
+            case CRITICAL_TIMES -> swordCritical(player);
             case FORGE_TIMES -> EmberSource.FORGE.times();
             case HEART_TIMES -> EmberSource.HEART.times();
             case RIVAL_TIMES -> EmberSource.KNIGHT.times();
@@ -126,6 +134,13 @@ final class GuideWords {
             case FORGE_BLOCKS -> ProgressConfig.murkRadius();
             case HEART_BLOCKS -> MurkConfig.heartRadius();
         };
+    }
+
+    /** Times the damage of a sword. The other weapons have theirs. */
+    private static float swordCritical(LocalPlayer player) {
+        CriticalTuning critical = GuardConfig.critical(WeaponKind.NORMAL);
+        float times = ServerConfig.newCore() ? MoveTable.SWORD.spec(Move.CRITICAL, 0).damage() : critical.hit().damageFraction();
+        return Abilities.has(player, Ability.DEEP_FINISH) ? times * critical.deepDamage() : times;
     }
 
     /** With one decimal at most, and only if it has any. */

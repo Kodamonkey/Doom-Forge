@@ -9,13 +9,16 @@ public enum NextStep {
     /** The world was made without structures: there is nothing out there to look for. */
     NO_RUINS;
 
-    /** @param ruins the world was made with structures */
-    public static NextStep of(Goal goal, boolean ruins) {
+    /**
+     * @param ruins the world was made with structures
+     * @param murk  there is fog in it, and with it the hearts that it comes from
+     */
+    public static NextStep of(Goal goal, boolean ruins, boolean murk) {
         return switch (goal) {
             case FORGE -> ruins ? FORGE : NO_RUINS;
             case GUARDIAN -> ruins ? GUARDIAN : NO_RUINS;
             case DOOR -> DOOR;
-            case HEART -> ruins ? HEART : ECHO;
+            case HEART -> ruins && murk ? HEART : ECHO;
             case ECHO -> ECHO;
         };
     }

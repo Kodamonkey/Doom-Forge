@@ -3,8 +3,8 @@ package dev.doomforge.progress.client;
 import dev.doomforge.guide.core.Book;
 import dev.doomforge.guide.core.Chapter;
 import dev.doomforge.guide.core.GuideFacts;
-import dev.doomforge.guide.core.NextStep;
 import dev.doomforge.progress.net.ForgeRequestPayload.Action;
+import dev.doomforge.progress.net.NextStepPayload;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -32,7 +32,7 @@ final class GuideTab extends ForgeTab {
 
     private int age;
     @Nullable
-    private NextStep next;
+    private NextStepPayload told;
     @Nullable
     private GuideFacts shown;
     @Nullable
@@ -58,8 +58,8 @@ final class GuideTab extends ForgeTab {
         chapter = Chapter.NEXT;
     }
 
-    void onNext(NextStep step) {
-        next = step;
+    void onAnswer(NextStepPayload answer) {
+        told = answer;
         stale = true;
     }
 
@@ -69,7 +69,7 @@ final class GuideTab extends ForgeTab {
         if (age % ASK_EVERY == 0) {
             ask(Action.WHAT_NEXT, 0, null);
         }
-        if (++age % LOOK_EVERY == 0 && !GuideWords.facts(player(), next).equals(shown)) {
+        if (++age % LOOK_EVERY == 0 && !GuideWords.facts(player(), told).equals(shown)) {
             stale = true;
         }
     }
@@ -77,7 +77,7 @@ final class GuideTab extends ForgeTab {
     private GuidePage page(Ui ui, int width) {
         if (page == null || stale || pageWidth != width) {
             stale = false;
-            shown = GuideWords.facts(player(), next);
+            shown = GuideWords.facts(player(), told);
             page = new GuidePage(ui.font, width, Book.page(chapter, shown));
             pageWidth = width;
         }

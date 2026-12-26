@@ -10,6 +10,7 @@ import dev.doomforge.path.PathModule;
 import dev.doomforge.path.PlayerPath;
 import dev.doomforge.path.core.Hint;
 import dev.doomforge.progress.ForgeBlock;
+import dev.doomforge.progress.Forges;
 import dev.doomforge.progress.PlayerProgress;
 import dev.doomforge.progress.Progress;
 import dev.doomforge.progress.ProgressAttachments;
@@ -20,19 +21,34 @@ import dev.doomforge.progress.client.ProgressKeys;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.progress.core.EmberSource;
 import dev.doomforge.progress.core.Seal;
+import dev.doomforge.sorcery.SorceryDamage;
 import dev.doomforge.sorcery.client.SorceryKeys;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import org.lwjgl.glfw.GLFW;
 
@@ -52,7 +68,7 @@ final class GuideScenes {
 
     List<Scene> all() {
         return List.of(start(), middle(), light(), keys(), sizes("en_us"), sizes("es_es"), pages(), wide(), mouse(), keyboard(), newCombat(),
-                combatOff(), hint(), oldPlayer(), land(), noRuins(), ending());
+                combatOff(), guardOff(), dash(), critical(), keeps(), comeBack(), murkOff(), hint(), oldPlayer(), land(), noRuins(), ending());
     }
 
     // ---- What the scenes share
@@ -200,6 +216,7 @@ final class GuideScenes {
         }).at(10, () -> {
             t.check("at a forge", screen().atForge(), "");
             says("then, the guardians", "next.guardian");
+            says("and how to travel", "next.travel");
             says("the embers left", "next.unspent");
             t.check("nobody is named that they have not met", Stream.of("Vhal", "Ysra", "Gorm").noneMatch(text()::contains), "");
         });
@@ -412,13 +429,190 @@ final class GuideScenes {
         });
     }
 
+    /** What must not be read in the pages that teach to fight. */
+    private int neverSays(Scene scene, int from, String... names) {
+        int at = from;
+        for (Chapter chapter : List.of(Chapter.CONTROLS, Chapter.FIGHT, Chapter.ABILITIES)) {
+            scene.at(at, () -> turnTo(chapter)).at(at + 3, () -> {
+                for (String name : names) {
+                    t.check(chapter.id() + " does not say: " + name, !text().isEmpty() && !text().contains(name), "");
+                }
+            });
+            at += 4;
+        }
+        return at;
+    }
+
     private Scene combatOff() {
-        return open("guide-combat-off").at(-10, () -> ArenaSettings.combat(false)).at(5, () -> turnTo(Chapter.FIGHT)).at(8, () -> {
+        Scene scene = open("guide-combat-off").at(-10, () -> {
+            ArenaSettings.combat(false);
+            t.knowOnly(Ability.values());
+        }).at(5, () -> turnTo(Chapter.FIGHT)).at(8, () -> {
             says("the dash is still there", "fight.dash");
             t.check("the chain is not", !says("fight.chain"), "");
-        }).shots(t, 9).at(11, () -> {
+            says("the monsters strike without warning", "fight.warned.few");
+        }).shots(t, 9).at(11, () -> forge.stroke(GLFW.GLFW_KEY_END)).at(13, () -> t.shot("end"))
+                .at(15, () -> turnTo(Chapter.CONTROLS)).at(17, () -> {
+            for (int i = 0; i < 9; i++) {
+                t.mc.screen.mouseScrolled(200, 100, 0, -1);
+            }
+        }).at(19, () -> t.shot("controls"));
+        int end = neverSays(scene, 21, "Guard", "parry", "critical", "Plunge", "Wind Blade");
+        return scene.at(end, () -> {
             ArenaSettings.combat(true);
             forge.close();
+        });
+    }
+
+    private Scene guardOff() {
+        Scene scene = open("guide-guard-off").at(-10, () -> {
+            ArenaSettings.guard(false);
+            ArenaSettings.newCore(true);
+            t.knowOnly(Ability.values());
+        }).at(5, () -> turnTo(Chapter.FIGHT)).at(8, () -> {
+            says("the chain is still there", "fight.chain");
+            says("and how else to open an enemy", "new.fight.open.no_guard");
+            says("the monsters do warn", "fight.warned");
+        }).shots(t, 9).at(11, () -> forge.stroke(GLFW.GLFW_KEY_END)).at(13, () -> t.shot("end"));
+        int end = neverSays(scene, 15, "Guard", "parry", "Parry", "Wind Blade");
+        return scene.at(end, () -> {
+            ArenaSettings.guard(true);
+            ArenaSettings.newCore(false);
+            forge.close();
+        });
+    }
+
+    /** What it says of the moment in which a dash begins. */
+    private Scene dash() {
+        return new Scene("guide-dash-is-true").at(0, () -> t.tap(MobilityKeys.DASH)).at(2, () -> {
+            var foe = t.spawn(EntityType.HUSK, 6, 0, false);
+            hurts("no blow", false, p -> p.damageSources().mobAttack(foe));
+            hurts("no arrow", false, p -> p.damageSources().arrow(new Arrow(p.level(), foe, new ItemStack(Items.ARROW), null), foe));
+            hurts("nor the magic warned of in violet", false, p -> SorceryDamage.arcane(p.level(), foe));
+            hurts("a potion or the fangs of an evoker, yes", true, p -> p.damageSources().indirectMagic(foe, foe));
+            hurts("an explosion, yes", true, p -> p.damageSources().explosion(foe, foe));
+        });
+    }
+
+    private void hurts(String what, boolean expected, Function<ServerPlayer, DamageSource> blow) {
+        boolean hurt = t.server(p -> {
+            p.invulnerableTime = 0;
+            return p.hurt(blow.apply(p), 1);
+        });
+        t.check(what, hurt == expected, hurt);
+    }
+
+    /** The number is that of a sword, and grows for whoever has learnt it. */
+    private Scene critical() {
+        return open("guide-critical").at(-10, () -> t.knowOnly()).at(5, () -> turnTo(Chapter.FIGHT)).at(8, () -> {
+            t.check("twice", text().contains(criticalOf("2")), "");
+            t.knowOnly(Ability.DEEP_FINISH);
+        }).until(9, "three times with the deep finish", 60, () -> text().contains(criticalOf("3"))).shots(t, 10)
+                .at(12, forge::close);
+    }
+
+    private String criticalOf(String times) {
+        return I18n.get("book.doomforge.fight.critical", "3", t.mc.options.keyAttack.getTranslatedKeyMessage().getString(), times);
+    }
+
+    private void keepInventory(boolean on) {
+        t.server(p -> {
+            p.server.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY).set(on, p.server);
+            return null;
+        });
+    }
+
+    /** Only the server knows that nothing is lost there, and the page learns it while it is open. */
+    private Scene keeps() {
+        return open("guide-keep-inventory").at(5, () -> turnTo(Chapter.MURK)).at(8, () -> {
+            says("a tombstone", "death.tombstone");
+            says("and where, after a guardian", "death.guardian");
+            keepInventory(true);
+        }).until(9, "nothing is lost here", 140, () -> says("death.nothing")).at(10, () -> {
+            t.check("so no tombstone", !says("death.tombstone") && !says("death.guardian") && !says("death.map"), "");
+            forge.stroke(GLFW.GLFW_KEY_END);
+        }).at(12, () -> t.shot("kept")).at(14, () -> {
+            keepInventory(false);
+            forge.close();
+        });
+    }
+
+    /** Where whoever dies would appear now, or null for the start of the world. */
+    private Vec3 back() {
+        return t.server(p -> {
+            var to = p.findRespawnPositionAndUseSpawnBlock(true, DimensionTransition.DO_NOTHING);
+            return to.missingRespawnBlock() || p.getRespawnPosition() == null ? null : to.pos();
+        });
+    }
+
+    /** What it says of where they come back, in the order in which it says it. */
+    private Scene comeBack() {
+        BlockPos[] bed = new BlockPos[1];
+        return open("guide-come-back").at(-10, () -> {
+            light(true);
+            t.server(p -> Forges.rest(p, fire()));
+            Vec3 at = back();
+            t.check("at the forge where they rested", at != null && at.distanceTo(Vec3.atBottomCenterOf(fire())) < 3, at);
+            light(false);
+            t.check("not if it has gone out", back() == null, back());
+            light(true);
+            bed[0] = fire().offset(-6, 0, -2);
+            t.server(p -> {
+                BlockState half = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.WEST);
+                p.serverLevel().setBlockAndUpdate(bed[0], half.setValue(BedBlock.PART, BedPart.HEAD));
+                p.serverLevel().setBlockAndUpdate(bed[0].east(), half.setValue(BedBlock.PART, BedPart.FOOT));
+                Vec3 before = p.position();
+                p.setPos(Vec3.atBottomCenterOf(bed[0].south()));
+                p.startSleepInBed(bed[0]);
+                if (p.isSleeping()) {
+                    p.stopSleepInBed(true, true);
+                }
+                p.setPos(before);
+                return null;
+            });
+            at = back();
+            t.check("at the bed, once they have used one", at != null && at.distanceTo(Vec3.atBottomCenterOf(bed[0])) < 3, at);
+        }).at(5, () -> turnTo(Chapter.MURK)).at(8, () -> {
+            says("so it says", "death.back");
+            forge.stroke(GLFW.GLFW_KEY_END);
+        }).at(11, () -> t.shot("back")).at(13, () -> {
+            t.server(p -> {
+                p.serverLevel().removeBlock(bed[0], false);
+                p.serverLevel().removeBlock(bed[0].east(), false);
+                p.serverLevel().removeBlock(fire(), false);
+                p.setRespawnPosition(Level.OVERWORLD, null, 0, false, false);
+                return null;
+            });
+            forge.close();
+        });
+    }
+
+    /** After the ending, in a world without fog: nobody is sent to look for a heart. */
+    private Scene murkOff() {
+        return open("guide-murk-off").at(-10, () -> {
+            ArenaSettings.murk(false);
+            ruins(true);
+            light(true);
+            progress(p -> {
+                p.addForge(GlobalPos.of(Level.OVERWORLD, fire()));
+                for (Seal seal : Seal.values()) {
+                    p.state().grant(seal);
+                }
+            });
+            won(true);
+            agree(NextStep.ECHO, List.of("echo"));
+        }).until(10, "the way down again", 100, () -> says("next.echo")).at(11, () -> {
+            says("and how to travel", "next.travel");
+            t.check("no hearts", !says("next.heart"), "");
+            t.shot("echo");
+        }).at(13, () -> turnTo(Chapter.MURK)).at(16, () -> {
+            says("there is no Murk", "murk.none");
+            t.shot("none");
+        }).at(18, () -> {
+            ArenaSettings.murk(true);
+            t.server(p -> p.serverLevel().removeBlock(fire(), false));
+            won(false);
+            end();
         });
     }
 
@@ -538,6 +732,7 @@ final class GuideScenes {
                 })).until(25, "and then the way down again", 140, () -> says("next.echo")).at(26, () -> t.shot("echo"))
                 .at(28, () -> turnTo(Chapter.MURK)).at(31, () -> {
                     says("the Murk harms nobody", "murk.golden");
+                    says("and what a heart is", "murk.heart.golden");
                     t.shot("golden");
                 }).at(33, () -> turnTo(Chapter.ABILITIES)).at(36, () -> {
                     says("what the ending gave", "abilities.last");

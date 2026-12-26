@@ -27,6 +27,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -46,7 +47,8 @@ public final class ForgeRequests {
         switch (payload.action()) {
             case LEARN_ALL -> setAll(player, List.of(Ability.values()));
             case FORGET_ALL -> setAll(player, List.of());
-            case WHAT_NEXT -> PacketDistributor.sendToPlayer(player, new NextStepPayload(Progress.guide().step(player)));
+            case WHAT_NEXT -> PacketDistributor.sendToPlayer(player, new NextStepPayload(Progress.guide().step(player),
+                    player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)));
             default -> {
                 if (atForge(player, payload.forge())) {
                     atForge(player, payload);

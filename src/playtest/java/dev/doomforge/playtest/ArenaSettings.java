@@ -8,6 +8,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 final class ArenaSettings {
     private static final String NEW_CORE = "combat.newCore";
     private static final String COMBAT = "combat.combatEnabled";
+    private static final String GUARD = "combat.guardEnabled";
+    private static final String MURK = "murk.enabled";
     private static final String IMPACT_PAUSE = "camera.impactPause";
 
     private ArenaSettings() {
@@ -21,6 +23,14 @@ final class ArenaSettings {
         ArenaSettings.<Boolean>setting(ServerConfig.SPEC, COMBAT).set(on);
     }
 
+    static void guard(boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, GUARD).set(on);
+    }
+
+    static void murk(boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, MURK).set(on);
+    }
+
     /** 0, none; 1, as designed; 2, twice as long. */
     static void impactPause(double times) {
         ArenaSettings.<Double>setting(ClientConfig.SPEC, IMPACT_PAUSE).set(times);
@@ -30,6 +40,8 @@ final class ArenaSettings {
     static void standard() {
         restore(setting(ServerConfig.SPEC, NEW_CORE));
         restore(setting(ServerConfig.SPEC, COMBAT));
+        restore(setting(ServerConfig.SPEC, GUARD));
+        restore(setting(ServerConfig.SPEC, MURK));
         restore(setting(ClientConfig.SPEC, IMPACT_PAUSE));
     }
 
