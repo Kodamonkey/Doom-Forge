@@ -18,6 +18,8 @@ public final class Tally {
     public int timed;
     public int criticals;
     public int landed;
+    /** Spells. */
+    public int bolts;
     public int blocked;
     /** Strikes of the player's that were thrown back. */
     public int parriedBack;

@@ -11,8 +11,25 @@ package dev.doomforge.combat.core.sim;
  * @param stepPosture    what it takes from the rival if nothing stops the blow
  * @param stepOpens      ticks that it opens them then; {@code stepIntoThrust}, if the dash went towards a thrust
  * @param rollCost       stamina of a roll, which does not hold it back
+ * @param guardForgives  ticks without pressing that wipe out the guards that parried nothing
  */
 public record Rewards(float parryPosture, float perfectPosture, float parryStamina, float perfectStamina,
-        float stepStamina, boolean stepRests, float stepPosture, int stepOpens, int stepIntoThrust, float rollCost) {
-    public static final Rewards DESIGN = new Rewards(35, 42, 1, 3, 3, true, 25, 20, 30, 1.5f);
+        float stepStamina, boolean stepRests, float stepPosture, int stepOpens, int stepIntoThrust, float rollCost,
+        int guardForgives) {
+    public static final Rewards DESIGN = new Rewards(35, 42, 1, 3, 3, true, 25, 20, 30, 1.5f, 20);
+
+    public Rewards roll(float cost) {
+        return new Rewards(parryPosture, perfectPosture, parryStamina, perfectStamina, stepStamina, stepRests, stepPosture,
+                stepOpens, stepIntoThrust, cost, guardForgives);
+    }
+
+    public Rewards step(float stamina) {
+        return new Rewards(parryPosture, perfectPosture, parryStamina, perfectStamina, stamina, stepRests, stepPosture,
+                stepOpens, stepIntoThrust, rollCost, guardForgives);
+    }
+
+    public Rewards forgives(int ticks) {
+        return new Rewards(parryPosture, perfectPosture, parryStamina, perfectStamina, stepStamina, stepRests, stepPosture,
+                stepOpens, stepIntoThrust, rollCost, ticks);
+    }
 }

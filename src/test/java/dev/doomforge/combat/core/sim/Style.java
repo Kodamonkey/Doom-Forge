@@ -95,6 +95,8 @@ public interface Style {
         private Blow seen;
         private int seenIndex = -1;
         private long pressAt = NOT_YET;
+        /** Until then the warning has not reached its head: it goes on with what it was doing. */
+        private long knowsAt;
         private boolean steel;
         private boolean high;
         /** Going aside until the blow is over. */
@@ -141,7 +143,7 @@ public interface Style {
                 strike(p);
             } else if (open) {
                 p.walk(1, 0);
-            } else if (presses && pressAt == NOT_YET && p.now >= calmUntil) {
+            } else if (presses && (pressAt == NOT_YET || p.now < knowsAt) && p.now >= calmUntil) {
                 p.walk(p.distance() > 1.6 ? 1 : 0, 0);
                 if (p.distance() < 3) strike(p);
             } else {
@@ -176,6 +178,7 @@ public interface Style {
             if (p.random.nextInt(nerves.fails()) == 0) return;
             long lands = p.now + blow.windup() - p.cycle.elapsed() - 1; // The rival moves after the player.
             long reacts = p.now + nerves.from() + p.random.nextInt(nerves.to() - nerves.from() + 1);
+            knowsAt = reacts;
             steel = blow.parryable();
             high = blow.shape().from() > 0;
             double early = (steel && answers != Answers.DASH && answers != Answers.DANCE ? nerves.parryEarly()

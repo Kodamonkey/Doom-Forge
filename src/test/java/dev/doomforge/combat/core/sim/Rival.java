@@ -29,6 +29,12 @@ public interface Rival {
 
     RivalBody body();
 
+    /** How near it gets by stepping forward in a blow: {@code Rival#stepsUpTo} of the game. */
+    default double stepsUpTo() { return 1.3; }
+
+    /** What it keeps of a push. */
+    default double pushed() { return 0.6; }
+
     /** Blocks between both when the duel begins. */
     double away();
 

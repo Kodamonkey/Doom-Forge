@@ -211,6 +211,7 @@ final class NewHands extends Hands {
             sim.tally.unanswered++;
             return;
         }
+        if (rolls && sim.shoved.aloft()) return; // Nobody rolls in the air: it is kept.
         boolean rested = rolls ? sim.now - rollAt >= CutMatrix.of(Doing.ROLL, Action.ROLL).ticks() : dashIn() == 0;
         if (sim.now < out || !rested) return;
         feet = null;
@@ -342,7 +343,7 @@ final class NewHands extends Hands {
 
     private void strike(ComboEvent e) {
         MoveSpec spec = combo.spec();
-        if (combo.connected() || sim.distance() > spec.reach() + BlowShape.PLAYER_HALF_WIDTH) return;
+        if (combo.connected() || sim.distance() > spec.reach() + BlowShape.PLAYER_HALF_WIDTH || !sim.faces(spec.arc())) return;
         combo.strikes(FOE);
         boolean standing = sim.mind.stance() != Stance.BROKEN;
         Answer answer = sim.rival.answer(sim.mind, new Rival.Strike(e.move(), spec, sim.weapon.kind(),
@@ -364,6 +365,7 @@ final class NewHands extends Hands {
         if (answer.dodges()) return;
         sim.tally.landed++;
         sim.hurtFoe(sim.weapon.damage() * spec.damage());
+        sim.pushFoe(spec.knockback());
         if (!e.critical()) streak.connect(sim.now, sim.criticals);
         if (standing && sim.mind.stance() == Stance.BROKEN) combo.postureBroke();
     }
@@ -377,6 +379,7 @@ final class NewHands extends Hands {
         double d = Math.max(1e-6, sim.distance());
         double ux = (sim.fx - sim.x) / d;
         double uz = (sim.fz - sim.z) / d;
+        if (run.active() || push.active()) sim.shoved.stop(); // Its speed takes the place of any other.
         if (run.step() == DashStep.PUSH) {
             boolean goesForIt = run.dir().x() * ux + run.dir().z() * uz > 0.5 && combo.buffered();
             double speed = goesForIt ? Push.upTo(mobility.dashSpeed(), d) : mobility.dashSpeed();
@@ -385,7 +388,7 @@ final class NewHands extends Hands {
             double speed = chases ? Push.upTo(push.speed(), d) : push.speed();
             sim.move((chases ? ux : push.dir().x()) * speed, (chases ? uz : push.dir().z()) * speed, false);
         } else {
-            sim.move(sim.moveX, sim.moveZ, false);
+            sim.walkOn(sim.moveX, sim.moveZ);
         }
     }
 

@@ -99,15 +99,17 @@ final class TodayHands extends Hands {
         streak.tick(sim.now, sim.criticals);
         breath.tick(!guard.stance(), sim.stamina);
         if (sim.now - dashStart < mobility.dashTicks()) {
+            sim.shoved.stop();
             sim.move(dashX, dashZ, true);
         } else {
             double speed = combo.active() && sim.rules.slowed() ? 0.6 : 1;
-            sim.move(sim.moveX * speed, sim.moveZ * speed, false);
+            sim.walkOn(sim.moveX * speed, sim.moveZ * speed);
         }
     }
 
     private void strike(int index) {
-        if (sim.distance() > PlayerSim.REACH + sim.combos.reachBonus() + BlowShape.PLAYER_HALF_WIDTH) return;
+        if (sim.distance() > PlayerSim.REACH + sim.combos.reachBonus() + BlowShape.PLAYER_HALF_WIDTH
+                || !sim.faces(sim.combos.arcDegrees())) return;
         boolean critical = index == ComboState.CRITICAL;
         Answer answer = sim.mind.answer(new Hit(critical ? BlowKind.CRITICAL : BlowKind.COMBO, sim.weapon.kind(),
                 Math.max(0, index), sim.front(), (int) (sim.now - combo.hitStart())), sim.now);
@@ -123,6 +125,7 @@ final class TodayHands extends Hands {
         if (answer.dodges()) return;
         sim.tally.landed++;
         sim.hurtFoe(sim.weapon.damage() * (critical ? sim.criticals.hit() : sim.combos.hit(index)).damageFraction());
+        sim.pushFoe((critical ? sim.criticals.hit() : sim.combos.hit(index)).knockback());
         if (!critical) streak.connect(sim.now, sim.criticals);
     }
 

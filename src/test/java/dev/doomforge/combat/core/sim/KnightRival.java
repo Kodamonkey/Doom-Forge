@@ -19,10 +19,14 @@ import dev.doomforge.rival.core.RivalBody;
 /**
  * The Rune Knight. Its mind does not know the strikes of the new core yet, so each one is told to it as one that it
  * knows, with the toll that {@link StrikePosture} gives it. Goes away when {@link Hit} carries them.
+ *
+ * @param lock ticks before the contact at which a blow of steel stops turning
  */
-public record KnightRival(KnightTuning tuning) implements Rival {
+public record KnightRival(KnightTuning tuning, int lock) implements Rival {
     /** Its second slash passes over whoever rolls (nucleo.md, 7). */
     private static final double HIGH = 1.2;
+
+    public KnightRival(KnightTuning tuning) { this(tuning, 2); }
 
     public static KnightRival defaults() { return new KnightRival(KnightTuning.defaults()); }
 
@@ -37,7 +41,8 @@ public record KnightRival(KnightTuning tuning) implements Rival {
 
     @Override
     public Blow blow(Blow today) {
-        return today.id().equals(KnightBlows.SLASH_2) ? today.shape(today.shape().above(HIGH)) : today;
+        Blow blow = today.power().steel() ? today.lock(Math.min(today.lock(), lock)) : today;
+        return today.id().equals(KnightBlows.SLASH_2) ? blow.shape(blow.shape().above(HIGH)) : blow;
     }
 
     @Override

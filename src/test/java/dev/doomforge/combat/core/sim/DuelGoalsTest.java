@@ -122,15 +122,14 @@ class DuelGoalsTest {
     }
 
     @Test
-    @Disabled("89 % of the reader's time: 12.5 s against 14.1. It cannot be met along with the 10 s at least, for 70 % "
-            + "of 14.1 is 9.9. No number tried for the perfect parry, up to 100 of posture and 60 ticks open, gave less than 77 %")
+    @Disabled("78 % of the reader's time: 11.8 s against 15.1")
     void theMasterIsMuchFasterThanTheReader() {
         double share = play(Player.MASTER).winSeconds() / play(Player.READER).winSeconds();
         assertTrue(share <= 0.7, "" + share);
     }
 
     @Test
-    @Disabled("96.8 % of the duels; with the rules of today, 87.7 %. The second and third slashes hardly follow whoever "
+    @Disabled("96.5 % of the duels; with the rules of today, 88 %. The second and third slashes hardly follow whoever "
             + "dashed aside, and the rest of 16 ticks gives time to come back. See aKnightThatFollowsTheDash")
     void theDashAloneIsNotEnough() {
         assertTrue(play(Player.ONLY_DASH).won() <= 35, play(Player.ONLY_DASH).toString());
@@ -156,20 +155,15 @@ class DuelGoalsTest {
      * (nucleo-tiempos.md), so it is no lost one: it counts apart, as {@code tired}.
      */
     @ParameterizedTest
-    @EnumSource(value = Player.class, names = {"MASHER", "READER", "MASTER", "ONLY_DASH", "ONLY_PARRY", "DANCER"})
+    @EnumSource(value = Player.class, names = {"MASHER", "NOVICE", "READER", "MASTER", "ONLY_DASH", "ONLY_PARRY", "DANCER"})
     void almostNoPressIsLost(Player player) {
         assertTrue(play(player).unanswered() <= 2, play(player).toString());
     }
 
-    @Test
-    @Disabled("3.1 %, all of them clicks after a hit that bounced or was parried: the next one waits until 6 or 8 ticks "
-            + "after the end of that one, and a click is kept for 6")
-    void theNoviceLosesAlmostNoPress() { almostNoPressIsLost(Player.NOVICE); }
-
     /**
      * The smallest change found for the dash alone and the daggers: the second and third slashes step 1.6 blocks and
      * not 0.8, and the knight rests 9 ticks and not 16. It was chosen with other seeds than these. It is no full answer:
-     * a dash that also presses still wins (about 80 %), and the novice who waits for openings falls to one duel in 20.
+     * a dash that also presses still wins (about 70 %), and the novice who waits for openings falls to one duel in 20.
      */
     @Test
     void aKnightThatFollowsTheDash() {
@@ -190,10 +184,7 @@ class DuelGoalsTest {
     /** To stop also the dash that presses, the perfect step has to give no stamina. The dancer pays for it. */
     @Test
     void andAPerfectStepThatGivesNoStamina() {
-        Rewards d = Rewards.DESIGN;
-        Rules rules = new Rules(true, false, false, false, new Rewards(d.parryPosture(), d.perfectPosture(),
-                d.parryStamina(), d.perfectStamina(), 0, d.stepRests(), d.stepPosture(), d.stepOpens(),
-                d.stepIntoThrust(), d.rollCost()));
+        Rules rules = Rules.with(Rewards.DESIGN.step(0));
         assertTrue(fresh(following(), Weapon.IRON, rules, Style::onlyDash).won() <= 35);
         assertTrue(fresh(following(), Weapon.IRON, rules, Style::pressingDash).won() <= 35);
         assertTrue(fresh(following(), Weapon.IRON, rules, Style::dancer).won() <= 10);
