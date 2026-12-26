@@ -69,7 +69,6 @@ class PathFilesTest {
             for (AbilityTree.Branch branch : AbilityTree.Branch.values()) {
                 assertTrue(words.has("screen.doomforge.branch." + branch.name().toLowerCase(Locale.ROOT)), language + " " + branch);
             }
-            assertEquals("wawi", words.get("screen.doomforge.branch.wawi").getAsString(), "as the owner wrote it");
             for (PlaceKind kind : PlaceKind.values()) {
                 assertTrue(words.has("guide.doomforge." + kind.id()), language + " " + kind.id());
             }

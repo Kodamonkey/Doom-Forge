@@ -2,11 +2,11 @@ package dev.doomforge.combat.core.sim;
 
 import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.Toll;
-import dev.doomforge.combat.core.wawi.Form;
-import dev.doomforge.combat.core.wawi.FormChoice;
-import dev.doomforge.combat.core.wawi.FormRun;
-import dev.doomforge.combat.core.wawi.FormSpec;
-import dev.doomforge.combat.core.wawi.SecondEdge;
+import dev.doomforge.combat.core.twinblades.Form;
+import dev.doomforge.combat.core.twinblades.FormChoice;
+import dev.doomforge.combat.core.twinblades.FormRun;
+import dev.doomforge.combat.core.twinblades.FormSpec;
+import dev.doomforge.combat.core.twinblades.SecondEdge;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.foe.core.BlowShape;
@@ -14,7 +14,7 @@ import dev.doomforge.rival.core.Answer;
 import dev.doomforge.rival.core.Hit;
 import java.util.Optional;
 
-/** The wawi branch in the hands of a simulated player, as {@code ClientForms} and {@code ServerForms} play it. */
+/** The twin blades branch in the hands of a simulated player, as {@code ClientForms} and {@code ServerForms} play it. */
 final class Blades {
     /** {@code WindCut.SPEED}. */
     private static final double WIND_SPEED = 1.25;

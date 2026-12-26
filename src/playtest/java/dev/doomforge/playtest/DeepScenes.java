@@ -157,15 +157,15 @@ final class DeepScenes {
 
     // ---- Blows
 
-    /** The four forms of the wawi branch, on him. */
+    /** The four forms of the twin blades branch, on him. */
     private Scene forms(boolean core) {
-        WawiScenes forms = new WawiScenes(t);
-        Scene scene = awake("wawi-form-foe-vhal" + (core ? "-new" : ""), 20).at(72, () -> {
+        TwinBladesScenes forms = new TwinBladesScenes(t);
+        Scene scene = awake("twin-form-foe-vhal" + (core ? "-new" : ""), 20).at(72, () -> {
             ArenaSettings.newCore(core);
-            t.knowOnly(WawiScenes.ALL);
+            t.knowOnly(TwinBladesScenes.ALL);
             t.give(0, new ItemStack(GearItems.VESPERITE_DAGGERS.get()));
         }).at(74, () -> film(4.6, 2.6, 6.4, 0, 1.3, 4.9));
-        WawiFoeScenes.four(scene, t, forms, DeepHall::smith, apart -> {
+        TwinBladesFoeScenes.four(scene, t, forms, DeepHall::smith, apart -> {
             t.holdLook = false;
             stand(4 + apart + smith(v -> {
                 v.moveTo(MIDDLE.x, MIDDLE.y, MIDDLE.z + 4, 0, 0);

@@ -1,6 +1,6 @@
 package dev.doomforge.combat.core.sim;
 
-import dev.doomforge.combat.core.wawi.Form;
+import dev.doomforge.combat.core.twinblades.Form;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.TreeMap;
@@ -13,7 +13,7 @@ public final class Tally {
     public final Map<Answered, Integer> answered = new EnumMap<>(Answered.class);
     /** What hurt the player, by blow. */
     public final Map<String, Integer> hurtBy = new TreeMap<>();
-    /** The forms of the wawi branch that came out. */
+    /** The forms of the twin blades branch that came out. */
     public final Map<Form, Integer> forms = new EnumMap<>(Form.class);
     /** Health taken, whether or not it came back. */
     public double lost;

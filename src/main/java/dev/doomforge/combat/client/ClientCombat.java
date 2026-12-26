@@ -34,7 +34,7 @@ import dev.doomforge.mobility.client.ClientMobility;
 import dev.doomforge.sorcery.client.ClientSorcery;
 import dev.doomforge.sorcery.client.EdgeGlow;
 import dev.doomforge.stamina.Stamina;
-import dev.doomforge.wawi.WawiSounds;
+import dev.doomforge.twinblades.TwinBladesSounds;
 import java.util.List;
 import java.util.Set;
 import dev.doomforge.murk.MurkHeartBlock;
@@ -230,7 +230,7 @@ public final class ClientCombat {
                 }
             }
         }
-        data.second.due(now).forEach(echo -> WawiSounds.play(player, WawiSounds.ECHO));
+        data.second.due(now).forEach(echo -> TwinBladesSounds.play(player, TwinBladesSounds.ECHO));
         if (CombatSounds.whistles(data.combo, now)) {
             slash(player, data.combo.move().likeHit(data.combo.hitIndex()), data);
         }

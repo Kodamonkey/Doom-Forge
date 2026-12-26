@@ -4,7 +4,7 @@ import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.core.ComboState;
-import dev.doomforge.combat.core.wawi.FormSpec;
+import dev.doomforge.combat.core.twinblades.FormSpec;
 import dev.doomforge.rival.core.Senses;
 import dev.doomforge.sorcery.FarnessField;
 import net.minecraft.server.level.ServerPlayer;

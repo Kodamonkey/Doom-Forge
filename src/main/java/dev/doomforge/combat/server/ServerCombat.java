@@ -19,7 +19,7 @@ import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.PressResult;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.StrikeOrder;
-import dev.doomforge.combat.core.wawi.SecondEdge;
+import dev.doomforge.combat.core.twinblades.SecondEdge;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.combat.net.CriticalPayload;

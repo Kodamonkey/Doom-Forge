@@ -32,10 +32,10 @@ class AbilityTreeTest {
 
     @Test
     void theNewBranchIsOneChainFromTheCentre() {
-        List<Ability> wawi = AbilityTree.nodes().stream().filter(n -> n.branch() == AbilityTree.Branch.WAWI)
+        List<Ability> twins = AbilityTree.nodes().stream().filter(n -> n.branch() == AbilityTree.Branch.TWIN_BLADES)
                 .map(AbilityTree.Node::ability).toList();
-        assertEquals(List.of(Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE, Ability.EDGE_STORM), wawi);
-        assertEquals(9, AbilityTree.cost(wawi));
+        assertEquals(List.of(Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE, Ability.EDGE_STORM), twins);
+        assertEquals(9, AbilityTree.cost(twins));
         ProgressState state = new ProgressState();
         for (int i = 0; i < 6; i++) {
             state.award(EmberSource.FORGE);

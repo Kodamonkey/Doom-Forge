@@ -11,7 +11,7 @@ import dev.doomforge.anim.core.Motion;
 import dev.doomforge.anim.core.Part;
 import dev.doomforge.anim.core.PartPose;
 import dev.doomforge.anim.core.Rot;
-import dev.doomforge.wawi.core.BladeReach;
+import dev.doomforge.twinblades.core.BladeReach;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import net.minecraft.client.model.HumanoidModel;

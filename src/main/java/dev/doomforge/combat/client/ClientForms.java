@@ -9,11 +9,11 @@ import dev.doomforge.combat.Forms;
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.ImpactKind;
-import dev.doomforge.combat.core.wawi.CounterStep;
-import dev.doomforge.combat.core.wawi.Form;
-import dev.doomforge.combat.core.wawi.FormChoice;
-import dev.doomforge.combat.core.wawi.FormRun;
-import dev.doomforge.combat.core.wawi.FormSpec;
+import dev.doomforge.combat.core.twinblades.CounterStep;
+import dev.doomforge.combat.core.twinblades.Form;
+import dev.doomforge.combat.core.twinblades.FormChoice;
+import dev.doomforge.combat.core.twinblades.FormRun;
+import dev.doomforge.combat.core.twinblades.FormSpec;
 import dev.doomforge.combat.net.FormPayload;
 import dev.doomforge.config.GuardConfig;
 import dev.doomforge.mobility.MobilityAttachments;
@@ -21,8 +21,8 @@ import dev.doomforge.mobility.client.ClientMobility;
 import dev.doomforge.sorcery.client.ClientSorcery;
 import dev.doomforge.sorcery.core.Vec;
 import dev.doomforge.stamina.Stamina;
-import dev.doomforge.wawi.WawiSounds;
-import dev.doomforge.wawi.client.WawiBody;
+import dev.doomforge.twinblades.TwinBladesSounds;
+import dev.doomforge.twinblades.client.TwinBladesBody;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.client.player.Input;
@@ -35,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The forms of the wawi branch for the local player: which one a click from behind the guard gives, and where it takes
+ * The forms of the twin blades branch for the local player: which one a click from behind the guard gives, and where it takes
  * the body. {@link ClientCombat} drives it. For whoever has learnt none, every click goes on to the combo.
  */
 public final class ClientForms {
@@ -70,7 +70,7 @@ public final class ClientForms {
             return;
         }
         FormSpec spec = FormSpec.of(run.form());
-        WawiSounds.tick(player, run.form(), now - run.startedAt());
+        TwinBladesSounds.tick(player, run.form(), now - run.startedAt());
         for (FormRun.Step step : run.tick(now)) {
             if (step.ended() || run.form() == Form.WIND_BLADE) {
                 continue; // The cut of air is felt where it flies.
@@ -154,11 +154,11 @@ public final class ClientForms {
             from = player.position();
             LivingEntity foe = Forms.living(player.level(), data.formFoe);
             Vec at = foe == null ? null : Forms.landing(player, from, foe).at();
-            WawiBody.backEdge(at == null ? player.getYRot() : facing(foe.getX() - at.x(), foe.getZ() - at.z(), player.getYRot()));
+            TwinBladesBody.backEdge(at == null ? player.getYRot() : facing(foe.getX() - at.x(), foe.getZ() - at.z(), player.getYRot()));
         } else {
-            WawiBody.play(Forms.clip(form));
+            TwinBladesBody.play(Forms.clip(form));
         }
-        WawiSounds.tick(player, form, 0);
+        TwinBladesSounds.tick(player, form, 0);
         // Minecraft only reports a hotbar change next tick, and the server would judge the form by the old item.
         player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
         PacketDistributor.sendToServer(new FormPayload(seq, form));

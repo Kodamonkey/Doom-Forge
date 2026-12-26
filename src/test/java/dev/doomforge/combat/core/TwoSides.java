@@ -1,10 +1,10 @@
 package dev.doomforge.combat.core;
 
-import dev.doomforge.combat.core.wawi.Form;
-import dev.doomforge.combat.core.wawi.FormChoice;
-import dev.doomforge.combat.core.wawi.FormRules;
-import dev.doomforge.combat.core.wawi.FormRun;
-import dev.doomforge.combat.core.wawi.FormSpec;
+import dev.doomforge.combat.core.twinblades.Form;
+import dev.doomforge.combat.core.twinblades.FormChoice;
+import dev.doomforge.combat.core.twinblades.FormRules;
+import dev.doomforge.combat.core.twinblades.FormRun;
+import dev.doomforge.combat.core.twinblades.FormSpec;
 import dev.doomforge.foe.core.Opening;
 import dev.doomforge.mobility.core.JumpGrace;
 import dev.doomforge.mobility.core.MobilityMove;

@@ -11,9 +11,9 @@ import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.Toll;
 import dev.doomforge.combat.core.WeaponKind;
-import dev.doomforge.combat.core.wawi.Form;
-import dev.doomforge.combat.core.wawi.FormRun;
-import dev.doomforge.combat.core.wawi.SecondEdge;
+import dev.doomforge.combat.core.twinblades.Form;
+import dev.doomforge.combat.core.twinblades.FormRun;
+import dev.doomforge.combat.core.twinblades.SecondEdge;
 import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
@@ -65,7 +65,7 @@ public final class CombatData {
     /** The clip of the last strike of the combo, for whoever has to stop it. */
     public String shownStrike;
 
-    /** The form of the wawi branch in progress. */
+    /** The form of the twin blades branch in progress. */
     public final FormRun form = new FormRun();
     /** Whom the form in progress is for, by entity number, or -1: the counter goes through that one. */
     public int formFoe = -1;

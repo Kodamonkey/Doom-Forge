@@ -3,14 +3,14 @@ package dev.doomforge.combat.core;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.doomforge.combat.core.wawi.Form;
-import dev.doomforge.combat.core.wawi.FormSpec;
+import dev.doomforge.combat.core.twinblades.Form;
+import dev.doomforge.combat.core.twinblades.FormSpec;
 import java.util.List;
 import java.util.Random;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
-/** The forms of the wawi branch and the critical on somebody open, one after the other, on two machines 0 to 6 ticks apart. */
+/** The forms of the twin blades branch and the critical on somebody open, one after the other, on two machines 0 to 6 ticks apart. */
 class FormDelayTest {
     private static final int FARTHEST = 6, LAST = 70;
     private static final Form[] ALL = Form.values();

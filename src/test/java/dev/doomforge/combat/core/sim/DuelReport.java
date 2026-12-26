@@ -1,7 +1,7 @@
 package dev.doomforge.combat.core.sim;
 
 import dev.doomforge.combat.core.sim.Tally.Answered;
-import dev.doomforge.combat.core.wawi.Form;
+import dev.doomforge.combat.core.twinblades.Form;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
@@ -20,7 +20,7 @@ import java.util.function.Supplier;
  * @param perSecond  strikes, guards, dashes and rolls
  * @param answered   how many blows each defence kept from hurting
  * @param hurtBy     how many times each blow hurt
- * @param forms      how many of each form of the wawi branch came out
+ * @param forms      how many of each form of the twin blades branch came out
  */
 public record DuelReport(int duels, double won, double winSeconds, double seconds, double lost, double timed,
         double unanswered, double tired, double perSecond, double criticals, double breaks, double parriedBack,

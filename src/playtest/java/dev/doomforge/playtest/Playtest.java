@@ -222,11 +222,11 @@ final class Playtest {
         all.addAll(new MoveScenes(this).all());
         all.addAll(new GraveScenes(this).all());
         all.addAll(new ProgressScenes(this).all());
-        all.addAll(new WawiTreeScenes(this).all());
-        all.addAll(new WawiScenes(this).all());
-        all.addAll(new WawiFoeScenes(this).all());
-        all.addAll(new WawiFaultScenes(this).all());
-        all.addAll(new WawiArenaScenes(this).all());
+        all.addAll(new TwinBladesTreeScenes(this).all());
+        all.addAll(new TwinBladesScenes(this).all());
+        all.addAll(new TwinBladesFoeScenes(this).all());
+        all.addAll(new TwinBladesFaultScenes(this).all());
+        all.addAll(new TwinBladesArenaScenes(this).all());
         all.addAll(new MurkScenes(this).all());
         all.addAll(new TieScenes(this).all());
         all.addAll(new ArmsScenes(this).all());
@@ -244,7 +244,7 @@ final class Playtest {
         all.addAll(new ArenaDefenceScenes(this).all());
         all.addAll(new ArenaDelayScenes(this).all());
         all.addAll(new ArenaRoomScenes(this).all());
-        all.addAll(new WawiBodyScenes(this).all());
+        all.addAll(new TwinBladesBodyScenes(this).all());
         String seed = System.getProperty("doomforge.playtest.terrain", "");
         terrain = !seed.isBlank();
         for (Scene s : all) {

@@ -42,7 +42,7 @@ import dev.doomforge.murk.MurkModule;
 import dev.doomforge.progress.ProgressModule;
 import dev.doomforge.rival.RivalModule;
 import dev.doomforge.ruin.RuinModule;
-import dev.doomforge.wawi.WawiEntities;
+import dev.doomforge.twinblades.TwinBladesEntities;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
@@ -67,7 +67,7 @@ public class DoomForge {
         SorceryAttachments.REGISTRY.register(modBus);
         Stamina.REGISTRY.register(modBus);
         SorceryEntities.REGISTRY.register(modBus);
-        WawiEntities.REGISTRY.register(modBus);
+        TwinBladesEntities.REGISTRY.register(modBus);
         SorceryParticles.REGISTRY.register(modBus);
         CombatAttachments.REGISTRY.register(modBus);
         CombatParticles.REGISTRY.register(modBus);

@@ -28,7 +28,7 @@ class ProgressStateTest {
         assertTrue(s.known().isEmpty());
     }
 
-    /** One of before the wawi branch, who had learnt everything and had beaten Vhal. */
+    /** One of before the twin blades branch, who had learnt everything and had beaten Vhal. */
     @Test
     void anOldTreeGetsWhatVhalOwesOnceAndCanGrow() {
         Map<EmberSource, Integer> earned = Map.of(EmberSource.FORGE, 6, EmberSource.HEART, 6, EmberSource.KNIGHT, 3,

@@ -25,7 +25,7 @@ PALETTE = {
     "r": "5a140f", "R": "a8281a", "o": "e0561b", "O": "ff9a2e", "y": "ffd257", "Y": "fff3b8",
     # Leather and brass.
     "h": "6b4526", "H": "a87b3a",
-    # The violet of the wawi cuts.
+    # The violet of the twin blades cuts.
     "m": "5b3a9e", "M": "a17be8", "L": "d9c6ff",
     # Convergence.
     "u": "2f7bff", "e": "ff2f3c", "v": "8a3cff", "l": "e3c8ff",
