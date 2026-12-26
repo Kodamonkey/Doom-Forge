@@ -13,6 +13,7 @@ import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.foe.core.BlowShape;
+import java.util.List;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.Test;
 
@@ -229,10 +230,72 @@ class KnightMindTest {
         for (int i = 0; i < 3; i++) {
             BlowShape today = KnightBlows.chain(T, 3).blows().get(i).shape();
             assertTrue(today.catches(low, 1.95));
-            BlowShape high = KnightBlows.chain(T.withHighSweep(1.2), 3).blows().get(i).shape();
+            BlowShape high = KnightBlows.chain(T.withNewCore(), 3).blows().get(i).shape();
             assertEquals(i != 1, high.catches(low, 1.95), "slash " + i);
             assertTrue(high.catches(crouched, 1.95));
             assertEquals(today, high.above(0));
         }
+    }
+
+    // With the new core.
+
+    private void renewed() {
+        luck = 0.9f;
+        mind = new KnightMind(T.withNewCore(), () -> luck, now);
+    }
+
+    @Test
+    void theNumbersOfTheNewCore() {
+        KnightTuning n = T.withNewCore();
+        assertEquals(List.of(2.5, 1.6, 1.6), KnightBlows.chain(n, 3).blows().stream().map(b -> b.advance()).toList());
+        assertTrue(KnightBlows.chain(n, 3).blows().stream().allMatch(b -> b.lock() == 1));
+        assertEquals(4, KnightBlows.thrust(n).blows().getFirst().lock(), "A step aside is still enough for the red one");
+        assertEquals(12, KnightBlows.chain(n, 3).blows().getLast().recovery());
+        assertEquals(T.slashes().firstWindup(), n.slashes().firstWindup());
+        assertEquals(T.slashes().nextWindup(), n.slashes().nextWindup());
+    }
+
+    @Test
+    void aRestOfYourOwnStays() {
+        KnightTuning.Slashes s = T.slashes();
+        KnightTuning own = T.withSlashes(new KnightTuning.Slashes(s.reach(), s.lunge(), s.step(), s.damage(), s.firstWindup(),
+                s.nextWindup(), 20, s.longest(), s.pauseMin(), s.pauseMax()));
+        assertEquals(20, own.withNewCore().slashes().recovery());
+    }
+
+    @Test
+    void itRunsAtWhoeverThrowsSpellsFromAfar() {
+        renewed();
+        think(sees(9, 0));
+        mind.answer(hit(BlowKind.CHARGED_BOLT, 0, 0), now);
+        assertEquals(Plan.Feet.CHASE, think(sees(9, 0)).feet());
+        now += 199;
+        assertFalse(think(sees(9, 0)).feet() == Plan.Feet.CHASE);
+    }
+
+    /** From its ring it would only step out of reach of somebody who goes on running. */
+    @Test
+    void andStrikesNearerThem() {
+        renewed();
+        think(sees(9, 0));
+        mind.answer(hit(BlowKind.BOLT, 0, 0), now);
+        now += 60;
+        assertNull(think(sees(3, 0)).attack());
+        assertNotNull(think(sees(1.8, 0)).attack());
+    }
+
+    @Test
+    void notAtWhoeverDoesItClose() {
+        renewed();
+        think(sees(4, 0));
+        mind.answer(hit(BlowKind.BOLT, 0, 0), now);
+        assertFalse(think(sees(9, 0)).feet() == Plan.Feet.CHASE);
+    }
+
+    @Test
+    void norWithTheRulesOfToday() {
+        think(sees(9, 0));
+        mind.answer(hit(BlowKind.BOLT, 0, 0), now);
+        assertFalse(think(sees(9, 0)).feet() == Plan.Feet.CHASE);
     }
 }

@@ -11,13 +11,14 @@ public record KnightTuning(RivalBody body, PostureTuning posture, Slashes slashe
      * @param longest  slashes of its longest chain
      * @param pauseMin rest between two attacks, at least, once it has recovered; {@code pauseMax}, at most
      * @param sweep    blocks above the ground from which the second one cuts: whoever is lower goes under it
+     * @param lock     ticks before the contact at which its blows of steel stop turning
      */
     public record Slashes(double reach, double lunge, double step, float damage, int firstWindup, int nextWindup,
-            int recovery, int longest, int pauseMin, int pauseMax, double sweep) {
-        /** All of them from the ground up. */
+            int recovery, int longest, int pauseMin, int pauseMax, double sweep, int lock) {
+        /** Without the new core: all of them from the ground up. */
         public Slashes(double reach, double lunge, double step, float damage, int firstWindup, int nextWindup,
                 int recovery, int longest, int pauseMin, int pauseMax) {
-            this(reach, lunge, step, damage, firstWindup, nextWindup, recovery, longest, pauseMin, pauseMax, 0);
+            this(reach, lunge, step, damage, firstWindup, nextWindup, recovery, longest, pauseMin, pauseMax, 0, 2);
         }
     }
 
@@ -31,8 +32,16 @@ public record KnightTuning(RivalBody body, PostureTuning posture, Slashes slashe
             int redWindup, int redRecovery, double redShare) {
     }
 
-    /** What it does to whoever eats, drinks or draws a bow within {@code within} blocks. */
-    public record Punish(float damage, int windup, int recovery, double within, int every) {
+    /**
+     * What it does to whoever eats, drinks or draws a bow within {@code within} blocks.
+     *
+     * @param chase ticks that it runs at whoever has just thrown a spell at it from further away
+     */
+    public record Punish(float damage, int windup, int recovery, double within, int every, int chase) {
+        /** Without the new core it only walks. */
+        public Punish(float damage, int windup, int recovery, double within, int every) {
+            this(damage, windup, recovery, within, every, 0);
+        }
     }
 
     /**
@@ -78,10 +87,18 @@ public record KnightTuning(RivalBody body, PostureTuning posture, Slashes slashe
         return new KnightTuning(body, posture, value, strong, punish, guard, shine);
     }
 
-    public KnightTuning withHighSweep(double blocks) {
+    /**
+     * With the new core: it follows whoever moves away from its blows, rests less, runs at whoever throws spells at it
+     * from afar, and its second slash passes over whoever rolls. A rest that somebody has changed in the settings
+     * stays as they want it.
+     */
+    public KnightTuning withNewCore() {
         Slashes s = slashes;
-        return withSlashes(new Slashes(s.reach, s.lunge, s.step, s.damage, s.firstWindup, s.nextWindup, s.recovery,
-                s.longest, s.pauseMin, s.pauseMax, blocks));
+        int rest = s.recovery == defaults().slashes.recovery ? 12 : s.recovery;
+        Punish p = punish;
+        return withPunish(new Punish(p.damage, p.windup, p.recovery, p.within, p.every, 200))
+                .withSlashes(new Slashes(s.reach, 2.5, 1.6, s.damage, s.firstWindup, s.nextWindup, rest, s.longest,
+                        s.pauseMin, s.pauseMax, 1.2, 1));
     }
 
     public KnightTuning withStrong(Strong value) {

@@ -1,9 +1,9 @@
 package dev.doomforge.combat.core.sim;
 
 import dev.doomforge.combat.core.Move;
-import dev.doomforge.combat.core.MoveSpec;
+import dev.doomforge.combat.core.Parry;
+import dev.doomforge.combat.core.Toll;
 import dev.doomforge.combat.core.WeaponKind;
-import dev.doomforge.foe.core.Blow;
 import dev.doomforge.rival.core.Answer;
 import dev.doomforge.rival.core.Chance;
 import dev.doomforge.rival.core.Mind;
@@ -11,7 +11,7 @@ import dev.doomforge.rival.core.RivalBody;
 
 /**
  * Who a {@link PlayerSim} fights: a mind, the blows it makes and the body they come with. One of these serves any
- * number of duels. The last three methods are only asked with the new core.
+ * number of duels. The methods after {@link #away} are only asked with the new core.
  */
 public interface Rival {
     /**
@@ -21,8 +21,7 @@ public interface Rival {
      * @param front it comes from where a guard covers
      * @param age   ticks since it began
      */
-    record Strike(Move move, MoveSpec spec, WeaponKind weapon, int place, boolean front, int age, boolean timed,
-            boolean repeated) {}
+    record Strike(Move move, WeaponKind weapon, int place, boolean front, int age, Toll toll) {}
 
     Mind mind(Chance chance, long now);
 
@@ -37,14 +36,11 @@ public interface Rival {
     /** Blocks between both when the duel begins. */
     double away();
 
-    /** One of its blows as it is with the new core. */
-    default Blow blow(Blow today) { return today; }
-
     Answer answer(Mind mind, Strike strike, long now);
 
-    /** One of its blows was parried, and that takes this much posture. Returns the ticks it is helpless, or 0. */
-    int parried(Mind mind, float posture, long now);
+    /** One of its blows was parried. Returns the ticks it is helpless, or 0. */
+    default int parried(Mind mind, Parry how, long now) { return mind.parried(now, how); }
 
-    /** Something other than a strike takes this much posture. Returns the ticks it is helpless, or 0. */
-    int worn(Mind mind, float posture, long now);
+    /** The player dashed out of one that nothing stops. Returns the ticks it is helpless, or 0. */
+    default int stepped(Mind mind, float posture, long now) { return mind.stepped(now, posture); }
 }

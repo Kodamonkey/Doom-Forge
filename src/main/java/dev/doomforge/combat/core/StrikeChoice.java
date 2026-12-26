@@ -8,6 +8,11 @@ public final class StrikeChoice {
     /** What the Arena brings. The rows of the others do not hold yet. */
     public static final Set<Move> ARENA = Set.of(Move.CHAIN, Move.CRITICAL, Move.DASH, Move.ROLL);
 
+    /** What the critical on somebody open steps forward by itself, which is also how much further it may be asked for. */
+    public static final double OPEN_STEP = 1.5;
+    /** Full width of what counts as in front for it, in degrees. */
+    public static final double OPEN_CONE = 100;
+
     private static final double BROKEN_REACH = 3.5;
     private static final double UNAWARE_REACH = 3;
     private static final int ANSWER_TICKS = 12;

@@ -93,7 +93,7 @@ Detalles que la tabla no dice:
 | Ventana | El golpe llega 0 a 5 ticks tras pulsar (6 ticks, 300 ms) | Igual: **parry** |
 | Parte justa | No existe | El golpe llega 0 a 2 ticks tras pulsar: **parry justo** (3 ticks, 150 ms) |
 | Pulso sereno | +2 | +2 solo a la ventana normal |
-| Pulsar y fallar | 20 ticks sin parry; cada pulsación reinicia la cuenta | La siguiente pulsación abre solo 3 ticks (0–2) y nunca cuenta como justa; la tercera no abre nada. Se limpia con 12 ticks sin pulsar o con un parry |
+| Pulsar y fallar | 20 ticks sin parry; cada pulsación reinicia la cuenta | La siguiente pulsación abre solo 3 ticks (0–2) y nunca cuenta como justa; la tercera no abre nada. Se limpia al rato sin pulsar (`nucleo.md`, sección 8) o con un parry |
 | Repetir tras acertar | 10 ticks **desde la pulsación** | **Sin espera**, con ventana completa |
 | Defensa por machacar | No sirve | Tampoco: dos ventanas y se acabó |
 | Si llega tarde | La guardia, desde el tick 2 si la mantienes | Igual |

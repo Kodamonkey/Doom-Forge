@@ -2,6 +2,8 @@ package dev.doomforge.combat.core.sim;
 
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.core.Defense;
+import dev.doomforge.combat.core.DefenseRule;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
@@ -79,6 +81,22 @@ final class TodayHands extends Hands {
 
     @Override
     void tick() {
+        if (!sim.rules.bodies()) fight();
+        if (sim.now - dashStart < mobility.dashTicks()) {
+            sim.shoved.stop();
+            sim.move(dashX, dashZ, true);
+        } else {
+            double speed = combo.active() && sim.rules.slowed() ? 0.6 : 1;
+            sim.walkOn(sim.moveX * speed, sim.moveZ * speed);
+        }
+    }
+
+    @Override
+    void strikes() {
+        if (sim.rules.bodies()) fight();
+    }
+
+    private void fight() {
         for (ComboEvent e : combo.tick(sim.now, NONE, sim.combos, true)) {
             if (e.type() == ComboEvent.Type.STARTED) {
                 sim.tally.strikes++;
@@ -98,13 +116,6 @@ final class TodayHands extends Hands {
         guard.update(sim.now, NONE, combo.active(), sim.guards);
         streak.tick(sim.now, sim.criticals);
         breath.tick(!guard.stance(), sim.stamina);
-        if (sim.now - dashStart < mobility.dashTicks()) {
-            sim.shoved.stop();
-            sim.move(dashX, dashZ, true);
-        } else {
-            double speed = combo.active() && sim.rules.slowed() ? 0.6 : 1;
-            sim.walkOn(sim.moveX * speed, sim.moveZ * speed);
-        }
     }
 
     private void strike(int index) {
@@ -130,14 +141,18 @@ final class TodayHands extends Hands {
     }
 
     @Override
-    boolean parries(Blow blow) {
-        if (!guard.parries(sim.now, sim.guards.parryTicks())) return false;
+    Defense first(boolean dash, boolean parry, boolean guard) { return DefenseRule.first(false, false, dash, parry, guard); }
+
+    @Override
+    boolean parries() { return guard.parries(sim.now, sim.guards.parryTicks()); }
+
+    @Override
+    void parried() {
         sim.tally.answer(Tally.Answered.PARRY);
         guard.markParried();
         streak.charge(sim.now, sim.criticals);
         sim.stagger(sim.guards.staggerTicks());
         sim.stagger(sim.mind.parried(sim.now));
-        return true;
     }
 
     @Override

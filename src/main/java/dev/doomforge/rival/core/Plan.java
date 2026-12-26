@@ -17,6 +17,8 @@ public record Plan(Feet feet, double near, double far, Attack attack, Dodge dodg
         CIRCLE,
         /** Straight at them. */
         CLOSE_IN,
+        /** The same, faster than a player runs: {@link RivalBody#CHASE}. */
+        CHASE,
         /** Away, still facing them. */
         BACK_OFF
     }

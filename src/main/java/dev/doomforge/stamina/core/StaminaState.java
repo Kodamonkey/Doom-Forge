@@ -39,13 +39,6 @@ public final class StaminaState {
         return true;
     }
 
-    /** Like {@link #spend(float, int, StaminaTuning)}, but the recovery goes on. */
-    public boolean spendLightly(float cost, int lateTicks, StaminaTuning t) {
-        if (!covers(amount + late(lateTicks, t), cost)) return false;
-        amount = Math.max(0f, amount - cost);
-        return true;
-    }
-
     /** Whether it is enough to pay this. */
     public boolean covers(float cost) { return covers(amount, cost); }
 

@@ -23,9 +23,6 @@ public final class KnightBlows {
     public static final String JAB = "knight_jab";
     /** What follows its parry: a rising cut. */
     public static final String REPLY = "knight_reply";
-    /** Ticks before the impact at which its direction is fixed. */
-    private static final int LOCK = 2;
-
     private KnightBlows() {}
 
     /** So many slashes in a row. The third pose comes last, and longer chains go back and forth before it. */
@@ -36,7 +33,7 @@ public final class KnightBlows {
             boolean last = i == slashes - 1;
             String id = last && i >= 2 ? SLASH_3 : i % 2 == 0 ? SLASH_1 : SLASH_2;
             Blow blow = Blow.of(id, i == 0 ? s.firstWindup() : s.nextWindup(), last ? s.recovery() : 0, s.reach())
-                    .damage(s.damage()).advance(i == 0 ? s.lunge() : s.step()).lock(LOCK);
+                    .damage(s.damage()).advance(i == 0 ? s.lunge() : s.step()).lock(s.lock());
             blows.add(id.equals(SLASH_2) ? blow.shape(blow.shape().above(s.sweep())) : blow);
         }
         return new Attack(blows);
@@ -46,7 +43,7 @@ public final class KnightBlows {
         KnightTuning.Strong s = t.strong();
         return Attack.of(Blow.of(STRONG, slow ? s.slow() : s.quick(), s.recovery(), t.slashes().reach() + 0.2)
                 .shape(BlowShape.cone(t.slashes().reach() + 0.2, 120)).power(BlowPower.STRONG).damage(s.damage())
-                .advance(t.slashes().lunge()).lock(LOCK));
+                .advance(t.slashes().lunge()).lock(t.slashes().lock()));
     }
 
     /** Narrow and long: any step aside is enough. */
@@ -60,11 +57,11 @@ public final class KnightBlows {
     public static Attack jab(KnightTuning t) {
         KnightTuning.Punish p = t.punish();
         return Attack.of(Blow.of(JAB, p.windup(), p.recovery(), t.slashes().reach()).damage(p.damage())
-                .advance(t.slashes().lunge()).lock(LOCK));
+                .advance(t.slashes().lunge()).lock(t.slashes().lock()));
     }
 
     public static Attack reply(KnightTuning t) {
         return Attack.of(Blow.of(REPLY, t.shine().replyWindup(), t.slashes().recovery(), t.slashes().reach())
-                .damage(t.slashes().damage()).advance(t.slashes().step()).lock(LOCK));
+                .damage(t.slashes().damage()).advance(t.slashes().step()).lock(t.slashes().lock()));
     }
 }

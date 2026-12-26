@@ -19,8 +19,6 @@ public final class RivalConfig {
     private static final Moods.Tuning M = Moods.Tuning.defaults();
     private static final SpawnRule S = SpawnRule.defaults();
     private static final double TICKS_PER_MINUTE = 1200;
-    /** Over the body of whoever rolls, and not over that of whoever crouches. */
-    private static final double HIGH_SWEEP = 1.2;
 
     private static ModConfigSpec.BooleanValue knightAppears;
     private static ModConfigSpec.BooleanValue arcanistAppears;
@@ -123,8 +121,8 @@ public final class RivalConfig {
         PostureTuning o = K.posture();
         PostureTuning posture = new PostureTuning(r.f(), r.f(), o.regenDelay(), r.i(), o.hit(), o.lastHit(), o.light(),
                 o.heavy(), r.f(), o.guardedCritical(), o.critical(), o.repulsion(), o.bolt(), o.chargedBolt(), o.convergence());
-        return new KnightTuning(body, posture, slashes, strong, punish, guard, shine)
-                .withHighSweep(ServerConfig.newCore() ? HIGH_SWEEP : 0);
+        KnightTuning knight = new KnightTuning(body, posture, slashes, strong, punish, guard, shine);
+        return ServerConfig.newCore() ? knight.withNewCore() : knight;
     }
 
     public static ArcanistTuning arcanist() {

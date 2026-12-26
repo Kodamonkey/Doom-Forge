@@ -1,6 +1,8 @@
 package dev.doomforge.rival;
 
 import dev.doomforge.config.RivalConfig;
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.progress.core.EmberSource;
 import dev.doomforge.rival.core.KnightMind;
@@ -69,6 +71,21 @@ public class RuneKnight extends Rival {
         } else if (stance == Stance.STEP) {
             RivalSounds.dodge(this);
         }
+    }
+
+    /** With the new core it covers more ground in the same ticks: everybody is told of each of them. */
+    @Override
+    public void onBlowTick(Blow blow, int elapsed) {
+        if (ServerConfig.newCore() && elapsed > blow.windup() - Blow.STEP_TICKS && elapsed <= blow.windup()) {
+            hasImpulse = true;
+        }
+    }
+
+    /** And nobody sees it late: Minecraft would draw it still on its way, over a block behind, as the blow lands. */
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        FoeMove move = ServerConfig.newCore() ? FoeMove.of(this) : null;
+        super.lerpTo(x, y, z, yRot, xRot, move != null && !move.staggered() ? 1 : steps);
     }
 
     @Override

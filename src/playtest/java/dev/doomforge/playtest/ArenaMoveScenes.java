@@ -363,8 +363,8 @@ final class ArenaMoveScenes {
                     t.check("for the server too", Math.abs(low - 4) <= AGREE && low > 0, low);
                     t.check("the key does not make it crouch", !t.player().isCrouching(), t.player().getPose());
                     float took = left[0] - left[1];
-                    t.check("it costs 1.5", Math.abs(took - 1.5F) < 0.2F, left[0] + " to " + left[1]);
-                    t.check("and the recovery goes on at once", t.staminaShown() > left[1] + 1, t.staminaShown());
+                    t.check("it costs 2.5", Math.abs(took - 2.5F) < 0.2F, left[0] + " to " + left[1]);
+                    t.check("and the recovery waits, as after a dash", t.staminaShown() == left[1], t.staminaShown());
                 });
     }
 

@@ -4,7 +4,6 @@ import dev.doomforge.combat.core.ComboTuning;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.GuardTuning;
 import dev.doomforge.combat.core.WeaponProfile;
-import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.foe.core.StrikeCycle;
@@ -13,6 +12,7 @@ import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.rival.core.Answer;
 import dev.doomforge.rival.core.Mind;
 import dev.doomforge.rival.core.Plan;
+import dev.doomforge.rival.core.RivalBody;
 import dev.doomforge.rival.core.Senses;
 import dev.doomforge.rival.core.Stance;
 import dev.doomforge.stamina.core.StaminaTuning;
@@ -92,7 +92,7 @@ public final class PlayerSim {
         this.weapon = weapon;
         this.armor = armor;
         this.rules = rules;
-        guards = guards(rules);
+        guards = rules.newCore() ? GuardTuning.defaults().withNewCore() : GuardTuning.defaults();
         random = new SplittableRandom(seed);
         WeaponProfile profile = WeaponProfile.defaults(weapon.kind());
         combos = profile.apply(ComboTuning.defaults());
@@ -103,13 +103,6 @@ public final class PlayerSim {
         foe = (float) rival.body().health();
         fz = rival.away();
         hands = rules.newCore() ? new NewHands(this) : new TodayHands(this);
-    }
-
-    private static GuardTuning guards(Rules rules) {
-        GuardTuning g = GuardTuning.defaults();
-        return !rules.newCore() ? g : new GuardTuning(g.enabled(), g.raiseTicks(), g.coneDegrees(), g.costShare(), g.minCost(),
-                g.breakTicks(), g.parryTicks(), rules.rewards().guardForgives(), g.parriedPressTicks(), g.staggerTicks(),
-                g.bounceTicks(), g.cutTicks(), g.serverSlackTicks());
     }
 
     // What came of it.
@@ -215,6 +208,7 @@ public final class PlayerSim {
         hands.tick();
         bolts.tick();
         rival();
+        hands.strikes();
         if (now % HEAL_EVERY == 0 && health > 0) health = Math.min(20, health + 1);
     }
 
@@ -327,8 +321,7 @@ public final class PlayerSim {
             return;
         }
         if (plan.attack() != null && now >= freeAt) {
-            cycle.begin(rules.newCore() ? new Attack(plan.attack().blows().stream().map(rival::blow).toList())
-                    : plan.attack());
+            cycle.begin(plan.attack());
             mind.began(plan.attack(), now);
             return;
         }
@@ -338,6 +331,7 @@ public final class PlayerSim {
         double ahead = switch (plan.feet()) {
             case STAND -> 0;
             case CLOSE_IN -> d > 1.2 ? rival.body().rush() / 20 : 0;
+            case CHASE -> RivalBody.CHASE / 20;
             case BACK_OFF -> -pace;
             case CIRCLE -> d < plan.near() ? -pace : d > plan.far() ? pace : 0;
         };
@@ -386,12 +380,16 @@ public final class PlayerSim {
     private void land(Blow blow) {
         double height = hands.height();
         boolean caught = blow.shape().catches(spot(x, z, height), RIVAL_TALL);
-        if (caught && !hands.protectedNow()) {
-            boolean stopped = blow.guardable() && faces(guards.coneDegrees()) && (hands.parries(blow) || hands.guards(blow.damage()));
-            if (!stopped) wound(blow);
+        if (caught) {
+            switch (hands.defence(blow, faces(guards.coneDegrees()))) {
+                case PARRY -> hands.parried();
+                case GUARD -> hands.blocked(blow.damage());
+                case DASH -> hands.dodged(blow, now - hands.dashedAt());
+                default -> wound(blow);
+            }
             return;
         }
-        if (!caught && height < TALL && blow.shape().catches(spot(x, z, TALL), RIVAL_TALL)) {
+        if (height < TALL && blow.shape().catches(spot(x, z, TALL), RIVAL_TALL)) {
             tally.answer(Tally.Answered.ROLL);
         }
         hands.dodged(blow, now - hands.dashedAt());

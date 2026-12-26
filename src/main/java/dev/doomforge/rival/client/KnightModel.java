@@ -1,8 +1,13 @@
 package dev.doomforge.rival.client;
 
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.FoeMove;
+import dev.doomforge.foe.core.StrikeCurve;
 import dev.doomforge.rival.Rival;
+import dev.doomforge.rival.RuneKnight;
 import dev.doomforge.rival.core.BodyPose;
 import dev.doomforge.rival.core.Stance;
+import javax.annotation.Nullable;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -45,6 +50,12 @@ public class KnightModel<T extends Rival> extends RivalModel<T> {
             case STARING -> entity.stanceAge() < REACHES_FOR_IT ? RivalPoses.KNIGHT_IDLE : RivalPoses.KNIGHT_DRAWING;
             case FREE, COURTESY -> entity.drawn() ? RivalPoses.KNIGHT_READY : RivalPoses.KNIGHT_IDLE;
         };
+    }
+
+    @Override
+    protected float stride(T entity, @Nullable FoeMove move, float partial) {
+        return ServerConfig.newCore() && entity instanceof RuneKnight && move != null && !move.staggered()
+                ? StrikeCurve.stride(move.elapsed(entity, partial), move.windup()) : 0;
     }
 
     @Override

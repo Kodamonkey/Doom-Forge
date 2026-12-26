@@ -406,6 +406,7 @@ final class Duel {
         double ahead = switch (plan.feet()) {
             case STAND -> 0;
             case CLOSE_IN -> d > 1.2 ? body.rush() / 20 : 0;
+            case CHASE -> RivalBody.CHASE / 20;
             case BACK_OFF -> -body.speed() / 20;
             case CIRCLE -> d < plan.near() ? -body.speed() / 20 : d > plan.far() ? body.speed() / 20 : 0;
         };

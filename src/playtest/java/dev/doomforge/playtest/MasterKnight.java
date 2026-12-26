@@ -68,6 +68,7 @@ final class MasterKnight extends RuneKnight {
 
         @Override
         protected void held(long now, Senses s) {
+            super.held(now, s);
             restUntil = now + REST;
         }
 
@@ -90,7 +91,7 @@ final class MasterKnight extends RuneKnight {
         private Attack highSweep() {
             KnightTuning.Slashes s = tuning().slashes();
             KnightTuning slower = tuning().withSlashes(new KnightTuning.Slashes(s.reach(), s.lunge(), s.step(), s.damage(),
-                    s.firstWindup(), HIGH_SWEEP_WARNING, s.recovery(), s.longest(), s.pauseMin(), s.pauseMax(), s.sweep()));
+                    s.firstWindup(), HIGH_SWEEP_WARNING, s.recovery(), s.longest(), s.pauseMin(), s.pauseMax(), s.sweep(), s.lock()));
             return Attack.of(KnightBlows.chain(slower, 2).blows().getLast());
         }
 

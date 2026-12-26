@@ -31,6 +31,11 @@ public final class StrikeCurve {
         return swing(t, windup) * (1 - Ease.inOut(back));
     }
 
+    /** How far apart the feet are on the way of a long step forward, from 0 to 1. */
+    public static float stride(float t, int windup) {
+        return Ease.inOut(clamp((t - windup + Blow.STEP_TICKS) / 2)) * (1 - Ease.inOut(clamp((t - windup) / 3)));
+    }
+
     /** A staggered body: it gives way at once and stands up at the end. */
     public static float slumped(float t, int ticks) {
         float falling = Math.min(3f, ticks / 3f);

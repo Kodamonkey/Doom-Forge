@@ -102,10 +102,11 @@ public final class GuardConfig {
         if (!ServerConfig.SPEC.isLoaded()) {
             return GuardTuning.defaults();
         }
-        return new GuardTuning(guardEnabled.get() && ServerConfig.combat().enabled(), raiseTicks.get(), coneDegrees.get(),
+        GuardTuning guard = new GuardTuning(guardEnabled.get() && ServerConfig.combat().enabled(), raiseTicks.get(), coneDegrees.get(),
                 costShare.get().floatValue(), minCost.get().floatValue(), breakTicks.get(), parryTicks.get(),
                 missedPressTicks.get(), parriedPressTicks.get(), staggerTicks.get(), bounceTicks.get(), cutTicks.get(),
                 ServerConfig.combat().serverSlackTicks());
+        return ServerConfig.newCore() ? guard.withNewCore() : guard;
     }
 
     /** The critical as this kind of weapon plays it. */

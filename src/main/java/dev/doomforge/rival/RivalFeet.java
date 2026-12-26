@@ -94,6 +94,7 @@ final class RivalFeet extends MoveControl {
                 face(target);
             }
             case CLOSE_IN -> go(target.position(), body.rush() * slow);
+            case CHASE -> go(target.position(), Math.max(body.rush(), RivalBody.CHASE) * slow);
             case BACK_OFF -> around(-1, target, body.speed() * slow);
             case CIRCLE -> {
                 if (distance > plan.far() + 2) {

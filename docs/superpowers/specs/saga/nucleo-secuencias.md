@@ -83,7 +83,7 @@ Regla pura de `core`. Se mira de arriba abajo y sale la **primera** fila que se 
 | Distancia | 4,8 bloques de empuje | 2,7 bloques |
 | Invulnerable | Ticks 0 a 8, como hoy; golpear lo termina | **Nunca** |
 | Alto del cuerpo | 1,8 | **0,6** en los ticks 1 a 4 |
-| Costo | 3 de estamina | 1,5; al caer, gratis |
+| Costo | 3 de estamina | El de `nucleo.md`, sección 7; al caer, gratis |
 | Espera en el suelo | 15 ticks | 10 ticks |
 | En el aire | Una carga | No |
 | Golpe | Desde el tick 4 (2 tras un paso justo) | Desde el tick 3 |
@@ -428,7 +428,7 @@ Aporrear no recibe castigo directo: es como empieza todo el mundo. Rinde lo de h
 |---|---|---|
 | `anexos/duelo-y-habilidades.md` 2.5 | Cuatro *entradas* con el mismo daño y tiempo | Las sustituyen las tablas 6.3 a 6.11. Conservan su idea: paso contra guardias, suelo contra grupos, aire contra magos, acero contra espadas |
 | `anexos/duelo-y-habilidades.md` 3.1 | Mayús: corriendo, deslizarse; al caer, rodar | Se añade rodar en el suelo, solo peleando |
-| `nucleo-tiempos.md` 2 | Rodar: 6 ticks | Igual; se añaden costo de 1,5 en el suelo y espera de 10 |
+| `nucleo-tiempos.md` 2 | Rodar: 6 ticks | Igual; se añaden costo en el suelo (`nucleo.md`, sección 7) y espera de 10 |
 | `nucleo-tiempos.md` 5.1 | Todo parry abre al rival | Todo parry, **salvo** en mitad de un Martilleo: ahí sale la respuesta |
 | `nucleo-tiempos.md` 2 | Golpe con la Descarga en la mano: la carga se conserva | Igual, y si **sueltas** el hechizo durante el aviso, el rayo entra con el filo |
 | `nucleo-cuerpo.md` 4.1 | Rodar ocupa el cuerpo hasta el tick 7 | Hasta el tick 3 si hay golpe pendiente |

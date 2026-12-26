@@ -9,7 +9,6 @@ import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -87,47 +86,18 @@ public final class CombatData {
         }
     }
 
-    /**
-     * With the new core, the player begins a movement. Before the hands do anything in this tick.
-     *
-     * @param early ticks that it may be heard of before its time; 0 on the player's own side
-     */
+    /** With the new core: {@link Footwork#moves}. */
     public void moved(MobilityMove move, long now, int dashTicks, int early) {
-        switch (move) {
-            case DASH -> {
-                feet.dashed(now, dashTicks);
-                combo.cutByFeet(now);
-            }
-            case ROLL -> {
-                feet.rolled(now);
-                combo.cutByRoll(now, early);
-            }
-            case DOUBLE_JUMP, WALL_JUMP -> feet.jumped();
-            case GLIDE, PLUNGE -> {
-            }
-        }
+        feet.moves(move, now, dashTicks, early, combo);
     }
 
-    /** With the new core, once per tick before the hands move: moving does not lose the place in the combo. */
+    /** With the new core: {@link Footwork#keepPlace}. */
     public void keepPlace(long now) {
-        if (feet.moving(now)) {
-            combo.remember(now);
-        }
+        feet.keepPlace(now, combo);
     }
 
-    /**
-     * With the new core, what the player's strikes hang on now.
-     *
-     * @param open there is somebody defenceless in front of them: {@link Openings#before}
-     * @param pays there is stamina for a critical
-     */
+    /** With the new core: {@link Footwork#facts}, for whom {@link Openings#before} finds. */
     public StrikeChoice.Facts strikeFacts(MoveTable table, boolean open, boolean pays, long now) {
-        StrikeChoice.Facts facts = new StrikeChoice.Facts();
-        facts.open = open;
-        facts.paysCritical = pays;
-        facts.moves = EnumSet.copyOf(StrikeChoice.ARENA);
-        facts.moves.retainAll(table.moves());
-        feet.read(facts, now);
-        return facts;
+        return feet.facts(table, open, pays, now);
     }
 }
