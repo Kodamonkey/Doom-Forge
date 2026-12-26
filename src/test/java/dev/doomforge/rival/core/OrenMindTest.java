@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.doomforge.combat.core.Toll;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
@@ -45,6 +46,14 @@ class OrenMindTest {
         assertNotNull(oath);
         assertEquals(OrenBlows.OATH, first(oath));
         mind.began(oath, now);
+    }
+
+    /** What a strike of the new core says it takes is the price of the common knight. */
+    @Test
+    void heKeepsHisOwnPrices() {
+        mind.answer(new Hit(BlowKind.CRITICAL, WeaponKind.NORMAL, 0, false, 5, new Toll(60, 30)), START);
+        PostureTuning own = T.knight().posture();
+        assertEquals(1 - own.critical() / own.max(), mind.posture(), 1e-4);
     }
 
     @Test

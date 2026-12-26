@@ -768,7 +768,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     @Nullable
     private static Toll toll(ServerPlayer attacker, BlowKind kind) {
         ComboState combo = CombatAttachments.data(attacker).combo;
-        return ServerConfig.newCore() && kind == BlowKind.of(combo.move()) && combo.spec() != null ? Toll.of(combo, false) : null;
+        return ServerConfig.newCore() && kind == BlowKind.of(combo.move()) && combo.spec() != null ? Toll.of(combo) : null;
     }
 
     private Answer decide(Hit hit, @Nullable Entity by) {
@@ -791,6 +791,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         }
         if (stood && mind().stance() == Stance.BROKEN) {
             RivalSounds.broken(this);
+            Stagger.open(this);
         }
         if (answer.result() != BlowResult.LANDS) {
             onStopped(hit.kind(), answer, by);
@@ -810,9 +811,19 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     @Override
     public void onParried(ServerPlayer by) {
         boolean stood = mind().posture() > 0;
-        int longer = mind().parried(level().getGameTime());
-        if (longer > 0) {
-            Stagger.apply(this, longer);
+        giveIn(mind().parried(level().getGameTime(), CombatAttachments.data(by).guard.lastParry()), stood);
+    }
+
+    @Override
+    public void onStepped(ServerPlayer by, float posture) {
+        boolean stood = mind().posture() > 0;
+        giveIn(mind().stepped(level().getGameTime(), posture), stood);
+    }
+
+    /** It has lost posture to a defence: helpless for {@code ticks} if that was all it had. */
+    private void giveIn(int ticks, boolean stood) {
+        if (ticks > 0) {
+            Stagger.apply(this, ticks);
         }
         if (stood && mind().stance() == Stance.BROKEN) {
             RivalSounds.broken(this);

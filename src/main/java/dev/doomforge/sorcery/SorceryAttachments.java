@@ -132,18 +132,35 @@ public final class SorceryAttachments {
         private Spell spell;
         private long start;
         private int count;
+        private boolean paused;
 
         public void begin(Spell spell, long now) {
             this.spell = spell;
             this.start = now;
-            count++;
+            paused = false;
+            if (!SpellHands.leaveSwordFree(spell)) {
+                count++;
+            }
+        }
+
+        /** The charge does not grow in this tick. */
+        public void pause() {
+            start++;
+            paused = true;
+        }
+
+        /** It grows again. True if it had stopped. */
+        public boolean resume() {
+            boolean was = paused;
+            paused = false;
+            return was;
         }
 
         public void clear() {
             spell = null;
         }
 
-        /** Goes up by one with every charge that starts, so the combo can notice one already over. */
+        /** Goes up by one with every charge that starts and takes the hands, so the combo can notice one already over. */
         public int count() {
             return count;
         }

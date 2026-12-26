@@ -31,6 +31,8 @@ public final class CombatSounds {
     /** A parry: a clear ring that nothing else makes. */
     public static final List<Cue> PARRY = List.of(new Cue(SoundEvents.ANVIL_LAND, 0.45F, 1.9F),
             new Cue(SoundEvents.TRIDENT_HIT, 0.9F, 1.5F));
+    /** The same with a sharper ring. */
+    public static final List<Cue> PERFECT_PARRY = List.of(PARRY.getFirst(), new Cue(SoundEvents.TRIDENT_HIT, 0.9F, 2.0F));
     public static final Cue GUARD_BREAK = new Cue(SoundEvents.SHIELD_BREAK, 1.0F, 0.7F);
     /** The player's own blade thrown back. */
     public static final Cue BOUNCE = new Cue(SoundEvents.TRIDENT_HIT_GROUND, 0.8F, 1.3F);

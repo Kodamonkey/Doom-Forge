@@ -15,6 +15,8 @@ public final class Footwork {
     private final StrikeWindow roll = new StrikeWindow();
     private long dashAt = LONG_AGO;
     private int dashTicks;
+    /** The last dash dodged a blow at the last moment. */
+    private boolean perfect;
     private long rollAt = LONG_AGO;
     /** In the air because of a jump, and not of a fall. */
     private boolean jumping;
@@ -26,7 +28,11 @@ public final class Footwork {
         dash.open(now, ticks);
         dashAt = now;
         dashTicks = ticks;
+        perfect = false;
     }
+
+    /** The dash in progress is a {@link dev.doomforge.mobility.core.PerfectStep}: it lets go of the hands sooner. */
+    public void steppedPerfectly() { perfect = true; }
 
     public void rolled(long now) {
         endDash();
@@ -75,7 +81,7 @@ public final class Footwork {
     /** Whether a dash or a roll still holds this back. A press meanwhile is kept, up to whoever asks. */
     public boolean holds(Action action, long now) {
         if (rolling(now)) return now - rollAt < CutMatrix.of(Doing.ROLL, action).ticks();
-        return dashing(now) && now - dashAt < CutMatrix.of(Doing.GROUND_DASH, action).from(0, 0, dashTicks);
+        return dashing(now) && now - dashAt < CutMatrix.of(perfect ? Doing.PERFECT_DASH : Doing.GROUND_DASH, action).from(0, 0, dashTicks);
     }
 
     /** The same for the guard proper: in a dash its parry goes ahead of it. */

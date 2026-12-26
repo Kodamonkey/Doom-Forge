@@ -1,5 +1,7 @@
 package dev.doomforge.sorcery;
 
+import dev.doomforge.anim.net.AnimNetwork;
+import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.SorceryTuning;
 import dev.doomforge.sorcery.server.ServerEdge;
@@ -47,6 +49,7 @@ public final class SorceryTicker {
         if (player instanceof ServerPlayer serverPlayer) {
             ServerFarness.tick(serverPlayer, state);
             ServerEdge.tick(serverPlayer, state);
+            waitForSword(serverPlayer);
             SpellEffects.convergenceCues(serverPlayer, tuning.convergence());
         }
         if (state.aegisActive() && player.tickCount % AEGIS_ARC_INTERVAL_TICKS == 0
@@ -59,6 +62,19 @@ public final class SorceryTicker {
         // joining, because the client's copy may have been clamped before it heard about the armor.
         if (periodic || (full && !wasFull) || player.tickCount == SYNC_INTERVAL_TICKS) {
             player.syncData(SorceryAttachments.STATE);
+        }
+    }
+
+    /** What is charged beside a hit of the sword does not grow until it ends, and then the hand shows it again. */
+    private static void waitForSword(ServerPlayer player) {
+        SorceryAttachments.ChargeMark mark = SorceryAttachments.charge(player);
+        if (!SpellHands.leaveSwordFree(mark.spell())) {
+            return;
+        }
+        if (CombatAttachments.data(player).combo.active()) {
+            mark.pause();
+        } else if (mark.resume()) {
+            AnimNetwork.show(player, SpellClips.charge(mark.spell()), SpellClips.offHand(player));
         }
     }
 }

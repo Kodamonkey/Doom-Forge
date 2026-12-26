@@ -139,7 +139,7 @@ public final class OrenMind extends KnightMind {
 
     @Override
     public Answer answer(Hit hit, long now) {
-        return swearing ? Answer.BLOCKED : super.answer(hit, now);
+        return swearing ? Answer.BLOCKED : super.answer(hit.withoutToll(), now); // He keeps his own prices.
     }
 
     /** The share of a hit that hurts him: all of it once he is on his knees, which is what a parry is for. */

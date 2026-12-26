@@ -27,6 +27,7 @@ public final class GuardState {
     private long windowFrom = NEVER;
     /** The last press parried something. */
     private boolean parried;
+    private Parry lastParry = Parry.NONE;
     /** With the new core: presses in a row that parried nothing, the last one included. */
     private int tries;
     private long keptAt = NEVER;
@@ -119,7 +120,16 @@ public final class GuardState {
     }
 
     /** It parried a blow. The window stays open for whatever else arrives in it. */
-    public void markParried() { parried = true; }
+    public void markParried() { markParried(Parry.NONE); }
+
+    /** The same with the new core, which tells how well. */
+    public void markParried(Parry how) {
+        parried = true;
+        lastParry = how;
+    }
+
+    /** How the last blow was parried; {@link Parry#NONE} without the new core. */
+    public Parry lastParry() { return lastParry; }
 
     /** No cover for this long, whatever the button does. */
     public void breakFor(long now, int ticks) {

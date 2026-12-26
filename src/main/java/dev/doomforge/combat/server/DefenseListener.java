@@ -2,6 +2,7 @@ package dev.doomforge.combat.server;
 
 import dev.doomforge.combat.core.Defense;
 import dev.doomforge.combat.core.DefenseRule;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.server.DashInvulnerability;
 import dev.doomforge.path.Deeds;
 import dev.doomforge.path.core.Deed;
@@ -25,9 +26,13 @@ public final class DefenseListener {
         if (!(defender instanceof ServerPlayer player)) {
             return Defense.NONE;
         }
-        return DefenseRule.first(ServerFarness.stops(player, source), AegisDefense.stops(player, source),
-                DashInvulnerability.blocks(player, source), ServerGuard.parries(player, source),
-                ServerGuard.blocks(player, source));
+        boolean farness = ServerFarness.stops(player, source);
+        boolean aegis = AegisDefense.stops(player, source);
+        boolean dash = DashInvulnerability.blocks(player, source);
+        boolean parry = ServerGuard.parries(player, source);
+        boolean guard = ServerGuard.blocks(player, source);
+        return ServerConfig.newCore() ? DefenseRule.withNewCore(farness, aegis, parry, dash, guard)
+                : DefenseRule.first(farness, aegis, dash, parry, guard);
     }
 
     /** Game bus, lowest priority: other mods have their say first. */

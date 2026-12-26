@@ -120,8 +120,9 @@ final class ArenaFighter {
             case IMPACT -> {
                 contacts.add(e.move() + " " + t);
                 damage += combo.hit().damageFraction();
-                posture += StrikePosture.of(e.move(), SWORD.spec(e.move(), Math.max(0, e.hit())), false, combo.timed(),
-                        combo.repeated(), afterParry);
+                float took = StrikePosture.of(e.move(), SWORD.spec(e.move(), Math.max(0, e.hit())), false, combo.timed(),
+                        combo.repeated());
+                posture += e.critical() && afterParry ? StrikePosture.afterParry(took) : took;
                 if (!e.critical()) streak.connect(t, CRITICAL);
             }
             default -> { }

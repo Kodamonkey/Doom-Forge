@@ -7,6 +7,8 @@
   "key.doomforge.farness": "Farness",
   "key.doomforge.convergence": "Convergence",
   "key.doomforge.arcane_edge": "Arcane Edge",
+  "key.doomforge.quick_1": "Quick spell 1 (new core)",
+  "key.doomforge.quick_2": "Quick spell 2 (new core)",
   "key.categories.doomforge.sorcery": "DoomForge: Sorcery",
   "death.attack.doomforge.arcane": "%1$s was torn apart by the arcane force of %2$s",
   "death.attack.doomforge.arcane.player": "%1$s was torn apart by arcane force while fighting %2$s",

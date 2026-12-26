@@ -17,6 +17,9 @@ public record Hit(BlowKind kind, WeaponKind weapon, int index, boolean front, in
         this(kind, weapon, index, front, age, null);
     }
 
+    /** For a rival with prices of its own: what the strike says is measured for the knight. */
+    Hit withoutToll() { return new Hit(kind, weapon, index, front, age); }
+
     /** With the weapon in hand: whoever strikes feels the answer. */
     public boolean byHand() {
         return kind.ofCombo() || kind == BlowKind.CRITICAL || kind == BlowKind.PLUNGE;

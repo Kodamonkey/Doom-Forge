@@ -35,6 +35,16 @@ class FootworkTest {
         assertTrue(feet.holds(Action.ROLL, 105));
         assertFalse(feet.holds(Action.ROLL, 106));
     }
+    @Test void aPerfectStepLetsTheStrikeOutTwoTicksSooner() {
+        feet.steppedPerfectly();
+        feet.dashed(100, PUSH);
+        assertTrue(feet.holds(Action.STRIKE, 103), "it is worth the dash that made it, not the next");
+        feet.steppedPerfectly();
+        assertTrue(feet.holds(Action.STRIKE, 101));
+        assertFalse(feet.holds(Action.STRIKE, 102));
+        assertTrue(feet.holds(Action.ROLL, 105));
+        assertTrue(feet.holdsStance(103));
+    }
     @Test void aRollLetsOutTheGuardThenTheJumpAndTheStrike() {
         feet.rolled(100);
         assertTrue(feet.holds(Action.GUARD, 101));

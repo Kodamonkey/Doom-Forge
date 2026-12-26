@@ -6,11 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.foe.core.BlowShape;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.Test;
 
@@ -175,5 +177,62 @@ class KnightMindTest {
         mind.began(fan, now);
         mind.forget("fan");
         for (int i = 0; i < 300; i++) assertTrue(think(sees(2, 0)).attack() != fan);
+    }
+
+    @Test
+    void aPerfectParryCostsItAFifthMore() {
+        mind.parried(now, Parry.NORMAL);
+        assertEquals(0.65f, mind.posture(), 1e-4);
+        mind.parried(now, Parry.PERFECT);
+        assertEquals(0.23f, mind.posture(), 1e-4);
+    }
+
+    /** Two of each break it with a hundred of posture; one parry and its critical take 50. */
+    @Test
+    void theCriticalThatAParryOpensCostsItHalf() {
+        mind.parried(now, Parry.NORMAL);
+        mind.endure(now + 1, sees(2, 0), true);
+        mind.answer(hit(BlowKind.CRITICAL, 0, 6), now + 7);
+        assertEquals(0.50f, mind.posture(), 1e-4);
+        mind.answer(hit(BlowKind.CRITICAL, 0, 6), now + 23);
+        assertEquals(0.20f, mind.posture(), 1e-4, "only the first one");
+    }
+
+    @Test
+    void onceItIsBackOnItsFeetTheParryIsForgotten() {
+        mind.parried(now, Parry.NORMAL);
+        now += 30;
+        luck = 0.99f;
+        think(sees(4, 0));
+        mind.answer(hit(BlowKind.CRITICAL, 0, 6), now);
+        assertEquals(0.35f, mind.posture(), 1e-4);
+    }
+
+    @Test
+    void withoutTheNewCoreTheCriticalCostsWhatItAlwaysDid() {
+        mind.parried(now);
+        mind.answer(hit(BlowKind.CRITICAL, 0, 6), now + 7);
+        assertEquals(0.35f, mind.posture(), 1e-4);
+    }
+
+    @Test
+    void aStepAsideAtTheLastMomentTakesPostureAndMayBreakIt() {
+        for (int i = 0; i < 3; i++) assertEquals(0, mind.stepped(now, 25));
+        assertEquals(0.25f, mind.posture(), 1e-4);
+        assertEquals(60, mind.stepped(now, 25));
+    }
+
+    @Test
+    void itsSecondSlashIsHighEnoughToRollUnderOnlyWhenItsNumbersSaySo() {
+        BlowShape.Spot low = new BlowShape.Spot(2, 0, 0, 0.6, 0.3);
+        BlowShape.Spot crouched = new BlowShape.Spot(2, 0, 0, 1.5, 0.3);
+        for (int i = 0; i < 3; i++) {
+            BlowShape today = KnightBlows.chain(T, 3).blows().get(i).shape();
+            assertTrue(today.catches(low, 1.95));
+            BlowShape high = KnightBlows.chain(T.withHighSweep(1.2), 3).blows().get(i).shape();
+            assertEquals(i != 1, high.catches(low, 1.95), "slash " + i);
+            assertTrue(high.catches(crouched, 1.95));
+            assertEquals(today, high.above(0));
+        }
     }
 }

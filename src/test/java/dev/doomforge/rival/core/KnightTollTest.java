@@ -2,6 +2,7 @@ package dev.doomforge.rival.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.Toll;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.foe.core.BlowKind;
@@ -37,8 +38,24 @@ class KnightTollTest {
         assertEquals(0.94f, mind.posture(), 1e-4);
         mind.answer(hit(BlowKind.COMBO, false, 8, 0), now);
         assertEquals(0.94f, mind.posture(), 1e-4);
-        mind.answer(hit(BlowKind.CRITICAL, false, 60, 15), now);
+        mind.answer(hit(BlowKind.CRITICAL, false, 60, 15), now); // As the strike says: no parry has opened it.
         assertEquals(0.79f, mind.posture(), 1e-4);
+    }
+    /** A parry takes 35 and its critical 15, once: neither the strike nor the knight counts the half again. */
+    @Test void theCriticalOfAParryCountsOnce() {
+        mind.parried(now, Parry.NORMAL);
+        mind.answer(hit(BlowKind.CRITICAL, false, 60, 30), now + 7);
+        assertEquals(0.50f, mind.posture(), 1e-4);
+        mind.answer(hit(BlowKind.CRITICAL, false, 60, 30), now + 23);
+        assertEquals(0.20f, mind.posture(), 1e-4, "and only the first one takes half");
+    }
+    /** Two of each break it. */
+    @Test void twoParriesAndTheirCriticalsBreakIt() {
+        for (int i = 0; i < 2; i++) {
+            assertEquals(0, mind.parried(now, Parry.NORMAL));
+            mind.answer(hit(BlowKind.CRITICAL, false, 60, 30), now + 7);
+        }
+        assertEquals(Stance.BROKEN, mind.stance());
     }
     @Test void aBareBodyCanBreakToo() {
         mind.answer(hit(BlowKind.DASH_HIT, false, 12, 100), now);

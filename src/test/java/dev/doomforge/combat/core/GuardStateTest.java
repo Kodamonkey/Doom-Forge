@@ -165,4 +165,13 @@ class GuardStateTest {
         assertTrue(g.opensKept(130, T, false)); g.update(130, OK, false, T);
         assertFalse(g.stance()); assertEquals(Parry.PERFECT, judge(130));
     }
+
+    @Test void itRemembersHowItParried() {
+        GuardState g = new GuardState();
+        assertEquals(Parry.NONE, g.lastParry());
+        g.markParried(Parry.PERFECT);
+        assertEquals(Parry.PERFECT, g.lastParry());
+        g.markParried();
+        assertEquals(Parry.NONE, g.lastParry());
+    }
 }

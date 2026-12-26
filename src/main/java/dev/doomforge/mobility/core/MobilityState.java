@@ -22,6 +22,8 @@ public final class MobilityState {
     private boolean dashFromGround;
     private boolean hasRoll;
     private long rollStart;
+    /** The last dash dodged a blow at the last moment. */
+    private boolean perfectStep;
     private boolean momentum;
     private boolean plunging;
     private double plungeTop;
@@ -125,6 +127,7 @@ public final class MobilityState {
                 dashStart = gameTime;
                 dashIFrames = tuning.dashIFrameTicks();
                 dashFromGround = grounded;
+                perfectStep = false;
             }
             case WALL_JUMP -> {
                 wallJumpsUsed++;
@@ -183,7 +186,7 @@ public final class MobilityState {
     }
 
     public boolean tooSoon(MobilityMove next, long gameTime, MobilityTuning tuning, int slack) {
-        if (lastMove == null) return false;
+        if (lastMove == null || perfectStep && lastMove == MobilityMove.DASH && next == MobilityMove.DASH) return false;
         return gameTime - lastMoveTime < Math.max(0, tuning.minGap(lastMove, next) - slack);
     }
 
@@ -192,7 +195,7 @@ public final class MobilityState {
      * (minus slack, never below 0) after the last dash of either kind.
      */
     public boolean groundDashTooSoon(long gameTime, MobilityTuning tuning, int slack) {
-        if (!hasDash) return false;
+        if (!hasDash || perfectStep) return false;
         return gameTime - dashStart < Math.max(0, tuning.groundDashCooldownTicks() - slack);
     }
 
@@ -212,6 +215,9 @@ public final class MobilityState {
     public boolean dashPushActive(long gameTime, MobilityTuning tuning) {
         return hasDash && dashStart <= gameTime && gameTime < dashStart + tuning.dashTicks();
     }
+
+    /** With the new core, the last dash was a {@link PerfectStep}: another may follow at once. */
+    public void steppedPerfectly() { perfectStep = hasDash; }
 
     /** Closes what is left of the i-frame window, from {@code gameTime} on. The dash cooldown stays. */
     public void endIFrames(long gameTime) {

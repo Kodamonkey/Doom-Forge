@@ -17,19 +17,18 @@ class TollTest {
 
     @Test void readsTheStrikeInProgress() {
         press(100, 1, Move.CHAIN);
-        assertEquals(new Toll(8, 0), Toll.of(combo, false));
+        assertEquals(new Toll(8, 0), Toll.of(combo));
         combo.tick(105, FREE, T, false);
         press(105, 2, Move.CHAIN);
         combo.tick(107, FREE, T, false);
-        assertEquals(new Toll(12, 4), Toll.of(combo, false), "on the beat");
+        assertEquals(new Toll(12, 4), Toll.of(combo), "on the beat");
     }
     @Test void aStrikeOfAMovementAlsoCountsOnABareBody() {
         press(100, 1, Move.DASH);
-        assertEquals(new Toll(12, 6), Toll.of(combo, false));
+        assertEquals(new Toll(12, 6), Toll.of(combo));
     }
-    @Test void theCriticalAfterAParryTakesHalf() {
+    @Test void theCriticalTakesTheMost() {
         press(100, 1, Move.CRITICAL);
-        assertEquals(new Toll(60, 30), Toll.of(combo, false));
-        assertEquals(new Toll(60, 15), Toll.of(combo, true));
+        assertEquals(new Toll(60, 30), Toll.of(combo));
     }
 }

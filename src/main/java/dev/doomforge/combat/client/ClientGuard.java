@@ -9,14 +9,18 @@ import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatFacts;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.GuardPose;
+import dev.doomforge.combat.GuardPress;
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.combat.core.CutMatrix.Action;
 import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.GuardTuning;
+import dev.doomforge.combat.core.ImpactKind;
+import dev.doomforge.combat.core.UseOrder;
 import dev.doomforge.combat.net.GuardOutcomePayload;
 import dev.doomforge.combat.net.GuardPayload;
 import dev.doomforge.config.GuardConfig;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.sorcery.client.ClientSorcery;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
@@ -24,10 +28,6 @@ import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
@@ -73,17 +73,24 @@ public final class ClientGuard {
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null || mc.gameMode == null || mc.screen != null
                 || !GuardConfig.guard().enabled() || !CombatWeapons.isComboWeapon(player.getMainHandItem())
-                || player.isSecondaryUseActive() || player.isSpectator() || player.isPassenger()
-                || player.isUnderWater() || player.isUsingItem() || usesOffHand(player)) {
+                || player.isSpectator() || player.isPassenger() || player.isUnderWater() || player.isUsingItem()) {
             return false;
         }
+        boolean offHand = usesOffHand(player);
+        if (ServerConfig.newCore()) {
+            return UseOrder.choose(UseFacts.read(mc, player, offHand, isForMinecraft(mc))) == UseOrder.Does.GUARD;
+        }
+        return !player.isSecondaryUseActive() && !offHand && !isForMinecraft(mc);
+    }
+
+    /** Whether the crosshair is on something that the button uses. */
+    private static boolean isForMinecraft(Minecraft mc) {
         HitResult hit = mc.hitResult;
         if (hit instanceof EntityHitResult entityHit) {
-            return entityHit.getEntity() instanceof LivingEntity living && !(living instanceof ArmorStand)
-                    && ClientCombat.isRival(living);
+            return !(entityHit.getEntity() instanceof LivingEntity living && ClientCombat.isRival(living));
         }
-        return !(hit instanceof BlockHitResult blockHit) || hit.getType() != HitResult.Type.BLOCK
-                || !mc.level.getBlockState(blockHit.getBlockPos()).is(CombatWeapons.USE_WITH_WEAPON);
+        return hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK
+                && mc.level.getBlockState(blockHit.getBlockPos()).is(CombatWeapons.USE_WITH_WEAPON);
     }
 
     private static boolean usesOffHand(LocalPlayer player) {
@@ -138,12 +145,7 @@ public final class ClientGuard {
         boolean busy = waits || GuardState.busy(flags(player, now), tuning);
         data.guard.hold(down);
         if (pressed && !busy) {
-            if (newCore) {
-                data.combo.cutByGuard(now);
-            } else {
-                data.combo.giveWay();
-            }
-            data.guard.press(now, tuning, false);
+            GuardPress.apply(player, data, now);
             data.guard.hold(down);
             // Minecraft only reports a hotbar change next tick, and the server would judge the press by the old item.
             player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
@@ -167,6 +169,7 @@ public final class ClientGuard {
 
     /** Once the combo has moved on. */
     static void update(LocalPlayer player, CombatData data, long now) {
+        GuardPress.tick(player, data, now);
         data.guard.update(now, flags(player, now), data.combo.active(), GuardConfig.guard());
         data.pose.update(now, data.guard.stance(), data.combo.active(), data.seenKind, screen(player));
     }
@@ -219,10 +222,15 @@ public final class ClientGuard {
             case BLOCKED -> data.pose.moment(now, GuardPose.Moment.BLOCK, data.seenKind, screen);
             case PARRIED -> {
                 data.guard.markParried();
+                data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, screen);
                 if (ServerConfig.newCore()) {
                     data.combo.parried(now);
+                    Impact.landed(ImpactKind.PARRY, player.level().getEntity(payload.by()));
                 }
-                data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, screen);
+            }
+            case STEPPED -> {
+                MobilityAttachments.state(player).steppedPerfectly();
+                data.feet.steppedPerfectly();
             }
             case BROKEN -> {
                 data.guard.breakFor(now, payload.ticks());

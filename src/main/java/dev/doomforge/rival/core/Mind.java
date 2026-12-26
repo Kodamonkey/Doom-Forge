@@ -1,5 +1,6 @@
 package dev.doomforge.rival.core;
 
+import dev.doomforge.combat.core.Parry;
 import dev.doomforge.foe.core.Attack;
 import java.util.ArrayList;
 import java.util.List;
@@ -103,6 +104,15 @@ public abstract class Mind {
 
     /** A player has parried one of its blows. Returns the ticks it is helpless, or 0 to leave the common ones. */
     public int parried(long now) { return 0; }
+
+    /** The same with the new core, which tells how well. */
+    public int parried(long now, Parry how) { return parried(now); }
+
+    /**
+     * With the new core, a player has dashed out of one of its unstoppable blows at the last moment, and that takes
+     * so much of its posture. Returns the ticks it is helpless for having lost all of it, or 0.
+     */
+    public int stepped(long now, float posture) { return 0; }
 
     /** From 0 to 1: how much posture is left. Always full for whoever has none. */
     public float posture() { return 1; }

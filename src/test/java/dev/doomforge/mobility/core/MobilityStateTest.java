@@ -141,4 +141,20 @@ class MobilityStateTest {
         var s = airborne(5); s.record(DASH, 100, T, false); s.land();
         assertFalse(s.jumped(106, T, 0)); assertFalse(new MobilityState().jumped(0, T, 0));
     }
+
+    /** A dash that dodged at the last moment: the next one does not wait. */
+    @Test
+    void aPerfectStepFreesTheNextDash() {
+        MobilityTuning t = MobilityTuning.defaults();
+        MobilityState s = new MobilityState();
+        s.steppedPerfectly();
+        s.record(MobilityMove.DASH, 100, t, true);
+        assertTrue(s.groundDashTooSoon(106, t, 0));
+        s.steppedPerfectly();
+        assertFalse(s.groundDashTooSoon(106, t, 0));
+        assertFalse(s.tooSoon(MobilityMove.DASH, 102, t, 0));
+        assertTrue(s.tooSoon(MobilityMove.ROLL, 102, t, 0), "a roll waits for the end of any dash");
+        s.record(MobilityMove.DASH, 106, t, true);
+        assertTrue(s.groundDashTooSoon(112, t, 0), "it is worth one dash");
+    }
 }

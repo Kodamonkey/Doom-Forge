@@ -7,6 +7,7 @@ import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatFacts;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.combat.Openings;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.ComboTuning;
@@ -28,6 +29,7 @@ import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SpellClips;
+import dev.doomforge.sorcery.SpellHands;
 import dev.doomforge.sorcery.core.SorceryTuning;
 import dev.doomforge.sorcery.core.Spell;
 import dev.doomforge.stamina.Stamina;
@@ -39,6 +41,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Server authority over the combo: runs the same rules as the client and lands the hits (design 11.2). */
 public final class ServerCombat {
+    /** Blocks further that somebody open may be here than where the client saw them. */
+    private static final double OPENING_SLACK = 0.5;
+
     private ServerCombat() {
     }
 
@@ -58,7 +63,13 @@ public final class ServerCombat {
         if (ServerConfig.newCore()) {
             MoveTable table = CombatWeapons.moves(player);
             StrikeOrder told = payload.order();
-            StrikeOrder order = new StrikeOrder(confirm(data, table, told.move(), tuning, now), told.place(), told.timed());
+            // A critical is never given to whoever did not ask for it: their client shows another strike.
+            Move move = confirm(player, data, table, told.move(), told.move() == Move.CRITICAL, tuning, now);
+            if (told.move() == Move.CRITICAL && move != Move.CRITICAL) {
+                Stamina.sync(player); // The client already took the cost off its own bar.
+                return PressResult.IGNORED;
+            }
+            StrikeOrder order = new StrikeOrder(move, told.place(), told.timed());
             return data.combo.press(now, payload.seq(), order, CombatFacts.read(player, holdingSpell(player, now), now), table,
                     tuning, true);
         }
@@ -69,8 +80,12 @@ public final class ServerCombat {
                 CombatFacts.read(player, holdingSpell(player, now), now), tuning, true);
     }
 
-    private static Move confirm(CombatData data, MoveTable table, Move told, ComboTuning tuning, long now) {
-        return StrikeChoice.confirm(told, data.strikeFacts(table, now), tuning.serverSlackTicks());
+    /** @param critical whether it may be one, against somebody open */
+    private static Move confirm(ServerPlayer player, CombatData data, MoveTable table, Move told, boolean critical,
+            ComboTuning tuning, long now) {
+        boolean open = critical && Openings.before(player, OPENING_SLACK) != null;
+        boolean pays = Stamina.state(player).covers(ServerGuard.critical(player).cost() - Stamina.late());
+        return StrikeChoice.confirm(told, data.strikeFacts(table, open, pays, now), tuning.serverSlackTicks());
     }
 
     /** Network entry point: the attack button was still down when a hit ended, with the streak full. */
@@ -79,7 +94,7 @@ public final class ServerCombat {
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
         CriticalTuning critical = ServerGuard.critical(player);
-        if (!data.streak.charged(critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
+        if (!earnsCritical(player, data, critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
             reject(player, payload.seq());
             Stamina.sync(player); // The client already took the cost off its own bar.
             return;
@@ -132,8 +147,11 @@ public final class ServerCombat {
         applyCuts(player, data);
         if (ServerConfig.newCore()) {
             data.keepPlace(now);
+            if (data.combo.landed() && Openings.before(player, OPENING_SLACK) != null) {
+                data.combo.postureBroke();
+            }
             if (data.combo.buffered()) {
-                data.combo.choose(confirm(data, CombatWeapons.moves(player), data.combo.order().move(), tuning, now));
+                data.combo.choose(confirm(player, data, CombatWeapons.moves(player), data.combo.order().move(), true, tuning, now));
             }
         }
         List<ComboEvent> events =
@@ -199,12 +217,18 @@ public final class ServerCombat {
     /** The streak and the stamina go when it starts, and do not come back if it misses. */
     private static boolean payCritical(ServerPlayer player, CombatData data) {
         CriticalTuning critical = ServerGuard.critical(player);
-        if (!data.streak.charged(critical) || !Stamina.spend(player, critical.cost())) {
+        if (!earnsCritical(player, data, critical) || !Stamina.spend(player, critical.cost())) {
             return false;
         }
         data.streak.lose();
         showStreak(player);
         return true;
+    }
+
+    /** With the streak full, or for nothing against somebody open. */
+    private static boolean earnsCritical(ServerPlayer player, CombatData data, CriticalTuning critical) {
+        return data.streak.charged(critical)
+                || ServerConfig.newCore() && Openings.before(player, OPENING_SLACK) != null;
     }
 
     private static StrikeExecutor.Landed land(ServerPlayer player, CombatData data, ComboTuning tuning, long now) {
@@ -248,7 +272,7 @@ public final class ServerCombat {
             return true;
         }
         SorceryAttachments.ChargeMark mark = SorceryAttachments.charge(player);
-        if (mark.spell() == null || ServerConfig.newCore() && mark.spell() == Spell.BOLT) {
+        if (mark.spell() == null || SpellHands.leaveSwordFree(mark.spell())) {
             return false;
         }
         SorceryTuning tuning = ServerConfig.sorcery();

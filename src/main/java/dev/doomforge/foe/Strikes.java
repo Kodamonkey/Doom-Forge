@@ -1,12 +1,17 @@
 package dev.doomforge.foe;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.server.DefenseRewards;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.foe.core.StrikeCycle;
 import dev.doomforge.foe.core.StrikePhase;
+import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.mobility.core.PerfectStep;
 import dev.doomforge.sorcery.SorceryDamage;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -32,7 +37,9 @@ import net.minecraft.world.entity.monster.Ravager;
 import net.minecraft.world.entity.monster.hoglin.HoglinBase;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -63,6 +70,8 @@ public final class Strikes {
     private final Mob mob;
     private final StrikeCycle cycle = new StrikeCycle();
     private final Set<LivingEntity> struck = new HashSet<>();
+    /** Whom this blow has hurt, or has seen step out of it at the last moment: nobody steps out of it twice. */
+    private final Set<LivingEntity> settled = new HashSet<>();
     @Nullable
     private LivingEntity target;
     /** Its AI goes for the same target, so when the AI forgets it the blow has no sense. */
@@ -161,6 +170,7 @@ public final class Strikes {
 
     private void begin(int elapsed) {
         struck.clear();
+        settled.clear();
         tell(elapsed);
         FoeSounds.warn(mob, cycle.blow());
         if (mob instanceof MakesBlows m) {
@@ -317,10 +327,50 @@ public final class Strikes {
             }
             if (!struck.contains(victim) && reaches(blow, victim)) {
                 struck.add(victim);
-                hurt |= harm(mob, blow, victim);
+                if (harm(mob, blow, victim)) {
+                    hurt = true;
+                    settled.add(victim);
+                }
             }
         }
+        if (busy() && ServerConfig.newCore()) {
+            rewardSteps(blow);
+        }
         return hurt;
+    }
+
+    /** Its blow is over for this one, who parried it: the dash that came before is not worth a second reward. */
+    public static void settle(LivingEntity attacker, LivingEntity victim) {
+        Strikes strikes = existing(attacker);
+        if (strikes != null && strikes.busy()) {
+            strikes.settled.add(victim);
+        }
+    }
+
+    /** Every player who dashed out of it at the last moment. The first may cut the blow, and the others count too. */
+    private void rewardSteps(Blow blow) {
+        List<? extends Player> near = blow.sweeping() ? mob.level().players()
+                : target instanceof Player player ? List.of(player) : List.of();
+        List<ServerPlayer> steps = new ArrayList<>();
+        for (Player player : near) {
+            if (player instanceof ServerPlayer stepped && stepped.isAlive() && !settled.contains(stepped)
+                    && dodged(blow, stepped)) {
+                steps.add(stepped);
+            }
+        }
+        settled.addAll(steps);
+        steps.forEach(player -> DefenseRewards.stepped(player, mob, blow));
+    }
+
+    private boolean dodged(Blow blow, ServerPlayer player) {
+        Vec3 from = CombatAttachments.data(player).dashFrom;
+        return from != null && PerfectStep.dodged(MobilityAttachments.state(player).lastDashStart(), mob.level().getGameTime(),
+                blow.shape(), spot(from, player), mob.getBbHeight()) && sees(from.add(0, player.getEyeHeight(), 0));
+    }
+
+    private boolean sees(Vec3 point) {
+        return mob.level().clip(new ClipContext(mob.getEyePosition(), point, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, mob)).getType() == HitResult.Type.MISS;
     }
 
     private List<LivingEntity> within(Blow blow) {
@@ -342,12 +392,16 @@ public final class Strikes {
         if (blow.shape().kind() == BlowShape.Kind.CONTACT) {
             return mob.getBoundingBox().inflate(blow.shape().reach()).intersects(victim.getBoundingBox());
         }
+        return blow.shape().catches(spot(victim.position(), victim), mob.getBbHeight()) && mob.hasLineOfSight(victim);
+    }
+
+    /** Where somebody is for this blow if they stand at {@code at}. */
+    private BlowShape.Spot spot(Vec3 at, LivingEntity who) {
         Vec3 ahead = ahead();
-        double dx = victim.getX() - mob.getX();
-        double dz = victim.getZ() - mob.getZ();
-        BlowShape.Spot spot = new BlowShape.Spot(dx * ahead.x + dz * ahead.z, dx * ahead.z - dz * ahead.x,
-                victim.getY() - mob.getY(), victim.getBbHeight(), victim.getBbWidth() / 2);
-        return blow.shape().catches(spot, mob.getBbHeight()) && mob.hasLineOfSight(victim);
+        double dx = at.x - mob.getX();
+        double dz = at.z - mob.getZ();
+        return new BlowShape.Spot(dx * ahead.x + dz * ahead.z, dx * ahead.z - dz * ahead.x, at.y - mob.getY(),
+                who.getBbHeight(), who.getBbWidth() / 2);
     }
 
     /**
@@ -405,6 +459,7 @@ public final class Strikes {
     private void end(boolean cut) {
         cycle.cut();
         struck.clear();
+        settled.clear();
         Root.STRIKING.release(mob);
         mob.removeData(FoeAttachments.MOVE);
         freeAt = mob.tickCount + PAUSE;

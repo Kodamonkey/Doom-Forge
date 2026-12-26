@@ -3,6 +3,7 @@ package dev.doomforge.combat.server;
 import dev.doomforge.combat.CombatParticles;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.config.GuardConfig;
 import dev.doomforge.foe.ReactsToBlows;
@@ -67,7 +68,7 @@ public final class Blows {
         }
         Vec3 at = contact(defender, attacker);
         if (parried) {
-            showParry(level, at);
+            showParry(level, at, Parry.NONE);
             return;
         }
         sparks(level, at);
@@ -77,10 +78,12 @@ public final class Blows {
         }
     }
 
-    static void showParry(ServerLevel level, Vec3 at) {
+    static void showParry(ServerLevel level, Vec3 at, Parry how) {
+        boolean perfect = how == Parry.PERFECT;
         level.sendParticles(CombatParticles.PARRY_FLASH.get(), at.x, at.y, at.z, 1, 0, 0, 0, 0);
-        level.sendParticles(CombatParticles.SPARK.get(), at.x, at.y, at.z, 10, 0.05, 0.05, 0.05, 0.28);
-        for (CombatSounds.Cue cue : CombatSounds.PARRY) {
+        level.sendParticles((perfect ? CombatParticles.WHITE_SPARK : CombatParticles.SPARK).get(), at.x, at.y, at.z,
+                perfect ? 8 : 10, 0.05, 0.05, 0.05, 0.28);
+        for (CombatSounds.Cue cue : perfect ? CombatSounds.PERFECT_PARRY : CombatSounds.PARRY) {
             cue.play(level, at);
         }
     }

@@ -10,9 +10,15 @@ public record KnightTuning(RivalBody body, PostureTuning posture, Slashes slashe
      * @param lunge    what the first one of a chain steps forward; {@code step}, the next ones
      * @param longest  slashes of its longest chain
      * @param pauseMin rest between two attacks, at least, once it has recovered; {@code pauseMax}, at most
+     * @param sweep    blocks above the ground from which the second one cuts: whoever is lower goes under it
      */
     public record Slashes(double reach, double lunge, double step, float damage, int firstWindup, int nextWindup,
-            int recovery, int longest, int pauseMin, int pauseMax) {
+            int recovery, int longest, int pauseMin, int pauseMax, double sweep) {
+        /** All of them from the ground up. */
+        public Slashes(double reach, double lunge, double step, float damage, int firstWindup, int nextWindup,
+                int recovery, int longest, int pauseMin, int pauseMax) {
+            this(reach, lunge, step, damage, firstWindup, nextWindup, recovery, longest, pauseMin, pauseMax, 0);
+        }
     }
 
     /**
@@ -70,6 +76,12 @@ public record KnightTuning(RivalBody body, PostureTuning posture, Slashes slashe
 
     public KnightTuning withSlashes(Slashes value) {
         return new KnightTuning(body, posture, value, strong, punish, guard, shine);
+    }
+
+    public KnightTuning withHighSweep(double blocks) {
+        Slashes s = slashes;
+        return withSlashes(new Slashes(s.reach, s.lunge, s.step, s.damage, s.firstWindup, s.nextWindup, s.recovery,
+                s.longest, s.pauseMin, s.pauseMax, blocks));
     }
 
     public KnightTuning withStrong(Strong value) {

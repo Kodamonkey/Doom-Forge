@@ -45,6 +45,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -279,6 +280,16 @@ public final class ClientMobility {
         }
         ClientLunge.start(player, DASH.active() ? speeds.subList(1, speeds.size()) : speeds, DASH.active() && !dashFromGround);
         DASH.reset();
+    }
+
+    /** With the new core, the critical on somebody open walks up to them, in place of whatever else moved the player. */
+    public static void lungeAt(LocalPlayer player, LivingEntity foe, List<Double> speeds) {
+        if (speeds.isEmpty()) {
+            return;
+        }
+        DASH.reset();
+        ClientRoll.halt();
+        ClientLunge.start(player, foe, speeds, false);
     }
 
     public static void stopLunge() {

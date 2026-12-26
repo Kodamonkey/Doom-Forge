@@ -7,6 +7,7 @@ import dev.doomforge.mobility.core.DashStep;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.Push;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -23,6 +24,7 @@ final class ClientLunge {
     private static final double AIM_COS = Math.cos(Math.toRadians(AIM / 2));
 
     private static final Push PUSH = new Push();
+    @Nullable
     private static LivingEntity foe;
     private static boolean flat;
 
@@ -31,7 +33,12 @@ final class ClientLunge {
 
     /** @param level without falling, like a dash in the air */
     static void start(LocalPlayer player, List<Double> speeds, boolean level) {
-        foe = aimed(player);
+        start(player, aimed(player), speeds, level);
+    }
+
+    /** @param one whom to go for, or null for straight ahead */
+    static void start(LocalPlayer player, @Nullable LivingEntity one, List<Double> speeds, boolean level) {
+        foe = one;
         Dir to = foe == null ? Dir.ZERO : towards(player, foe);
         PUSH.start(to.isZero() ? DashMath.direction(player.getYRot(), 1, 0) : to, speeds);
         flat = level;

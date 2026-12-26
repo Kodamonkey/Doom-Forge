@@ -81,7 +81,7 @@ public final class VhalShadow extends Mob implements MakesBlows, ReactsToBlows {
     @Override
     public void onParried(ServerPlayer by) {
         if (owner != null) {
-            owner.onEchoParried();
+            owner.onParried(by);
         }
     }
 

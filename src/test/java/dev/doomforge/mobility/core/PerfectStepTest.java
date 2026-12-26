@@ -22,4 +22,12 @@ class PerfectStepTest {
     }
     @Test void farFromTheBlowThereWasNothingToDodge() { assertFalse(perfect(100, 101, FAR)); }
     @Test void withoutADashThereIsNone() { assertFalse(perfect(Long.MIN_VALUE, 100, IN_FRONT)); }
+
+    @Test void goingForTheAttackerIsGoingAtMostHalfAQuarterTurnAway() {
+        assertTrue(PerfectStep.towards(new Dir(0, 1), 0, 3));
+        assertTrue(PerfectStep.towards(new Dir(0, 1), 2.9, 3));
+        assertFalse(PerfectStep.towards(new Dir(0, 1), 3.1, 3));
+        assertFalse(PerfectStep.towards(new Dir(0, -1), 0, 3));
+        assertFalse(PerfectStep.towards(Dir.ZERO, 0, 3));
+    }
 }

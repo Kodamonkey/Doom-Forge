@@ -13,4 +13,9 @@ public final class DefenseRule {
         if (parry) return Defense.PARRY;
         return guard ? Defense.GUARD : Defense.NONE;
     }
+
+    /** With the new core a press inside a dash gives up what is left of it: either it parries or it hurts. */
+    public static Defense withNewCore(boolean farness, boolean aegis, boolean parry, boolean dash, boolean guard) {
+        return first(farness, aegis, dash && !parry, parry, guard);
+    }
 }

@@ -12,6 +12,7 @@ import dev.doomforge.sorcery.SorceryFacts;
 import dev.doomforge.sorcery.SorceryParticles;
 import dev.doomforge.sorcery.SorcerySounds;
 import dev.doomforge.sorcery.SorceryStats;
+import dev.doomforge.sorcery.SpellHands;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.CastDecision;
 import dev.doomforge.sorcery.core.CastReject;
@@ -24,6 +25,7 @@ import dev.doomforge.sorcery.net.SorceryRequestPayload;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -52,12 +54,12 @@ public final class ClientSorcery {
     private static final double CIRCLE_MIN_RADIUS = 0.05;
     private static final double CIRCLE_MAX_RADIUS = 0.3;
 
-    private static final Trigger REPULSION = new Trigger(SorceryKeys.REPULSION);
+    private static final Trigger REPULSION = new Trigger(SorceryKeys.REPULSION, SorceryKeys.QUICK_2);
     private static final Trigger AEGIS = new Trigger(SorceryKeys.AEGIS);
     private static final Trigger ARCANE_EDGE = new Trigger(SorceryKeys.ARCANE_EDGE);
     /** The spells that last as long as their key, in the order they win when pressed in the same tick. */
     private static final Map<Spell, Trigger> HOLDABLE = new EnumMap<>(Map.of(
-            Spell.BOLT, new Trigger(SorceryKeys.BOLT),
+            Spell.BOLT, new Trigger(SorceryKeys.BOLT, SorceryKeys.QUICK_1),
             Spell.FARNESS, new Trigger(SorceryKeys.FARNESS),
             Spell.CONVERGENCE, new Trigger(SorceryKeys.CONVERGENCE)));
 
@@ -90,7 +92,7 @@ public final class ClientSorcery {
      * leaves them free.
      */
     public static boolean holdingSpell() {
-        return held != null && !(held == Spell.BOLT && ServerConfig.newCore());
+        return held != null && !SpellHands.leaveSwordFree(held);
     }
 
     /** With the new core, the guard goes up: whatever was held or waiting to leave is given up. */
@@ -118,9 +120,18 @@ public final class ClientSorcery {
         return castCount;
     }
 
-    /** Goes up by one with every spell that starts being held, even one given up in the same tick. */
+    /** Goes up by one with every spell that starts being held and takes the hands, even one given up in the same tick. */
     public static int chargeCount() {
         return chargeCount;
+    }
+
+    /** The guard goes up: a bolt being charged is let go of for free. */
+    public static void dropBolt(LocalPlayer player) {
+        if (held == Spell.BOLT) {
+            SpellGestures.giveUp(player, held);
+            send(SorceryAction.CANCEL_CHARGE, held);
+            letGo();
+        }
     }
 
     /** Static state must not leak into the next world. */
@@ -185,21 +196,21 @@ public final class ClientSorcery {
             tapCast(player, Spell.ARCANE_EDGE);
         }
         if (held != null) {
-            if (!striking || held != Spell.BOLT) {
+            if (!striking || !SpellHands.leaveSwordFree(held)) {
                 heldTicks++; // Under a strike a bolt neither grows nor runs out.
             }
             if (covered && !striking) {
                 SpellGestures.charge(player, held);
             }
-            covered = striking;
-            if (HOLDABLE.get(held).key.isDown()) {
+            covered = striking && SpellHands.leaveSwordFree(held);
+            if (HOLDABLE.get(held).isDown()) {
                 keepHolding(player);
             } else {
                 release(player);
             }
         } else if (pressed != null) {
             startHolding(player, pressed);
-            if (held != null && !HOLDABLE.get(held).key.isDown()) {
+            if (held != null && !HOLDABLE.get(held).isDown()) {
                 // Pressed and released within one tick: a quick tap fires a bolt with no charge.
                 release(player);
             }
@@ -237,7 +248,9 @@ public final class ClientSorcery {
         }
         held = spell;
         heldTicks = 0;
-        chargeCount++;
+        if (!SpellHands.leaveSwordFree(spell)) {
+            chargeCount++;
+        }
         farnessSeenUp = false;
         SpellGestures.charge(player, spell);
         send(SorceryAction.START_CHARGE, spell);
@@ -452,10 +465,22 @@ public final class ClientSorcery {
      */
     private static final class Trigger {
         private final KeyMapping key;
+        /** Another key for the same, only with the new core, or null. */
+        @Nullable
+        private final KeyMapping quick;
         private boolean wasDown;
 
         private Trigger(KeyMapping key) {
+            this(key, null);
+        }
+
+        private Trigger(KeyMapping key, @Nullable KeyMapping quick) {
             this.key = key;
+            this.quick = quick;
+        }
+
+        private boolean isDown() {
+            return key.isDown() || quick != null && quick.isDown() && ServerConfig.newCore();
         }
 
         /** Call once per tick: it empties the queue of clicks. */
@@ -464,8 +489,11 @@ public final class ClientSorcery {
             while (key.consumeClick()) {
                 clicked = true;
             }
+            while (quick != null && quick.consumeClick()) {
+                clicked |= ServerConfig.newCore();
+            }
             boolean edge = clicked && !wasDown;
-            wasDown = key.isDown();
+            wasDown = isDown();
             return edge;
         }
     }

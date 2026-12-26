@@ -9,6 +9,7 @@ import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatFacts;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.combat.Openings;
 import dev.doomforge.combat.StrikeTargets;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboFlag;
@@ -194,6 +195,11 @@ public final class ClientCombat {
                             spec.durationTicks());
                     if (e.move() == Move.DASH && mc.options.keyUp.isDown()) {
                         ClientMobility.lunge(player, data.combo.spec().push());
+                    } else if (e.critical() && ServerConfig.newCore()) {
+                        LivingEntity open = Openings.before(player, 0);
+                        if (open != null) {
+                            ClientMobility.lungeAt(player, open, data.combo.spec().push());
+                        }
                     }
                 }
                 case IMPACT -> {
@@ -240,8 +246,14 @@ public final class ClientCombat {
     /** With the new core: what a click gives, and what a kept one will, depends on what the body is doing. */
     private static void choose(LocalPlayer player, CombatData data, Set<ComboFlag> flags, ComboTuning tuning,
             boolean pressed, long now) {
+        boolean landed = data.combo.landed();
+        boolean open = (pressed || data.combo.buffered() || landed) && Openings.before(player, 0) != null;
+        if (open && landed) {
+            data.combo.postureBroke();
+        }
         MoveTable table = CombatWeapons.moves(player);
-        StrikeChoice.Strike choice = StrikeChoice.choose(data.strikeFacts(table, now));
+        StrikeChoice.Strike choice = StrikeChoice.choose(data.strikeFacts(table, open,
+                Stamina.state(player).covers(GuardConfig.critical(data.seenKind).cost()), now));
         if (!pressed) {
             data.combo.choose(choice.move());
             return;
@@ -276,7 +288,7 @@ public final class ClientCombat {
 
     /** As far as the client knows. */
     public static boolean isRival(LivingEntity e) {
-        return e instanceof Enemy || e instanceof Player || e instanceof Mob mob && mob.isAggressive();
+        return e instanceof Enemy || e instanceof Player other && !other.isSpectator() || e instanceof Mob mob && mob.isAggressive();
     }
 
     private static void slash(LocalPlayer player, int hit, CombatData data) {
@@ -307,7 +319,9 @@ public final class ClientCombat {
     }
 
     private static void startCritical(LocalPlayer player, List<ComboEvent> events, int seq) {
-        nextSeq = seq;
+        // A click on somebody open has told the server already; one that stayed down has not.
+        boolean told = seq <= nextSeq;
+        nextSeq = Math.max(nextSeq, seq);
         heldSinceHit = false;
         int instead = 0;
         for (ComboEvent e : events) {
@@ -315,7 +329,9 @@ public final class ClientCombat {
                 instead = e.seq();
             }
         }
-        PacketDistributor.sendToServer(new CriticalPayload(seq, instead));
+        if (!told) {
+            PacketDistributor.sendToServer(new CriticalPayload(seq, instead));
+        }
         // Shown now; the server says the same a moment later.
         Stamina.state(player).spend(GuardConfig.critical(CombatAttachments.data(player).seenKind).cost(),
                 Stamina.tuning(player));
