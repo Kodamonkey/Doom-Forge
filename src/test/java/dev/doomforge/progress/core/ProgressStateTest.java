@@ -28,6 +28,23 @@ class ProgressStateTest {
         assertTrue(s.known().isEmpty());
     }
 
+    /** One of before the wawi branch, who had learnt everything and had beaten Vhal. */
+    @Test
+    void anOldTreeGetsWhatVhalOwesOnceAndCanGrow() {
+        Map<EmberSource, Integer> earned = Map.of(EmberSource.FORGE, 6, EmberSource.HEART, 6, EmberSource.KNIGHT, 3,
+                EmberSource.ARCANIST, 3, EmberSource.OREN, 1, EmberSource.YSRA, 1, EmberSource.GORM, 1);
+        ProgressState s = new ProgressState(earned, List.of(Ability.values()).subList(0, 17), List.of(Seal.values()), 3);
+        assertEquals(3, s.embers());
+        assertFalse(s.knows(Ability.DOUBLE_EDGE));
+        assertEquals(6, s.award(EmberSource.VHAL));
+        assertEquals(0, s.award(EmberSource.VHAL));
+        assertEquals(9, s.embers());
+        for (Ability a : List.of(Ability.values()).subList(17, 22)) {
+            assertEquals(Purchase.OK, s.learn(a), a.name());
+        }
+        assertEquals(0, s.embers());
+    }
+
     @Test
     void theDoorNeedsTheThreeSeals() {
         ProgressState s = new ProgressState();

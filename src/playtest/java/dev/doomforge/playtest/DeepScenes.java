@@ -642,7 +642,7 @@ final class DeepScenes {
     }
 
     /** He falls to one blow, at 240. */
-    private Scene beaten(String name) {
+    Scene beaten(String name) {
         return bladed(name).at(236, () -> {
             stand(9, 0);
             move(3);

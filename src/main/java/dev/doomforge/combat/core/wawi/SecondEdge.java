@@ -1,0 +1,44 @@
+package dev.doomforge.combat.core.wawi;
+
+import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.core.HitSpec;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+/** The other blade, which repeats each hit of the chain a moment later. Not thread-safe; one per player and per side. */
+public final class SecondEdge {
+    public static final int DELAY_TICKS = 2;
+    /** Of the damage of the hit it repeats. */
+    public static final float SHARE = 0.25f;
+
+    private final Deque<Echo> waiting = new ArrayDeque<>();
+
+    /**
+     * One cut of the other blade.
+     *
+     * @param hit  the one of the chain it repeats, from 0
+     * @param spec its numbers: no push of its own
+     */
+    public record Echo(long at, int hit, HitSpec spec) {}
+
+    /** A hit of the chain has just made its contact, on somebody or on the air. The critical has no echo. */
+    public void follow(long now, int hit, HitSpec spec) {
+        if (hit == ComboState.CRITICAL) return;
+        waiting.add(new Echo(now + DELAY_TICKS, hit,
+                new HitSpec(spec.impactTick(), spec.durationTicks(), spec.damageFraction() * SHARE, 0)));
+    }
+
+    /** Those that cut by now, the oldest first. Each is given once. */
+    public List<Echo> due(long now) {
+        List<Echo> due = new ArrayList<>();
+        while (!waiting.isEmpty() && waiting.peek().at <= now) {
+            due.add(waiting.remove());
+        }
+        return due;
+    }
+
+    /** Whatever cut the hit, or turned it back, stops the other blade too. */
+    public void cancel() { waiting.clear(); }
+}

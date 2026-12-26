@@ -21,13 +21,40 @@ class AbilityTreeTest {
     }
 
     @Test
-    void theWholeTreeCostsTwentySevenOfTheThirtyEmbersThereAre() {
-        assertEquals(27, AbilityTree.cost(List.of(Ability.values())));
+    void theWholeTreeCostsTheThirtySixEmbersThereAre() {
+        assertEquals(36, AbilityTree.cost(List.of(Ability.values())));
         int all = 0;
         for (EmberSource s : EmberSource.values()) {
             all += s.embers() * s.times();
         }
-        assertEquals(30, all);
+        assertEquals(36, all);
+    }
+
+    @Test
+    void theNewBranchIsOneChainFromTheCentre() {
+        List<Ability> wawi = AbilityTree.nodes().stream().filter(n -> n.branch() == AbilityTree.Branch.WAWI)
+                .map(AbilityTree.Node::ability).toList();
+        assertEquals(List.of(Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE, Ability.EDGE_STORM), wawi);
+        assertEquals(9, AbilityTree.cost(wawi));
+        ProgressState state = new ProgressState();
+        for (int i = 0; i < 6; i++) {
+            state.award(EmberSource.FORGE);
+        }
+        assertEquals(Purchase.LOCKED, state.learn(Ability.WIND_BLADE));
+        assertEquals(Purchase.OK, state.learn(Ability.DOUBLE_EDGE), "with the first ember of all");
+        assertEquals(Purchase.OK, state.learn(Ability.WIND_BLADE));
+        assertEquals(Purchase.OK, state.learn(Ability.STEEL_CROSS));
+        assertEquals(Purchase.OK, state.learn(Ability.COUNTER_EDGE));
+        assertEquals(Purchase.POOR, state.learn(Ability.EDGE_STORM));
+    }
+
+    /** They travel by position and are saved by name: what was there keeps both. */
+    @Test
+    void whatIsNewGoesAtTheEnd() {
+        assertEquals(16, Ability.DEEP_FLASK.ordinal());
+        assertEquals(17, Ability.DOUBLE_EDGE.ordinal());
+        assertEquals(6, EmberSource.GORM.ordinal());
+        assertEquals(7, EmberSource.VHAL.ordinal());
     }
 
     @Test
@@ -87,7 +114,7 @@ class AbilityTreeTest {
         for (Ability a : Ability.values()) {
             assertEquals(Purchase.OK, state.learn(a), a.name());
         }
-        assertEquals(3, state.embers());
+        assertEquals(0, state.embers());
         assertFalse(state.doorOpen());
     }
 }

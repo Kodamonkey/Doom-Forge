@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** The tree of first version design 7.2: what each ability costs and what it grows from. */
+/** The tree of first version design 7.2, with the wawi branch of its own design: what each ability costs and what it grows from. */
 public final class AbilityTree {
-    public enum Branch { MOVEMENT, SWORD, MAGIC, FIRE }
+    public enum Branch { MOVEMENT, SWORD, MAGIC, FIRE, WAWI }
 
     /** {@code needs} is null for those that grow from the centre, which everyone has. */
     public record Node(Ability ability, Branch branch, int cost, Ability needs) {}
@@ -33,6 +33,11 @@ public final class AbilityTree {
         add(Ability.CONVERGENCE, Branch.MAGIC, 3, Ability.FARNESS);
         add(Ability.ESSENCE_WELL, Branch.MAGIC, 1, Ability.BOLT);
         add(Ability.DEEP_FLASK, Branch.FIRE, 1, null);
+        add(Ability.DOUBLE_EDGE, Branch.WAWI, 1, null);
+        add(Ability.WIND_BLADE, Branch.WAWI, 1, Ability.DOUBLE_EDGE);
+        add(Ability.STEEL_CROSS, Branch.WAWI, 2, Ability.WIND_BLADE);
+        add(Ability.COUNTER_EDGE, Branch.WAWI, 2, Ability.STEEL_CROSS);
+        add(Ability.EDGE_STORM, Branch.WAWI, 3, Ability.COUNTER_EDGE);
     }
 
     private static final List<Node> ALL = List.copyOf(NODES.values());
