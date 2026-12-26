@@ -59,13 +59,10 @@ final class ImpactScenes {
         return all;
     }
 
-    private static void newCore(boolean on) {
-        ((ModConfigSpec.BooleanValue) ServerConfig.SPEC.getValues().get("combat.newCore")).set(on);
-    }
 
     private Scene scene(String name) {
         return new Scene("impact-" + name).at(-10, () -> {
-            newCore(true);
+            ArenaSettings.newCore(true);
             int id = t.player().getId(); // A guard from the scene before goes on for ever.
             PlayerAnimations.get(id).ifPresent(left -> PlayerAnimations.stop(id, left.id()));
             t.give(0, new ItemStack(Items.IRON_SWORD));
@@ -81,10 +78,10 @@ final class ImpactScenes {
         int[] ticks = IntStream.rangeClosed(1, length + 2).toArray();
         return List.of(
                 scene(name + "-side").at(-9, () -> t.orbit(90, 5, 3.4)).at(0, () -> play(clip)).shots(t, ticks)
-                        .at(length + 4, () -> newCore(false)),
+                        .at(length + 4, () -> ArenaSettings.newCore(false)),
                 scene(name + "-front").at(-9, () -> t.orbit(150, 12, 3.4)).at(0, () -> play(clip)).shots(t, ticks)
-                        .at(length + 4, () -> newCore(false)),
-                scene(name + "-eyes").at(0, () -> play(clip)).shots(t, ticks).at(length + 4, () -> newCore(false)));
+                        .at(length + 4, () -> ArenaSettings.newCore(false)),
+                scene(name + "-eyes").at(0, () -> play(clip)).shots(t, ticks).at(length + 4, () -> ArenaSettings.newCore(false)));
     }
 
     private Scene armoured(String name, String clip) {
@@ -97,14 +94,14 @@ final class ImpactScenes {
                 p.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS));
                 return null;
             });
-        }).at(0, () -> play(clip)).shots(t, IntStream.rangeClosed(1, 11).toArray()).at(14, () -> newCore(false));
+        }).at(0, () -> play(clip)).shots(t, IntStream.rangeClosed(1, 11).toArray()).at(14, () -> ArenaSettings.newCore(false));
     }
 
     /** Cut in its third tick, the body goes on over instead of turning back. */
     private Scene cutRoll() {
         return scene("roll-cut").at(-9, () -> t.orbit(90, 5, 3.4)).at(0, () -> play(MobilityClips.ROLL_FORWARD))
                 .at(3, () -> play(CombatClips.ROLL_HIT)).shots(t, IntStream.rangeClosed(1, 12).toArray())
-                .at(14, () -> newCore(false));
+                .at(14, () -> ArenaSettings.newCore(false));
     }
 
     /** On the way somewhere, the legs go back to walking after the contact. */
@@ -112,7 +109,7 @@ final class ImpactScenes {
         return scene(name + "-moving").at(-9, () -> {
             t.orbit(90, 5, 3.4);
             t.press(keys.keyUp);
-        }).at(0, () -> play(clip)).shots(t, IntStream.rangeClosed(1, 12).toArray()).at(14, () -> newCore(false));
+        }).at(0, () -> play(clip)).shots(t, IntStream.rangeClosed(1, 12).toArray()).at(14, () -> ArenaSettings.newCore(false));
     }
 
     /** The third hit of the combo, held as a critical would be. */
@@ -122,7 +119,7 @@ final class ImpactScenes {
                     if (times > 0) {
                         Impact.landed(ImpactKind.CRITICAL, null);
                     }
-                }).shots(t, IntStream.rangeClosed(4, 15).toArray()).at(18, () -> newCore(false));
+                }).shots(t, IntStream.rangeClosed(4, 15).toArray()).at(18, () -> ArenaSettings.newCore(false));
     }
 
     /** What is hit stops too, and is on time again afterwards. */
@@ -141,7 +138,7 @@ final class ImpactScenes {
                 .at(11, () -> t.check("what is hit is drawn late", StruckPause.partial(foe[1], 0) < -2, StruckPause.partial(foe[1], 0)))
                 .at(20, () -> {
                     t.check("and then on time", StruckPause.partial(foe[1], 0) == 0, StruckPause.partial(foe[1], 0));
-                    newCore(false);
+                    ArenaSettings.newCore(false);
                 });
     }
 
@@ -159,7 +156,7 @@ final class ImpactScenes {
             t.check("to the side of the blow, the left", seen[1] < -0.2 && seen[1] >= -1.5, seen[1]);
             t.check("and comes back", Math.abs(camera().getXRot() - t.player().getXRot()) < 0.01, camera().getXRot());
             t.check("the aim has not moved", t.player().getXRot() == seen[2], t.player().getXRot());
-            newCore(false);
+            ArenaSettings.newCore(false);
         });
     }
 
@@ -171,7 +168,7 @@ final class ImpactScenes {
     private Scene whistle(boolean on) {
         int[] tick = {0};
         return scene(on ? "whistle" : "whistle-before").at(-9, () -> {
-            newCore(on);
+            ArenaSettings.newCore(on);
             whistled = -1;
             struck = -1;
         }).at(-1, t::forgetSounds).at(0, () -> t.tap(keys.keyAttack)).during(0, 14, () -> {
@@ -187,7 +184,7 @@ final class ImpactScenes {
         }).at(15, () -> {
             t.check(on ? "the blade is heard a tick before it lands" : "the blade is heard as it lands",
                     whistled >= 0 && struck - whistled == (on ? 1 : 0), whistled + " and " + struck);
-            newCore(false);
+            ArenaSettings.newCore(false);
         });
     }
 }

@@ -49,7 +49,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** The new combat core, defending: parry, direct critical, perfect step, high sweep and spells at hand. */
 final class ArenaDefenceScenes {
@@ -119,20 +118,16 @@ final class ArenaDefenceScenes {
 
     // Helpers.
 
-    private static void newCore(boolean on) {
-        ((ModConfigSpec.BooleanValue) ServerConfig.SPEC.getValues().get("combat.newCore")).set(on);
-    }
-
     private Scene scene(String name) {
         return new Scene("arena-" + name).at(-10, () -> {
-            newCore(true);
+            ArenaSettings.newCore(true);
             t.give(0, new ItemStack(Items.IRON_SWORD));
         });
     }
 
     /** The last step of every scene. */
     private Scene ends(Scene scene, int at) {
-        return scene.at(at, () -> newCore(false));
+        return scene.at(at, () -> ArenaSettings.newCore(false));
     }
 
     private CombatData mine() {
@@ -751,7 +746,7 @@ final class ArenaDefenceScenes {
 
     private Scene off() {
         return new Scene("arena-off-defence").at(-10, () -> {
-            newCore(false);
+            ArenaSettings.newCore(false);
             t.give(0, new ItemStack(Items.IRON_SWORD));
             rival = t.server(p -> sparring(p, 2));
             t.server(p -> {

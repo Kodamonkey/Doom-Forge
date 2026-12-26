@@ -12,7 +12,7 @@ import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.level.Level;
 
 /** A husk that answers blows as it is told and remembers them. The client only sees a husk. */
-final class Sparring extends Husk implements ReactsToBlows {
+class Sparring extends Husk implements ReactsToBlows {
     volatile BlowResult answer = BlowResult.LANDS;
     final List<String> asked = new ArrayList<>();
     int parried;

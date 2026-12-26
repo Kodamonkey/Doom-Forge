@@ -18,13 +18,11 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -43,18 +41,15 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
-import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
@@ -62,13 +57,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.LevelSettings;
-import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.WorldOptions;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
@@ -201,9 +191,8 @@ final class Playtest {
         mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
         mc.options.renderDistance().set(4);
         interfaceScale(USUAL_SCALE);
-        for (String old : List.of("saves", "shots")) {
-            deleteOld(out.resolve(old));
-        }
+        FreshWorld.deleteOld(out, "saves");
+        FreshWorld.deleteOld(out, "shots");
         Files.createDirectories(out.resolve("shots"));
         String only = System.getProperty("doomforge.playtest.scenes", "");
         String world = System.getProperty("doomforge.playtest.world", "");
@@ -244,6 +233,7 @@ final class Playtest {
         all.addAll(new ImpactScenes(this).all());
         all.addAll(new ArenaMoveScenes(this).all());
         all.addAll(new ArenaDefenceScenes(this).all());
+        all.addAll(new ArenaRoomScenes(this).all());
         String seed = System.getProperty("doomforge.playtest.terrain", "");
         terrain = !seed.isBlank();
         for (Scene s : all) {
@@ -254,15 +244,11 @@ final class Playtest {
         keepShare(System.getProperty("doomforge.playtest.share", ""));
         giveUpAfter = SPARE_TICKS + scenes.stream().mapToLong(s -> 2L * (s.lastTick() + SETTLE)
                 + s.waits.values().stream().mapToLong(Scene.Wait::atMostTicks).sum()).sum();
-        GameRules rules = new GameRules();
-        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-        rules.getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false, null);
-        mc.createWorldOpenFlows().createFreshLevel("playtest", new LevelSettings("playtest", GameType.SURVIVAL, false,
-                Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
-                new WorldOptions(terrain ? Long.parseLong(seed) : 1, terrain, false),
-                r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(terrain ? WorldPresets.NORMAL : WorldPresets.FLAT)
-                        .value().createWorldDimensions(), new TitleScreen());
+        if (terrain) {
+            FreshWorld.landscape(mc, "playtest", FreshWorld.quietRules(), Long.parseLong(seed));
+        } else {
+            FreshWorld.flat(mc, "playtest", FreshWorld.quietRules());
+        }
     }
 
     /** "2/3" keeps the second third of the scenes, measured by how long they take. */
@@ -292,18 +278,6 @@ final class Playtest {
                 } else if (!file.endsWith("session.lock")) {
                     Files.copy(file, copy);
                 }
-            }
-        }
-    }
-
-    /** Only the playtest's own folder: the run configuration points the game at build/playtest or build/playtest-N. */
-    private void deleteOld(Path folder) throws IOException {
-        if (!out.getParent().endsWith("build") || !out.getFileName().toString().matches("playtest(-\\d+)?")) {
-            throw new IOException("refusing to clean " + out);
-        }
-        if (Files.exists(folder)) {
-            try (Stream<Path> files = Files.walk(folder)) {
-                files.sorted(Comparator.reverseOrder()).map(Path::toFile).forEach(File::delete);
             }
         }
     }
@@ -387,6 +361,7 @@ final class Playtest {
         }
         mc.setScreen(null);
         ClientProgress.clear();
+        ArenaSettings.standard();
         view(CameraType.FIRST_PERSON);
         mainHand(HumanoidArm.RIGHT);
         interfaceScale(USUAL_SCALE);
@@ -411,30 +386,40 @@ final class Playtest {
                         .forEach(b -> level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
             }
             p.setGameMode(GameType.SURVIVAL);
-            p.getInventory().clearContent();
-            p.getInventory().selected = 0;
-            p.removeAllEffects();
-            p.setHealth(p.getMaxHealth());
-            p.getFoodData().setFoodLevel(20);
-            // Nothing earned, no forge known, and every ability at hand.
-            teachUsual(p);
+            asNew(p);
             p.setRespawnPosition(level.dimension(), null, 0, false, false);
-            // Scenes in a row would run out and have their dash refused.
-            p.setData(Stamina.STATE, StaminaState.full(ServerConfig.stamina()));
-            Stamina.sync(p);
-            p.removeData(CombatAttachments.DATA);
-            p.setData(CombatAttachments.STREAK, 0);
-            p.setRemainingFireTicks(0);
-            p.setData(SorceryAttachments.STATE, SorceryState.full(ServerConfig.sorcery()));
-            p.syncData(SorceryAttachments.STATE);
-            p.removeData(Graves.DATA);
-            p.removeData(DeepAttachments.DEEDS);
-            p.setData(PlayerPath.DATA, PlayerPath.veteran()); // No advice over the pictures, and no place on the map.
             p.teleportTo(level, x, y, z, 0, 0);
             return null;
         });
-        mc.player.removeData(CombatAttachments.DATA);
-        mc.player.getInventory().selected = 0;
+        ownAsNew(mc.player);
+    }
+
+    /** On the server: whole, with empty hands and nothing left of what they were doing. */
+    static void asNew(ServerPlayer p) {
+        p.getInventory().clearContent();
+        p.getInventory().selected = 0;
+        p.removeAllEffects();
+        p.setHealth(p.getMaxHealth());
+        p.getFoodData().setFoodLevel(20);
+        // Nothing earned, no forge known, and every ability at hand.
+        teachUsual(p);
+        // Scenes in a row would run out and have their dash refused.
+        p.setData(Stamina.STATE, StaminaState.full(ServerConfig.stamina()));
+        Stamina.sync(p);
+        p.removeData(CombatAttachments.DATA);
+        p.setData(CombatAttachments.STREAK, 0);
+        p.setRemainingFireTicks(0);
+        p.setData(SorceryAttachments.STATE, SorceryState.full(ServerConfig.sorcery()));
+        p.syncData(SorceryAttachments.STATE);
+        p.removeData(Graves.DATA);
+        p.removeData(DeepAttachments.DEEDS);
+        p.setData(PlayerPath.DATA, PlayerPath.veteran()); // No advice over the pictures, and no place on the map.
+    }
+
+    /** The same on the client, for what only it knows. */
+    static void ownAsNew(LocalPlayer player) {
+        player.removeData(CombatAttachments.DATA);
+        player.getInventory().selected = 0;
     }
 
     void frame() {

@@ -1,0 +1,37 @@
+package dev.doomforge.playtest;
+
+import dev.doomforge.config.ClientConfig;
+import dev.doomforge.config.ServerConfig;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/** The two settings that the levers of the arena move. They change at once and are not written to disk. */
+final class ArenaSettings {
+    private static final String NEW_CORE = "combat.newCore";
+    private static final String IMPACT_PAUSE = "camera.impactPause";
+
+    private ArenaSettings() {
+    }
+
+    static void newCore(boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, NEW_CORE).set(on);
+    }
+
+    /** 0, none; 1, as designed; 2, twice as long. */
+    static void impactPause(double times) {
+        ArenaSettings.<Double>setting(ClientConfig.SPEC, IMPACT_PAUSE).set(times);
+    }
+
+    /** As the mod comes. */
+    static void standard() {
+        restore(setting(ServerConfig.SPEC, NEW_CORE));
+        restore(setting(ClientConfig.SPEC, IMPACT_PAUSE));
+    }
+
+    private static <T> void restore(ModConfigSpec.ConfigValue<T> setting) {
+        setting.set(setting.getDefault());
+    }
+
+    private static <T> ModConfigSpec.ConfigValue<T> setting(ModConfigSpec spec, String path) {
+        return spec.getValues().get(path);
+    }
+}

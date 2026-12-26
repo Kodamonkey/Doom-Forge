@@ -10,7 +10,6 @@ import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.WeaponKind;
-import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.gear.GearItems;
@@ -41,7 +40,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
-import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.joml.Vector3f;
@@ -178,13 +176,9 @@ final class ArenaMoveScenes {
 
     // How the scenes are made.
 
-    private static void set(String key, boolean on) {
-        ((ModConfigSpec.BooleanValue) ServerConfig.SPEC.getValues().get(key)).set(on);
-    }
-
     private Scene scene(String name, int last) {
         Scene scene = new Scene("arena-" + name).at(-10, () -> {
-            set("combat.newCore", true);
+            ArenaSettings.newCore(true);
             int id = t.player().getId(); // A guard from the scene before goes on for ever.
             PlayerAnimations.get(id).ifPresent(left -> PlayerAnimations.stop(id, left.id()));
             t.give(0, new ItemStack(Items.IRON_SWORD));
@@ -199,7 +193,7 @@ final class ArenaMoveScenes {
             int now = n;
             scene.at(n, () -> tick = now);
         }
-        return scene.at(last, () -> set("combat.newCore", false));
+        return scene.at(last, () -> ArenaSettings.newCore(false));
     }
 
     private Runnable click() {
@@ -424,15 +418,11 @@ final class ArenaMoveScenes {
     private Scene pause(int times) {
         return scene("pause-" + times, 34).at(-9, foe(1.8)).at(-9, () -> {
             t.orbit(110, 8, 4.2);
-            impactPause(times);
+            ArenaSettings.impactPause(times);
         }).at(0, click()).at(5, click()).at(12, click()).shots(t, 3, 4, 5, 10, 11, 19, 20, 21).at(33, () -> {
             contacts("with a pause of " + times + " the contacts are the same", "CHAIN 3", "CHAIN 10", "CHAIN 19");
-            impactPause(1);
+            ArenaSettings.impactPause(1);
         });
-    }
-
-    private static void impactPause(double times) {
-        ((ModConfigSpec.DoubleValue) ClientConfig.SPEC.getValues().get("camera.impactPause")).set(times);
     }
 
     // The feet, as they are really drawn.
@@ -643,18 +633,18 @@ final class ArenaMoveScenes {
     // Without it, everything is as it was. The numbers were measured on the code from before all this.
 
     private Scene off() {
-        return scene("off", 34).at(-9, () -> set("combat.newCore", false)).at(0, click()).at(5, click()).at(12, click()).at(22, click())
+        return scene("off", 34).at(-9, () -> ArenaSettings.newCore(false)).at(0, click()).at(5, click()).at(12, click()).at(22, click())
                 .at(33, () -> t.check("switched off, the same presses take 28 ticks",
                         mine.starts.size() >= 4 && mine.starts.get(3) - mine.starts.get(0) == 28, mine.starts));
     }
 
     private Scene offDash() {
-        return scene("off-dash", 20).at(-9, () -> set("combat.newCore", false)).at(-1, () -> t.press(keys.keyUp)).at(0, dash())
+        return scene("off-dash", 20).at(-9, () -> ArenaSettings.newCore(false)).at(-1, () -> t.press(keys.keyUp)).at(0, dash())
                 .at(2, click()).at(8, () -> t.release(keys.keyUp)).at(19, () -> contacts("the hit after a dash lands in 8", "CHAIN 8"));
     }
 
     private Scene offParry() {
-        return scene("off-parry", 14).at(-9, () -> set("combat.newCore", false)).at(-9, foe(1.7)).at(0, guard())
+        return scene("off-parry", 14).at(-9, () -> ArenaSettings.newCore(false)).at(-9, foe(1.7)).at(0, guard())
                 .at(3, () -> t.server(p -> p.hurt(p.damageSources().mobAttack(foe), 4)))
                 .at(10, () -> {
                     t.check("the parry is there", foe.parried == 1, foe.parried);
@@ -663,7 +653,7 @@ final class ArenaMoveScenes {
     }
 
     private Scene offShift() {
-        return scene("off-shift", 16).at(-9, () -> set("combat.newCore", false)).at(-1, () -> t.press(keys.keyUp)).at(0, click())
+        return scene("off-shift", 16).at(-9, () -> ArenaSettings.newCore(false)).at(-1, () -> t.press(keys.keyUp)).at(0, click())
                 .at(5, () -> t.press(keys.keyShift)).at(12, () -> {
                     t.check("and the key crouches in the middle of a fight", t.player().isCrouching()
                             && bodies.stream().noneMatch(b -> b.height == 0.6F), t.player().getPose());

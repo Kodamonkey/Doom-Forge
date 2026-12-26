@@ -766,7 +766,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
 
     /** What the strike that makes this blow takes from a posture; it only says so itself with the new core. */
     @Nullable
-    private static Toll toll(ServerPlayer attacker, BlowKind kind) {
+    public static Toll toll(ServerPlayer attacker, BlowKind kind) {
         ComboState combo = CombatAttachments.data(attacker).combo;
         return ServerConfig.newCore() && kind == BlowKind.of(combo.move()) && combo.spec() != null ? Toll.of(combo) : null;
     }
