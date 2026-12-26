@@ -2,7 +2,7 @@
 
 > **Manda `nucleo.md`.** Este anexo guarda poses, medidas y razones. Donde difiera (entregas, pausas, orden de construcción), vale el núcleo. Los tres gestos de la Arena A están en `nucleo-arena.md`.
 
-Diseño, sin código. Cómo se articula el personaje, cómo pega mientras corre, cuelga o rueda, y cómo se nota cada golpe. Se apoya en `seam-movimiento.md` (posturas) y `duelo-y-habilidades.md` (Entradas, Quiebre, Martilleo).
+Diseño, sin código. Cómo se articula el personaje, cómo pega mientras corre, cuelga o rueda, y cómo se nota cada golpe. Se apoya en `anexos/seam-movimiento.md` (posturas) y `anexos/duelo-y-habilidades.md` (Entradas, Quiebre, Martilleo).
 
 **Certeza.** "Hoy" está **leído** en el código o **medido** sobre los clips que ya existen con un script de solo lectura (`medidas-cuerpo/medir.py`). Lo marcado *sources.jar* coincide con las fuentes de NeoForge 21.1.268. Todo lo nuevo es **propuesta, sin comprobar en el juego**. Las diez poses de la sección 5 sí se calcularon y se dibujaron con un esqueleto de prueba (`medidas-cuerpo/poses-1.png` a `poses-3.png`); eso comprueba alcance y ángulos, no el dibujo real del mod.
 

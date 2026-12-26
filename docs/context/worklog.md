@@ -17,6 +17,17 @@ Plantilla:
 
 ---
 
+## 2026-12-25 · La saga: diseño y plan completos, y empieza la Arena
+
+**Quién:** Claude Code, con agentes diseñadores, críticos y constructores
+**Qué se hizo:** diseño completo de la saga y su hoja de ruta en siete entregas (D-069), en la rama `saga`. Corregidos los 78 fallos que hallaron tres críticos, y los que quedaron tras una segunda revisión. Empezó la Arena A en las ramas `arena/*`.
+**Comprobado** (compilado o visto correr): los cinco programas de cálculo de `specs/saga/cuentas/` corren sin error. Nada de la saga se ha jugado.
+**Leído, sin comprobar:** las afirmaciones técnicas del diseño, contra el código y el `sources.jar`.
+**Falló o quedó raro:** el simulador de enemigos da 78 s al Oren de hoy y el del mod 68; las duraciones de los jefes son un punto de partida.
+**Sigue:** unir las piezas de la Arena, jugarla con el robot, revisarla y entregarla al dueño.
+
+---
+
 ## 2026-12-25 · Todas las ramas juntas en `main`
 
 **Quién:** Claude Code, a pedido del dueño

@@ -1,0 +1,25 @@
+fallos de tabla: []
+Mellado parejo     postura con todos los parrys y su critico: normal 80, con respuestas 102, justos 115
+Keshna cojo        postura con todos los parrys y su critico: normal 95, con respuestas 128, justos 144
+Oren parejo        postura con todos los parrys y su critico: normal 95, con respuestas 128, justos 144
+Ondrasa doble      postura con todos los parrys y su critico: normal 110, con respuestas 154, justos 173
+jefe                         tope/golpe  Lector s     p10-p90  rupt.  golpes | Maestro s   M/L  golpes | Bailarin s  golpes | arma al tope: Lector, Maestro
+OREN DE HOY (calibre: 68 s)           -        78    73-84       0.9     3.7 |        45  0.58     0.3 |        123     8.8 | 78, 45
+Keshna                               29        88    72-105      2.0     6.3 |        44  0.49     0.5 |         99     6.0 | 67, 34
+Tovrel                               30       118    99-136      0.9     6.3 |        50  0.43     0.4 |         94     3.9 | 89, 40
+Oren sin voluntad                    44        73    61-90       3.0     7.1 |        40  0.55     0.6 |        142    11.2 | 65, 36
+Ysra cazando                         25        61    53-71       0.0     1.7 |        31  0.50     0.1 |         42     1.2 | 52, 28
+Ulmarro (sala)                       34       102    91-115      0.0     3.5 |        61  0.60     0.4 |         78     2.0 | 97, 58
+Ondrasa 1                            60        75    65-87       0.0     2.6 |        36  0.48     0.2 |         48     1.3 | 75, 36
+Ondrasa 3                            60        98    82-118      2.2    10.1 |        49  0.50     0.8 |        146    11.8 | 98, 49
+Cirio                vida  24 armadura  2 · golpes seguidos: espada 4, mandoble 3, dagas 6
+Cirio alto           vida  20 armadura  0 · golpes seguidos: espada 4, mandoble 3, dagas 5
+Cabo                 vida  70 armadura  8 · golpes seguidos: espada 14, mandoble 8, dagas 21
+Ganchero             vida  30 armadura  2 · golpes seguidos: espada 5, mandoble 3, dagas 6
+Mellado              vida  80 armadura  4 · golpes seguidos: espada 12, mandoble 8, dagas 17
+Caballero de ronda   vida 110 armadura 10 · golpes seguidos: espada 21, mandoble 12, dagas 30
+Quieto               vida  28 armadura  4 · golpes seguidos: espada 4, mandoble 3, dagas 6
+Remendon             vida  56 armadura  2 · golpes seguidos: espada 8, mandoble 5, dagas 10
+Apagador             vida  22 armadura  0 · golpes seguidos: espada 3, mandoble 2, dagas 4
+Heraldo              vida  75 armadura  6 · golpes seguidos: espada 10, mandoble 6, dagas 13
+Ayer                 vida  95 armadura  4 · golpes seguidos: espada 10, mandoble 7, dagas 13
