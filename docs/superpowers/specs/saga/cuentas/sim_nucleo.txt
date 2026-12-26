@@ -2,7 +2,7 @@ ok   Entrada en racha | Ctrl 0 · Clic 2 · Clic 12 · Clic 19 · Clic+ 27 | {'g
 ok   Columpio | May 0 · Clic 2 · Clic 10 · Esp+ 12 · Clic 17 · Clic 23 · Clic+ 30 | {'golpes': 'deslizar [5] · levantar [15] · aire [21] · aire [27] · azote [35]', 'fin': 43, 'dano': 26.3, 'aporrear': 26.0, 'postura': 0.0, 'estamina_minima': 13.5}
 ok   Dos martillos, justos | Der 0 · Clic 1 · Der 12 · Clic 13 · Der 24 · Clic 25 | {'golpes': 'parry justo 1 (+18) · respuesta [3] · parry justo 13 (+18) · respuesta [15] · parry justo 25 (+42) · postura rota 31 · critico directo [31]', 'fin': 41, 'dano': 27.3, 'aporrear': 24.7, 'postura': 115.0, 'estamina_minima': 11}
 ok   Dos martillos, normales | Der 0 · Clic 4 · Der 12 · Clic 16 · Der 24 · Clic 28 | {'golpes': 'parry 4 (+15) · respuesta [6] · parry 16 (+15) · respuesta [18] · parry 28 (+35) · postura rota 34 · critico directo [34]', 'fin': 44, 'dano': 27.3, 'aporrear': 26.6, 'postura': 102.0, 'estamina_minima': 11}
-ok   Por la espalda | Der 0 · May 1 · Clic 3 · Clic 10 · Clic 14 · Clic+ 19 | {'golpes': 'rodar [6] · C2 [13] · C3 [18] · critico [26]', 'fin': 32, 'dano': 22.0, 'aporrear': 18.7, 'postura': 38.0, 'estamina_minima': 11}
+ok   Por la espalda | Der 0 · May 1 · Clic 3 · Clic 10 · Clic 14 · Clic+ 19 | {'golpes': 'rodar [6] · C2 [13] · C3 [18] · critico [26]', 'fin': 32, 'dano': 22.0, 'aporrear': 18.7, 'postura': 38.0, 'estamina_minima': 8.7}
 ok   Trueno en la hoja | X 0 · Ctrl 17 · Clic 20 · X- 22 · Clic 28 · Clic 36 | {'golpes': 'dash [24] · rayo [24] · C2 [33] · C3 [42]', 'fin': 49, 'dano': 30.2, 'aporrear': 29.6, 'postura': 14.0, 'estamina_minima': 12}
 ok   Quiebre blanco | Der 0 · C 1 · C- 21 · Clic+ 24 | {'golpes': 'parry justo 0 (+42) · esfera 24 · Quiebre [36]', 'fin': 52, 'dano': 55.0, 'aporrear': 31.4, 'postura': 107.0, 'estamina_minima': 15.0}
 ok   Quiebre blanco, parry normal en 5 | Der 0 · C 6 · C- 26 · Clic+ 29 | {'golpes': 'parry 5 (+35) · esfera 29 · Quiebre [41]', 'fin': 57, 'dano': 55.0, 'aporrear': 34.4, 'postura': 100.0, 'estamina_minima': 15.0}
@@ -11,17 +11,17 @@ ok   Abrelatas | Ctrl 0 · Clic 2 · Clic 15 · Clic+ 26 · Clic+ 43 | {'golpes'
 ok   Del muro al cuello | Clic 0 · Esp 10 · Clic 11 · Clic 21 | {'golpes': 'pared [3] · cuello [15] · C3 [27]', 'fin': 34, 'dano': 20.5, 'aporrear': 20.5, 'postura': 4.0, 'estamina_minima': 14}
 fallos: 0 | medida 8: 3.7
 arma       compas | sin critico: solo rodar   rodar+C    dash+C    aire+C  picada+Clevantar+C      TODO | con critico: compas, TODO
-espada      140.1 |                    -13%      +12%       +9%       +3%      +11%       +7%      +21% |  159.2   +15%
-mandoble    150.1 |                     -0%      +14%      +18%       +4%      +19%      +12%      +36% |  173.9   +19%
-dagas       139.9 |                    -30%       +8%       +4%       +1%       +1%       +1%       +9% |  160.2    +1%
-hacha       121.5 |                     +7%       +9%      +17%       +5%      +18%      +15%      +32% |  151.2   +19%
-lanza       115.5 |                     +3%      +16%      +10%       +0%      +18%       +5%      +29% |  134.4   +17%
-El Todo sin levantar (rivales y jefes): {'espada': 21, 'mandoble': 34, 'dagas': 9, 'hacha': 26, 'lanza': 29}
+espada      140.1 |                    -74%      +11%       +9%       +3%      +11%       +7%      +21% |  159.2   +13%
+mandoble    150.1 |                    -57%      +14%      +18%       +4%      +19%      +12%      +34% |  173.9   +19%
+dagas       139.9 |                    -79%       +7%       +4%       +1%       +1%       +1%       +7% |  160.2    +0%
+hacha       121.5 |                    -64%       +9%      +17%       +5%      +18%      +15%      +32% |  151.2   +19%
+lanza       115.5 |                    -69%      +12%      +10%       +0%      +18%       +5%      +25% |  134.4   +15%
+El Todo sin levantar (rivales y jefes): {'espada': 20, 'mandoble': 33, 'dagas': 7, 'hacha': 25, 'lanza': 25}
 Todo pulsado 2 ticks tarde, salvo la cadena:
 arma       compas | sin critico: solo rodar   rodar+C    dash+C    aire+C  picada+Clevantar+C      TODO | con critico: compas, TODO
-espada      140.1 |                    -26%       +6%       +4%       +3%       +4%       +7%      +12% |  159.2    +7%
-mandoble    150.1 |                     -0%      +14%      +11%       +4%      +12%      +12%      +25% |  173.9   +15%
-dagas       139.9 |                    -41%       +1%       +1%       +1%       +0%       +1%       +2% |  160.2    +0%
-hacha       121.5 |                     -6%       +9%      +16%       +5%       +6%      +15%      +24% |  151.2   +16%
-lanza       115.5 |                    -13%      +12%       +6%       +0%       +6%       +5%      +19% |  134.4   +11%
-El Todo sin levantar: {'espada': 9, 'mandoble': 22, 'dagas': 1, 'hacha': 18, 'lanza': 19}
+espada      140.1 |                    -74%       +6%       +4%       +3%       +4%       +7%      +12% |  159.2    +6%
+mandoble    150.1 |                    -57%      +14%      +11%       +4%      +12%      +12%      +25% |  173.9   +15%
+dagas       139.9 |                    -79%       +1%       +1%       +1%       +0%       +1%       +2% |  160.2    +0%
+hacha       121.5 |                    -64%       +9%      +16%       +5%       +6%      +15%      +24% |  151.2   +16%
+lanza       115.5 |                    -69%      +11%       +6%       +0%       +6%       +5%      +17% |  134.4    +9%
+El Todo sin levantar: {'espada': 9, 'mandoble': 22, 'dagas': 1, 'hacha': 18, 'lanza': 16}

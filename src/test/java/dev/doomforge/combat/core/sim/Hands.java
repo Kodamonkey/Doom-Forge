@@ -89,7 +89,7 @@ abstract class Hands {
     final void blocked(float damage) {
         sim.tally.answer(Tally.Answered.GUARD);
         if (breath.spend(GuardMath.cost(damage, 0, sim.guards), sim.stamina)) return;
-        guard.breakFor(sim.now, sim.guards.breakTicks());
+        guard.shatterFor(sim.now, sim.guards.breakTicks());
         sim.tally.shattered++;
     }
 

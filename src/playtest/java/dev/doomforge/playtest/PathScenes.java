@@ -410,7 +410,7 @@ final class PathScenes {
     private Scene keys() {
         return new Scene("path-keys").at(0, () -> {
             List<KeyMapping> ours = Arrays.stream(t.mc.options.keyMappings).filter(k -> k.getCategory().contains("doomforge")).toList();
-            t.check("all our keys are in the controls", ours.size() == 9, ours.size());
+            t.check("all our keys are in the controls", ours.size() == 11, ours.size());
             for (KeyMapping key : ours) {
                 t.check("it has a name", I18n.exists(key.getName()) && I18n.exists(key.getCategory()), I18n.get(key.getName()));
                 List<String> same = new ArrayList<>();
@@ -419,9 +419,15 @@ final class PathScenes {
                         same.add(other.getName());
                     }
                 }
-                // The owner chose left Ctrl for the dash and gave sprinting to a double tap (D-032).
-                boolean chosen = key.getName().equals("key.doomforge.dash") && same.equals(List.of("key.sprint"));
-                t.check(key.getName() + " clashes with nothing", same.isEmpty() || chosen, same);
+                // The owner chose left Ctrl for the dash and gave sprinting to a double tap (D-032). The two quick
+                // spells share theirs with the toolbars that creative mode saves: the design of the core accepts it.
+                List<String> chosen = switch (key.getName()) {
+                    case "key.doomforge.dash" -> List.of("key.sprint");
+                    case "key.doomforge.quick_1" -> List.of("key.loadToolbarActivator");
+                    case "key.doomforge.quick_2" -> List.of("key.saveToolbarActivator");
+                    default -> List.of();
+                };
+                t.check(key.getName() + " clashes with nothing it should not", same.equals(chosen), same);
             }
             KeyBindsScreen screen = new KeyBindsScreen(null, t.mc.options);
             t.mc.setScreen(screen);

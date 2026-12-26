@@ -33,6 +33,7 @@ public final class GuardState {
     private long keptAt = NEVER;
     private long stanceSince = NEVER;
     private long brokenUntil = NEVER;
+    private long shatteredUntil = NEVER;
 
     /** Whether anything but a dash or the player's own hit keeps the guard down. */
     public static boolean busy(Set<ComboFlag> flags, GuardTuning t) {
@@ -136,6 +137,17 @@ public final class GuardState {
         brokenUntil = Math.max(brokenUntil, now + ticks);
         stanceSince = NEVER;
         windowFrom = NEVER;
+    }
+
+    /** The same because a blow was too much for the guard, and not because a rival parried the player. */
+    public void shatterFor(long now, int ticks) {
+        breakFor(now, ticks);
+        shatteredUntil = now + ticks;
+    }
+
+    /** With the new core, whether a press of this is lost now, and does not wait for the arms to come back. */
+    public boolean loses(CutMatrix.Action action, long now) {
+        return now < shatteredUntil && CutMatrix.of(CutMatrix.Doing.GUARD_BROKEN, action).lost();
     }
 
     public boolean broken(long now) { return now < brokenUntil; }

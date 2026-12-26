@@ -43,8 +43,6 @@ public final class ComboState {
     private boolean newRules;
     private boolean timed;
     private boolean repeated;
-    /** It broke a posture: a critical does not wait for its end. */
-    private boolean freed;
     /** Something stopped it before its end. */
     private boolean cutShort;
     /** The last tick in which it cut. */
@@ -78,6 +76,8 @@ public final class ComboState {
     /** A critical waiting for the current hit to end, or null. It goes before a kept press. */
     private MoveSpec critical;
     private boolean criticalNewRules;
+    /** It is for somebody open: it does not wait for the end of a hit that has landed. */
+    private boolean criticalHurries;
     private int criticalSeq;
 
     public ComboState() {}
@@ -104,6 +104,21 @@ public final class ComboState {
 
     /** The hit in progress has made contact. */
     public boolean landed() { return active && impactDone; }
+
+    /** The hit in progress makes contact now, or some ticks before or after. */
+    public boolean nearContact(long now, int ticks) { return active && Math.abs(now - hitStart - hit.impactTick()) <= ticks; }
+
+    /**
+     * On the server: the player says that their blade has touched, for a bolt leaves with it. If the contact is about to
+     * come here too it comes now, so that whatever they do next does not take it away.
+     *
+     * @return false if it is too far from the contact to be true
+     */
+    public boolean touched(long now, int slack) {
+        if (!nearContact(now, slack)) return false;
+        if (!impactDone) impact(now);
+        return true;
+    }
 
     /** It came out on the beat of the one before. */
     public boolean timed() { return timed; }
@@ -154,7 +169,11 @@ public final class ComboState {
         if (blocked(flags, table, t)) return PressResult.IGNORED;
         boolean onBeat = order.timed() && newRules && !cutShort
                 && spec.onBeat(now - hitStart, server ? t.serverSlackTicks() : 0);
-        if (!active && !waits(now, flags, table)) {
+        if (!active && !waits(now, flags, table != null)) {
+            if (buffered && table != null) { // Kept until this very tick: the last one is the one that counts.
+                emitDropped();
+                buffered = false;
+            }
             start(now, seq, order, table, onBeat, t, server);
             return PressResult.STARTED;
         }
@@ -170,6 +189,9 @@ public final class ComboState {
         bufferedAt = now;
         return PressResult.BUFFERED;
     }
+
+    /** With the new core: a strike asked for now would come out at once. */
+    public boolean ready(long now, Set<ComboFlag> flags) { return !active && !waits(now, flags, true); }
 
     /** What became of a press just accepted, with the new core: the client sends this with it. */
     public StrikeOrder order() {
@@ -192,14 +214,30 @@ public final class ComboState {
     public void requestCritical(HitSpec spec, int seq) {
         critical = spec == null ? null : MoveSpec.of(spec);
         criticalNewRules = false;
+        criticalHurries = false;
         criticalSeq = seq;
     }
 
-    /** The same with the new core. It starts when the kept press would, so on the link if that one was on the beat. */
-    public void awaitCritical(MoveSpec spec, int seq) {
+    /**
+     * The same with the new core. It starts when the kept press would, so on the link if that one was on the beat.
+     *
+     * @param open it is for somebody open, so it cuts the hit in progress once that one has landed
+     */
+    public void awaitCritical(MoveSpec spec, int seq, boolean open) {
         critical = spec;
         criticalNewRules = true;
+        criticalHurries = open;
         criticalSeq = seq;
+    }
+
+    /**
+     * On the server, with the new core: the player's own side has just started a critical.
+     *
+     * @param instead the press whose place it takes. One still kept stays until the critical starts, which may be on its beat
+     */
+    public void awaitCritical(MoveSpec spec, int seq, int instead, boolean open) {
+        if (activeSeq == instead) cancelSeq(instead);
+        awaitCritical(spec, seq, open);
     }
 
     /** Advances to {@code now}. Returns, in order, everything that happened since the previous call. */
@@ -215,15 +253,17 @@ public final class ComboState {
             emitDropped();
         }
         if (active) {
-            impactIfDue(now);
-            if (now - hitStart >= hit.durationTicks() || leavesEarly(now)) end(now);
+            // Before the hit cuts again: nobody would read it.
+            boolean over = critical != null && criticalHurries && impactDone && !waits(now, flags, criticalNewRules);
+            if (!over) impactIfDue(now);
+            if (over || now - hitStart >= hit.durationTicks() || leavesEarly(now)) end(now);
         }
-        if (!active && critical != null && now >= recoverUntil && !flags.contains(ComboFlag.DASHING)) {
+        if (!active && critical != null && !waits(now, flags, criticalNewRules)) {
             if (buffered) emitDropped();
             buffered = false;
             startCritical(now, flags, t);
         }
-        if (!active && buffered && !waits(now, flags, bufferedTable)) {
+        if (!active && buffered && !waits(now, flags, bufferedTable != null)) {
             buffered = false;
             if (!blocked(flags, bufferedTable, t)) {
                 start(now, bufferedSeq, bufferedOrder, bufferedTable, bufferedTimed, t, server);
@@ -291,9 +331,6 @@ public final class ComboState {
     public void remember(long now) {
         if (!active && now > lastEnd && now - lastEnd <= memory) lastEnd = now;
     }
-
-    /** With the new core, the hit in progress broke a posture: a critical may start now. */
-    public void postureBroke() { freed = landed(); }
 
     private void forgive(long now) {
         recoverUntil = Long.MIN_VALUE;
@@ -412,17 +449,16 @@ public final class ComboState {
     }
 
     /** Whether something other than a hit in progress still holds a press back. */
-    private boolean waits(long now, Set<ComboFlag> flags, MoveTable table) {
+    private boolean waits(long now, Set<ComboFlag> flags, boolean newCore) {
         // A contact of this tick that nobody has read yet: the next hit would hide its numbers.
         boolean unread = newRules && cutShort && impactDone && cutAt == now;
         return unread || now < recoverUntil || flags.contains(ComboFlag.DASHING)
-                || table != null && flags.stream().anyMatch(BUSY::contains);
+                || newCore && flags.stream().anyMatch(BUSY::contains);
     }
 
     /** Whether the hit in progress gives way before its end to what was asked for. */
     private boolean leavesEarly(long now) {
-        return buffered && (bufferedTimed && now - hitStart >= spec.link()
-                || freed && bufferedOrder.move().finishes());
+        return buffered && bufferedTimed && now - hitStart >= spec.link();
     }
 
     private void start(long now, int seq, StrikeOrder order, MoveTable table, boolean onBeat, ComboTuning t,
@@ -459,7 +495,6 @@ public final class ComboState {
         newRules = newCore;
         timed = false;
         repeated = kind.ofMovement() && kind == lastMove;
-        freed = false;
         cutShort = false;
         struck.clear();
         hitStart = now;
@@ -472,14 +507,18 @@ public final class ComboState {
     private void impactIfDue(long now) {
         long at = now - hitStart;
         if (!impactDone && at >= hit.impactTick()) {
-            impactDone = true;
-            lastMove = move;
-            cutAt = now;
-            emit(ComboEvent.Type.IMPACT);
+            impact(now);
         } else if (impactDone && now > cutAt && at < spec.windup() + spec.active()) {
             cutAt = now;
             emit(ComboEvent.Type.ACTIVE);
         }
+    }
+
+    private void impact(long now) {
+        impactDone = true;
+        lastMove = move;
+        cutAt = now;
+        emit(ComboEvent.Type.IMPACT);
     }
 
     private void end(long now) {

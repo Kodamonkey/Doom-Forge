@@ -42,12 +42,18 @@ public final class StrikeTargets {
      * @param rival whether this one fights the player: only these may be struck without being aimed at
      */
     public static List<LivingEntity> find(Player player, double reach, double arc, Predicate<LivingEntity> rival) {
+        return find(player, reach, arc, rival, e -> true);
+    }
+
+    /** @param counts whoever does not is as if they were not there */
+    static List<LivingEntity> find(Player player, double reach, double arc, Predicate<LivingEntity> rival,
+            Predicate<LivingEntity> counts) {
         Vec3 eye = LowBody.strikesFrom(player);
         Vec3 look = player.getLookAngle();
         Map<Integer, LivingEntity> byId = new HashMap<>();
         List<TargetFacts> facts = new ArrayList<>();
         for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach + 1),
-                e -> canStrike(player, e))) {
+                e -> canStrike(player, e) && counts.test(e))) {
             AABB box = e.getBoundingBox();
             Vec3 aim = aimPoint(box, eye, look, reach);
             boolean visible = player.hasLineOfSight(e) || clear(player, eye, aim);

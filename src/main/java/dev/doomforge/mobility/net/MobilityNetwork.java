@@ -27,6 +27,12 @@ public final class MobilityNetwork {
                         ServerMobility.stopGliding(player);
                     }
                 });
+        registrar.playToServer(LateJumpPayload.TYPE, LateJumpPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        ServerMobility.jumpLate(player);
+                    }
+                });
         // A lambda, not ClientMobility::onRejected: a method reference would link the client class
         // during register(), which also runs on a dedicated server. The lambda loads it only when called.
         registrar.playToClient(MobilityRejectedPayload.TYPE, MobilityRejectedPayload.STREAM_CODEC,

@@ -69,6 +69,8 @@ public final class ClientSorcery {
     private static int heldTicks;
     /** With the new core, the charge of a bolt let go before the contact of a strike, or {@link #NONE}. */
     private static int onEdge = NONE;
+    /** A spell to hold whose key went down with that bolt still waiting, or null: there is one charge at a time. */
+    private static Spell afterEdge;
     /** The bolt being held is under a strike, which hides its gesture. */
     private static boolean covered;
     /** The server has raised the Farness being held; from then on, its falling ends the hold. */
@@ -104,6 +106,7 @@ public final class ClientSorcery {
             fizzle(player);
         }
         onEdge = NONE;
+        afterEdge = null;
     }
 
     /** With the new core, a strike makes contact: a bolt let go while it was coming leaves with it. */
@@ -125,15 +128,6 @@ public final class ClientSorcery {
         return chargeCount;
     }
 
-    /** The guard goes up: a bolt being charged is let go of for free. */
-    public static void dropBolt(LocalPlayer player) {
-        if (held == Spell.BOLT) {
-            SpellGestures.giveUp(player, held);
-            send(SorceryAction.CANCEL_CHARGE, held);
-            letGo();
-        }
-    }
-
     /** Static state must not leak into the next world. */
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
@@ -143,6 +137,7 @@ public final class ClientSorcery {
         HOLDABLE.values().forEach(trigger -> trigger.wasDown = false);
         letGo();
         onEdge = NONE;
+        afterEdge = null;
         ticksSinceCast = Integer.MAX_VALUE;
     }
 
@@ -177,6 +172,7 @@ public final class ClientSorcery {
                 giveUp(player);
             }
             onEdge = NONE;
+            afterEdge = null;
             return;
         }
         boolean striking = ServerConfig.newCore() && CombatAttachments.data(player).combo.active();
@@ -185,6 +181,13 @@ public final class ClientSorcery {
             int charge = onEdge;
             onEdge = NONE;
             tryCast(player, Spell.BOLT, charge);
+        }
+        if (onEdge != NONE && pressed != null) {
+            afterEdge = pressed;
+            pressed = null;
+        } else if (onEdge == NONE && afterEdge != null) {
+            pressed = pressed == null ? afterEdge : pressed;
+            afterEdge = null;
         }
         if (repulsion) {
             tapCast(player, Spell.REPULSION);
@@ -429,7 +432,7 @@ public final class ClientSorcery {
         }
         castAccepted();
         if (how == SorceryAction.CAST_ON_EDGE) {
-            CombatAttachments.data(player).seenCasts = castCount; // It does not cut the strike it leaves with.
+            CombatAttachments.data(player).seenCasts++; // It does not cut the strike it leaves with.
         } else {
             SpellGestures.cast(player, spell);
         }

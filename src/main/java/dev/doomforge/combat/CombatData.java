@@ -1,5 +1,6 @@
 package dev.doomforge.combat;
 
+import dev.doomforge.combat.core.AskedOpenings;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Footwork;
 import dev.doomforge.combat.core.GuardState;
@@ -7,6 +8,7 @@ import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.WeaponKind;
+import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
 import java.util.HashSet;
@@ -39,6 +41,13 @@ public final class CombatData {
     @Nullable
     public Vec3 dashFrom;
     public Dir dashDir = Dir.ZERO;
+    /** With the new core, whoever is open and the critical is for, and since when: see {@link CriticalPayload}. */
+    public int openFoe = CriticalPayload.NOBODY;
+    public long openSince;
+    /** Server only, with the new core: see {@link StrikeChoice#offset}, for the last press. */
+    public int feetOffset;
+    /** On the player's own side, with the new core. */
+    public final AskedOpenings askedOpenings = new AskedOpenings();
     /** Kind of weapon last seen in the main hand. */
     public WeaponKind seenKind = WeaponKind.NORMAL;
 
@@ -96,7 +105,7 @@ public final class CombatData {
         feet.keepPlace(now, combo);
     }
 
-    /** With the new core: {@link Footwork#facts}, for whom {@link Openings#before} finds. */
+    /** With the new core: {@link Footwork#facts}, for whom {@link Openings#aimed} finds. */
     public StrikeChoice.Facts strikeFacts(MoveTable table, boolean open, boolean pays, long now) {
         return feet.facts(table, open, pays, now);
     }

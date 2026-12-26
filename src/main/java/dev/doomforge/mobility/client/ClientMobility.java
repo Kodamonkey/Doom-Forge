@@ -34,6 +34,7 @@ import dev.doomforge.mobility.core.RejectReason;
 import dev.doomforge.mobility.core.Side;
 import dev.doomforge.mobility.core.Wall;
 import dev.doomforge.mobility.core.WallJump;
+import dev.doomforge.mobility.net.LateJumpPayload;
 import dev.doomforge.mobility.net.MobilityRejectedPayload;
 import dev.doomforge.mobility.net.MobilityRequestPayload;
 import dev.doomforge.stamina.Stamina;
@@ -265,6 +266,7 @@ public final class ClientMobility {
                 MobilityAttachments.state(player).airTicks(), player.getDeltaMovement().y, feet.jumping())) {
             HOP.clear();
             player.jumpFromGround();
+            PacketDistributor.sendToServer(new LateJumpPayload());
             return true;
         }
         return pressed && landing;

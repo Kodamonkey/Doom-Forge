@@ -23,6 +23,7 @@ import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.combat.net.GuardOutcomePayload;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.Stagger;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
@@ -36,14 +37,12 @@ import dev.doomforge.stamina.Stamina;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Server authority over the combo: runs the same rules as the client and lands the hits (design 11.2). */
 public final class ServerCombat {
-    /** Blocks further that somebody open may be here than where the client saw them. */
-    private static final double OPENING_SLACK = 0.5;
-
     private ServerCombat() {
     }
 
@@ -63,13 +62,9 @@ public final class ServerCombat {
         if (ServerConfig.newCore()) {
             MoveTable table = CombatWeapons.moves(player);
             StrikeOrder told = payload.order();
-            // A critical is never given to whoever did not ask for it: their client shows another strike.
-            Move move = confirm(player, data, table, told.move(), told.move() == Move.CRITICAL, tuning, now);
-            if (told.move() == Move.CRITICAL && move != Move.CRITICAL) {
-                Stamina.sync(player); // The client already took the cost off its own bar.
-                return PressResult.IGNORED;
-            }
-            StrikeOrder order = new StrikeOrder(move, told.place(), told.timed());
+            StrikeChoice.Facts facts = strikeFacts(data, table, now);
+            data.feetOffset = StrikeChoice.offset(told.move(), facts, tuning.serverSlackTicks());
+            StrikeOrder order = new StrikeOrder(StrikeChoice.choose(facts, data.feetOffset), told.place(), told.timed());
             return data.combo.press(now, payload.seq(), order, CombatFacts.read(player, holdingSpell(player, now), now), table,
                     tuning, true);
         }
@@ -80,30 +75,33 @@ public final class ServerCombat {
                 CombatFacts.read(player, holdingSpell(player, now), now), tuning, true);
     }
 
-    /** @param critical whether it may be one, against somebody open */
-    private static Move confirm(ServerPlayer player, CombatData data, MoveTable table, Move told, boolean critical,
-            ComboTuning tuning, long now) {
-        boolean open = critical && Openings.before(player, OPENING_SLACK) != null;
-        boolean pays = Stamina.state(player).covers(ServerGuard.critical(player).cost() - Stamina.late());
-        return StrikeChoice.confirm(told, data.strikeFacts(table, open, pays, now), tuning.serverSlackTicks());
+    /** Never a critical: whoever wants one asks for it with {@link #onCritical}, and any other shows another strike. */
+    private static StrikeChoice.Facts strikeFacts(CombatData data, MoveTable table, long now) {
+        return data.strikeFacts(table, false, false, now);
     }
 
-    /** Network entry point: the attack button was still down when a hit ended, with the streak full. */
+    /**
+     * Network entry point: a critical starts on the player's own side. The attack button was still down when a hit
+     * ended, with the streak full; or, with the new core, they clicked on somebody open.
+     */
     public static void onCritical(ServerPlayer player, CriticalPayload payload) {
         player.resetLastActionTime();
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
         CriticalTuning critical = ServerGuard.critical(player);
+        data.openFoe = payload.open();
+        data.openSince = payload.since();
         if (!earnsCritical(player, data, critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
             reject(player, payload.seq());
             Stamina.sync(player); // The client already took the cost off its own bar.
             return;
         }
-        // This press came earlier and may have started already.
-        data.combo.cancelSeq(payload.instead());
         if (ServerConfig.newCore()) {
-            data.combo.awaitCritical(CombatWeapons.moves(player).spec(Move.CRITICAL, 0), payload.seq());
+            data.combo.awaitCritical(CombatWeapons.moves(player).spec(Move.CRITICAL, 0), payload.seq(), payload.instead(),
+                    grantedOpening(player, data));
         } else {
+            // This press came earlier and may have started already.
+            data.combo.cancelSeq(payload.instead());
             data.combo.requestCritical(critical.hit(), payload.seq());
         }
     }
@@ -147,12 +145,7 @@ public final class ServerCombat {
         applyCuts(player, data);
         if (ServerConfig.newCore()) {
             data.keepPlace(now);
-            if (data.combo.landed() && Openings.before(player, OPENING_SLACK) != null) {
-                data.combo.postureBroke();
-            }
-            if (data.combo.buffered()) {
-                data.combo.choose(confirm(player, data, CombatWeapons.moves(player), data.combo.order().move(), true, tuning, now));
-            }
+            data.combo.choose(StrikeChoice.choose(strikeFacts(data, CombatWeapons.moves(player), now), data.feetOffset));
         }
         List<ComboEvent> events =
                 data.combo.tick(now, CombatFacts.read(player, holdingSpell(player, now), now), tuning, true);
@@ -220,6 +213,9 @@ public final class ServerCombat {
         if (!earnsCritical(player, data, critical) || !Stamina.spend(player, critical.cost())) {
             return false;
         }
+        if (grantedOpening(player, data)) {
+            Stagger.close((LivingEntity) player.level().getEntity(data.openFoe), data.openSince); // One critical for each opening.
+        }
         data.streak.lose();
         showStreak(player);
         return true;
@@ -227,8 +223,11 @@ public final class ServerCombat {
 
     /** With the streak full, or for nothing against somebody open. */
     private static boolean earnsCritical(ServerPlayer player, CombatData data, CriticalTuning critical) {
-        return data.streak.charged(critical)
-                || ServerConfig.newCore() && Openings.before(player, OPENING_SLACK) != null;
+        return data.streak.charged(critical) || grantedOpening(player, data);
+    }
+
+    private static boolean grantedOpening(ServerPlayer player, CombatData data) {
+        return ServerConfig.newCore() && Openings.grants(player, data.openFoe, data.openSince);
     }
 
     private static StrikeExecutor.Landed land(ServerPlayer player, CombatData data, ComboTuning tuning, long now) {

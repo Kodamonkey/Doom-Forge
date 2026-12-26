@@ -85,22 +85,30 @@ public final class StrikeChoice {
     }
 
     /**
-     * What a strike is for the server, told what the client made of it. Each side counts the ticks since a movement
-     * by itself: the client is believed if it would be right a few of them earlier or later.
+     * How far the server's count of the ticks since a movement is from the client's, which is believed if it would be
+     * right a few of them earlier or later. What the strike is comes from {@link #choose(Facts, int)} with it.
+     *
+     * @param told what the client made of a press
+     * @return the fewest ticks that make it right, or 0 if none do
      */
-    public static Move confirm(Move told, Facts f, int slack) {
+    public static int offset(Move told, Facts f, int slack) {
+        for (int ticks = 0; ticks <= slack; ticks++) {
+            if (choose(f, -ticks) == told) return -ticks;
+            if (choose(f, ticks) == told) return ticks;
+        }
+        return 0;
+    }
+
+    /** The strike that the client gives while its count goes this far from ours. */
+    public static Move choose(Facts f, int offset) {
         int dash = f.sinceDash;
         int roll = f.sinceRoll;
-        Move own = choose(f).move();
-        boolean right = own == told;
-        for (int late : new int[] {-slack, slack}) {
-            f.sinceDash = shifted(dash, late);
-            f.sinceRoll = shifted(roll, late);
-            right |= choose(f).move() == told;
-        }
+        f.sinceDash = shifted(dash, offset);
+        f.sinceRoll = shifted(roll, offset);
+        Move move = choose(f).move();
         f.sinceDash = dash;
         f.sinceRoll = roll;
-        return right ? told : own;
+        return move;
     }
 
     private static int shifted(int since, int ticks) {

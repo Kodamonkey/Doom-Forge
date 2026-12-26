@@ -106,6 +106,10 @@ final class ClientRoll {
         input.shiftKeyDown = false;
         CombatData data = CombatAttachments.data(player);
         long now = AnimClock.ticks();
+        if (data.guard.loses(Action.ROLL, now)) {
+            PRESS.clear();
+            return;
+        }
         if (data.guard.broken(now) || !data.feet.lets(Action.ROLL, now, data.combo)
                 || !ClientMobility.tryMove(player, MobilityMove.ROLL, wish, facts)) {
             return;

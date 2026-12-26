@@ -56,7 +56,4 @@ public enum Move {
 
     /** Which hit of the combo it sounds and feels like, for one in this place: out of a movement, the first. */
     public int likeHit(int place) { return ofMovement() ? 0 : place; }
-
-    /** Whether a rival whose posture has just broken lets it out at once. */
-    boolean finishes() { return this == CRITICAL || this == FINISHER; }
 }

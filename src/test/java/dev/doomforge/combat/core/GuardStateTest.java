@@ -166,6 +166,17 @@ class GuardStateTest {
         assertFalse(g.stance()); assertEquals(Parry.PERFECT, judge(130));
     }
 
+    // The matrix: with the guard broken a roll is lost, and after a parry of the rival's it waits.
+
+    @Test void aRollIsLostWithTheGuardBrokenOnly() {
+        assertFalse(g.loses(CutMatrix.Action.ROLL, 99));
+        g.shatterFor(100, 30);
+        assertTrue(g.broken(129)); assertTrue(g.loses(CutMatrix.Action.ROLL, 129));
+        assertFalse(g.loses(CutMatrix.Action.DASH, 129)); assertFalse(g.loses(CutMatrix.Action.ROLL, 130));
+        g.breakFor(140, 30);
+        assertTrue(g.broken(150)); assertFalse(g.loses(CutMatrix.Action.ROLL, 150));
+    }
+
     @Test void itRemembersHowItParried() {
         GuardState g = new GuardState();
         assertEquals(Parry.NONE, g.lastParry());

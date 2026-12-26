@@ -11,6 +11,7 @@ import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.Openings;
 import dev.doomforge.combat.StrikeTargets;
+import dev.doomforge.combat.core.Click;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.combat.core.ComboState;
@@ -21,14 +22,13 @@ import dev.doomforge.combat.core.ImpactKind;
 import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.PressResult;
-import dev.doomforge.combat.core.StrikeChoice;
-import dev.doomforge.combat.core.StrikeOrder;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.config.GuardConfig;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.FoeMove;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.ClientMobility;
 import dev.doomforge.sorcery.client.ClientSorcery;
@@ -165,9 +165,10 @@ public final class ClientCombat {
         applyCuts(player, data, now);
         ClientGuard.readButton(mc, player, data, now);
         Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.holdingSpell(), now);
+        boolean asksCritical = false;
         if (ServerConfig.newCore()) {
             data.keepPlace(now);
-            choose(player, data, flags, tuning, pressed, now);
+            asksCritical = choose(player, data, flags, tuning, pressed, now);
         } else if (pressed && ClientPlunge.tryStart(player, data, flags)) {
             heldSinceHit = false;
         } else if (pressed) {
@@ -176,7 +177,7 @@ public final class ClientCombat {
                 tell(player, new ComboPressPayload(seq, data.combo.startsOver()));
             }
         }
-        wantCritical(mc, player, data, now);
+        wantCritical(mc, player, data, asksCritical, now);
         List<ComboEvent> events = data.combo.tick(now, flags, tuning, false);
         for (ComboEvent e : events) {
             switch (e.type()) {
@@ -185,7 +186,7 @@ public final class ClientCombat {
                         MobilityAttachments.state(player).endIFrames(player.level().getGameTime());
                     }
                     if (e.critical()) {
-                        startCritical(player, events, e.seq());
+                        startCritical(player, data, events, e.seq());
                     } else {
                         heldSinceHit = attackWasDown;
                     }
@@ -195,11 +196,9 @@ public final class ClientCombat {
                             spec.durationTicks());
                     if (e.move() == Move.DASH && mc.options.keyUp.isDown()) {
                         ClientMobility.lunge(player, data.combo.spec().push());
-                    } else if (e.critical() && ServerConfig.newCore()) {
-                        LivingEntity open = Openings.before(player, 0);
-                        if (open != null) {
-                            ClientMobility.lungeAt(player, open, data.combo.spec().push());
-                        }
+                    } else if (e.critical() && ServerConfig.newCore()
+                            && player.level().getEntity(data.openFoe) instanceof LivingEntity open) {
+                        ClientMobility.lungeAt(player, open, data.combo.spec().push());
                     }
                 }
                 case IMPACT -> {
@@ -243,38 +242,44 @@ public final class ClientCombat {
         }
     }
 
-    /** With the new core: what a click gives, and what a kept one will, depends on what the body is doing. */
-    private static void choose(LocalPlayer player, CombatData data, Set<ComboFlag> flags, ComboTuning tuning,
+    /**
+     * With the new core: what a click gives, and what a kept one will, depends on what the body is doing.
+     *
+     * @return whether it asks for a critical on somebody open
+     */
+    private static boolean choose(LocalPlayer player, CombatData data, Set<ComboFlag> flags, ComboTuning tuning,
             boolean pressed, long now) {
-        boolean landed = data.combo.landed();
-        boolean open = (pressed || data.combo.buffered() || landed) && Openings.before(player, 0) != null;
-        if (open && landed) {
-            data.combo.postureBroke();
-        }
+        boolean clicked = pressed || data.combo.buffered();
+        LivingEntity open = clicked || attackWasDown ? Openings.aimed(player, ClientCombat::isRival) : null;
+        data.openFoe = open == null ? CriticalPayload.NOBODY : open.getId();
+        data.openSince = open == null ? 0 : FoeMove.of(open).toldAt();
         MoveTable table = CombatWeapons.moves(player);
-        StrikeChoice.Strike choice = StrikeChoice.choose(data.strikeFacts(table, open,
+        Click click = Click.of(data.strikeFacts(table, open != null,
                 Stamina.state(player).covers(GuardConfig.critical(data.seenKind).cost()), now));
         if (!pressed) {
-            data.combo.choose(choice.move());
-            return;
-        }
-        if (choice.move() == Move.CHAIN && ClientPlunge.tryStart(player, data, flags)) {
+            data.combo.choose(click.strike().move());
+        } else if (!click.critical() && click.strike().move() == Move.CHAIN && ClientPlunge.tryStart(player, data, flags)) {
             heldSinceHit = false;
-            return;
-        }
-        int seq = nextSeq();
-        if (data.combo.press(now, seq, StrikeOrder.of(choice.move()), flags, table, tuning, false) != PressResult.IGNORED) {
-            tell(player, new ComboPressPayload(seq, data.combo.order(), choice.row(), now));
         } else {
-            data.combo.choose(choice.move()); // It only repeats the one that waits, which can still turn into another strike.
+            int seq = nextSeq();
+            if (click.press(data.combo, now, seq, flags, table, tuning)) {
+                tell(player, new ComboPressPayload(seq, data.combo.order(), click.strike().row(), now));
+            }
         }
+        return clicked && click.critical();
     }
 
     private static void tell(LocalPlayer player, ComboPressPayload press) {
-        // Minecraft only reports a hotbar change next tick, and the server would judge the press by the
-        // old item: refuse it, or start a hit of another kind of weapon and then cut it.
-        player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
+        holdSameWeapon(player);
         PacketDistributor.sendToServer(press);
+    }
+
+    /**
+     * Minecraft only reports a hotbar change next tick, and the server would judge the press by the old item: refuse
+     * it, or start a hit of another kind of weapon and then cut it.
+     */
+    private static void holdSameWeapon(LocalPlayer player) {
+        player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
     }
 
     /** With the new core: the blade cuts, and whoever it reaches for the first time is felt at once. */
@@ -301,29 +306,29 @@ public final class ClientCombat {
     /**
      * The attack button, still down from the click of this hit or pressed again during it, asks for the critical
      * when the hit ends. The streak may fill up a little after, if the server is far away.
+     *
+     * @param asks a click asks for one already, on somebody open
      */
-    private static void wantCritical(Minecraft mc, LocalPlayer player, CombatData data, long now) {
+    private static void wantCritical(Minecraft mc, LocalPlayer player, CombatData data, boolean asks, long now) {
         if (!attackWasDown) {
             heldSinceHit = false;
         } else if (data.combo.active()) {
             heldSinceHit = data.combo.hitIndex() != ComboState.CRITICAL;
         }
         CriticalTuning critical = GuardConfig.critical(data.seenKind);
-        boolean wanted = heldSinceHit && (data.combo.active() || now - lastEnd <= CRITICAL_GRACE_TICKS)
+        boolean wanted = asks || heldSinceHit && (data.combo.active() || now - lastEnd <= CRITICAL_GRACE_TICKS)
                 && claimsAttack(mc) && CombatAttachments.streak(player) >= critical.streakHits()
                 && Stamina.state(player).covers(critical.cost());
         int seq = wanted ? nextSeq + 1 : ComboState.NO_PRESS;
         if (ServerConfig.newCore()) {
-            data.combo.awaitCritical(wanted ? CombatWeapons.moves(player).spec(Move.CRITICAL, 0) : null, seq);
+            data.combo.awaitCritical(wanted ? CombatWeapons.moves(player).spec(Move.CRITICAL, 0) : null, seq, asks);
         } else {
             data.combo.requestCritical(wanted ? critical.hit() : null, seq);
         }
     }
 
-    private static void startCritical(LocalPlayer player, List<ComboEvent> events, int seq) {
-        // A click on somebody open has told the server already; one that stayed down has not.
-        boolean told = seq <= nextSeq;
-        nextSeq = Math.max(nextSeq, seq);
+    private static void startCritical(LocalPlayer player, CombatData data, List<ComboEvent> events, int seq) {
+        nextSeq = seq;
         heldSinceHit = false;
         int instead = 0;
         for (ComboEvent e : events) {
@@ -331,11 +336,13 @@ public final class ClientCombat {
                 instead = e.seq();
             }
         }
-        if (!told) {
-            PacketDistributor.sendToServer(new CriticalPayload(seq, instead));
+        if (ServerConfig.newCore()) {
+            data.askedOpenings.ask(data.openFoe, data.openSince, seq);
+            holdSameWeapon(player);
         }
+        PacketDistributor.sendToServer(new CriticalPayload(seq, instead, data.openFoe, data.openSince));
         // Shown now; the server says the same a moment later.
-        Stamina.state(player).spend(GuardConfig.critical(CombatAttachments.data(player).seenKind).cost(),
+        Stamina.state(player).spend(GuardConfig.critical(data.seenKind).cost(),
                 Stamina.tuning(player));
     }
 
@@ -344,6 +351,7 @@ public final class ClientCombat {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
             CombatAttachments.data(player).combo.cancelSeq(payload.seq());
+            CombatAttachments.data(player).askedOpenings.refused(payload.seq());
         }
     }
 
