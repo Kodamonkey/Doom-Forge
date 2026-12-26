@@ -368,6 +368,22 @@ class ComboStringTest {
         for (int t = 2; t <= 8; t++) hits += c.tick(t, OK, T, true).stream().filter(e -> e.type() == ComboEvent.Type.IMPACT).count();
         assertEquals(1, hits);
     }
+    /** What is heard between two ticks is read in the next one, by the numbers of the strike in progress. */
+    @Test void nothingStartsBeforeTheContactOfABoltOfTheEdgeIsRead() {
+        click(0); run(0, 2);
+        assertTrue(c.touched(2, 2));
+        c.cutBySpell(2, 0);
+        press(2, Move.CHAIN);
+        assertEquals(List.of("3 IMPACT CHAIN 0", "3 CANCELLED CHAIN 0"), run(3, 3));
+        assertEquals(List.of("4 STARTED CHAIN 1"), run(4, 4));
+    }
+    @Test void norDoesTheCriticalThatCameWithIt() {
+        click(0); run(0, 2);
+        assertTrue(c.touched(2, 2));
+        c.awaitCritical(SWORD.spec(Move.CRITICAL, 0), 9, ComboState.NO_PRESS, true);
+        assertEquals(List.of("3 IMPACT CHAIN 0", "3 ACTIVE CHAIN 0"), run(3, 3));
+        assertEquals(List.of("4 ENDED CHAIN 0", "4 STARTED CRITICAL -1"), run(4, 4));
+    }
     @Test void aBoltOfNoEdgeLandsNothing() {
         click(0); run(0, 0);
         assertFalse(c.touched(0, 2));

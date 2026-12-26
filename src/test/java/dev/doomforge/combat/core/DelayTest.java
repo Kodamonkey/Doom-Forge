@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /** The player's machine and the server, 0 to 6 ticks apart each way, play the same strikes with the new core. */
 class DelayTest {
-    private static final int FARTHEST = 6, LAST = 60;
+    private static final int FARTHEST = 6, LAST = 60, SWORD_CRITICAL_IMPACT = 6;
 
     /** Plays it with every delay; both sides have to agree in all of them. */
     private static void everywhere(Consumer<TwoSides> script, Consumer<TwoSides> judge) {
@@ -133,6 +133,135 @@ class DelayTest {
         everywhere(g -> g.click(0).air(5, 24).lateJump(7).click(25), g -> plays(g, "CHAIN 0 at 0", "CHAIN 1 at 25"));
         everywhere(g -> g.click(0).air(5, 24).click(25), g -> plays(g, "CHAIN 0 at 0", "CHAIN 0 at 25"));
     }
+
+    // What arrives sooner or later than what was sent before it.
+
+    /** The server forgives two ticks, and no more. */
+    private static void unevenly(Consumer<TwoSides> script, Consumer<TwoSides> judge) {
+        for (int seed = 0; seed < 200; seed++) {
+            TwoSides game = new TwoSides(seed % 7, seed / 7 % 7).uneven(seed, 2);
+            script.accept(game);
+            game.play(LAST);
+            String at = "seed " + seed + ", shown " + game.shown + ", played " + game.played + ", landed " + game.landed;
+            assertEquals(List.of(), game.mistaken, at);
+            assertEquals(names(game.shown), names(game.played), at);
+            assertEquals(game.clientStamina, game.serverStamina, at);
+            try {
+                judge.accept(game);
+            } catch (AssertionError e) {
+                throw new AssertionError(at + ": " + e.getMessage(), e);
+            }
+        }
+    }
+
+    private static List<String> names(List<String> strikes) { return strikes.stream().map(s -> s.replaceAll(" at .*", "")).toList(); }
+
+    /** A slash with a bolt on its edge and a critical right behind it: two contacts, each with its own numbers. */
+    @Test void aCriticalRightAfterABoltOfTheEdgeTakesNoContactAway() {
+        unevenly(g -> g.aims(2).rival(2, 9).opens(-20, 1, 60).click(0).bolt(1).aims(1, 1).click(2), g -> {
+            assertEquals(List.of("CHAIN 0", "CRITICAL -1"), names(g.landed));
+            assertEquals(List.of(1), g.spent);
+            assertEquals(1, g.edges);
+        });
+    }
+    @Test void anEdgeAndACriticalInTheSameTickAreTwoContacts() {
+        for (int told = 1; told <= 5; told++) {
+            int at = told;
+            TwoSides game = new TwoSides(0, 0).aims(2).rival(2, 9).opens(-20, 1, 60).click(0).claimsEdge(at).claimsCritical(at, 2, 1);
+            game.play(LAST);
+            assertEquals(List.of(), game.mistaken, "told at " + at);
+            assertEquals(List.of("CHAIN 0", "CRITICAL -1"), names(game.landed), "told at " + at);
+            long first = tick(game.landed.get(0)), second = tick(game.landed.get(1));
+            assertTrue(second - first >= SWORD_CRITICAL_IMPACT, game.landed.toString());
+        }
+    }
+    @Test void aSpellAndAClickRightAfterABoltOfTheEdge() {
+        unevenly(g -> g.click(0).bolt(1).spell(4).click(5), g -> assertEquals(List.of("CHAIN 0", "CHAIN 1"), names(g.landed)));
+    }
+    @Test void aBoltThatCannotBePaidForMovesNoContact() {
+        for (int told = 1; told <= 3; told++) {
+            int at = told;
+            TwoSides game = new TwoSides(0, 0).click(0).claimsEdge(at);
+            game.essence = 0;
+            game.play(LAST);
+            assertEquals(List.of("CHAIN 0 at 3"), game.landed, "told at " + at);
+        }
+    }
+
+    /** Whatever arrives when: no contact is ever read with the numbers of the strike that follows it. */
+    @Test void everyContactIsReadWithItsOwnNumbers() {
+        for (int seed = 0; seed < 1000; seed++) {
+            Random keys = new Random(seed);
+            TwoSides game = new TwoSides(seed % 7, seed / 7 % 7).uneven(seed, 2).rival(2, 3).stamina(60);
+            game.essence = LAST;
+            for (int t = 0; t < LAST - 10; t++) {
+                switch (keys.nextInt(9)) {
+                    case 0, 1, 2 -> game.click(t);
+                    case 3 -> game.bolt(t);
+                    case 4 -> game.aims(t, 1 + keys.nextInt(2));
+                    case 5 -> game.opens(t - 10, 1 + keys.nextInt(2), 20);
+                    case 6 -> game.spell(t);
+                    default -> { }
+                }
+            }
+            game.play(LAST);
+            assertEquals(List.of(), game.mistaken, "seed " + seed);
+        }
+    }
+
+    // What the client has not heard of yet.
+
+    /** Somebody else has had their critical on the same one: the click that it took the place of is gone on both sides. */
+    @Test void anOpeningThatSomebodyElseUsedLeavesNoStrikeBehind() {
+        for (int up = 0; up <= FARTHEST; up++) {
+            for (int down = Math.max(0, 2 - up); down <= FARTHEST; down++) { // Closer than that they know it in time.
+                for (int click = 1; click <= 3; click++) {
+                    TwoSides game = new TwoSides(up, down).aims(2).rival(2, 9).opens(-20, 1, 60).taken(up + 3, 1).click(0).aims(1, 1).click(click);
+                    game.play(LAST);
+                    String at = up + " there and " + down + " back, click at " + click + ": " + game.played;
+                    assertEquals(List.of("CHAIN 0"), names(game.played), at);
+                    assertEquals(List.of("CHAIN 0", "CRITICAL -1"), names(game.shown), at);
+                    assertEquals(List.of(), game.spent, at);
+                    assertEquals(15, game.clientStamina, at);
+                    assertEquals(15, game.serverStamina, at);
+                }
+            }
+        }
+    }
+    /** The same with the click kept during another critical. */
+    @Test void norDoesItAfterAnotherCritical() {
+        for (int up = 0; up <= FARTHEST; up++) {
+            TwoSides game = new TwoSides(up, 2).rival(2, 2).opens(-20, 1, 60).opens(-20, 2, 60).taken(up + 6, 2).click(0).aims(1, 2).click(2);
+            game.play(LAST);
+            String at = up + " there: shown " + game.shown + ", played " + game.played;
+            assertEquals(List.of("CRITICAL -1", "CRITICAL -1"), names(game.shown), at);
+            assertEquals(List.of("CRITICAL -1"), names(game.played), at);
+        }
+    }
+    /** The slash was thrown back, by a guard or by a parry, and the player clicked on somebody open before they knew. */
+    @ParameterizedTest
+    @ValueSource(ints = {6, 8})
+    void aCriticalAskedBeforeHearingOfABounceIsNotPlayedLater(int ticks) {
+        for (int up = 0; up <= FARTHEST; up++) {
+            for (int down = 0; down <= FARTHEST; down++) {
+                for (int click = 1; click <= 8; click++) {
+                    TwoSides game = new TwoSides(up, down).aims(2).rival(2, 9).opens(-20, 1, 60).turnsBack(0, ticks).click(0).aims(1, 1).click(click);
+                    game.play(LAST);
+                    String at = up + " there and " + down + " back, click at " + click + ": shown " + game.shown + ", played " + game.played
+                            + ", landed " + game.landed;
+                    // One that had already been cut on their own side costs nothing.
+                    long seen = criticalsLeftAlone(game);
+                    assertEquals(seen, criticals(game), at);
+                    assertEquals(seen, game.spent.size(), at);
+                    assertEquals(game.clientStamina, game.serverStamina, at);
+                }
+            }
+        }
+    }
+    /** What the player saw through, on their own side. */
+    private static long criticalsLeftAlone(TwoSides game) { return game.finished.stream().filter(s -> s.startsWith("CRITICAL")).count(); }
+
+    private static long tick(String strike) { return Long.parseLong(strike.replaceAll(".* at ", "")); }
 
     /** Whatever the keys: clicks, the button held, dashes and guards on two rivals that keep being opened. */
     @Test void anyFightIsTheSameOnBothSides() {

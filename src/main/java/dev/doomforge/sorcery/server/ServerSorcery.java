@@ -87,10 +87,12 @@ public final class ServerSorcery {
                 if (spell == Spell.BOLT && ServerConfig.newCore()) {
                     CombatData data = CombatAttachments.data(player);
                     // Away from the contact of a strike it is a bolt like any other, which cuts and is seen.
-                    boolean edge = data.combo.touched(now, ServerConfig.combat().serverSlackTicks());
+                    int slack = ServerConfig.combat().serverSlackTicks();
+                    boolean edge = data.combo.nearContact(now, slack);
                     CastDecision decision = cast(player, spell, payload.chargeTicks(),
                             new Vec(payload.aimX(), payload.aimY(), payload.aimZ()), !edge);
                     if (edge && decision.accepted()) {
+                        data.combo.touched(now, slack);
                         data.seenCasts++; // This one does not cut the strike it leaves with.
                     }
                 }

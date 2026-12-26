@@ -91,7 +91,10 @@ public final class ServerCombat {
         CriticalTuning critical = ServerGuard.critical(player);
         data.openFoe = payload.open();
         data.openSince = payload.since();
-        if (!earnsCritical(player, data, critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
+        if (unheard(player, data) || !earnsCritical(player, data, critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
+            if (ServerConfig.newCore()) {
+                data.combo.cancelSeq(payload.instead()); // Gone on the player's own side: nobody would see it.
+            }
             reject(player, payload.seq());
             Stamina.sync(player); // The client already took the cost off its own bar.
             return;
@@ -104,6 +107,15 @@ public final class ServerCombat {
             data.combo.cancelSeq(payload.instead());
             data.combo.requestCritical(critical.hit(), payload.seq());
         }
+    }
+
+    /**
+     * With the new core: something stopped this player for longer than the slack, and their own side does not know it
+     * yet. When it does it takes its critical back, so that one is not kept for later.
+     */
+    private static boolean unheard(ServerPlayer player, CombatData data) {
+        return ServerConfig.newCore()
+                && data.combo.owes(player.level().getGameTime() + ServerConfig.combat().serverSlackTicks());
     }
 
     /**

@@ -332,7 +332,8 @@ public final class ClientCombat {
         heldSinceHit = false;
         int instead = 0;
         for (ComboEvent e : events) {
-            if (e.type() == ComboEvent.Type.DROPPED && !e.critical()) {
+            // With the new core one kept during another critical is told too.
+            if (e.type() == ComboEvent.Type.DROPPED && (ServerConfig.newCore() ? e.move() != Move.CRITICAL : !e.critical())) {
                 instead = e.seq();
             }
         }

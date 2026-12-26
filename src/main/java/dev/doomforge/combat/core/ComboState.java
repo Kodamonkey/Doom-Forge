@@ -132,6 +132,9 @@ public final class ComboState {
     /** The current (or last) hit has reached somebody. */
     public boolean connected() { return !struck.isEmpty(); }
 
+    /** The recovery of something that was cut is not over: no strike may start yet. */
+    public boolean owes(long now) { return now < recoverUntil; }
+
     /** True if a press is waiting for its turn. */
     public boolean buffered() { return buffered; }
 
@@ -450,8 +453,9 @@ public final class ComboState {
 
     /** Whether something other than a hit in progress still holds a press back. */
     private boolean waits(long now, Set<ComboFlag> flags, boolean newCore) {
-        // A contact of this tick that nobody has read yet: the next hit would hide its numbers.
-        boolean unread = newRules && cutShort && impactDone && cutAt == now;
+        // A contact that nobody has read yet: the next hit would hide its numbers.
+        boolean unread = newRules && impactDone && (cutShort && cutAt == now
+                || pending.stream().anyMatch(e -> e.type() == ComboEvent.Type.IMPACT));
         return unread || now < recoverUntil || flags.contains(ComboFlag.DASHING)
                 || newCore && flags.stream().anyMatch(BUSY::contains);
     }

@@ -4,8 +4,12 @@ import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Move;
+import dev.doomforge.combat.core.StrikeOrder;
+import dev.doomforge.combat.net.ComboPressPayload;
+import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.Stagger;
+import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.MobilityKeys;
 import dev.doomforge.sorcery.SorceryAttachments;
@@ -81,7 +85,8 @@ final class ArenaDelayScenes {
         for (int late : new int[] {0, 2, 5}) {
             all.addAll(List.of(onceForEach(late), keptTired(late), atTheClosedOne(late), offTheEdge(late), string(late)));
         }
-        all.addAll(List.of(boltThenAnother(0), boltThenAnother(2), brokenThenRoll(), falseEdge()));
+        all.addAll(List.of(boltThenAnother(0), boltThenAnother(2), brokenThenRoll(), falseEdge(), unpaidEdge(), edgeThenCritical(),
+                taken(5), bounced(5)));
         return all;
     }
 
@@ -273,6 +278,81 @@ final class ArenaDelayScenes {
                 }).at(17, () -> t.check("the bolt cuts it", !t.server(ArenaDelayScenes::striking), ""))
                 .at(17, () -> t.release(SorceryKeys.QUICK_1)).at(38, () -> t.check("which lands nothing",
                         t.server(p -> ahead.asked.stream().noneMatch(a -> a.startsWith("CRITICAL"))), ahead.asked));
+    }
+
+    private void press(int seq) {
+        PacketDistributor.sendToServer(new ComboPressPayload(seq, new StrikeOrder(Move.CHAIN, 0, false), 1, AnimClock.ticks()));
+    }
+
+    private void edge() {
+        PacketDistributor.sendToServer(new SorceryRequestPayload(SorceryAction.CAST_ON_EDGE, Spell.BOLT, 0, 0, 0, 1));
+    }
+
+    /** A client that says that a bolt leaves with each of its strikes, with nothing to pay it: no contact comes sooner. */
+    private Scene unpaidEdge() {
+        long[] soonest = new long[1];
+        Scene scene = scene("unpaid-edge", 0, 66).at(-9, () -> {
+            ahead = sparring(0, 2);
+            soonest[0] = Long.MAX_VALUE;
+        }).during(-9, 66, () -> t.server(p -> {
+            SorceryAttachments.state(p).setEssence(0);
+            ComboState combo = CombatAttachments.data(p).combo;
+            if (combo.landed()) {
+                soonest[0] = Math.min(soonest[0], p.level().getGameTime() - combo.hitStart());
+            }
+            return null;
+        }));
+        for (int i = 0; i < 4; i++) {
+            int seq = 1000 + i;
+            scene.at(16 * i, () -> press(seq)).at(16 * i + 1, this::edge);
+        }
+        return scene.at(64, () -> {
+            t.check("no contact before its tick", soonest[0] >= 3 && soonest[0] < 8, soonest[0]);
+            t.check("and each strike lands", ahead.asked.stream().filter(a -> a.startsWith("COMBO")).count() == 4, ahead.asked);
+        });
+    }
+
+    /** A bolt that leaves with the edge and a critical, heard of in the same tick, before the contact. */
+    private Scene edgeThenCritical() {
+        return scene("edge-critical", 0, 40).at(-9, () -> ahead = sparring(0, 2)).at(0, () -> opens(ahead)).at(8, () -> press(1000))
+                .at(10, () -> {
+                    edge();
+                    PacketDistributor.sendToServer(new CriticalPayload(1001, 0, ahead.getId(),
+                            t.server(p -> FoeMove.of(ahead).toldAt())));
+                }).at(38, () -> {
+                    List<String> blows = ahead.asked.stream().filter(a -> !a.startsWith("BOLT")).map(a -> a.split(" ")[0]).toList();
+                    t.check("the slash lands as a slash and then the critical", blows.equals(List.of("COMBO", "CRITICAL")), ahead.asked);
+                    t.check("which closes the opening", !open(ahead), "");
+                });
+    }
+
+    private float served() {
+        return t.server(p -> Stamina.state(p).amount());
+    }
+
+    /** Somebody else has the critical first: the kept click that ours took the place of does not come out instead. */
+    private Scene taken(int late) {
+        return scene("taken", late, 45).at(-9, () -> ahead = sparring(0, 2)).at(0, click()).at(1, () -> opens(ahead)).at(2, click())
+                .at(9, () -> t.server(p -> {
+                    Stagger.close(ahead, FoeMove.of(ahead).toldAt());
+                    return null;
+                })).at(43, () -> {
+                    t.check("a critical that only the player saw begin", mine.moves.equals(List.of(Move.CHAIN, Move.CRITICAL)), mine.moves);
+                    t.check("and nothing in its place on the server", served.moves.equals(List.of(Move.CHAIN)), served.moves);
+                    t.check("which costs nothing", served() == Stamina.state(t.player()).amount() && served() > 14, served());
+                });
+    }
+
+    /** The slash bounces, and before the news arrives they have asked for a critical. */
+    private Scene bounced(int late) {
+        return scene("bounced", late, 50).at(-9, () -> {
+            ahead = sparring(0, 2);
+            ahead.answer = BlowResult.BLOCKED;
+        }).at(0, click()).at(1, () -> opens(ahead)).at(2, click()).shots(t, 5, 7, 9, 12, 14, 16, 20, 26).at(48, () -> {
+            t.check("a critical that only the player saw begin", mine.moves.equals(List.of(Move.CHAIN, Move.CRITICAL)), mine.moves);
+            t.check("and the server never plays it", served.moves.equals(List.of(Move.CHAIN)), served.moves);
+            t.check("nor spends the opening", open(ahead), "");
+        });
     }
 
     /** As if they had just touched somebody: out of a fight the key only crouches. */

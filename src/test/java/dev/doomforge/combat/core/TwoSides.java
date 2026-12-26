@@ -12,13 +12,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
 
 /**
  * One player with a sword, played on their own machine and on the server at the same time, with some ticks of delay
  * between both. Each side runs the rules of the game on its own state and only hears of the other by messages. What
- * comes out is what each one played: with a steady delay it has to be the same.
+ * comes out is what each one played: with a steady delay it has to be the same, and with an {@link #uneven} one almost.
  */
 final class TwoSides {
     static final int DASH_TICKS = 6;
@@ -35,7 +36,7 @@ final class TwoSides {
     static final class Rival {
         final double distance;
         final Opening opening = new Opening();
-        long toldUntil = NEVER, toldAt = NEVER;
+        long toldUntil = NEVER, toldAt = NEVER, openedAt = NEVER;
         Rival(double distance) { this.distance = distance; }
     }
 
@@ -50,8 +51,22 @@ final class TwoSides {
     final List<Integer> refused = new ArrayList<>();
     float clientStamina = 15, serverStamina = 15;
     int aimed = 1;
+    /** "CHAIN 0 at 3": every contact that the server has read, by the clock of the client. */
+    final List<String> landed = new ArrayList<>();
+    /** The strikes that ran their course on the client. */
+    final List<String> finished = new ArrayList<>();
+    /** Contacts that were read with the numbers of another strike. */
+    final List<String> mistaken = new ArrayList<>();
+    /** Bolts that can still be paid for, and those that left with an edge on the server. */
+    int essence = 3, edges;
 
     private final int up, down;
+    /** Ticks more that what is sent in each tick takes, or null. */
+    private Random unsteady;
+    private int most;
+    private long lastUp = NEVER, lastDown = NEVER;
+    private boolean bolt;
+    private int turnedFrom = Integer.MAX_VALUE, turnedFor;
     private final PriorityQueue<Message> toServer = queue(), toClient = queue();
     private final Map<Integer, List<Runnable>> keys = new TreeMap<>(), world = new TreeMap<>();
     private final ComboState client = new ComboState(), server = new ComboState();
@@ -74,6 +89,12 @@ final class TwoSides {
 
     // What happens.
 
+    /** Each tick takes up to this many ticks more to arrive, never before the one that was sent earlier. */
+    TwoSides uneven(long seed, int most) {
+        unsteady = new Random(seed);
+        this.most = most;
+        return this;
+    }
     TwoSides rival(int id, double distance) { rivals.put(id, new Rival(distance)); return this; }
     TwoSides aims(int id) { aimed = id; return this; }
     TwoSides stamina(float amount) { clientStamina = serverStamina = amount; return this; }
@@ -96,6 +117,33 @@ final class TwoSides {
             client.cutByGuard(now);
             tell(() -> server.cutByGuard(now));
         });
+    }
+    /** The key of a bolt goes up: with a hit on its way, it leaves with its edge. */
+    TwoSides bolt(int t) { return key(t, () -> { if (client.active() && !client.landed()) bolt = true; else cast(); }); }
+    TwoSides spell(int t) { return key(t, this::cast); }
+    private void cast() {
+        client.cutBySpell(now, SWORD.spellGrace());
+        tell(() -> server.cutBySpell(now, SWORD.spellGrace()));
+    }
+    /** A client that is not ours says that its bolt leaves now with an edge. */
+    TwoSides claimsEdge(int t) { return key(t, () -> tell(this::edge)); }
+    /** The same, for a critical on somebody that it knows to be open. */
+    TwoSides claimsCritical(int t, int number, int foe) {
+        return key(t, () -> {
+            long since = rivals.get(foe).toldAt;
+            tell(() -> asked(number, 0, foe, since));
+        });
+    }
+    /** The first contact from this tick on is thrown back by a guard. */
+    TwoSides turnsBack(int from, int ticks) {
+        turnedFrom = from;
+        turnedFor = ticks;
+        return this;
+    }
+    /** Somebody else has their critical on that one. */
+    TwoSides taken(int t, int id) {
+        world.computeIfAbsent(t, k -> new ArrayList<>()).add(() -> shut(id, rivals.get(id).openedAt));
+        return this;
     }
     /** In the air from this tick until that one. */
     TwoSides air(int from, int to) { return key(from, () -> aloft = true).key(to, () -> aloft = false); }
@@ -124,15 +172,20 @@ final class TwoSides {
         return this;
     }
 
-    private void tell(Runnable job) { toServer.add(new Message(now + up, sent++, job)); }
+    private void tell(Runnable job) { toServer.add(new Message(lastUp, sent++, job)); }
 
-    private void answer(Runnable job) { toClient.add(new Message(now + down, sent++, job)); }
+    private void answer(Runnable job) { toClient.add(new Message(lastDown, sent++, job)); }
+
+    /** What is sent in one tick arrives together. */
+    private int late() { return unsteady == null ? 0 : unsteady.nextInt(most + 1); }
 
     // Time.
 
     TwoSides play(int last) {
-        for (long t = -40; t <= last + up; t++) {
+        for (long t = -40; t <= last + up + most; t++) {
             now = t;
+            lastUp = Math.max(lastUp, now + up + late());
+            lastDown = Math.max(lastDown, now + down + late());
             if (t <= last) clientTick();
             serverTick();
         }
@@ -148,6 +201,10 @@ final class TwoSides {
     private void clientTick() {
         hear(toClient);
         keys.getOrDefault((int) now, List.of()).forEach(Runnable::run);
+        if (bolt && !client.active()) { // Something cut that strike, and its edge will not come.
+            bolt = false;
+            cast();
+        }
         airTicks = aloft ? airTicks + 1 : 0;
         if (!aloft) clientFeet.landed();
         boolean flies = aloft;
@@ -187,14 +244,21 @@ final class TwoSides {
                         held = down_;
                     }
                 }
-                case ENDED -> lastEnd = now;
+                case ENDED -> {
+                    lastEnd = now;
+                    finished.add(e.move() + " " + e.hit());
+                }
+                case IMPACT -> {
+                    if (bolt) tell(this::edge);
+                    bolt = false;
+                }
                 default -> { }
             }
         }
     }
 
     private static int instead(List<ComboEvent> events) {
-        return events.stream().filter(e -> e.type() == ComboEvent.Type.DROPPED && !e.critical()).mapToInt(ComboEvent::seq)
+        return events.stream().filter(e -> e.type() == ComboEvent.Type.DROPPED && e.move() != Move.CRITICAL).mapToInt(ComboEvent::seq)
                 .reduce(0, (a, b) -> b);
     }
 
@@ -212,19 +276,43 @@ final class TwoSides {
                 case STARTED -> {
                     if (e.critical() && !pays()) {
                         server.cancelSeq(e.seq());
+                        giveBack();
                         break;
                     }
                     played.add(e.move() + " " + e.hit() + " at " + (now - up));
                     serverFeet.struck(e.move());
                 }
                 case IMPACT -> {
+                    landed.add(e.move() + " " + e.hit() + " at " + (now - up));
+                    if (server.activeSeq() != e.seq()) mistaken.add(landed.getLast());
+                    if (now - up >= turnedFrom) {
+                        turnBack();
+                        break;
+                    }
                     if (!e.critical()) { streak.connect(now, CRITICAL); showStreak(); }
                 }
-                case CANCELLED, DROPPED -> refuse(e.seq());
+                case CANCELLED, DROPPED -> {
+                    refuse(e.seq());
+                    if (e.move() == Move.CRITICAL && e.type() == ComboEvent.Type.DROPPED) giveBack();
+                }
                 default -> { }
             }
         }
         streak.tick(now, CRITICAL);
+    }
+
+    private void turnBack() {
+        int number = server.active() ? server.activeSeq() : ComboState.NO_PRESS, ticks = turnedFor;
+        turnedFrom = Integer.MAX_VALUE;
+        server.interrupt(now, ticks);
+        answer(() -> client.interrupt(now, ticks, number));
+    }
+
+    private void edge() {
+        boolean edge = server.nearContact(now, T.serverSlackTicks());
+        if (essence == 0) return;
+        essence--;
+        if (edge && server.touched(now, T.serverSlackTicks())) edges++; else server.cutBySpell(now, SWORD.spellGrace());
     }
 
     private void pressed(int number, StrikeOrder told) {
@@ -239,8 +327,10 @@ final class TwoSides {
     private void asked(int number, int instead, int foe, long since) {
         openFoe = foe;
         openSince = since;
-        if (!earns()) {
+        if (server.owes(now + T.serverSlackTicks()) || !earns()) {
+            server.cancelSeq(instead);
             refuse(number);
+            giveBack();
             return;
         }
         server.awaitCritical(SWORD.spec(Move.CRITICAL, 0), number, instead, granted());
@@ -266,6 +356,7 @@ final class TwoSides {
         Rival rival = rivals.get(id);
         long until = now + ticks, at = now;
         rival.opening.open(now, until);
+        rival.openedAt = now;
         answer(() -> {
             rival.toldUntil = until + down;
             rival.toldAt = at;
@@ -273,10 +364,13 @@ final class TwoSides {
     }
 
     private void close(int id) {
-        Rival rival = rivals.get(id);
-        long since = openSince;
-        rival.opening.close(since);
+        shut(id, openSince);
         spent.add(id);
+    }
+
+    private void shut(int id, long since) {
+        Rival rival = rivals.get(id);
+        rival.opening.close(since);
         answer(() -> { if (rival.toldAt == since) rival.toldUntil = NEVER; });
     }
 
@@ -284,6 +378,9 @@ final class TwoSides {
         int hits = streak.hits();
         answer(() -> streakShown = hits);
     }
+
+    /** The client already took the cost off its own bar. */
+    private void giveBack() { answer(() -> clientStamina += CRITICAL_COST); }
 
     private void refuse(int number) {
         answer(() -> {
