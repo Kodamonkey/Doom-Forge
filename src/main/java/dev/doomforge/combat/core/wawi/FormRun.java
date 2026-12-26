@@ -94,6 +94,9 @@ public final class FormRun {
     /** Ticks until its end; 0 if there is none. */
     public int left(long now) { return active ? (int) Math.max(0, start + FormSpec.of(form).duration() - now) : 0; }
 
+    /** Whether this little of it is left, or nothing: what the player's own side has begun after it may take its place. */
+    public boolean nearlyOver(long now, int early) { return left(now) <= early; }
+
     /** Whether a guard throws back the cut that has just come: the last one. The small ones of a storm go on. */
     public boolean bounces() { return next == FormSpec.of(form).contacts().size(); }
 

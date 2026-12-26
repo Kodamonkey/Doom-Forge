@@ -123,6 +123,12 @@ public final class ClientMobility {
             fallStraight(player);
             return;
         }
+        if (ClientForms.crosses(player)) {
+            // It carries the player, also over a gap: they are not falling, and no jump would lift them.
+            risingEdge = false;
+            JUMP.clear();
+            HOP.clear();
+        }
         MobilityFacts facts = FactsReader.read(player);
         MobilityTuning tuning = ServerConfig.tuning();
         Input input = event.getInput();

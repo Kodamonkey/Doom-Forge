@@ -92,7 +92,8 @@ public final class ServerCombat {
         applyCuts(player, data);
         CriticalTuning critical = ServerGuard.critical(player);
         boolean granted = ServerConfig.newCore() && Openings.grants(player, payload.open(), payload.since());
-        if (!ServerForms.over(player, data) || unheard(player, data) || !granted && !data.streak.charged(critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
+        if (!ServerForms.nearlyOver(player, data) || unheard(player, data) || !granted && !data.streak.charged(critical)
+                || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
             if (ServerConfig.newCore()) {
                 data.combo.withdraw(payload.instead()); // Gone on the player's own side: nobody would see it.
             }
@@ -100,6 +101,7 @@ public final class ServerCombat {
             Stamina.sync(player); // The client already took the cost off its own bar.
             return;
         }
+        ServerForms.over(player, data);
         data.openFoe = granted ? payload.open() : CriticalPayload.NOBODY; // Not before: one that was granted may still be waiting to be paid for.
         data.openSince = payload.since();
         if (ServerConfig.newCore()) {

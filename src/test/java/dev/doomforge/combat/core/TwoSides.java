@@ -1,5 +1,10 @@
 package dev.doomforge.combat.core;
 
+import dev.doomforge.combat.core.wawi.Form;
+import dev.doomforge.combat.core.wawi.FormChoice;
+import dev.doomforge.combat.core.wawi.FormRules;
+import dev.doomforge.combat.core.wawi.FormRun;
+import dev.doomforge.combat.core.wawi.FormSpec;
 import dev.doomforge.foe.core.Opening;
 import dev.doomforge.mobility.core.JumpGrace;
 import dev.doomforge.mobility.core.MobilityMove;
@@ -11,6 +16,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Random;
 import java.util.Set;
@@ -22,7 +28,7 @@ import java.util.TreeMap;
  * comes out is what each one played: with a steady delay it has to be the same, and with an {@link #uneven} one almost.
  */
 final class TwoSides {
-    static final int DASH_TICKS = 6;
+    static final int DASH_TICKS = 6, PARRY_TICKS = 6;
     static final float CRITICAL_COST = 4, LATE = 0.3f;
     static final double REACH = 4.5, SLACK = 2;
     /** Ticks more that a body still looks staggered to the client. */
@@ -71,12 +77,25 @@ final class TwoSides {
     private final PriorityQueue<Message> toServer = queue(), toClient = queue();
     private final Map<Integer, List<Runnable>> keys = new TreeMap<>(), world = new TreeMap<>();
     private final ComboState client = new ComboState(), server = new ComboState();
+    private final FormRun clientForm = new FormRun(), serverForm = new FormRun();
     private final Footwork clientFeet = new Footwork(), serverFeet = new Footwork();
     private final AskedOpenings asked = new AskedOpenings();
+    private final SpentStreak spentStreak = new SpentStreak();
     private final StreakState streak = new StreakState();
     private int streakShown, sent, seq, openFoe, offset, airTicks, serverAirTicks;
     private long now, lastEnd = -100, openSince;
     private boolean clicked, down_, held, aloft, serverAloft;
+    /** The weapon in the hand; and with the daggers, the forms that the player knows. */
+    private MoveTable table = SWORD;
+    private Set<Form> known = Set.of();
+    private boolean guards, serverGuards;
+    private long keptAt = NEVER, defendedAt = NEVER, serverDefendedAt = NEVER, serverRaisedAt = NEVER;
+    private int serverAimed = 1;
+    /** The guards, dashes and spells that wait for the form in progress to let them out. */
+    private final List<Runnable> waiting = new ArrayList<>();
+    private FormAsked formAsked;
+
+    private record FormAsked(Form form, int number, boolean covered, long at) {}
 
     TwoSides(int up, int down) {
         this.up = up;
@@ -98,6 +117,13 @@ final class TwoSides {
     }
     TwoSides rival(int id, double distance) { rivals.put(id, new Rival(distance)); return this; }
     TwoSides aims(int id) { aimed = id; return this; }
+    /** The daggers, in the hands of somebody who knows these forms. */
+    TwoSides daggers(Form... forms) {
+        WeaponProfile light = WeaponProfile.defaults(WeaponKind.LIGHT);
+        table = MoveTable.of(WeaponKind.LIGHT, light.apply(T), light.apply(CRITICAL.hit()));
+        known = Set.of(forms);
+        return this;
+    }
     TwoSides stamina(float amount) { clientStamina = serverStamina = amount; return this; }
     TwoSides click(int... ticks) {
         for (int t : ticks) key(t, () -> { clicked = true; held = false; });
@@ -108,23 +134,68 @@ final class TwoSides {
     TwoSides release(int t) { return key(t, () -> down_ = false); }
     TwoSides aims(int t, int id) { return key(t, () -> aimed = id); }
     TwoSides dash(int t) {
-        return key(t, () -> {
+        return key(t, () -> waiting.add(() -> {
+            cutForm(clientForm, client);
             clientFeet.moves(MobilityMove.DASH, now, DASH_TICKS, 0, client);
-            tell(() -> serverFeet.moves(MobilityMove.DASH, now, DASH_TICKS, 2, server));
+            tell(() -> {
+                cutShort();
+                serverFeet.moves(MobilityMove.DASH, now, DASH_TICKS, 2, server);
+            });
+        }));
+    }
+    TwoSides guard(int t) { return key(t, () -> waiting.add(this::raise)); }
+    /** The guard goes up in the first tick and comes down in the last one. */
+    TwoSides guards(int from, int to) {
+        return guard(from).key(from, () -> guards = true).key(to, () -> {
+            guards = false;
+            tell(() -> serverGuards = false);
         });
     }
-    TwoSides guard(int t) {
-        return key(t, () -> {
-            client.cutByGuard(now);
-            tell(() -> server.cutByGuard(now));
+    private void raise() {
+        cutForm(clientForm, client);
+        client.cutByGuard(now);
+        boolean stays = guards;
+        tell(() -> {
+            cutShort();
+            server.cutByGuard(now);
+            serverGuards = stays;
+            serverRaisedAt = now;
         });
+    }
+    /**
+     * A blow of that one lands on the server, by the clock of the client. With the guard just raised it is parried: they
+     * are open, and the counter is there. Otherwise nothing comes of it.
+     */
+    TwoSides parries(int t, int id, int ticks) {
+        world.computeIfAbsent(t + up, k -> new ArrayList<>()).add(() -> {
+            if (now - serverRaisedAt > PARRY_TICKS || server.active() || serverForm.active()) return;
+            server.parried(now);
+            serverDefendedAt = now;
+            streak.charge(now, CRITICAL);
+            showStreak();
+            answer(() -> {
+                client.parried(now);
+                defendedAt = now;
+            });
+            open(id, ticks);
+        });
+        return this;
     }
     /** The key of a bolt goes up: with a hit on its way, it leaves with its edge. */
     TwoSides bolt(int t) { return key(t, () -> { if (client.active() && !client.landed()) bolt = true; else cast(); }); }
     TwoSides spell(int t) { return key(t, this::cast); }
     private void cast() {
-        client.cutBySpell(now, SWORD.spellGrace());
-        tell(() -> server.cutBySpell(now, SWORD.spellGrace()));
+        if (clientForm.crosses(now)) {
+            waiting.add(this::cast);
+            return;
+        }
+        cutForm(clientForm, client);
+        client.cutBySpell(now, table.spellGrace());
+        tell(this::spelled);
+    }
+    private void spelled() {
+        if (serverForm.crosses(now)) cutShort(); else stopForm();
+        server.cutBySpell(now, table.spellGrace());
     }
     /** A client that is not ours says that its bolt leaves now with an edge. */
     TwoSides claimsEdge(int t) { return key(t, () -> tell(this::edge)); }
@@ -140,6 +211,7 @@ final class TwoSides {
     /** They walk, or say that they do: from now on that one is this far for the server. */
     TwoSides steps(int t, int foe, double distance) { return key(t, () -> tell(() -> rivals.get(foe).distance = distance)); }
     TwoSides claimsPress(int t, int number) { return key(t, () -> tell(() -> pressed(number, new StrikeOrder(Move.CHAIN, 0, false)))); }
+    TwoSides claimsForm(int t, int number, Form form) { return key(t, () -> tell(() -> formAsked(form, number))); }
     TwoSides claimsGuard(int t) { return key(t, () -> tell(() -> server.cutByGuard(now))); }
     /** The first contact from this tick on is thrown back by a guard. */
     TwoSides turnsBack(int from, int ticks) {
@@ -208,6 +280,11 @@ final class TwoSides {
     private void clientTick() {
         hear(toClient);
         keys.getOrDefault((int) now, List.of()).forEach(Runnable::run);
+        if (!clientForm.active() || clientForm.canCut(now)) {
+            List<Runnable> jobs = List.copyOf(waiting);
+            waiting.clear();
+            jobs.forEach(Runnable::run);
+        }
         if (bolt && !client.active()) { // Something cut that strike, and its edge will not come.
             bolt = false;
             cast();
@@ -215,25 +292,32 @@ final class TwoSides {
         airTicks = aloft ? airTicks + 1 : 0;
         if (!aloft) clientFeet.landed();
         boolean flies = aloft;
-        tell(() -> serverAloft = flies);
+        int looks = aimed;
+        tell(() -> {
+            serverAloft = flies;
+            serverAimed = looks;
+        });
         clientFeet.keepPlace(now, client);
         Set<ComboFlag> flags = flags(clientFeet);
+        clientForm.tick(now);
+        clicked = offerForm(clicked, flags);
         Rival rival = rivals.get(aimed);
         boolean open = now < rival.toldUntil + SEEN_LONGER && rival.distance <= REACH && !asked.has(aimed, rival.toldAt);
-        Click click = Click.of(clientFeet.facts(SWORD, open, clientStamina >= CRITICAL_COST, now));
+        Click click = Click.of(clientFeet.facts(table, open, clientStamina >= CRITICAL_COST, now));
         boolean asks = click.critical() && (clicked || client.buffered());
         if (!clicked) {
             client.choose(click.strike().move());
-        } else if (click.press(client, now, ++seq, flags, SWORD, T)) {
+        } else if (click.press(client, now, ++seq, flags, table, T)) {
             StrikeOrder order = client.order();
             int number = seq;
             tell(() -> pressed(number, order));
         }
         clicked = false;
         if (!down_) held = false; else if (client.active()) held = client.move() != Move.CRITICAL;
-        boolean wanted = held && (client.active() || now - lastEnd <= 5) && streakShown >= CRITICAL.streakHits()
+        boolean full = full();
+        boolean wanted = held && (client.active() || now - lastEnd <= 5) && full
                 && clientStamina >= CRITICAL_COST;
-        client.awaitCritical(asks || wanted ? SWORD.spec(Move.CRITICAL, 0) : null, seq + 1, asks);
+        client.awaitCritical(asks || wanted ? table.spec(Move.CRITICAL, 0) : null, seq + 1, asks);
         List<ComboEvent> events = client.tick(now, flags, T, false);
         for (ComboEvent e : events) {
             switch (e.type()) {
@@ -245,6 +329,7 @@ final class TwoSides {
                         seq = e.seq();
                         int number = seq, instead = instead(events), foe = open ? aimed : NOBODY;
                         long since = rival.toldAt;
+                        spentStreak.spend(now, number);
                         asked.ask(foe, since, number);
                         tell(() -> asked(number, instead, foe, since));
                     } else {
@@ -264,6 +349,61 @@ final class TwoSides {
         }
     }
 
+    /** As {@code ClientForms.press}: the forms have the click before the combo. True if it is left for the combo. */
+    private boolean offerForm(boolean pressed, Set<ComboFlag> flags) {
+        if (clientForm.active()) {
+            if (pressed) keptAt = now;
+            return false;
+        }
+        if (!pressed && now - keptAt > 6) return false;
+        FormChoice.Facts facts = formFacts(guards && !client.active() && !client.buffered(), full(), clientStamina, defendedAt, aimed);
+        Optional<Form> form = FormChoice.choose(facts);
+        if (form.isEmpty()) {
+            keptAt = NEVER;
+            return true;
+        }
+        if (client.owes(now) || flags.contains(ComboFlag.DASHING)) {
+            if (pressed) keptAt = now;
+            return false;
+        }
+        keptAt = NEVER;
+        if (FormChoice.pays(form.get(), facts)) begin(form.get());
+        return false;
+    }
+
+    private boolean full() { return spentStreak.full(streakShown, CRITICAL.streakHits(), now); }
+
+    private void begin(Form form) {
+        int number = ++seq;
+        held = false;
+        clientStamina -= FormSpec.of(form).stamina();
+        if (form == Form.COUNTER_EDGE) defendedAt = NEVER;
+        if (FormSpec.of(form).spendsStreak()) spentStreak.spend(now, number);
+        clientForm.start(now, form, number);
+        shown.add(form + " at " + now);
+        tell(() -> formAsked(form, number));
+    }
+
+    private FormChoice.Facts formFacts(boolean covered, boolean full, float stamina, long defended, int ahead) {
+        FormChoice.Facts f = new FormChoice.Facts();
+        f.light = !known.isEmpty();
+        f.covered = covered;
+        f.known = known;
+        f.streakFull = full;
+        f.foeAt = rivals.get(ahead).distance;
+        f.sinceDefence = (int) Math.min(now - defended, 1000);
+        f.defendedAt = rivals.get(1).distance;
+        f.stamina = stamina;
+        return f;
+    }
+
+    private void cutForm(FormRun form, ComboState combo) {
+        if (!form.active()) return;
+        int debt = Math.min(form.left(now), 10);
+        form.stop();
+        combo.interrupt(now, debt);
+    }
+
     private static int instead(List<ComboEvent> events) {
         return events.stream().filter(e -> e.type() == ComboEvent.Type.DROPPED && e.move() != Move.CRITICAL).mapToInt(ComboEvent::seq)
                 .reduce(0, (a, b) -> b);
@@ -276,6 +416,8 @@ final class TwoSides {
         world.getOrDefault((int) now, List.of()).forEach(Runnable::run);
         serverAirTicks = serverAloft ? serverAirTicks + 1 : 0;
         if (!serverAloft) serverFeet.landed();
+        if (serverForm.active()) landForm(serverForm.tick(now));
+        if (formAsked != null) answerForm();
         serverFeet.keepPlace(now, server);
         server.choose(StrikeChoice.choose(serverFacts(), offset));
         for (ComboEvent e : server.tick(now, flags(serverFeet), T, true)) {
@@ -311,36 +453,107 @@ final class TwoSides {
     private void turnBack() {
         int number = server.active() ? server.activeSeq() : ComboState.NO_PRESS, ticks = turnedFor;
         turnedFrom = Integer.MAX_VALUE;
-        server.interrupt(now, ticks);
-        answer(() -> client.interrupt(now, ticks, number));
+        int debt = Math.min(serverForm.left(now), 10);
+        serverForm.stop();
+        server.interrupt(now, ticks + debt);
+        answer(() -> {
+            int owed = Math.min(clientForm.left(now), 10);
+            clientForm.stop();
+            client.interrupt(now, ticks + owed, number);
+        });
     }
 
     private void edge() {
         boolean edge = server.nearContact(now, T.serverSlackTicks());
         if (essence == 0) return;
         essence--;
-        if (edge && server.touched(now, T.serverSlackTicks())) edges++; else server.cutBySpell(now, SWORD.spellGrace());
+        if (edge && server.touched(now, T.serverSlackTicks())) edges++; else spelled();
+    }
+
+    /** As {@code ServerForms}. */
+    private void formAsked(Form form, int number) {
+        formAsked = new FormAsked(form, number, serverGuards, now);
+        answerForm();
+    }
+
+    private void answerForm() {
+        FormAsked asks = formAsked;
+        boolean waits = FormRules.waits(serverForm, server, flags(serverFeet), now);
+        if (waits && now - asks.at < T.serverSlackTicks() + 1) return;
+        formAsked = null;
+        FormSpec spec = FormSpec.of(asks.form);
+        FormChoice.Facts facts = formFacts(asks.covered, streak.charged(CRITICAL), serverStamina + LATE, serverDefendedAt, serverAimed);
+        if (waits || !FormChoice.allows(asks.form, facts, T.serverSlackTicks() + Math.min(up + down, 8), 0.5)) {
+            refuse(asks.number);
+            answer(() -> clientStamina += spec.stamina());
+            return;
+        }
+        serverStamina = Math.max(0, serverStamina - spec.stamina());
+        serverForm.start(spec.crossing() > 0 ? now + 1 : now, asks.form, asks.number);
+        if (asks.form == Form.COUNTER_EDGE) serverDefendedAt = NEVER;
+        if (spec.spendsStreak()) {
+            streak.lose();
+            showStreak();
+        }
+        played.add(asks.form + " at " + (now - up));
+    }
+
+    private void landForm(List<FormRun.Step> steps) {
+        for (FormRun.Step step : steps) {
+            if (step.ended()) continue;
+            landed.add(serverForm.form() + " " + step.contact() + " at " + (now - up));
+            if (step.contact() == 0 && !FormSpec.of(serverForm.form()).spendsStreak()) {
+                streak.connect(now, CRITICAL);
+                showStreak();
+            }
+            if (now - up >= turnedFrom && serverForm.bounces()) {
+                turnBack();
+                return;
+            }
+        }
+    }
+
+    /** They have cut it on their own side already. */
+    private void cutShort() {
+        if (!serverForm.active()) return;
+        int debt = Math.min(serverForm.left(now), 10);
+        landForm(serverForm.cutShort(now, 1));
+        server.interrupt(now, debt);
+    }
+
+    private void stopForm() {
+        if (!serverForm.active()) return;
+        int number = serverForm.seq();
+        cutForm(serverForm, server);
+        refuse(number);
+    }
+
+    private boolean formOver() {
+        if (!serverForm.nearlyOver(now, T.serverSlackTicks() + 1)) return false;
+        landForm(serverForm.cutShort(now, 1));
+        return true;
     }
 
     private void pressed(int number, StrikeOrder told) {
         assertNotEquals(Move.CRITICAL, told.move(), "it is never told as a press");
         offset = StrikeChoice.offset(told.move(), serverFacts(), T.serverSlackTicks());
         StrikeOrder order = new StrikeOrder(StrikeChoice.choose(serverFacts(), offset), told.place(), told.timed());
-        if (server.press(now, number, order, flags(serverFeet), SWORD, T, true) == PressResult.IGNORED) refuse(number);
+        if (!formOver() || server.press(now, number, order, flags(serverFeet), table, T, true) == PressResult.IGNORED) refuse(number);
     }
 
-    private StrikeChoice.Facts serverFacts() { return serverFeet.facts(SWORD, false, false, now); }
+    private StrikeChoice.Facts serverFacts() { return serverFeet.facts(table, false, false, now); }
 
     private void asked(int number, int instead, int foe, long since) {
-        if (server.owes(now + T.serverSlackTicks()) || !earns(foe, since)) {
+        if (!serverForm.nearlyOver(now, T.serverSlackTicks() + 1) || server.owes(now + T.serverSlackTicks()) || !earns(foe, since)) {
             server.withdraw(instead);
             refuse(number);
             giveBack();
             return;
         }
+        formOver();
         openFoe = granted(foe, since) ? foe : NOBODY;
         openSince = since;
-        server.awaitCritical(SWORD.spec(Move.CRITICAL, 0), number, instead, granted(foe, since));
+        server.awaitCritical(table.spec(Move.CRITICAL, 0), number, instead, granted(foe, since));
     }
 
     private boolean granted(int foe, long since) {
@@ -394,7 +607,9 @@ final class TwoSides {
         answer(() -> {
             refused.add(number);
             asked.refused(number);
+            spentStreak.refused(number);
             client.cancelSeq(number);
+            if (clientForm.active() && clientForm.seq() == number) cutForm(clientForm, client);
         });
     }
 

@@ -330,8 +330,9 @@ public final class ClientCombat {
             heldSinceHit = data.combo.hitIndex() != ComboState.CRITICAL;
         }
         CriticalTuning critical = GuardConfig.critical(data.seenKind);
+        boolean full = streakFull(player, data, now);
         boolean wanted = asks || heldSinceHit && (data.combo.active() || now - lastEnd <= CRITICAL_GRACE_TICKS)
-                && claimsAttack(mc) && CombatAttachments.streak(player) >= critical.streakHits()
+                && claimsAttack(mc) && full
                 && Stamina.state(player).covers(critical.cost());
         int seq = wanted ? nextSeq + 1 : ComboState.NO_PRESS;
         if (ServerConfig.newCore()) {
@@ -339,6 +340,11 @@ public final class ClientCombat {
         } else {
             data.combo.requestCritical(wanted ? critical.hit() : null, seq);
         }
+    }
+
+    /** The streak is worth a critical, or a storm, and nothing has taken it yet that the server has still to tell of. */
+    static boolean streakFull(LocalPlayer player, CombatData data, long now) {
+        return data.spentStreak.full(CombatAttachments.streak(player), GuardConfig.critical(data.seenKind).streakHits(), now);
     }
 
     private static void startCritical(LocalPlayer player, CombatData data, List<ComboEvent> events, int seq) {
@@ -355,6 +361,7 @@ public final class ClientCombat {
             data.askedOpenings.ask(data.openFoe, data.openSince, seq);
             holdSameWeapon(player);
         }
+        data.spentStreak.spend(AnimClock.ticks(), seq);
         PacketDistributor.sendToServer(new CriticalPayload(seq, instead, data.openFoe, data.openSince));
         // Shown now; the server says the same a moment later.
         Stamina.state(player).spend(GuardConfig.critical(data.seenKind).cost(),
@@ -368,6 +375,7 @@ public final class ClientCombat {
             CombatData data = CombatAttachments.data(player);
             data.combo.cancelSeq(payload.seq());
             data.askedOpenings.refused(payload.seq());
+            data.spentStreak.refused(payload.seq());
             ClientForms.refused(player, data, payload.seq());
         }
     }

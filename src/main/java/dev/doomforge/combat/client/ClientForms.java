@@ -128,7 +128,7 @@ public final class ClientForms {
                 || GuardState.busy(CombatFacts.readForGuard(player, ClientSorcery.holdingSpell(), now), GuardConfig.guard())) {
             return null;
         }
-        boolean full = CombatAttachments.streak(player) >= GuardConfig.critical(data.seenKind).streakHits();
+        boolean full = ClientCombat.streakFull(player, data, now);
         return Forms.facts(player, data, known, true, full, Stamina.state(player).amount(), 0, ClientCombat::isRival, now);
     }
 
@@ -139,6 +139,9 @@ public final class ClientForms {
         MobilityAttachments.state(player).endIFrames(player.level().getGameTime());
         // Shown now; the server says the same a moment later.
         Stamina.state(player).spend(spec.stamina(), Stamina.tuning(player));
+        if (spec.spendsStreak()) {
+            data.spentStreak.spend(now, seq);
+        }
         data.form.start(now, form, seq);
         data.formFoe = -1;
         if (spec.crossing() > 0 || spec.follow() > 0) {

@@ -6,6 +6,7 @@ import dev.doomforge.combat.core.Footwork;
 import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.MoveSpec;
 import dev.doomforge.combat.core.MoveTable;
+import dev.doomforge.combat.core.SpentStreak;
 import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.Toll;
@@ -57,6 +58,8 @@ public final class CombatData {
     public int feetOffset;
     /** On the player's own side, with the new core. */
     public final AskedOpenings askedOpenings = new AskedOpenings();
+    /** On the player's own side: whether the streak they see is still theirs to spend. */
+    public final SpentStreak spentStreak = new SpentStreak();
     /** Kind of weapon last seen in the main hand. */
     public WeaponKind seenKind = WeaponKind.NORMAL;
     /** The clip of the last strike of the combo, for whoever has to stop it. */

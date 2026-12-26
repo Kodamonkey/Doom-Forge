@@ -218,12 +218,16 @@ public final class ServerForms {
      * @return false if it cannot be: too much of it is left
      */
     static boolean over(ServerPlayer player, CombatData data) {
-        long now = player.level().getGameTime();
-        if (data.form.left(now) > CombatWeapons.tuning(player).serverSlackTicks() + 1) {
+        if (!nearlyOver(player, data)) {
             return false;
         }
-        land(player, data, data.form.cutShort(now, EARLY));
+        land(player, data, data.form.cutShort(player.level().getGameTime(), EARLY));
         return true;
+    }
+
+    /** Whether it {@link #over can be}, without ending it: what is refused does not take its last ticks away. */
+    static boolean nearlyOver(ServerPlayer player, CombatData data) {
+        return data.form.nearlyOver(player.level().getGameTime(), CombatWeapons.tuning(player).serverSlackTicks() + 1);
     }
 
     /** Nothing of this may go on somewhere else. */

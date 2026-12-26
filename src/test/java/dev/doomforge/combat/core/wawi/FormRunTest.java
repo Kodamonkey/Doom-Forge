@@ -35,6 +35,22 @@ class FormRunTest {
         assertEquals(List.of(4, 7, 10, 13, 16, 19, 22, 25, 28, 32, 40), play(Form.EDGE_STORM));
     }
 
+    /** What takes its place may be heard of a little before its end, and by then every cut has landed. */
+    @Test
+    void givesWayOnlyNearItsEnd() {
+        for (Form form : Form.values()) {
+            FormSpec spec = FormSpec.of(form);
+            run.start(T, form, 7);
+            assertFalse(run.nearlyOver(T, 3));
+            assertFalse(run.nearlyOver(T + spec.duration() - 4, 3));
+            assertTrue(run.nearlyOver(T + spec.duration() - 3, 3));
+            assertTrue(run.active(), "asking does not end it");
+            assertTrue(spec.contacts().getLast().tick() < spec.duration() - 3, form + " has nothing left to land");
+            run.stop();
+            assertTrue(run.nearlyOver(T, 3), "there is none");
+        }
+    }
+
     @Test
     void ticksThatNeverCameLoseNoContact() {
         run.start(T, Form.EDGE_STORM, 7);
