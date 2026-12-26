@@ -1,6 +1,7 @@
 package dev.doomforge.deep;
 
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.config.DeepConfig;
 import dev.doomforge.deep.core.ChannelClock;
@@ -482,7 +483,7 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
     }
 
     private static boolean swings(ServerPlayer player) {
-        return player.swinging || CombatAttachments.data(player).combo.active();
+        return player.swinging || CombatAttachments.data(player).striking();
     }
 
     private static boolean drinks(ServerPlayer player) {
@@ -868,7 +869,9 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
             return BlowResult.BLOCKED;
         }
         boolean guarded = guards() && mind.guarding() && inFront(attacker);
-        if (posture.take(VhalPosture.cost(kind, weapon, hit, guarded))) {
+        CombatData.Worth worth = CombatAttachments.data(attacker).worth;
+        float cost = worth == null ? VhalPosture.cost(kind, weapon, hit, guarded) : guarded ? worth.toll().covered() : worth.toll().bare();
+        if (posture.take(cost)) {
             breakPosture();
             return BlowResult.LANDS;
         }

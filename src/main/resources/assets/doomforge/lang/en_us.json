@@ -30,6 +30,7 @@
   "death.attack.doomforge.unstoppable.item": "%1$s could not get out of the way of %2$s and their %3$s",
   "entity.doomforge.arcane_bolt": "Arcane Bolt",
   "entity.doomforge.convergence_sphere": "Convergence",
+  "entity.doomforge.wind_cut": "Wind Cut",
   "entity.doomforge.arcane_cut": "Arcane Cut",
   "itemGroup.doomforge": "DoomForge",
   "block.doomforge.vesperite_ore": "Vesperite Ore",

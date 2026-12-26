@@ -1,5 +1,6 @@
 package dev.doomforge.combat.server;
 
+import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.core.Defense;
 import dev.doomforge.combat.core.DefenseRule;
 import dev.doomforge.config.ServerConfig;
@@ -9,6 +10,7 @@ import dev.doomforge.path.core.Deed;
 import dev.doomforge.sorcery.server.AegisDefense;
 import dev.doomforge.sorcery.server.ServerFarness;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -25,6 +27,10 @@ public final class DefenseListener {
     public static Defense choose(LivingEntity defender, DamageSource source) {
         if (!(defender instanceof ServerPlayer player)) {
             return Defense.NONE;
+        }
+        if (CombatAttachments.data(player).form.untouchable(player.level().getGameTime())
+                && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return Defense.CROSSING;
         }
         boolean farness = ServerFarness.stops(player, source);
         boolean aegis = AegisDefense.stops(player, source);
@@ -52,8 +58,11 @@ public final class DefenseListener {
             case AEGIS -> AegisDefense.showBlock(player, source);
             case PARRY -> ServerGuard.parry(player, source);
             case GUARD -> ServerGuard.block(player, source, event.getAmount());
-            case DASH -> Deeds.done(player, Deed.DASH_THROUGH);
-            case NONE -> {
+            case DASH -> {
+                Deeds.done(player, Deed.DASH_THROUGH);
+                ServerForms.dodged(player, source);
+            }
+            case CROSSING, NONE -> {
             }
         }
     }

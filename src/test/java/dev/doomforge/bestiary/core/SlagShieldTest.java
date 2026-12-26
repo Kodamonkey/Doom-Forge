@@ -10,7 +10,7 @@ class SlagShieldTest {
     @Test
     void fromTheFrontCommonBlowsBounce() {
         for (BlowKind kind : new BlowKind[] {BlowKind.COMBO, BlowKind.BOLT, BlowKind.CHARGED_BOLT, BlowKind.REPULSION,
-                BlowKind.ARCANE_CUT}) {
+                BlowKind.ARCANE_CUT, BlowKind.FORM, BlowKind.SECOND_EDGE}) {
             assertEquals(BlowResult.BLOCKED, SlagShield.answer(kind, 0, false), kind.name());
             assertEquals(BlowResult.BLOCKED, SlagShield.answer(kind, 75, false), kind.name());
         }

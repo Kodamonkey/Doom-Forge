@@ -104,6 +104,41 @@ class FormRunTest {
         assertEquals(List.of(), run.tick(T + 4));
     }
 
+    /** The server hears of it a little out of step: what the player saw land lands, and nothing else. */
+    @Test
+    void whatThePlayerCutEndsHereWithWhatWasDue() {
+        run.start(T, Form.EDGE_STORM, 7);
+        run.tick(T + 6);
+        assertEquals(List.of(1), run.cutShort(T + 6, 1).stream().map(Step::contact).toList());
+        assertFalse(run.active());
+        assertEquals(List.of(), run.cutShort(T + 10, 1), "only once");
+        run.start(T, Form.COUNTER_EDGE, 8);
+        run.tick(T + 2);
+        assertEquals(List.of(0), run.cutShort(T + 2, 1).stream().map(Step::contact).toList(), "nobody cuts the crossing before its blow");
+    }
+
+    /** A raised guard throws back a whole blow, not each of the small cuts of a storm. */
+    @Test
+    void onlyItsLastCutBounces() {
+        run.start(T, Form.EDGE_STORM, 7);
+        run.tick(T + 28);
+        assertFalse(run.bounces());
+        run.tick(T + 32);
+        assertTrue(run.bounces());
+        run.start(T, Form.STEEL_CROSS, 8);
+        run.tick(T + 5);
+        assertTrue(run.bounces());
+    }
+
+    @Test
+    void knowsWhatIsLeft() {
+        run.start(T, Form.STEEL_CROSS, 7);
+        assertEquals(14, run.left(T));
+        assertEquals(4, run.left(T + 10));
+        run.stop();
+        assertEquals(0, run.left(T + 10));
+    }
+
     @Test
     void anotherStartForgetsTheOneBefore() {
         run.start(T, Form.EDGE_STORM, 7);

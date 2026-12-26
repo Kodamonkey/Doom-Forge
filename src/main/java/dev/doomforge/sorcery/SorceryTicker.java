@@ -71,7 +71,7 @@ public final class SorceryTicker {
         if (!SpellHands.leaveSwordFree(mark.spell())) {
             return;
         }
-        if (CombatAttachments.data(player).combo.active()) {
+        if (CombatAttachments.data(player).striking()) {
             mark.pause();
         } else if (mark.resume()) {
             AnimNetwork.show(player, SpellClips.charge(mark.spell()), SpellClips.offHand(player));

@@ -75,6 +75,25 @@ public final class FormRun {
         return at;
     }
 
+    /**
+     * For the server, which hears of it a little late: the player has cut it already. Whatever they saw land by then
+     * lands, and nobody cuts the crossing before its blow.
+     *
+     * @param early ticks that the news may come before its time
+     */
+    public List<Step> cutShort(long now, int early) {
+        if (!active) return List.of();
+        List<Step> steps = tick(Math.max(now + early, start + FormSpec.of(form).crossing()));
+        active = false;
+        return steps.stream().filter(step -> !step.ended()).toList();
+    }
+
+    /** Ticks until its end; 0 if there is none. */
+    public int left(long now) { return active ? (int) Math.max(0, start + FormSpec.of(form).duration() - now) : 0; }
+
+    /** Whether a guard throws back the cut that has just come: the last one. The small ones of a storm go on. */
+    public boolean bounces() { return next == FormSpec.of(form).contacts().size(); }
+
     /** Cuts it if it can be cut now. True if it was. What it cost does not come back. */
     public boolean cut(long now) {
         if (!active || !canCut(now)) return false;

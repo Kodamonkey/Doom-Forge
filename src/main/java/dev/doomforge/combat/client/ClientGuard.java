@@ -137,7 +137,7 @@ public final class ClientGuard {
         boolean down = claimed && useWasDown && CombatWeapons.isComboWeapon(player.getMainHandItem());
         boolean newCore = ServerConfig.newCore();
         // The first moment of a roll: the press waits, and tells the server nothing yet.
-        boolean waits = pressed && newCore && data.feet.holds(Action.GUARD, now);
+        boolean waits = pressed && (newCore && data.feet.holds(Action.GUARD, now) || !ClientForms.lets(player));
         pendingPress = waits;
         if (pressed && newCore && !waits) {
             ClientSorcery.giveWay(player);
@@ -145,6 +145,7 @@ public final class ClientGuard {
         boolean busy = waits || GuardState.busy(flags(player, now), tuning);
         data.guard.hold(down);
         if (pressed && !busy) {
+            ClientForms.cut(player);
             GuardPress.apply(player, data, now);
             data.guard.hold(down);
             // Minecraft only reports a hotbar change next tick, and the server would judge the press by the old item.
@@ -170,8 +171,8 @@ public final class ClientGuard {
     /** Once the combo has moved on. */
     static void update(LocalPlayer player, CombatData data, long now) {
         GuardPress.tick(player, data, now);
-        data.guard.update(now, flags(player, now), data.combo.active(), GuardConfig.guard());
-        data.pose.update(now, data.guard.stance(), data.combo.active(), data.seenKind, screen(player));
+        data.guard.update(now, flags(player, now), data.striking(), GuardConfig.guard());
+        data.pose.update(now, data.guard.stance(), data.striking(), data.seenKind, screen(player));
     }
 
     private static Set<ComboFlag> flags(LocalPlayer player, long now) {
@@ -221,6 +222,7 @@ public final class ClientGuard {
         switch (payload.outcome()) {
             case BLOCKED -> data.pose.moment(now, GuardPose.Moment.BLOCK, data.seenKind, screen);
             case PARRIED -> {
+                data.defended(now, payload.by());
                 data.guard.markParried();
                 data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, screen);
                 if (ServerConfig.newCore()) {
@@ -228,7 +230,9 @@ public final class ClientGuard {
                     Impact.landed(ImpactKind.PARRY, player.level().getEntity(payload.by()));
                 }
             }
+            case DODGED -> data.defended(now, payload.by());
             case STEPPED -> {
+                data.defended(now, payload.by());
                 MobilityAttachments.state(player).steppedPerfectly();
                 data.feet.steppedPerfectly();
             }
@@ -238,11 +242,11 @@ public final class ClientGuard {
                 PlayerAnimations.play(player.getId(), CombatClips.REELING, false);
             }
             case BOUNCED -> {
-                data.combo.interrupt(now, payload.ticks(), payload.seq());
+                data.combo.interrupt(now, payload.ticks() + ClientForms.thrownBack(data, now), payload.seq());
                 PlayerAnimations.play(player.getId(), CombatClips.BOUNCE, false);
             }
             case CUT -> {
-                data.combo.interrupt(now, payload.ticks(), payload.seq());
+                data.combo.interrupt(now, payload.ticks() + ClientForms.thrownBack(data, now), payload.seq());
                 data.guard.breakFor(now, payload.ticks());
                 heldUntil = now + payload.ticks();
                 data.pose.forget(screen);

@@ -3,6 +3,7 @@ package dev.doomforge.combat.net;
 import dev.doomforge.combat.client.ClientCombat;
 import dev.doomforge.combat.client.ClientGuard;
 import dev.doomforge.combat.server.ServerCombat;
+import dev.doomforge.combat.server.ServerForms;
 import dev.doomforge.combat.server.ServerGuard;
 import dev.doomforge.combat.server.ServerPlunge;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +21,12 @@ public final class CombatNetwork {
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         ServerCombat.onPress(player, payload);
+                    }
+                });
+        registrar.playToServer(FormPayload.TYPE, FormPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        ServerForms.onPress(player, payload);
                     }
                 });
         registrar.playToServer(CriticalPayload.TYPE, CriticalPayload.STREAM_CODEC,

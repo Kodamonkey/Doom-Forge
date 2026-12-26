@@ -117,6 +117,9 @@ public final class ComboState {
     /** The current (or last) hit has reached somebody. */
     public boolean connected() { return !struck.isEmpty(); }
 
+    /** The recovery of something that was cut is not over: no strike may start yet. */
+    public boolean owes(long now) { return now < recoverUntil; }
+
     /** True if a press is waiting for its turn. */
     public boolean buffered() { return buffered; }
 

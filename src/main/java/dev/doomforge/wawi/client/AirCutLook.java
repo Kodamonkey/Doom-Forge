@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.doomforge.sorcery.client.EnergyShapes;
 import dev.doomforge.sorcery.client.WorldEffects;
+import dev.doomforge.wawi.WindCut;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -13,8 +14,6 @@ import net.minecraft.world.phys.Vec3;
  * closes behind them. Nothing in it is solid: what is behind can always be seen.
  */
 public final class AirCutLook {
-    private static final float LEFT_TILT = 24;
-    private static final float RIGHT_TILT = -38;
     private static final int WISPS = 6;
     private static final float WISP_LENGTH = 1.5F;
 
@@ -43,8 +42,8 @@ public final class AirCutLook {
                     0.018F, 0.45F * strength);
             poses.popPose();
         }
-        crescent(poses, buffers, RIGHT_TILT, width * 0.92F, -Math.min(0.4F, flown), 0.8F * strength);
-        crescent(poses, buffers, LEFT_TILT, width, 0, strength);
+        crescent(poses, buffers, WindCut.RIGHT_TILT, width * 0.92F, -Math.min(0.4F, flown), 0.8F * strength);
+        crescent(poses, buffers, WindCut.LEFT_TILT, width, 0, strength);
         poses.popPose();
     }
 

@@ -223,6 +223,7 @@ final class Playtest {
         all.addAll(new GraveScenes(this).all());
         all.addAll(new ProgressScenes(this).all());
         all.addAll(new WawiTreeScenes(this).all());
+        all.addAll(new WawiScenes(this).all());
         all.addAll(new MurkScenes(this).all());
         all.addAll(new TieScenes(this).all());
         all.addAll(new ArmsScenes(this).all());

@@ -71,6 +71,7 @@ class DeepRulesTest {
         assertEquals(8, VhalPosture.cost(BlowKind.COMBO, WeaponKind.NORMAL, 0, true));
         assertEquals(15, VhalPosture.cost(BlowKind.COMBO, WeaponKind.HEAVY, 2, true));
         assertEquals(60, VhalPosture.cost(BlowKind.CRITICAL, WeaponKind.NORMAL, 0, true));
+        assertEquals(0, VhalPosture.cost(BlowKind.SECOND_EDGE, WeaponKind.LIGHT, 0, true), "it goes with the hit it follows");
     }
 
     @Test

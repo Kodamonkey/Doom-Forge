@@ -163,6 +163,7 @@ public class ArcanistMind extends Mind {
         return switch (hit.kind()) {
             case REPULSION -> hurt(hit, now, Answer.LANDS.staggered(REPULSION_STAGGER));
             case CRITICAL -> covered ? Answer.BLOCKED : hurt(hit, now, Answer.LANDS.staggered(CRITICAL_STAGGER));
+            case SECOND_EDGE -> covered ? Answer.BLOCKED : Answer.LANDS;
             default -> covered ? Answer.BLOCKED : hurt(hit, now, Answer.LANDS);
         };
     }

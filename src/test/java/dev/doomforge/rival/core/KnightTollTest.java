@@ -57,6 +57,27 @@ class KnightTollTest {
         }
         assertEquals(Stance.BROKEN, mind.stance());
     }
+    /** A form says itself what each cut is worth, and half of it without a guard in the way. */
+    @Test void aForm() {
+        assertEquals(new Toll(22, 11), Toll.of(22));
+        assertEquals(BlowResult.LANDS, mind.answer(new Hit(BlowKind.FORM, WeaponKind.LIGHT, 0, false, 4, Toll.of(22)), now).result());
+        assertEquals(0.89f, mind.posture(), 1e-4);
+        raise();
+        float before = mind.posture();
+        assertEquals(BlowResult.BLOCKED, mind.answer(new Hit(BlowKind.FORM, WeaponKind.LIGHT, 0, true, 4, Toll.of(22)), now).result());
+        assertEquals(before - 0.22f, mind.posture(), 1e-4);
+    }
+    /** The other blade repeats a hit that it has already answered: it is neither one more hit nor one more block. */
+    @Test void theSecondEdgeIsPartOfTheHitItFollows() {
+        Hit bare = new Hit(BlowKind.SECOND_EDGE, WeaponKind.LIGHT, 0, false, 4);
+        for (int i = 0; i < 30; i++) {
+            assertEquals(BlowResult.LANDS, mind.answer(bare, now).result());
+        }
+        assertEquals(1, mind.posture(), 1e-4);
+        raise();
+        assertEquals(BlowResult.BLOCKED, mind.answer(new Hit(BlowKind.SECOND_EDGE, WeaponKind.LIGHT, 0, true, 4), now).result());
+        assertEquals(1, mind.posture(), 1e-4);
+    }
     @Test void aBareBodyCanBreakToo() {
         mind.answer(hit(BlowKind.DASH_HIT, false, 12, 100), now);
         assertEquals(Stance.BROKEN, mind.stance());

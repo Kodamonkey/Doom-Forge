@@ -30,6 +30,7 @@
   "death.attack.doomforge.unstoppable.item": "%1$s no se apartó a tiempo de %2$s, con %3$s en la mano",
   "entity.doomforge.arcane_bolt": "Descarga arcana",
   "entity.doomforge.convergence_sphere": "Convergencia",
+  "entity.doomforge.wind_cut": "Corte de viento",
   "entity.doomforge.arcane_cut": "Corte arcano",
   "itemGroup.doomforge": "DoomForge",
   "block.doomforge.vesperite_ore": "Mena de vesperita",

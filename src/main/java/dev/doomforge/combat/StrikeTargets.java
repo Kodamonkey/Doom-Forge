@@ -33,8 +33,13 @@ public final class StrikeTargets {
 
     /** Whoever the strike with these numbers reaches now: the principal first, then the secondaries. */
     public static List<LivingEntity> reached(Player player, MoveSpec spec, ComboTuning tuning, Predicate<LivingEntity> rival) {
-        double extra = spec.reach() > 0 ? spec.reach() - USUAL_REACH : tuning.reachBonus();
-        return find(player, player.entityInteractionRange() + extra, spec.arc() > 0 ? spec.arc() : tuning.arcDegrees(), rival);
+        double reach = spec.reach() > 0 ? reach(player, spec.reach()) : player.entityInteractionRange() + tuning.reachBonus();
+        return find(player, reach, spec.arc() > 0 ? spec.arc() : tuning.arcDegrees(), rival);
+    }
+
+    /** What a strike that says it reaches this far reaches in the hands of this player. */
+    public static double reach(Player player, double told) {
+        return player.entityInteractionRange() + told - USUAL_REACH;
     }
 
     /**

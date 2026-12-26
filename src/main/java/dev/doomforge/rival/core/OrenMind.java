@@ -1,6 +1,7 @@
 package dev.doomforge.rival.core;
 
 import dev.doomforge.foe.core.Attack;
+import dev.doomforge.foe.core.BlowKind;
 
 /**
  * How Oren fights: as a knight, but with honour. He leaves whoever is getting up alone, and once he is badly hurt he
@@ -139,7 +140,8 @@ public final class OrenMind extends KnightMind {
 
     @Override
     public Answer answer(Hit hit, long now) {
-        return swearing ? Answer.BLOCKED : super.answer(hit.withoutToll(), now); // He keeps his own prices.
+        if (swearing) return Answer.BLOCKED;
+        return super.answer(hit.kind() == BlowKind.FORM ? hit : hit.withoutToll(), now); // He keeps his own prices.
     }
 
     /** The share of a hit that hurts him: all of it once he is on his knees, which is what a parry is for. */

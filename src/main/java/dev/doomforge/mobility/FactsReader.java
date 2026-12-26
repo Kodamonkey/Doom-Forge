@@ -40,7 +40,7 @@ public final class FactsReader {
         if (player.isFallFlying()) flags.add(Flag.GLIDING);
         if (player.isSpectator()) flags.add(Flag.SPECTATOR);
         if (player.getItemBySlot(EquipmentSlot.CHEST).canElytraFly(player)) flags.add(Flag.ELYTRA_EQUIPPED);
-        if (CombatAttachments.data(player).combo.active() || player.swinging) flags.add(Flag.STRIKING);
+        if (CombatAttachments.data(player).striking() || player.swinging) flags.add(Flag.STRIKING);
         MobilityState state = MobilityAttachments.state(player);
         // The server may see the client's request a little before its own count is over.
         int slack = player.level().isClientSide() ? 0 : ServerConfig.tuning().serverTimingSlack();

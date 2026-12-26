@@ -7,6 +7,7 @@ import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatFacts;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.combat.Forms;
 import dev.doomforge.combat.Openings;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboState;
@@ -18,6 +19,7 @@ import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.PressResult;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.StrikeOrder;
+import dev.doomforge.combat.core.wawi.SecondEdge;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.combat.net.CriticalPayload;
@@ -53,7 +55,7 @@ public final class ServerCombat {
         long now = player.level().getGameTime();
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
-        if (payload.order() == null || press(player, data, payload, now) == PressResult.IGNORED) {
+        if (payload.order() == null || !ServerForms.over(player, data) || press(player, data, payload, now) == PressResult.IGNORED) {
             reject(player, payload.seq());
         }
     }
@@ -94,7 +96,7 @@ public final class ServerCombat {
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
         CriticalTuning critical = ServerGuard.critical(player);
-        if (!earnsCritical(player, data, critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
+        if (!ServerForms.over(player, data) || !earnsCritical(player, data, critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
             reject(player, payload.seq());
             Stamina.sync(player); // The client already took the cost off its own bar.
             return;
@@ -115,8 +117,15 @@ public final class ServerCombat {
     static void recoil(ServerPlayer player, int ticks, boolean parried) {
         long now = player.level().getGameTime();
         CombatData data = CombatAttachments.data(player);
+        if (!parried && data.form.active() && !data.form.bounces()) {
+            return; // The small cuts of a storm go on over a guard.
+        }
         int seq = data.combo.active() ? data.combo.activeSeq() : ComboState.NO_PRESS;
-        data.combo.interrupt(now, ticks);
+        int debt = data.formDebt(now);
+        data.turnedBack = true;
+        data.form.stop();
+        data.second.cancel();
+        data.combo.interrupt(now, ticks + debt);
         if (parried) {
             data.guard.breakFor(now, ticks);
         }
@@ -133,7 +142,7 @@ public final class ServerCombat {
         }
     }
 
-    private static void reject(ServerPlayer player, int seq) {
+    static void reject(ServerPlayer player, int seq) {
         PacketDistributor.sendToPlayer(player, new ComboRejectedPayload(seq));
     }
 
@@ -145,6 +154,7 @@ public final class ServerCombat {
         ComboTuning tuning = CombatWeapons.tuning(player);
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
+        ServerForms.tick(player, data, CombatFacts.read(player, holdingSpell(player, now), now), now);
         if (ServerConfig.newCore()) {
             data.keepPlace(now);
             if (data.combo.landed() && Openings.before(player, OPENING_SLACK) != null) {
@@ -159,6 +169,7 @@ public final class ServerCombat {
         for (ComboEvent e : events) {
             switch (e.type()) {
                 case STARTED -> {
+                    data.shownStrike = Forms.strikeClip(player, data, e.move(), e.hit());
                     // Already cut by a dash or a spell, whose clip everyone else is watching.
                     if (ComboEvent.cancelled(events, e.seq())) {
                         if (e.critical()) {
@@ -176,7 +187,7 @@ public final class ServerCombat {
                     MobilityAttachments.state(player).endIFrames(now);
                     // Everyone watching this player, but not the player, whose client already plays it.
                     HitSpec spec = data.combo.hit();
-                    AnimNetwork.show(player, CombatClips.of(e.move(), e.hit()), spec.impactTick(), spec.durationTicks());
+                    AnimNetwork.show(player, data.shownStrike, spec.impactTick(), spec.durationTicks());
                 }
                 case IMPACT -> {
                     if (!ServerConfig.newCore()) {
@@ -184,11 +195,16 @@ public final class ServerCombat {
                     }
                     if (!land(player, data, tuning, now).turnedBack()) {
                         Trophies.swung(player, e.move().likeHit(e.hit()));
+                        if (Forms.doubled(player, data, e.move())) {
+                            data.second.follow(now, e.hit(), data.combo.hit());
+                            data.secondOf = data.combo.spec();
+                        }
                     }
                 }
                 case ACTIVE -> land(player, data, tuning, now);
                 case CANCELLED -> {
-                    AnimNetwork.stop(player, CombatClips.of(e.move(), e.hit()));
+                    AnimNetwork.stop(player, data.shownStrike);
+                    data.second.cancel();
                     // Usually the client cut it too, and ignores this; a stun may only be known here.
                     reject(player, e.seq());
                 }
@@ -205,6 +221,9 @@ public final class ServerCombat {
                     }
                 }
             }
+        }
+        for (SecondEdge.Echo echo : data.second.due(now)) {
+            ServerForms.echo(player, data, echo, tuning);
         }
         if (CombatSounds.whistles(data.combo, now)) {
             slash(player, data.combo.move().likeHit(data.combo.hitIndex()), data);
@@ -255,7 +274,10 @@ public final class ServerCombat {
                 SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME, CombatSounds.slashPitch(hit, data.seenKind));
     }
 
-    private static void applyCuts(ServerPlayer player, CombatData data) {
+    static void applyCuts(ServerPlayer player, CombatData data) {
+        if (data.cutsForm(SorceryAttachments.state(player).castCount(), CombatWeapons.kind(player.getMainHandItem()))) {
+            ServerForms.stop(player, data);
+        }
         if (ServerConfig.newCore()) {
             data.applyCuts(player.level().getGameTime(), SorceryAttachments.state(player).castCount(),
                     CombatWeapons.kind(player.getMainHandItem()), CombatWeapons.moves(player).spellGrace());

@@ -3,10 +3,15 @@ package dev.doomforge.combat;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Footwork;
 import dev.doomforge.combat.core.GuardState;
+import dev.doomforge.combat.core.MoveSpec;
 import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.combat.core.StrikeChoice;
+import dev.doomforge.combat.core.Toll;
 import dev.doomforge.combat.core.WeaponKind;
+import dev.doomforge.combat.core.wawi.Form;
+import dev.doomforge.combat.core.wawi.FormRun;
+import dev.doomforge.combat.core.wawi.SecondEdge;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
 import java.util.EnumSet;
@@ -17,6 +22,10 @@ import net.minecraft.world.phys.Vec3;
 
 /** One player's combo and guard on one side, with what was last seen of the things that cut it short. */
 public final class CombatData {
+    private static final long LONG_AGO = Long.MIN_VALUE / 2;
+    /** The most that is left to wait after a form that was cut. */
+    private static final int FORM_DEBT_TICKS = 10;
+
     public final ComboState combo = new ComboState();
     public final GuardState guard = new GuardState();
     /** With the new core, what the feet do. */
@@ -42,6 +51,71 @@ public final class CombatData {
     public Dir dashDir = Dir.ZERO;
     /** Kind of weapon last seen in the main hand. */
     public WeaponKind seenKind = WeaponKind.NORMAL;
+    /** The clip of the last strike of the combo, for whoever has to stop it. */
+    public String shownStrike;
+
+    /** The form of the wawi branch in progress. */
+    public final FormRun form = new FormRun();
+    /** Whom the form in progress is for, by entity number, or -1: the counter goes through that one. */
+    public int formFoe = -1;
+    /** Server only: the form in progress has hurt somebody. What counts once for each form has been counted. */
+    public boolean formConnected;
+    /** Server only: a form that cannot start yet, for a moment. */
+    @Nullable
+    public Asked asked;
+    /** Server only: what a cut of a form is worth to whoever is being asked about it. */
+    @Nullable
+    public Worth worth;
+    /** Server only: somebody has just thrown a blow of this player back. */
+    public boolean turnedBack;
+    /** With the double edge: the cuts of the other blade that are still to come. */
+    public final SecondEdge second = new SecondEdge();
+    /** The hit that the other blade repeats. */
+    public MoveSpec secondOf;
+    /** The last blow that this player parried or dodged, by the clock of this side, and who gave it. */
+    public long defendedAt = LONG_AGO;
+    public int defendedBy = -1;
+
+    /** @param covered the guard was up when it was asked for */
+    public record Asked(Form form, int seq, boolean covered, long at) {}
+
+    /** @param since when the form began */
+    public record Worth(Toll toll, long since) {}
+
+    /** A hit of the combo or a form is in progress. */
+    public boolean striking() {
+        return combo.active() || form.active();
+    }
+
+    /** A blow of this one was parried or dodged now. It is worth one counter. */
+    public void defended(long now, int by) {
+        defendedAt = now;
+        defendedBy = by;
+    }
+
+    public void forgetDefence() {
+        defendedAt = LONG_AGO;
+        defendedBy = -1;
+    }
+
+    /** Ends the form in progress before its time: the next strike waits for some of what was left of it. */
+    public void cutForm(long now) {
+        if (form.active()) {
+            int debt = formDebt(now);
+            form.stop();
+            combo.interrupt(now, debt);
+        }
+    }
+
+    /** What the form in progress would owe if it were cut now. */
+    public int formDebt(long now) {
+        return Math.min(form.left(now), FORM_DEBT_TICKS);
+    }
+
+    /** Whether something seen now for the first time cuts a form: another kind of weapon, or a spell. */
+    public boolean cutsForm(int castCount, WeaponKind kind) {
+        return form.active() && (kind != seenKind || castCount != seenCasts);
+    }
 
     public void dashed(Vec3 from, Dir dir) {
         dashFrom = from;

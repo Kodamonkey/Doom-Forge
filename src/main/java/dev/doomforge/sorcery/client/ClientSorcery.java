@@ -179,7 +179,7 @@ public final class ClientSorcery {
             onEdge = NONE;
             return;
         }
-        boolean striking = ServerConfig.newCore() && CombatAttachments.data(player).combo.active();
+        boolean striking = ServerConfig.newCore() && CombatAttachments.data(player).striking();
         if (onEdge != NONE && !striking) {
             // Something else cut that strike, and its edge will not come.
             int charge = onEdge;

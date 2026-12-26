@@ -3,6 +3,7 @@ package dev.doomforge.mobility.client;
 import dev.doomforge.DoomForge;
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.client.ClientForms;
 import dev.doomforge.combat.client.ClientPlunge;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.CutMatrix.Action;
@@ -182,7 +183,7 @@ public final class ClientMobility {
         if (newCore) {
             ClientRoll.tryStart(player, input, facts);
         }
-        if (dashPress.waiting()) {
+        if (dashPress.waiting() && ClientForms.lets(player)) {
             Dir dir = DashMath.direction(yaw, input.forwardImpulse, input.leftImpulse);
             Decision decision = decide(player, MobilityMove.DASH, facts);
             if (decision.accepted()) {
@@ -226,6 +227,7 @@ public final class ClientMobility {
         }
         ClientRoll.step(player, input, facts, tuning.dashExitSpeed());
         ClientLunge.step(player, input, tuning.dashExitSpeed());
+        ClientForms.step(player, input);
 
         // 3. The wings, once nothing else wants the key.
         GLIDE.tick(player, FactsReader.read(player), risingEdge, down, pushed());
@@ -235,7 +237,19 @@ public final class ClientMobility {
 
     /** Some push of ours moves the player, and not the keys. */
     private static boolean pushed() {
-        return DASH.active() || ClientRoll.active() || ClientLunge.active();
+        return DASH.active() || ClientRoll.active() || ClientLunge.active() || ClientForms.moves();
+    }
+
+    /** Whatever was pushing the player stops: something else is about to. */
+    public static void halt() {
+        DASH.reset();
+        ClientRoll.halt();
+        ClientLunge.reset();
+    }
+
+    /** The keys do not add their step to a push. */
+    public static void holdStill(Input input) {
+        ClientRoll.holdStill(input);
     }
 
     /**
@@ -467,6 +481,9 @@ public final class ClientMobility {
     private static void perform(LocalPlayer player, MobilityMove move, Dir dir, MobilityFacts facts, Decision decision) {
         MobilityTuning tuning = ServerConfig.tuning();
         MobilityState state = MobilityAttachments.state(player);
+        if (move == MobilityMove.DASH || move == MobilityMove.ROLL) {
+            ClientForms.cut(player);
+        }
         // The server takes it off too; this only keeps the bar from lagging behind the key.
         if (move == MobilityMove.ROLL) {
             Stamina.state(player).spendLightly(decision.staminaCost(), 0, Stamina.tuning(player));

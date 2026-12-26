@@ -25,15 +25,13 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
-/** The lights of the wawi branch that are left in the world: the cut that flies and the sparks of two blades that cross. */
+/** The lights of the wawi branch that are left in the world: the sparks of two blades that cross. */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 final class WawiLights {
     static final int VIOLET = 0x9F78FF;
     static final int LILAC = 0xC4A8FF;
     static final int WHITE = 0xF6F1FF;
 
-    private static final float CUT_HALF_WIDTH = 0.95F;
-    private static final float CUT_FADES_IN = 1.5F;
     private static final int SPARK_TICKS = 9;
     private static final int SPARKS = 18;
     private static final double GRAVITY = 0.035;
@@ -45,18 +43,11 @@ final class WawiLights {
     private static final double PIXEL = 0.9375 / 16;
     private static final double GROUND = 24.016;
 
-    private record Cut(Vec3 from, Vec3 way, double range, double speed, long start) {}
-
     private record Crossing(Vec3 at, Vec3 way, double start) {}
 
-    private static final List<Cut> CUTS = new ArrayList<>();
     private static final List<Crossing> CROSSINGS = new ArrayList<>();
 
     private WawiLights() {
-    }
-
-    static void cut(Vec3 from, Vec3 way, double range, double speed) {
-        CUTS.add(new Cut(from, way.normalize(), range, speed, AnimClock.ticks()));
     }
 
     static void crossing(Vec3 at, Vec3 way) {
@@ -70,7 +61,6 @@ final class WawiLights {
             return;
         }
         long now = AnimClock.ticks();
-        CUTS.removeIf(c -> (now - c.start) * c.speed >= c.range);
         CROSSINGS.removeIf(c -> now - c.start >= SPARK_TICKS);
         for (AbstractClientPlayer player : mc.level.players()) {
             PlayerAnimations.get(player.getId()).filter(p -> p.id().equals(WawiClips.STEEL_CROSS)).map(PlayerAnimations.Playing::clip)
@@ -95,7 +85,6 @@ final class WawiLights {
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        CUTS.clear();
         CROSSINGS.clear();
     }
 
@@ -103,7 +92,7 @@ final class WawiLights {
     public static void onStage(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level == null
-                || CUTS.isEmpty() && CROSSINGS.isEmpty()) {
+                || CROSSINGS.isEmpty()) {
             return;
         }
         double now = AnimClock.ticks() + (double) event.getPartialTick().getGameTimeDeltaPartialTick(false);
@@ -112,19 +101,6 @@ final class WawiLights {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         poses.pushPose();
         poses.translate(-camera.x, -camera.y, -camera.z);
-        for (Cut c : CUTS) {
-            float age = (float) (now - c.start);
-            double flown = age * c.speed;
-            float left = (float) ((c.range - flown) / c.speed);
-            if (left > 0) {
-                Vec3 at = c.from.add(c.way.scale(flown));
-                poses.pushPose();
-                poses.translate(at.x, at.y, at.z);
-                AirCutLook.draw(poses, buffers, c.way, CUT_HALF_WIDTH, (float) flown,
-                        Mth.clamp(0.35F + age / CUT_FADES_IN, 0, 1) * Mth.clamp(left / 2.5F, 0, 1));
-                poses.popPose();
-            }
-        }
         for (Crossing c : CROSSINGS) {
             if (now < c.start) {
                 continue;

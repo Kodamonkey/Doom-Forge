@@ -2,10 +2,12 @@ package dev.doomforge.playtest;
 
 import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.combat.CombatClips;
+import dev.doomforge.combat.server.ServerForms;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.gear.GearItems;
 import dev.doomforge.gear.client.SecondDagger;
 import dev.doomforge.wawi.WawiClips;
+import dev.doomforge.wawi.WindCut;
 import dev.doomforge.wawi.client.WawiBody;
 import java.util.ArrayList;
 import java.util.List;
@@ -124,8 +126,10 @@ final class WawiBodyScenes {
             if (distance > 0) {
                 t.orbit(yaw, down, distance);
             }
-        }).at(0, () -> play(WawiClips.WIND_BLADE)).at(5, () -> WawiBody.airCut(
-                t.player().getEyePosition().add(0, -0.35, 0).add(t.player().getLookAngle().scale(0.8)), t.player().getLookAngle(), 10, 1.25))
+        }).at(0, () -> play(WawiClips.WIND_BLADE)).at(5, () -> t.server(p -> {
+            WindCut.launch(p, new ServerForms.Edge(p.getMainHandItem(), 1, 0, 0, p.level().getGameTime()));
+            return null;
+        }))
                 .shots(t, IntStream.rangeClosed(4, 15).toArray()).at(16, () -> { });
     }
 

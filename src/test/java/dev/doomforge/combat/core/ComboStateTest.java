@@ -350,6 +350,14 @@ class ComboStateTest {
         c.interrupt(111, 6, 1);
         assertEquals(STARTED, c.press(114, 2, OK, T, false));
     }
+    /** What is not a hit of the combo, like a form, waits for what is owed too. */
+    @Test void whoeverAsksIsToldOfTheDebt() {
+        ComboState c = new ComboState();
+        assertFalse(c.owes(100));
+        c.interrupt(100, 6);
+        assertTrue(c.owes(105));
+        assertFalse(c.owes(106));
+    }
     @Test void aBounceOfNoKnownHitCountsFromNow() {
         ComboState c = new ComboState();
         c.interrupt(100, 6, ComboState.NO_PRESS);

@@ -71,6 +71,14 @@ class ArcanistMindTest {
     }
 
     @Test
+    void theSecondEdgeIsNotOneMoreHit() {
+        for (int i = 0; i < 10; i++) {
+            assertEquals(Answer.LANDS, hit(BlowKind.SECOND_EDGE));
+        }
+        assertNotEquals(Dodge.BACK, think(2).dodge());
+    }
+
+    @Test
     void leapsAwayAfterThreeHitsAndOnlyOnce() {
         for (int i = 0; i < 3; i++) hit(BlowKind.COMBO);
         assertEquals(Dodge.BACK, think(2).dodge());

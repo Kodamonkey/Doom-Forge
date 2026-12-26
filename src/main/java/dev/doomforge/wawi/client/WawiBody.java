@@ -7,9 +7,6 @@ import dev.doomforge.wawi.WawiClips;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -60,23 +57,6 @@ public final class WawiBody {
         }
         turned = 0;
         turnStart = AnimClock.ticks();
-    }
-
-    /**
-     * The cut that flies: call it when the wind blade makes contact. It ends sooner against a wall. It is only light: whoever
-     * hurts with it may give a shorter range to end it on somebody.
-     *
-     * @param range blocks it flies
-     * @param speed blocks in a tick
-     */
-    public static void airCut(Vec3 from, Vec3 way, double range, double speed) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null || speed <= 0 || way.lengthSqr() < 1.0E-8) {
-            return;
-        }
-        HitResult wall = mc.level.clip(new ClipContext(from, from.add(way.normalize().scale(range)), ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, mc.player));
-        WawiLights.cut(from, way, wall.getType() == HitResult.Type.MISS ? range : wall.getLocation().distanceTo(from), speed);
     }
 
     /** Minecraft reads where the local player looks once per image, so it is turned at that pace. */

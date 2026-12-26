@@ -28,7 +28,7 @@ import net.neoforged.neoforge.event.EventHooks;
  * Something that flies straight, goes through every living thing in its way striking each one once, and ends at
  * the first wall or when it has gone its range. An aegis or a barrier may turn it back. Never saved.
  */
-abstract class PiercingShot extends Projectile {
+public abstract class PiercingShot extends Projectile {
     private double range;
     private double remainingRange;
     private int remainingLife;
@@ -37,7 +37,7 @@ abstract class PiercingShot extends Projectile {
     /** Where the next sweep starts: the caster's eyes at first, so that nobody at arm's length is skipped. */
     private Vec3 sweptTo;
 
-    PiercingShot(EntityType<? extends PiercingShot> type, Level level) {
+    protected PiercingShot(EntityType<? extends PiercingShot> type, Level level) {
         super(type, level);
     }
 
@@ -48,7 +48,7 @@ abstract class PiercingShot extends Projectile {
      * @param origin    where it is seen to start
      * @param direction a unit vector
      */
-    final void aim(Vec3 swept, Vec3 origin, Vec3 direction, double speed, double range) {
+    protected final void aim(Vec3 swept, Vec3 origin, Vec3 direction, double speed, double range) {
         this.range = range;
         remainingRange = range;
         remainingLife = BoltMath.lifetimeTicks(range, speed);

@@ -1,6 +1,7 @@
 package dev.doomforge.rival;
 
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Toll;
@@ -761,12 +762,20 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         if (!kind.ofCombo() && kind != BlowKind.CRITICAL) {
             return 0;
         }
+        CombatData.Worth worth = CombatAttachments.data(attacker).worth;
+        if (worth != null) {
+            return (int) Math.clamp(level().getGameTime() - worth.since(), 0, 100);
+        }
         return (int) Math.clamp(level().getGameTime() - CombatAttachments.data(attacker).combo.hitStart(), 0, 100);
     }
 
-    /** What the strike that makes this blow takes from a posture; it only says so itself with the new core. */
+    /** What the strike that makes this blow takes from a posture; without the new core, only a form says so itself. */
     @Nullable
     public static Toll toll(ServerPlayer attacker, BlowKind kind) {
+        CombatData.Worth worth = CombatAttachments.data(attacker).worth;
+        if (worth != null) {
+            return worth.toll();
+        }
         ComboState combo = CombatAttachments.data(attacker).combo;
         return ServerConfig.newCore() && kind == BlowKind.of(combo.move()) && combo.spec() != null ? Toll.of(combo) : null;
     }

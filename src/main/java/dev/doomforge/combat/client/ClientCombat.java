@@ -4,11 +4,11 @@ import dev.doomforge.DoomForge;
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.combat.CombatAttachments;
-import dev.doomforge.combat.CombatClips;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatFacts;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.combat.Forms;
 import dev.doomforge.combat.Openings;
 import dev.doomforge.combat.StrikeTargets;
 import dev.doomforge.combat.core.ComboEvent;
@@ -34,6 +34,7 @@ import dev.doomforge.mobility.client.ClientMobility;
 import dev.doomforge.sorcery.client.ClientSorcery;
 import dev.doomforge.sorcery.client.EdgeGlow;
 import dev.doomforge.stamina.Stamina;
+import dev.doomforge.wawi.WawiSounds;
 import java.util.List;
 import java.util.Set;
 import dev.doomforge.murk.MurkHeartBlock;
@@ -111,8 +112,13 @@ public final class ClientCombat {
     }
 
     /** Counts presses and criticals alike. */
-    private static int nextSeq() {
+    static int nextSeq() {
         return ++nextSeq;
+    }
+
+    /** The button that is down has already given something else. */
+    static void forgetHold() {
+        heldSinceHit = false;
     }
 
     /** Before Minecraft reads its keys: the clicks it never gets to see. */
@@ -165,6 +171,8 @@ public final class ClientCombat {
         applyCuts(player, data, now);
         ClientGuard.readButton(mc, player, data, now);
         Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.holdingSpell(), now);
+        ClientForms.tick(player, data, flags, now);
+        pressed = ClientForms.press(player, data, flags, pressed, now);
         if (ServerConfig.newCore()) {
             data.keepPlace(now);
             choose(player, data, flags, tuning, pressed, now);
@@ -191,7 +199,8 @@ public final class ClientCombat {
                     }
                     data.feet.struck(e.move());
                     HitSpec spec = data.combo.hit();
-                    PlayerAnimations.play(player.getId(), CombatClips.of(e.move(), e.hit()), spec.impactTick(),
+                    data.shownStrike = Forms.strikeClip(player, data, e.move(), e.hit());
+                    PlayerAnimations.play(player.getId(), data.shownStrike, spec.impactTick(),
                             spec.durationTicks());
                     if (e.move() == Move.DASH && mc.options.keyUp.isDown()) {
                         ClientMobility.lunge(player, data.combo.spec().push());
@@ -203,6 +212,9 @@ public final class ClientCombat {
                     }
                 }
                 case IMPACT -> {
+                    if (Forms.doubled(player, data, e.move())) {
+                        data.second.follow(now, e.hit(), data.combo.hit());
+                    }
                     if (ServerConfig.newCore()) {
                         touch(player, data, tuning);
                         ClientSorcery.edgeLands(player);
@@ -212,7 +224,8 @@ public final class ClientCombat {
                 }
                 case ACTIVE -> touch(player, data, tuning);
                 case CANCELLED -> {
-                    PlayerAnimations.stop(player.getId(), CombatClips.of(e.move(), e.hit()));
+                    PlayerAnimations.stop(player.getId(), data.shownStrike);
+                    data.second.cancel();
                     ClientMobility.stopLunge();
                     EdgeGlow.noGlint();
                 }
@@ -221,6 +234,7 @@ public final class ClientCombat {
                 }
             }
         }
+        data.second.due(now).forEach(echo -> WawiSounds.play(player, WawiSounds.ECHO));
         if (CombatSounds.whistles(data.combo, now)) {
             slash(player, data.combo.move().likeHit(data.combo.hitIndex()), data);
         }
@@ -228,13 +242,16 @@ public final class ClientCombat {
             EdgeGlow.glint(now);
         }
         ClientGuard.update(player, data, now);
-        if (data.combo.active() || data.guard.stance()) {
+        if (data.striking() || data.guard.stance()) {
             data.feet.fought(now);
         }
     }
 
     private static void applyCuts(LocalPlayer player, CombatData data, long now) {
         WeaponKind kind = CombatWeapons.kind(player.getMainHandItem());
+        if (data.cutsForm(ClientSorcery.castCount(), kind)) {
+            ClientForms.stop(player, data, now);
+        }
         if (ServerConfig.newCore()) {
             data.applyCuts(now, ClientSorcery.castCount(), kind, CombatWeapons.moves(player).spellGrace());
         } else {
@@ -341,7 +358,9 @@ public final class ClientCombat {
     public static void onRejected(ComboRejectedPayload payload) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
-            CombatAttachments.data(player).combo.cancelSeq(payload.seq());
+            CombatData data = CombatAttachments.data(player);
+            data.combo.cancelSeq(payload.seq());
+            ClientForms.refused(player, data, payload.seq());
         }
     }
 
@@ -352,6 +371,7 @@ public final class ClientCombat {
         attackWasDown = false;
         heldSinceHit = false;
         ClientGuard.forget();
+        ClientForms.forget();
         ClientPlunge.forget();
     }
 }
