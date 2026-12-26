@@ -6,13 +6,14 @@ import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.combat.core.wawi.CounterStep;
 import dev.doomforge.combat.core.wawi.Form;
 import dev.doomforge.combat.core.wawi.FormChoice;
+import dev.doomforge.combat.core.wawi.FormRules;
 import dev.doomforge.combat.core.wawi.FormSpec;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.LowBody;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.core.Vec;
 import dev.doomforge.wawi.WawiClips;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -21,7 +22,9 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -29,9 +32,6 @@ import net.minecraft.world.phys.Vec3;
 
 /** What the forms of the wawi branch need from the world. The same on both sides. */
 public final class Forms {
-    /** With any of these there is no form, and the one in progress ends. */
-    private static final Set<ComboFlag> STOPS = EnumSet.of(ComboFlag.NO_WEAPON, ComboFlag.BAD_STATE, ComboFlag.USING_ITEM,
-            ComboFlag.HOLDING_SPELL, ComboFlag.LOCKED);
     /** How far the enemy of the farthest form that needs one is looked for, and the width of the look in degrees. */
     private static final double LOOKS = 4;
     private static final double WIDTH = 90;
@@ -44,8 +44,9 @@ public final class Forms {
     private Forms() {
     }
 
+    /** {@link FormRules#stops}. */
     public static boolean stops(Set<ComboFlag> flags) {
-        return flags.stream().anyMatch(STOPS::contains);
+        return FormRules.stops(flags, ServerConfig.combatEnabled());
     }
 
     /** Empty for whoever has learnt none, and then nothing here is ever asked again. */
@@ -77,6 +78,14 @@ public final class Forms {
             facts.defendedAt = away(player, by);
         }
         return facts;
+    }
+
+    /**
+     * Somebody who fights, for all that the client can tell: it does not know against whom. The server takes it for true
+     * when it judges which form came out, and nobody is hurt for it.
+     */
+    public static boolean looksLikeRival(LivingEntity e) {
+        return e instanceof Enemy || e instanceof Player other && !other.isSpectator() || e instanceof Mob mob && mob.isAggressive();
     }
 
     /** Whom a strike of this reach would reach first, or null. */

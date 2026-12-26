@@ -115,7 +115,7 @@ final class Trophies {
         DamageSource source = CombatDamage.shockwave(player.serverLevel(), player);
         float amount = EnchantmentHelper.modifyDamage(player.serverLevel(), weapon, one, source, damage);
         if (amount > 0 && Blows.ask(player, one, BlowKind.COMBO) == BlowResult.LANDS) {
-            StrikeExecutor.wound(player, one, source, amount, WAVE_KNOCKBACK, centre.x - one.getX(), centre.z - one.getZ(), 0);
+            StrikeExecutor.wound(player, one, source, amount, WAVE_KNOCKBACK, centre.x - one.getX(), centre.z - one.getZ(), 0, true);
         }
     }
 }

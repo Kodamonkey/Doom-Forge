@@ -3,6 +3,7 @@ package dev.doomforge.sorcery.client;
 import dev.doomforge.DoomForge;
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.client.ClientForms;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.CutMatrix.Action;
 import dev.doomforge.config.ServerConfig;
@@ -159,6 +160,10 @@ public final class ClientSorcery {
             if (held != null) {
                 heldTicks++;
             }
+            return;
+        }
+        if (player != null && ClientForms.crosses(player)) {
+            covered = held != null; // By a form, as by any strike: only a bolt gets this far, and it does not grow.
             return;
         }
         // Every key is read every tick, so that no click waits for the next one.

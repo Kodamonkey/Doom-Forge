@@ -44,10 +44,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -307,7 +304,7 @@ public final class ClientCombat {
 
     /** As far as the client knows. */
     public static boolean isRival(LivingEntity e) {
-        return e instanceof Enemy || e instanceof Player other && !other.isSpectator() || e instanceof Mob mob && mob.isAggressive();
+        return Forms.looksLikeRival(e);
     }
 
     private static void slash(LocalPlayer player, int hit, CombatData data) {

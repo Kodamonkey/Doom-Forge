@@ -76,7 +76,7 @@ public final class ClientForms {
                 continue; // The cut of air is felt where it flies.
             }
             if (spec.crossing() > 0) {
-                player.setDeltaMovement(0, Math.min(0, player.getDeltaMovement().y), 0);
+                brake(player);
             }
             boolean small = step.contact() < spec.contacts().size() - 1;
             for (LivingEntity one : Forms.reached(player, spec, Forms.living(player.level(), data.formFoe), ClientCombat::isRival)) {
@@ -170,6 +170,11 @@ public final class ClientForms {
         return !run.active() || run.canCut(AnimClock.ticks());
     }
 
+    /** Whether the player goes through an enemy, which no spell cuts: one asked for meanwhile waits for the blow. */
+    public static boolean crosses(LocalPlayer player) {
+        return CombatAttachments.data(player).form.crosses(AnimClock.ticks());
+    }
+
     /** Something that a form {@link #lets} begins in its place. */
     public static void cut(LocalPlayer player) {
         stop(player, CombatAttachments.data(player), AnimClock.ticks());
@@ -177,9 +182,16 @@ public final class ClientForms {
 
     static void stop(LocalPlayer player, CombatData data, long now) {
         if (data.form.active()) {
+            if (data.form.crosses(now)) {
+                brake(player); // Or they would slide on at the speed of the crossing.
+            }
             PlayerAnimations.stop(player.getId(), Forms.clip(data.form.form()));
             data.cutForm(now);
         }
+    }
+
+    private static void brake(LocalPlayer player) {
+        player.setDeltaMovement(0, Math.min(0, player.getDeltaMovement().y), 0);
     }
 
     /** The server did not let this form begin, or has cut it. */
@@ -226,7 +238,7 @@ public final class ClientForms {
         LivingEntity foe = Forms.living(player.level(), data.formFoe);
         Vec3 here = player.position();
         if (foe == null || foe.position().distanceTo(from) > LOST) {
-            player.setDeltaMovement(0, Math.min(0, player.getDeltaMovement().y), 0);
+            brake(player);
             return;
         }
         Vec at = Forms.landing(player, from, foe).at();

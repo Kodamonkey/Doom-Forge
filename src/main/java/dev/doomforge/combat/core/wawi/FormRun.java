@@ -56,6 +56,9 @@ public final class FormRun {
     /** Nothing hurts the player on this tick. */
     public boolean untouchable(long now) { return active && now - start < FormSpec.of(form).crossing(); }
 
+    /** The player is going through the enemy, or on the very tick of the blow at the end of it. */
+    public boolean crosses(long now) { return active && FormSpec.of(form).crossing() > 0 && now - start <= FormSpec.of(form).crossing(); }
+
     /**
      * Whether a dash, or a new press of the guard, may cut it on this tick: always but on the very tick of a cut, and
      * while the player goes through the enemy.

@@ -88,13 +88,13 @@ final class WawiScenes {
     }
 
     /** One that takes a lot and wears nothing. */
-    private Mob husk(double ahead, double left) {
+    Mob husk(double ahead, double left) {
         Mob mob = t.spawn(EntityType.HUSK, ahead, left, false);
         on(p -> stout(mob));
         return mob;
     }
 
-    private static void stout(LivingEntity one) {
+    static void stout(LivingEntity one) {
         one.getAttribute(Attributes.MAX_HEALTH).setBaseValue(WHOLE);
         one.getAttribute(Attributes.ARMOR).setBaseValue(0);
         one.setHealth(WHOLE);
@@ -117,7 +117,7 @@ final class WawiScenes {
         return t.server(p -> (WHOLE - one.getHealth()) / (float) p.getAttributeValue(Attributes.ATTACK_DAMAGE));
     }
 
-    private void lost(String what, LivingEntity one, float share) {
+    void lost(String what, LivingEntity one, float share) {
         float got = lost(one);
         t.check(what, Math.abs(got - share) < 0.02F, got);
     }

@@ -33,6 +33,8 @@ Si no tienes ninguna que valga, el clic hace lo de hoy. Sin estamina suficiente 
 
 - Los topes de daño y las defensas de cada enemigo valen como para cualquier golpe. Lo que no hiere al resto tampoco lo hieren estas formas.
 - Ninguna forma toca a otro jugador si el PvP está apagado.
+- Mientras Contrafilo atraviesa, ningún hechizo lo corta: el que se pide espera al golpe y sale después. Si se cambia de arma a medio camino, la forma acaba y el jugador se queda donde está.
+- Un corte que no empuja (los pequeños de la Tormenta y los de la segunda daga) tampoco empuja con el encantamiento Empuje.
 - Cliente y servidor deciden con la misma regla de `core` (`FormChoice`); el servidor comprueba arma, habilidad, estamina, distancia y tiempo.
 - Funciona igual con `combat.newCore` puesto o quitado.
 

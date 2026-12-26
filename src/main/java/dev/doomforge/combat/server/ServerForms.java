@@ -17,6 +17,7 @@ import dev.doomforge.combat.core.StrikeMath;
 import dev.doomforge.combat.core.Toll;
 import dev.doomforge.combat.core.wawi.Form;
 import dev.doomforge.combat.core.wawi.FormChoice;
+import dev.doomforge.combat.core.wawi.FormRules;
 import dev.doomforge.combat.core.wawi.FormRun;
 import dev.doomforge.combat.core.wawi.FormSpec;
 import dev.doomforge.combat.core.wawi.SecondEdge;
@@ -73,10 +74,11 @@ public final class ServerForms {
     /**
      * One cut that lands now.
      *
-     * @param index   which one of its form or of its chain, from 0
-     * @param share   of the damage of the weapon
-     * @param since   when what it belongs to began
-     * @param bounces a guard throws it back
+     * @param index     which one of its form or of its chain, from 0
+     * @param share     of the damage of the weapon
+     * @param knockback before enchantments; with none, they add nothing either
+     * @param since     when what it belongs to began
+     * @param bounces   a guard throws it back
      */
     private record Cut(BlowKind kind, int index, float share, float knockback, @Nullable Toll toll, long since, boolean bounces) {}
 
@@ -114,14 +116,14 @@ public final class ServerForms {
         CombatData.Asked asked = data.asked;
         Set<ComboFlag> flags = CombatFacts.read(player, ServerCombat.holdingSpell(player, now), now);
         ComboTuning tuning = CombatWeapons.tuning(player);
-        boolean waits = data.striking() || data.combo.owes(now) || flags.contains(ComboFlag.DASHING);
+        boolean waits = FormRules.waits(data.form, data.combo, flags, now);
         if (waits && !Forms.stops(flags) && now - asked.at() < tuning.serverSlackTicks() + 1) {
             return;
         }
         data.asked = null;
         FormChoice.Facts facts = Forms.facts(player, data, Forms.known(player), asked.covered(),
                 data.streak.charged(ServerGuard.critical(player)), Stamina.state(player).amount() + Stamina.late(), SLACK,
-                e -> Blows.isRival(player, e), now);
+                e -> Blows.isRival(player, e) || Forms.looksLikeRival(e), now);
         if (Double.isInfinite(facts.foeAt)) {
             // A client does not know who may not be harmed: it saw somebody there, and its form comes out, on nobody.
             for (Player near : player.level().getEntitiesOfClass(Player.class, player.getBoundingBox().inflate(LOOKS_FOR_PLAYERS),
@@ -172,6 +174,18 @@ public final class ServerForms {
         }
         if (data.asked != null) {
             answer(player, data, now);
+        }
+    }
+
+    /**
+     * A spell has gone out, or another kind of weapon is in the hand. The player's own side lets no spell out before the
+     * blow of a crossing, so one heard of during it came after that.
+     */
+    static void cutBy(ServerPlayer player, CombatData data, boolean disarmed) {
+        if (!disarmed && data.form.crosses(player.level().getGameTime())) {
+            cutShort(player);
+        } else {
+            stop(player, data);
         }
     }
 
@@ -342,7 +356,7 @@ public final class ServerForms {
         if (answer != BlowResult.LANDS) {
             return -1;
         }
-        return StrikeExecutor.wound(player, target, source, amount, cut.knockback, fromX, fromZ, 0);
+        return StrikeExecutor.wound(player, target, source, amount, cut.knockback, fromX, fromZ, 0, cut.knockback > 0);
     }
 
     /** Whoever is asked meanwhile can read what the cut is worth. */

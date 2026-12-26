@@ -209,7 +209,7 @@ public final class ServerPlunge {
                 continue;
             }
             float taken = StrikeExecutor.wound(player, target, source, amount, tuning.knockback(),
-                    player.getX() - target.getX(), player.getZ() - target.getZ(), tuning.staggerTicks());
+                    player.getX() - target.getX(), player.getZ() - target.getZ(), tuning.staggerTicks(), true);
             if (taken < 0) {
                 continue;
             }

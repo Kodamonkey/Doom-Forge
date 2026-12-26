@@ -276,7 +276,7 @@ public final class ServerCombat {
 
     static void applyCuts(ServerPlayer player, CombatData data) {
         if (data.cutsForm(SorceryAttachments.state(player).castCount(), CombatWeapons.kind(player.getMainHandItem()))) {
-            ServerForms.stop(player, data);
+            ServerForms.cutBy(player, data, CombatWeapons.kind(player.getMainHandItem()) != data.seenKind);
         }
         if (ServerConfig.newCore()) {
             data.applyCuts(player.level().getGameTime(), SorceryAttachments.state(player).castCount(),

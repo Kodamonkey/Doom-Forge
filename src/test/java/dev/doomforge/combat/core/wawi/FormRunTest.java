@@ -95,6 +95,21 @@ class FormRunTest {
         assertFalse(run.untouchable(T), "nobody else has that");
     }
 
+    /** What would cut it from outside, a spell, is held back up to its blow, that tick included. */
+    @Test
+    void knowsWhetherItIsStillCrossing() {
+        assertFalse(run.crosses(T));
+        run.start(T + 1, Form.COUNTER_EDGE, 7);
+        assertTrue(run.crosses(T), "the server begins it one tick later");
+        assertTrue(run.crosses(T + 1));
+        assertTrue(run.crosses(T + 5));
+        assertFalse(run.crosses(T + 6));
+        run.stop();
+        assertFalse(run.crosses(T + 2));
+        run.start(T, Form.STEEL_CROSS, 8);
+        assertFalse(run.crosses(T), "the others go through nobody");
+    }
+
     @Test
     void aBlowThatStopsThePlayerStopsItAtAnyMoment() {
         run.start(T, Form.COUNTER_EDGE, 7);
