@@ -21,13 +21,13 @@ class AbilityTreeTest {
     }
 
     @Test
-    void theWholeTreeCostsTheThirtySixEmbersThereAre() {
+    void threeEmbersAreLeftOverAfterTheWholeTree() {
         assertEquals(36, AbilityTree.cost(List.of(Ability.values())));
         int all = 0;
         for (EmberSource s : EmberSource.values()) {
             all += s.embers() * s.times();
         }
-        assertEquals(36, all);
+        assertEquals(39, all);
     }
 
     @Test
@@ -114,7 +114,7 @@ class AbilityTreeTest {
         for (Ability a : Ability.values()) {
             assertEquals(Purchase.OK, state.learn(a), a.name());
         }
-        assertEquals(0, state.embers());
+        assertEquals(3, state.embers());
         assertFalse(state.doorOpen());
     }
 }

@@ -36,13 +36,13 @@ class ProgressStateTest {
         ProgressState s = new ProgressState(earned, List.of(Ability.values()).subList(0, 17), List.of(Seal.values()), 3);
         assertEquals(3, s.embers());
         assertFalse(s.knows(Ability.DOUBLE_EDGE));
-        assertEquals(6, s.award(EmberSource.VHAL));
+        assertEquals(9, s.award(EmberSource.VHAL));
         assertEquals(0, s.award(EmberSource.VHAL));
-        assertEquals(9, s.embers());
+        assertEquals(12, s.embers());
         for (Ability a : List.of(Ability.values()).subList(17, 22)) {
             assertEquals(Purchase.OK, s.learn(a), a.name());
         }
-        assertEquals(0, s.embers());
+        assertEquals(3, s.embers());
     }
 
     @Test

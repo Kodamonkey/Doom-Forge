@@ -222,10 +222,10 @@ final class WawiTreeScenes {
             t.check("none before", forge.embersLeft() == 0, forge.embersLeft());
             return null;
         })).at(246, () -> {
-            t.check("six for who struck him down", forge.embersLeft() == 6, forge.embersLeft());
-            t.check("and six for who was beside", t.server(p -> ProgressAttachments.of(other[0]).state().embers()) == 6,
+            t.check("nine for who struck him down", forge.embersLeft() == 9, forge.embersLeft());
+            t.check("and nine for who was beside", t.server(p -> ProgressAttachments.of(other[0]).state().embers()) == 9,
                     t.server(p -> ProgressAttachments.of(other[0]).state().embers()));
-            t.check("the client knows", ProgressAttachments.of(t.player()).state().embers() == 6, "");
+            t.check("the client knows", ProgressAttachments.of(t.player()).state().embers() == 9, "");
         }).shots(t, 256, 280).at(284, () -> t.server(p -> {
             other[0].serverLevel().removePlayerImmediately(other[0], Entity.RemovalReason.DISCARDED);
             MurkWorld.reset(p.server);
@@ -258,9 +258,9 @@ final class WawiTreeScenes {
         }).at(2, t::leaveAndComeBack).at(20, () -> {
             t.check("nothing learnt is lost", old.stream().allMatch(forge::knows), "");
             t.check("nothing new is learnt", BRANCH.stream().noneMatch(forge::knows), "");
-            t.check("and the six of Vhal are there", forge.embersLeft() == 9, forge.embersLeft());
+            t.check("and the nine of Vhal are there", forge.embersLeft() == 12, forge.embersLeft());
         }).shots(t, 30).at(32, () -> t.tap(ProgressKeys.TREE)).shots(t, 44).at(46, forge::close)
                 .at(48, t::leaveAndComeBack).at(66, () -> t.check("given once, however many times they join",
-                        forge.embersLeft() == 9, forge.embersLeft()));
+                        forge.embersLeft() == 12, forge.embersLeft()));
     }
 }
