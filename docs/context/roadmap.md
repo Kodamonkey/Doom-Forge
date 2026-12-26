@@ -46,7 +46,7 @@ Peleas estilo souls: mobs difíciles, rápidos e inteligentes que se superan por
 
 Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
 
-**Lo que sigue en la saga:** terminar la Arena A (`docs/superpowers/plans/2026-12-25-saga-arena-a.md`) y que el dueño la juegue. **Nada de la historia se construye antes de ese juicio.** También espera su sí el cambio de D-049 (hoja de ruta de la saga, sección 6, pregunta 1).
+**Lo que sigue en la saga:** terminar la Arena A (`docs/superpowers/plans/2026-12-25-saga-arena-a.md`) y que el dueño la juegue. **Nada de la historia se construye antes de ese juicio.**
 
 **Lo que sigue en la primera versión:** que el dueño juegue `docs/context/pruebas-primera-version.md` y diga qué cambiar. Todas las ramas están juntas en `main` y subidas a GitHub desde el 2026-12-25; las ramas viejas se borraron.
 

@@ -72,16 +72,14 @@ Cada escena lleva **un sistema** (`core cuerpo altura sombra poder enemigos jefe
 
 | Momento | Corre |
 |---|---|
-| Cada tarea | `build`, sus escenas, las de su sistema y las **40 de base** |
-| Al unir a `saga` | Lo anterior, comprobaciones de `AGENTS.md` y `runServer`, salvo si solo toca `core` |
+| Mientras se construye | `build`, sus escenas y las de su sistema |
+| **Cada tarea, al unirla a `saga`** | **La partida completa,** en dos juegos, y todas las láminas miradas; comprobaciones de `AGENTS.md`; `runServer`, salvo si solo toca `core`. Sin eso no está terminada |
 | Toca red, posturas o amigos | Las `pair`, con 1, 2 y 4 ticks de retraso |
 | Toca golpes, vida o postura | 2000 duelos por estilo y rival |
 | Toca guardado | Todos los mundos de muestra |
-| **Cierre de entrega** | **La partida completa,** en dos juegos, y todas las láminas miradas |
+| Cierre de entrega | Todo lo anterior junto |
 
-**Las 40 de base** se eligen en 1.03: cuatro de combo, cuatro de guardia, cuatro de movimiento, cuatro de hechizos, dos por cada rival y guardián, Vhal, fragua, árbol, Bruma, lápida, mapa y las dos ruinas; el resto, las que más han fallado. Lista fija, en el código.
-
-**Esto cambia tu regla D-049.** Mientras no digas que sí, la partida completa corre también en cada unión a `saga`.
+**Regla D-049, confirmada por el dueño el 2026-12-25:** la partida completa corre en cada cambio, no solo al cerrar la entrega. Las etiquetas sirven para repetir rápido mientras se construye; nunca la sustituyen.
 
 ### Cierre de una entrega
 
@@ -114,7 +112,7 @@ Tiene plan propio: `docs/superpowers/plans/2026-12-25-saga-arena-a.md` (siete ta
 Un jugador simulado, con los seis estilos del núcleo, contra el Caballero. Mide 1, 2, 8, 15 y 18 con el interruptor quitado. *Clases:* en pruebas, `combat.core.sim`: `PlayerSim`, `Style`, `DuelReport`. *Contrato:* un rival entra dando solo su mente y sus golpes. *Núcleo:* con lo nuevo apagado repite los resultados de `Duel`. *Robot:* `measure-*`. *Riesgo:* `Duel` frena al jugador al golpear y el juego no; corregirlo cambia la referencia: se anotan las dos. **Sin sus seis estilos en meta no se te entrega la Arena.**
 
 **1.03 Etiquetas** · P · S
-`Scene.tags(...)`, `-Ptags=` y las 40 de base. *Prueba:* ninguna escena sin sistema y capítulo; `-Pscenes` sigue igual. *Riesgo:* cerca de 340 escenas que etiquetar; se hace por archivo.
+`Scene.tags(...)` y `-Ptags=`. *Prueba:* ninguna escena sin sistema y capítulo; `-Pscenes` sigue igual. *Riesgo:* cerca de 340 escenas que etiquetar; se hace por archivo.
 
 **1.04 `runPlaytestPair`** · P · M · espera 1.03
 Un juego abre su mundo en red local y otro entra por `localhost`, con retraso en los dos sentidos. *Clases:* en `src/playtest`, `Pair`, `DelayedPipe`. *Contrato:* `t.other()` mueve al segundo jugador; `t.delay(ticks)`. *Robot:* `pair-join`, `pair-delay`, `pair-float`: flotar 80 ticks expulsa, y así se sabe que la prueba ve el fallo. *Riesgo:* que el segundo no pueda entrar sin cuenta. Es lo primero que se prueba; si falla, un servidor dedicado de prueba, y ese EULA lo aceptas tú.
@@ -329,11 +327,11 @@ Espada en el muro, Humo, fragua, puente, tejado, Vigilia, camino. *Clases:* `sto
 
 ## 6. Lo que decides tú
 
-Si no dices nada, vale mi elección, salvo la 1, que espera tu sí.
+Si no dices nada, vale mi elección. La 1 ya la contestaste.
 
 | # | Pregunta | Elijo | Hace falta antes de |
 |---|---|---|---|
-| 1 | ¿La partida completa del robot, solo al cerrar cada entrega? Cambia D-049 | Sí | 1.03 |
+| 1 | ¿La partida completa del robot, solo al cerrar cada entrega? | **Contestada: no, en cada cambio** | – |
 | 2 | ¿Sigue la saga tras la Arena? | Lo dicen tus manos | Tanda 2 |
 | 3 | Cambian reglas tuyas o ya vistas: Mayús en pelea rueda y no agacha; el parry va antes que el dash; menos castigo por fallarlo; el crítico tras parry quita menos postura; cargar la Descarga no corta el golpe; golpe de aire o picada, no ambos | Sí, si la Arena gusta | 1.32 |
 | 4 | ¿Sigilo en todo el mundo, con un clic para un enemigo común? | Sí, con interruptor | ALTO 3 |

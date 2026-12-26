@@ -892,4 +892,4 @@ El dueño pidió historia, misiones, aliados, parkour, duelos de espada, sigilo,
 - La mano izquierda (poción, escudo) sigue ganando al clic derecho, como hoy.
 - **El diseño completo está cerrado** (2026-12-25): portada en `docs/superpowers/specs/saga/README.md` y orden de obra en `docs/superpowers/plans/2026-12-25-saga-hoja-de-ruta.md`. Tres críticos hallaron 78 fallos y se corrigieron antes de guardarlo.
 - **Siete entregas** (E1 a E7), cada una jugable sola. Los números de las partes son cálculo: se confirman al construir.
-- **Falta el sí del dueño** para cambiar D-049 y correr la partida completa solo al cerrar cada entrega. Hasta entonces D-049 rige como está.
+- **D-049 sigue igual** (dueño, 2026-12-25). Se le propuso correr la partida completa solo al cerrar cada entrega y contestó: "No, en cada cambio". Ninguna tarea se da por terminada sin ella.

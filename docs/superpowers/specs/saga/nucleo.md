@@ -353,7 +353,7 @@ Cada medida, secuencia y arma se exige desde la entrega en que entra lo que mide
 | 20 | `runServer` | – | `Done (` | Igual |
 | 21 | Bucles de la sección 9, cada arma | T | – | Un gesto suelto ≤ 20 % sobre el compás |
 
-**Cuánto corre el robot.** Cada escena lleva etiqueta de sistema y de capítulo. Por tarea, las del sistema tocado y **40 de base**; la partida completa, al cerrar cada entrega.
+**Cuánto corre el robot.** Cada escena lleva etiqueta de sistema y de capítulo. Mientras se construye, las del sistema tocado; **la partida completa, en cada cambio** (D-049).
 
 **Duelos contra el Caballero, armadura de hierro; espada salvo donde se diga.** Los juega el simulador único del paso 0; hoy `Duel` frena al jugador al 60 % al golpear, cosa que el juego no hace.
 
@@ -451,4 +451,4 @@ El interruptor pasa a encendido al cerrar E1. **Nunca se recortan** el 2, el 4 n
 
 **Reglas de obra:** sin mixins. Las listas que viajan por red o se guardan solo crecen al final. Todo golpe nuevo salta la inmunidad de Minecraft, como los de hoy.
 
-**Para registrar con el dueño.** Cambia D-049 (la partida completa corre al cerrar entrega, no en cada cambio), D-057 (cargar ya no corta el golpe; golpear ya no exige soltar la Descarga), el orden de defensas de D-063, las esperas de 20 y 10 ticks del parry, los 12 ticks fijos de la picada, la picada tras golpes de aire (hoy se puede), los 30 de postura del crítico tras un parry, el segundo tajo del Caballero, que Mayús en pelea ruede en vez de agachar.
+**Para registrar con el dueño.** Cambia D-057 (cargar ya no corta el golpe; golpear ya no exige soltar la Descarga), el orden de defensas de D-063, las esperas de 20 y 10 ticks del parry, los 12 ticks fijos de la picada, la picada tras golpes de aire (hoy se puede), los 30 de postura del crítico tras un parry, el segundo tajo del Caballero, que Mayús en pelea ruede en vez de agachar.

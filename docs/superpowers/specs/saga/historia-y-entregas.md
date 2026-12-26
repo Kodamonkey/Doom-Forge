@@ -412,7 +412,7 @@ Si no dices nada, vale mi elección.
 3. **¿Cálamo te olvida para siempre?** *Elijo: sí.*
 4. **¿Zarza puede morir de verdad?** *Elijo: sí.*
 5. **¿Sigilo en todo el mundo, matando a un común de un clic?** *Elijo: sí,* con interruptor de servidor. La noche será algo más fácil.
-6. **¿La partida completa del robot, solo al cerrar cada entrega?** Cambia tu regla D-049, que hoy la pide en cada cambio. *Elijo: sí,* pero esto necesita tu visto bueno.
+6. **¿La partida completa del robot, solo al cerrar cada entrega?** *Contestada: no.* Corre en cada cambio, como pide D-049.
 
 ## Riesgos
 
