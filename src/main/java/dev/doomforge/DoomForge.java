@@ -17,6 +17,7 @@ import dev.doomforge.gear.GearItems;
 import dev.doomforge.gear.GearMaterials;
 import dev.doomforge.gear.GearTab;
 import dev.doomforge.gear.VesperiteArmorItem;
+import dev.doomforge.mobility.LowBody;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityTicker;
 import dev.doomforge.mobility.net.MobilityNetwork;
@@ -89,6 +90,7 @@ public class DoomForge {
 
         NeoForge.EVENT_BUS.addListener(DebugCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(LowBody::onSize);
         NeoForge.EVENT_BUS.addListener(SorceryTicker::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(Stamina::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(ServerCombat::onPlayerTick);

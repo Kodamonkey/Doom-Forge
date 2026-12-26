@@ -6,6 +6,7 @@ import dev.doomforge.anim.core.Leg;
 import dev.doomforge.anim.core.Motion;
 import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.client.PosesBlows;
+import dev.doomforge.foe.client.StruckPause;
 import dev.doomforge.rival.Rival;
 import dev.doomforge.rival.core.BodyPose;
 import dev.doomforge.rival.core.Stance;
@@ -103,9 +104,11 @@ public abstract class RivalModel<T extends Rival> extends HierarchicalModel<T> i
     @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float age, float netHeadYaw, float headPitch) {
         joints.forEach(ModelPart::resetPose);
-        float partial = age - entity.tickCount;
+        float onTime = age - entity.tickCount;
+        float partial = StruckPause.partial(entity, onTime);
+        int behind = Mth.ceil(Math.max(0, -partial));
         Stance stance = entity.stance();
-        BodyPose pose = entity.body.towards(standing(entity, stance), entity.tickCount, partial);
+        BodyPose pose = entity.body.towards(standing(entity, stance), entity.tickCount - behind, partial + behind);
         FoeMove move = FoeMove.of(entity);
         float busy = stance == Stance.STEP || stance == Stance.BROKEN ? 1 : 0;
         if (move != null && move.staggered()) {
@@ -120,7 +123,7 @@ public abstract class RivalModel<T extends Rival> extends HierarchicalModel<T> i
             busy = Math.min(1, Math.max(raised, struck));
             pose = BodyPose.lerp(BodyPose.lerp(pose, strike.raised(), raised), strike.struck(), struck);
         }
-        pose = entity.body.settle(pose, move, age);
+        pose = entity.body.settle(pose, move, age - (onTime - partial));
         apply(entity, pose, limbSwing, limbSwingAmount, age, busy, netHeadYaw, headPitch);
     }
 

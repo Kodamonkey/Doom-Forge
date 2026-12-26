@@ -70,6 +70,21 @@ public final class ThreatArcs {
         }
     }
 
+    /** Somebody is about to strike this player, in sight or not. */
+    public static boolean warned() {
+        for (Threat threat : THREATS) {
+            if (striking(threat, 1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean striking(Threat threat, float partialTick) {
+        StrikePhase phase = threat.move.phase(threat.by, partialTick);
+        return !threat.by.isRemoved() && (phase == StrikePhase.WINDUP || phase == StrikePhase.ACTIVE);
+    }
+
     /** How many are drawn now, for the tests. */
     public static int shown() {
         int count = 0;
@@ -83,8 +98,7 @@ public final class ThreatArcs {
 
     /** About to strike, and out of sight. */
     private static boolean hidden(Threat threat, float partialTick) {
-        StrikePhase phase = threat.move.phase(threat.by, partialTick);
-        if (threat.by.isRemoved() || phase != StrikePhase.WINDUP && phase != StrikePhase.ACTIVE) {
+        if (!striking(threat, partialTick)) {
             return false;
         }
         Minecraft mc = Minecraft.getInstance();

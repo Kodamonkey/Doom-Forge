@@ -126,7 +126,7 @@ public final class VhalBlows {
     private static Blow over(Blow blow) {
         BlowShape s = blow.shape();
         return s.kind() != BlowShape.Kind.CONE ? blow
-                : blow.shape(new BlowShape(s.kind(), s.reach() + blow.advance(), s.spread(), s.height())).advance(0);
+                : blow.shape(s.withReach(s.reach() + blow.advance())).advance(0);
     }
 
     /** What the shock along the floor does to those it catches. It is jumped, or crossed with a dash. */
@@ -143,7 +143,7 @@ public final class VhalBlows {
     /** The same cut again, by his shadow, whose arms are never longer than the blade. */
     public Blow echo(Blow last) {
         BlowShape s = last.shape();
-        return new Blow(last.id(), ECHO_TICKS, 1, 10, 6, new BlowShape(s.kind(), Math.min(CUT, s.reach()), s.spread(), s.height()), 0, last.lunge(), BlowPower.NORMAL, true, true,
+        return new Blow(last.id(), ECHO_TICKS, 1, 10, 6, s.withReach(Math.min(CUT, s.reach())), 0, last.lunge(), BlowPower.NORMAL, true, true,
                 true, last.damage(), 1);
     }
 

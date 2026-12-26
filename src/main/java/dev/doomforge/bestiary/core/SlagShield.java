@@ -20,7 +20,7 @@ public final class SlagShield {
         if (open || angle > COVERS) return BlowResult.LANDS;
         return switch (kind) {
             case CRITICAL, PLUNGE, CONVERGENCE -> BlowResult.LANDS;
-            case COMBO, REPULSION, BOLT, CHARGED_BOLT, ARCANE_CUT -> BlowResult.BLOCKED;
+            case COMBO, DASH_HIT, ROLL_HIT, REPULSION, BOLT, CHARGED_BOLT, ARCANE_CUT -> BlowResult.BLOCKED;
         };
     }
 

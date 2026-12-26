@@ -6,14 +6,18 @@ import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatClips;
 import dev.doomforge.combat.CombatData;
+import dev.doomforge.combat.CombatFacts;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.GuardPose;
 import dev.doomforge.combat.core.ComboFlag;
+import dev.doomforge.combat.core.CutMatrix.Action;
 import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.GuardTuning;
 import dev.doomforge.combat.net.GuardOutcomePayload;
 import dev.doomforge.combat.net.GuardPayload;
 import dev.doomforge.config.GuardConfig;
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.sorcery.client.ClientSorcery;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
@@ -76,8 +80,7 @@ public final class ClientGuard {
         HitResult hit = mc.hitResult;
         if (hit instanceof EntityHitResult entityHit) {
             return entityHit.getEntity() instanceof LivingEntity living && !(living instanceof ArmorStand)
-                    && (living instanceof Enemy || living instanceof Player
-                            || living instanceof Mob mob && mob.isAggressive());
+                    && ClientCombat.isRival(living);
         }
         return !(hit instanceof BlockHitResult blockHit) || hit.getType() != HitResult.Type.BLOCK
                 || !mc.level.getBlockState(blockHit.getBlockPos()).is(CombatWeapons.USE_WITH_WEAPON);
@@ -119,16 +122,27 @@ public final class ClientGuard {
     }
 
     /** Before the combo moves on: raising the guard cuts the hit in progress and the click that was waiting. */
-    static void readButton(Minecraft mc, LocalPlayer player, CombatData data, Set<ComboFlag> flags, long now) {
+    static void readButton(Minecraft mc, LocalPlayer player, CombatData data, long now) {
         GuardTuning tuning = GuardConfig.guard();
         useWasDown = mc.options.keyUse.isDown();
         boolean pressed = pendingPress;
         pendingPress = false;
         boolean down = claimed && useWasDown && CombatWeapons.isComboWeapon(player.getMainHandItem());
-        boolean busy = GuardState.busy(flags, tuning);
+        boolean newCore = ServerConfig.newCore();
+        // The first moment of a roll: the press waits, and tells the server nothing yet.
+        boolean waits = pressed && newCore && data.feet.holds(Action.GUARD, now);
+        pendingPress = waits;
+        if (pressed && newCore && !waits) {
+            ClientSorcery.giveWay(player);
+        }
+        boolean busy = waits || GuardState.busy(flags(player, now), tuning);
         data.guard.hold(down);
         if (pressed && !busy) {
-            data.combo.giveWay();
+            if (newCore) {
+                data.combo.cutByGuard(now);
+            } else {
+                data.combo.giveWay();
+            }
             data.guard.press(now, tuning, false);
             data.guard.hold(down);
             // Minecraft only reports a hotbar change next tick, and the server would judge the press by the old item.
@@ -152,9 +166,13 @@ public final class ClientGuard {
     }
 
     /** Once the combo has moved on. */
-    static void update(LocalPlayer player, CombatData data, Set<ComboFlag> flags, long now) {
-        data.guard.update(now, flags, data.combo.active(), GuardConfig.guard());
+    static void update(LocalPlayer player, CombatData data, long now) {
+        data.guard.update(now, flags(player, now), data.combo.active(), GuardConfig.guard());
         data.pose.update(now, data.guard.stance(), data.combo.active(), data.seenKind, screen(player));
+    }
+
+    private static Set<ComboFlag> flags(LocalPlayer player, long now) {
+        return CombatFacts.readForGuard(player, ClientSorcery.holdingSpell(), now);
     }
 
     private static GuardPose.Stage screen(LocalPlayer player) {
@@ -201,6 +219,9 @@ public final class ClientGuard {
             case BLOCKED -> data.pose.moment(now, GuardPose.Moment.BLOCK, data.seenKind, screen);
             case PARRIED -> {
                 data.guard.markParried();
+                if (ServerConfig.newCore()) {
+                    data.combo.parried(now);
+                }
                 data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, screen);
             }
             case BROKEN -> {

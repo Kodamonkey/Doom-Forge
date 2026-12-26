@@ -17,8 +17,8 @@ final class BeastModels {
     private BeastModels() {
     }
 
-    private static float partial(Entity entity, float age) {
-        return Mth.clamp(age - entity.tickCount, 0, 1);
+    private static float partial(LivingEntity entity, float age) {
+        return StruckPause.partial(entity, Mth.clamp(age - entity.tickCount, 0, 1));
     }
 
     /** Raises its front legs. */
@@ -39,11 +39,14 @@ final class BeastModels {
         @Override
         public void setupAnim(T entity, float swing, float amount, float age, float headYaw, float headPitch) {
             super.setupAnim(entity, swing, amount, age, headYaw, headPitch);
-            FoeMove move = entity instanceof LivingEntity living ? FoeMove.of(living) : null;
+            if (!(entity instanceof LivingEntity living)) {
+                return;
+            }
+            FoeMove move = FoeMove.of(living);
             if (move == null) {
                 return;
             }
-            float p = partial(entity, age);
+            float p = partial(living, age);
             float up = move.raised(entity, p);
             float down = move.struck(entity, p);
             float limp = move.slumped(entity, p);

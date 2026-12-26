@@ -9,20 +9,29 @@ import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatFacts;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.combat.StrikeTargets;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.ComboTuning;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.HitSpec;
+import dev.doomforge.combat.core.ImpactKind;
+import dev.doomforge.combat.core.Move;
+import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.PressResult;
+import dev.doomforge.combat.core.StrikeChoice;
+import dev.doomforge.combat.core.StrikeOrder;
+import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.config.GuardConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.mobility.client.ClientMobility;
 import dev.doomforge.sorcery.client.ClientSorcery;
+import dev.doomforge.sorcery.client.EdgeGlow;
 import dev.doomforge.stamina.Stamina;
 import java.util.List;
 import java.util.Set;
@@ -33,7 +42,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -149,19 +161,18 @@ public final class ClientCombat {
         long now = AnimClock.ticks();
         ComboTuning tuning = CombatWeapons.tuning(player);
         CombatData data = CombatAttachments.data(player);
-        data.applyCuts(MobilityAttachments.state(player).lastDashStart(), ClientSorcery.castCount(),
-                ClientSorcery.chargeCount(), CombatWeapons.kind(player.getMainHandItem()));
-        Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.holdingSpell());
-        ClientGuard.readButton(mc, player, data, flags, now);
-        if (pressed && ClientPlunge.tryStart(player, data, flags)) {
+        applyCuts(player, data, now);
+        ClientGuard.readButton(mc, player, data, now);
+        Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.holdingSpell(), now);
+        if (ServerConfig.newCore()) {
+            data.keepPlace(now);
+            choose(player, data, flags, tuning, pressed, now);
+        } else if (pressed && ClientPlunge.tryStart(player, data, flags)) {
             heldSinceHit = false;
         } else if (pressed) {
             int seq = nextSeq();
             if (data.combo.press(now, seq, flags, tuning, false) != PressResult.IGNORED) {
-                // Minecraft only reports a hotbar change next tick, and the server would judge the press by the
-                // old item: refuse it, or start a hit of another kind of weapon and then cut it.
-                player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
-                PacketDistributor.sendToServer(new ComboPressPayload(seq, data.combo.startsOver()));
+                tell(player, new ComboPressPayload(seq, data.combo.startsOver()));
             }
         }
         wantCritical(mc, player, data, now);
@@ -177,20 +188,100 @@ public final class ClientCombat {
                     } else {
                         heldSinceHit = attackWasDown;
                     }
+                    data.feet.struck(e.move());
                     HitSpec spec = data.combo.hit();
-                    PlayerAnimations.play(player.getId(), CombatClips.hit(e.hit()), spec.impactTick(),
+                    PlayerAnimations.play(player.getId(), CombatClips.of(e.move(), e.hit()), spec.impactTick(),
                             spec.durationTicks());
+                    if (e.move() == Move.DASH && mc.options.keyUp.isDown()) {
+                        ClientMobility.lunge(player, data.combo.spec().push());
+                    }
                 }
-                case IMPACT -> player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
-                        CombatSounds.SLASH, SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME,
-                        CombatSounds.slashPitch(e.hit(), data.seenKind), false);
-                case CANCELLED -> PlayerAnimations.stop(player.getId(), CombatClips.hit(e.hit()));
+                case IMPACT -> {
+                    if (ServerConfig.newCore()) {
+                        touch(player, data, tuning);
+                        ClientSorcery.edgeLands(player);
+                    } else {
+                        slash(player, e.hit(), data);
+                    }
+                }
+                case ACTIVE -> touch(player, data, tuning);
+                case CANCELLED -> {
+                    PlayerAnimations.stop(player.getId(), CombatClips.of(e.move(), e.hit()));
+                    ClientMobility.stopLunge();
+                    EdgeGlow.noGlint();
+                }
                 case ENDED -> lastEnd = now;
                 case DROPPED -> {
                 }
             }
         }
-        ClientGuard.update(player, data, CombatFacts.read(player, ClientSorcery.holdingSpell()), now);
+        if (CombatSounds.whistles(data.combo, now)) {
+            slash(player, data.combo.move().likeHit(data.combo.hitIndex()), data);
+        }
+        if (data.combo.active() && data.combo.spec().hasBeat() && now - data.combo.hitStart() == data.combo.spec().beatFrom()) {
+            EdgeGlow.glint(now);
+        }
+        ClientGuard.update(player, data, now);
+        if (data.combo.active() || data.guard.stance()) {
+            data.feet.fought(now);
+        }
+    }
+
+    private static void applyCuts(LocalPlayer player, CombatData data, long now) {
+        WeaponKind kind = CombatWeapons.kind(player.getMainHandItem());
+        if (ServerConfig.newCore()) {
+            data.applyCuts(now, ClientSorcery.castCount(), kind, CombatWeapons.moves(player).spellGrace());
+        } else {
+            data.applyCuts(MobilityAttachments.state(player).lastDashStart(), ClientSorcery.castCount(),
+                    ClientSorcery.chargeCount(), kind);
+        }
+    }
+
+    /** With the new core: what a click gives, and what a kept one will, depends on what the body is doing. */
+    private static void choose(LocalPlayer player, CombatData data, Set<ComboFlag> flags, ComboTuning tuning,
+            boolean pressed, long now) {
+        MoveTable table = CombatWeapons.moves(player);
+        StrikeChoice.Strike choice = StrikeChoice.choose(data.strikeFacts(table, now));
+        if (!pressed) {
+            data.combo.choose(choice.move());
+            return;
+        }
+        if (choice.move() == Move.CHAIN && ClientPlunge.tryStart(player, data, flags)) {
+            heldSinceHit = false;
+            return;
+        }
+        int seq = nextSeq();
+        if (data.combo.press(now, seq, StrikeOrder.of(choice.move()), flags, table, tuning, false) != PressResult.IGNORED) {
+            tell(player, new ComboPressPayload(seq, data.combo.order(), choice.row(), now));
+        }
+    }
+
+    private static void tell(LocalPlayer player, ComboPressPayload press) {
+        // Minecraft only reports a hotbar change next tick, and the server would judge the press by the
+        // old item: refuse it, or start a hit of another kind of weapon and then cut it.
+        player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
+        PacketDistributor.sendToServer(press);
+    }
+
+    /** With the new core: the blade cuts, and whoever it reaches for the first time is felt at once. */
+    private static void touch(LocalPlayer player, CombatData data, ComboTuning tuning) {
+        ComboState combo = data.combo;
+        ImpactKind kind = ImpactKind.of(data.seenKind, combo.move().likeHit(combo.hitIndex()));
+        for (LivingEntity e : StrikeTargets.reached(player, combo.spec(), tuning, ClientCombat::isRival)) {
+            if (combo.strikes(e.getId())) {
+                Impact.landed(kind, e);
+            }
+        }
+    }
+
+    /** As far as the client knows. */
+    public static boolean isRival(LivingEntity e) {
+        return e instanceof Enemy || e instanceof Player || e instanceof Mob mob && mob.isAggressive();
+    }
+
+    private static void slash(LocalPlayer player, int hit, CombatData data) {
+        player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), CombatSounds.SLASH,
+                SoundSource.PLAYERS, CombatSounds.SLASH_VOLUME, CombatSounds.slashPitch(hit, data.seenKind), false);
     }
 
     /**
@@ -207,7 +298,12 @@ public final class ClientCombat {
         boolean wanted = heldSinceHit && (data.combo.active() || now - lastEnd <= CRITICAL_GRACE_TICKS)
                 && claimsAttack(mc) && CombatAttachments.streak(player) >= critical.streakHits()
                 && Stamina.state(player).covers(critical.cost());
-        data.combo.requestCritical(wanted ? critical.hit() : null, wanted ? nextSeq + 1 : 0);
+        int seq = wanted ? nextSeq + 1 : ComboState.NO_PRESS;
+        if (ServerConfig.newCore()) {
+            data.combo.awaitCritical(wanted ? CombatWeapons.moves(player).spec(Move.CRITICAL, 0) : null, seq);
+        } else {
+            data.combo.requestCritical(wanted ? critical.hit() : null, seq);
+        }
     }
 
     private static void startCritical(LocalPlayer player, List<ComboEvent> events, int seq) {

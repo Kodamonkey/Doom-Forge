@@ -11,7 +11,9 @@ import dev.doomforge.combat.Plunge;
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.combat.core.PlungeTuning;
 import dev.doomforge.combat.net.PlungeEndPayload;
+import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.PlungeConfig;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.FactsReader;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.ClientMobility;
@@ -39,6 +41,7 @@ public final class ClientPlunge {
     private static final int PATIENCE = 3;
     /** How far the view nods on landing, in degrees, and for how many ticks. */
     private static final float NOD = 5.0F;
+    private static final float NEW_CORE_NOD = 2.5F;
     private static final float NOD_TICKS = 7.0F;
 
     private static double landedAt = Double.NEGATIVE_INFINITY;
@@ -135,8 +138,9 @@ public final class ClientPlunge {
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         double age = AnimClock.ticks() + event.getPartialTick() - landedAt;
         if (age >= 0 && age < NOD_TICKS) {
+            float nod = ServerConfig.newCore() ? NEW_CORE_NOD * ClientConfig.impactStrength() : NOD;
             float left = 1 - (float) age / NOD_TICKS;
-            event.setPitch(event.getPitch() + NOD * left * left * (float) Math.cos(age * 1.6)
+            event.setPitch(event.getPitch() + nod * left * left * (float) Math.cos(age * 1.6)
                     * Minecraft.getInstance().options.damageTiltStrength().get().floatValue());
         }
     }

@@ -26,7 +26,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class MobilityGestures {
     /** Clips drawn sideways: the body has to face the crosshair for them to point the right way. */
     private static final Set<String> SIDEWAYS = Set.of(MobilityClips.DASH_LEFT, MobilityClips.DASH_RIGHT,
-            MobilityClips.WALL_JUMP_LEFT, MobilityClips.WALL_JUMP_RIGHT, MobilityClips.WALL_JUMP_BACK);
+            MobilityClips.WALL_JUMP_LEFT, MobilityClips.WALL_JUMP_RIGHT, MobilityClips.WALL_JUMP_BACK,
+            MobilityClips.ROLL_LEFT, MobilityClips.ROLL_RIGHT, MobilityClips.ROLL_BACK);
     /** Share of the way to the crosshair that the body turns in each tick of one of them. */
     private static final float TURN = 0.8F;
 
@@ -37,6 +38,16 @@ public final class MobilityGestures {
         int push = ServerConfig.tuning().dashTicks();
         PlayerAnimations.play(player.getId(), MobilityClips.dash(Heading.of(player.getYRot(), dir)), push,
                 MobilityClips.dashDuration(push));
+    }
+
+    static void roll(LocalPlayer player, Dir dir) {
+        PlayerAnimations.play(player.getId(), MobilityClips.roll(Heading.of(player.getYRot(), dir)), false);
+    }
+
+    static void rollRefused(LocalPlayer player) {
+        for (Heading heading : Heading.values()) {
+            PlayerAnimations.stop(player.getId(), MobilityClips.roll(heading));
+        }
     }
 
     static void doubleJump(LocalPlayer player) {

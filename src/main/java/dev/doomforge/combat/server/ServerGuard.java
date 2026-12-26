@@ -23,6 +23,7 @@ import dev.doomforge.combat.net.GuardOutcomePayload;
 import dev.doomforge.combat.net.GuardOutcomePayload.Outcome;
 import dev.doomforge.combat.net.GuardPayload;
 import dev.doomforge.config.GuardConfig;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.MakesBlows;
 import dev.doomforge.foe.ReactsToBlows;
 import dev.doomforge.foe.Stagger;
@@ -63,7 +64,11 @@ public final class ServerGuard {
         data.guard.hold(true);
         long now = player.level().getGameTime();
         if (payload.change() == GuardPayload.Change.PRESS && !GuardState.busy(flags(player), GuardConfig.guard())) {
-            data.combo.giveWay();
+            if (ServerConfig.newCore()) {
+                data.combo.cutByGuard(now);
+            } else {
+                data.combo.giveWay();
+            }
             data.guard.press(now, GuardConfig.guard(), true);
         }
         update(player, now);
@@ -83,7 +88,8 @@ public final class ServerGuard {
     }
 
     private static Set<ComboFlag> flags(ServerPlayer player) {
-        return CombatFacts.read(player, ServerCombat.holdingSpell(player, player.level().getGameTime()));
+        long now = player.level().getGameTime();
+        return CombatFacts.readForGuard(player, ServerCombat.holdingSpell(player, now), now);
     }
 
     /** Whether a blow that lands now would be parried. */
@@ -134,6 +140,9 @@ public final class ServerGuard {
         GuardTuning tuning = GuardConfig.guard();
         long now = player.level().getGameTime();
         data.guard.markParried();
+        if (ServerConfig.newCore()) {
+            data.combo.parried(now);
+        }
         data.streak.charge(now, critical(player));
         ServerCombat.showStreak(player);
         data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, onlookers(player));

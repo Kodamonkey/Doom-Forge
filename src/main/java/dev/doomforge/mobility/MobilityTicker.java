@@ -1,6 +1,7 @@
 package dev.doomforge.mobility;
 
 import dev.doomforge.anim.net.AnimNetwork;
+import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.server.ServerPlunge;
 import dev.doomforge.mobility.core.Landing;
 import dev.doomforge.mobility.server.ServerMobility;
@@ -17,7 +18,11 @@ public final class MobilityTicker {
 
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
-        MobilityAttachments.state(player).tickGround(FactsReader.groundedForTick(player));
+        boolean grounded = FactsReader.groundedForTick(player);
+        MobilityAttachments.state(player).tickGround(grounded);
+        if (grounded) {
+            CombatAttachments.data(player).feet.landed();
+        }
         if (player instanceof ServerPlayer serverPlayer) {
             ServerMobility.tick(serverPlayer);
         }

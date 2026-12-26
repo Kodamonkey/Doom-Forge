@@ -1,28 +1,21 @@
 package dev.doomforge.combat.server;
 
-import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatDamage;
 import dev.doomforge.combat.CombatSounds;
-import dev.doomforge.combat.core.ArcResult;
-import dev.doomforge.combat.core.ArcRule;
+import dev.doomforge.combat.StrikeTargets;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.ComboTuning;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.StrikeMath;
-import dev.doomforge.combat.core.TargetFacts;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.path.Deeds;
 import dev.doomforge.path.core.Deed;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
-import dev.doomforge.sorcery.core.Vec;
 import dev.doomforge.sorcery.server.ServerEdge;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -34,22 +27,16 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
- * Lands one combo hit: finds the targets and hurts them, in the order of {@code Player.attack} and with
+ * Lands one combo hit: hurts whoever it reaches, in the order of {@code Player.attack} and with
  * the same public pieces, but without its recharge bar, falling criticals or slowdown.
  */
 public final class StrikeExecutor {
@@ -61,7 +48,7 @@ public final class StrikeExecutor {
     /**
      * What came of a hit.
      *
-     * @param hurt  some target took damage
+     * @param hurt  some target took damage, the first of this hit
      * @param rival one of them fights the player: it counts for the streak
      * @param turnedBack somebody parried it or threw it back with a guard: it goes no further
      */
@@ -69,12 +56,18 @@ public final class StrikeExecutor {
         private static final Landed NOTHING = new Landed(false, false, false);
     }
 
-    /** Hit number {@code hit} (from 0) of the combo, or {@link ComboState#CRITICAL}, with the numbers of {@code spec}. */
-    public static Landed strike(ServerPlayer player, int hit, HitSpec spec, ComboTuning tuning, CriticalTuning critical) {
+    /**
+     * The blade of the strike in progress cuts now. Whoever it has already reached is left alone, and what counts once
+     * for each strike does not count again.
+     */
+    public static Landed strike(ServerPlayer player, ComboState combo, ComboTuning tuning, CriticalTuning critical) {
         ServerLevel level = player.serverLevel();
+        int hit = combo.move().likeHit(combo.hitIndex());
+        HitSpec spec = combo.hit();
         boolean finisher = hit == ComboState.CRITICAL;
-        double reach = player.entityInteractionRange() + tuning.reachBonus();
-        List<LivingEntity> targets = targets(player, level, reach, tuning);
+        boolean again = combo.connected();
+        List<LivingEntity> targets = StrikeTargets.reached(player, combo.spec(), tuning, e -> Blows.isRival(player, e));
+        targets.removeIf(e -> !combo.strikes(e.getId()));
         if (targets.isEmpty()) {
             return Landed.NOTHING;
         }
@@ -94,7 +87,7 @@ public final class StrikeExecutor {
         boolean refused = false;
         boolean rival = false;
         boolean turnedBack = false;
-        boolean swinging = CombatAttachments.data(player).combo.active();
+        boolean swinging = combo.active();
         for (int i = 0; i < targets.size(); i++) {
             LivingEntity target = targets.get(i);
             // Fires the attack event, so protection mods can refuse this target.
@@ -102,16 +95,16 @@ public final class StrikeExecutor {
                 continue;
             }
             // The first one is the principal.
-            float base = i == 0 ? hitDamage + weapon.getItem().getAttackDamageBonus(target, hitDamage, source)
+            boolean principal = i == 0 && !again;
+            float base = principal ? hitDamage + weapon.getItem().getAttackDamageBonus(target, hitDamage, source)
                     : secondaryDamage;
             float amount = EnchantmentHelper.modifyDamage(level, weapon, target, source, base);
             if (amount <= 0) {
                 continue;
             }
-            BlowResult answer = Blows.ask(player, target, finisher ? BlowKind.CRITICAL : BlowKind.COMBO, Math.max(0, hit),
-                    i == 0);
+            BlowResult answer = Blows.ask(player, target, BlowKind.of(combo.move()), Math.max(0, hit), principal);
             if (answer != BlowResult.LANDS) {
-                if (answer == BlowResult.PARRIED || i == 0) {
+                if (answer == BlowResult.PARRIED || principal) {
                     turnedBack = true; // The blade goes no further.
                     break;
                 }
@@ -124,7 +117,7 @@ public final class StrikeExecutor {
             float taken = wound(player, target, source, amount, spec.knockback(), Mth.sin(yaw), -Mth.cos(yaw),
                     finisher ? critical.staggerTicks() : 0);
             if (taken < 0) {
-                if (swinging && !CombatAttachments.data(player).combo.active()) {
+                if (swinging && !combo.active()) {
                     turnedBack = true; // By another player's guard or parry.
                     break;
                 }
@@ -148,6 +141,10 @@ public final class StrikeExecutor {
             return new Landed(false, false, turnedBack);
         }
 
+        player.awardStat(Stats.DAMAGE_DEALT, Math.round(healthTaken * 10.0F));
+        if (again) {
+            return new Landed(false, false, turnedBack);
+        }
         wearWeapon(player, weapon, firstHurt);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 finisher || hit == LAST_HIT_OF_DEFAULT_COMBO ? SoundEvents.PLAYER_ATTACK_KNOCKBACK : SoundEvents.PLAYER_ATTACK_STRONG,
@@ -160,7 +157,6 @@ public final class StrikeExecutor {
             player.sweepAttack(); // The cut is this swing drawn already, and in our own hand.
         }
         player.causeFoodExhaustion(0.1F);
-        player.awardStat(Stats.DAMAGE_DEALT, Math.round(healthTaken * 10.0F));
         return new Landed(true, rival, turnedBack);
     }
 
@@ -201,74 +197,6 @@ public final class StrikeExecutor {
         return taken;
     }
 
-    /** Who the hit reaches: the principal first, then the secondaries. */
-    private static List<LivingEntity> targets(ServerPlayer player, ServerLevel level, double reach, ComboTuning tuning) {
-        Vec3 eye = player.getEyePosition();
-        Vec3 look = player.getLookAngle();
-        Map<Integer, LivingEntity> byId = new HashMap<>();
-        List<TargetFacts> facts = new ArrayList<>();
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach + 1),
-                e -> canStrike(player, e))) {
-            AABB box = e.getBoundingBox();
-            Vec3 aim = aimPoint(box, eye, look, reach);
-            boolean visible = player.hasLineOfSight(e) || clear(player, level, eye, aim);
-            byId.put(e.getId(), e);
-            facts.add(new TargetFacts(e.getId(), vec(aim.subtract(eye)), Math.sqrt(box.distanceToSqr(eye)), visible,
-                    secondaryEligible(player, e)));
-        }
-        ArcResult result = ArcRule.select(vec(look), reach, facts, tuning);
-        List<LivingEntity> out = new ArrayList<>();
-        if (result.hitsAnything()) {
-            out.add(byId.get(result.principal()));
-            for (int id : result.secondaries()) {
-                out.add(byId.get(id));
-            }
-        }
-        return out;
-    }
-
-    /**
-     * Armor stands are left out: the attack button hits them the vanilla way. So is the ender dragon,
-     * which is not pickable as a whole: its box is far bigger than its body, and only its parts are hit.
-     * Players who cannot be harmed (PvP off, own team) must not take the place of a real target.
-     */
-    static boolean canStrike(ServerPlayer player, LivingEntity e) {
-        return e != player && e.isAlive() && e.isAttackable() && e.isPickable() && !e.isSpectator() && e != player.getVehicle()
-                && !(e instanceof ArmorStand) && !(e instanceof Player other && !player.canHarmPlayer(other));
-    }
-
-    /**
-     * Who may be hit without being aimed at: monsters, players and whatever is attacking the player;
-     * never allies, own pets or villagers. {@code hurt} itself refuses players when PvP is off.
-     */
-    private static boolean secondaryEligible(ServerPlayer player, LivingEntity e) {
-        return !isFriend(player, e) && Blows.isRival(player, e);
-    }
-
-    /** Whoever a blow that is not aimed must never hurt. */
-    static boolean isFriend(ServerPlayer player, LivingEntity e) {
-        return player.isAlliedTo(e) || e instanceof AbstractVillager
-                || e instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID());
-    }
-
-    /** Where the look enters the box, or else the point of the box next to where the look passes it. */
-    private static Vec3 aimPoint(AABB box, Vec3 eye, Vec3 look, double reach) {
-        if (box.contains(eye)) {
-            return eye;
-        }
-        return box.clip(eye, eye.add(look.scale(reach))).orElseGet(() -> {
-            Vec3 beside = eye.add(look.scale(eye.distanceTo(box.getCenter())));
-            return new Vec3(Mth.clamp(beside.x, box.minX, box.maxX), Mth.clamp(beside.y, box.minY, box.maxY),
-                    Mth.clamp(beside.z, box.minZ, box.maxZ));
-        });
-    }
-
-    /** No block between the two points. Covers a target whose eyes are hidden but whose body is not. */
-    static boolean clear(ServerPlayer player, ServerLevel level, Vec3 from, Vec3 to) {
-        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
-                .getType() == HitResult.Type.MISS;
-    }
-
     private static void push(ServerPlayer player, ServerLevel level, LivingEntity target, DamageSource source,
             float knockback, double fromX, double fromZ) {
         float enchanted = EnchantmentHelper.modifyKnockback(level, player.getMainHandItem(), target, source,
@@ -289,9 +217,5 @@ public final class StrikeExecutor {
             EventHooks.onPlayerDestroyItem(player, before, InteractionHand.MAIN_HAND);
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         }
-    }
-
-    private static Vec vec(Vec3 v) {
-        return new Vec(v.x, v.y, v.z);
     }
 }

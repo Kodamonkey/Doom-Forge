@@ -1,6 +1,7 @@
 package dev.doomforge.combat.server;
 
 import dev.doomforge.combat.CombatDamage;
+import dev.doomforge.combat.StrikeTargets;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.StrikeMath;
 import dev.doomforge.combat.core.TrophyTuning;
@@ -107,7 +108,7 @@ final class Trophies {
     }
 
     private static void waveTouches(ServerPlayer player, ItemStack weapon, Vec3 centre, float damage, LivingEntity one) {
-        if (player.isRemoved() || !StrikeExecutor.canStrike(player, one) || StrikeExecutor.isFriend(player, one)
+        if (player.isRemoved() || !StrikeTargets.canStrike(player, one) || StrikeTargets.isFriend(player, one)
                 || !Blows.isRival(player, one) || !CommonHooks.onPlayerAttackTarget(player, one)) {
             return;
         }

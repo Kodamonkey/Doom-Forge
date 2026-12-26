@@ -7,8 +7,9 @@ package dev.doomforge.foe.core;
  * @param reach  blocks
  * @param spread full degrees of a cone, or full width in blocks of a line
  * @param height how far above the attacker's feet it still hits, in blocks; {@link #WHOLE_BODY} for its own height
+ * @param from   how far above the attacker's feet it begins to hit, in blocks
  */
-public record BlowShape(Kind kind, double reach, double spread, double height) {
+public record BlowShape(Kind kind, double reach, double spread, double height, double from) {
     public static final double WHOLE_BODY = -1;
     /** Half the width of a player. */
     public static final double PLAYER_HALF_WIDTH = 0.3;
@@ -29,6 +30,9 @@ public record BlowShape(Kind kind, double reach, double spread, double height) {
     /** Where a target stands: {@code ahead} and {@code aside} of the direction of the blow, and its feet over the attacker's. */
     public record Spot(double ahead, double aside, double up, double height, double halfWidth) {}
 
+    /** One that hits from the feet up. */
+    public BlowShape(Kind kind, double reach, double spread, double height) { this(kind, reach, spread, height, 0); }
+
     public static BlowShape cone(double reach, double degrees) {
         return new BlowShape(Kind.CONE, reach, degrees, WHOLE_BODY);
     }
@@ -45,12 +49,17 @@ public record BlowShape(Kind kind, double reach, double spread, double height) {
     public static BlowShape none() { return new BlowShape(Kind.NONE, 0, 0, WHOLE_BODY); }
 
     /** Low enough to jump over: only what is less than this high above the attacker's feet is hit. */
-    public BlowShape upTo(double blocks) { return new BlowShape(kind, reach, spread, blocks); }
+    public BlowShape upTo(double blocks) { return new BlowShape(kind, reach, spread, blocks, from); }
+
+    /** High enough to roll under: whoever is no taller than this over the attacker's feet is missed. */
+    public BlowShape above(double blocks) { return new BlowShape(kind, reach, spread, height, blocks); }
+
+    public BlowShape withReach(double blocks) { return new BlowShape(kind, blocks, spread, height, from); }
 
     /** Whether it lands there. {@link Kind#CONTACT} is a matter of bodies and is not decided here. */
     public boolean catches(Spot at, double attackerHeight) {
         double top = height == WHOLE_BODY ? attackerHeight : height;
-        if (at.up() >= top || at.up() + at.height() <= 0) return false;
+        if (at.up() >= top || at.up() + at.height() <= from) return false;
         double wider = at.halfWidth() - PLAYER_HALF_WIDTH;
         return switch (kind) {
             case CONE -> {

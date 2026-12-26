@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.client.PosesBlows;
+import dev.doomforge.foe.client.StruckPause;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Function;
@@ -97,6 +98,7 @@ abstract class CreatureModel<T extends LivingEntity> extends HierarchicalModel<T
         }
         live(entity, swing, Math.min(amount, 1), age, headYaw * Mth.DEG_TO_RAD, headPitch * Mth.DEG_TO_RAD);
         FoeMove move = FoeMove.of(entity);
+        partial = StruckPause.partial(entity, partial);
         if (move != null && move.staggered()) {
             stagger(entity, move.slumped(entity, partial), age);
         } else if (move != null) {

@@ -2,13 +2,16 @@ package dev.doomforge.mobility.server;
 
 import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.server.ServerPlunge;
 import dev.doomforge.config.PlungeConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.FactsReader;
+import dev.doomforge.mobility.LowBody;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityClips;
+import dev.doomforge.mobility.RollSounds;
 import dev.doomforge.mobility.WallFinder;
 import dev.doomforge.mobility.core.DashMath;
 import dev.doomforge.mobility.core.Decision;
@@ -60,9 +63,11 @@ public final class ServerMobility {
             facts = facts.withWall(WallJump.pick(WallFinder.around(player, tuning.moves().wallReach() + WALL_SLACK),
                     state.lastWall(), new Dir(-clean.x(), -clean.z())));
         }
-        Decision decision = move == MobilityMove.PLUNGE && !ServerPlunge.mayStart(player)
-                ? Decision.reject(RejectReason.BAD_STATE)
-                : MobilityService.request(move, state, facts, tuning, amount -> Stamina.spend(player, amount));
+        boolean unfit = move == MobilityMove.PLUNGE && !ServerPlunge.mayStart(player)
+                || move == MobilityMove.ROLL && !ServerConfig.newCore();
+        Decision decision = unfit ? Decision.reject(RejectReason.BAD_STATE)
+                : MobilityService.request(move, state, facts, tuning, amount -> move == MobilityMove.ROLL
+                        ? Stamina.spendLightly(player, amount) : Stamina.spend(player, amount));
         if (!decision.accepted()) {
             // The client already took the cost off its own bar.
             Stamina.sync(player);
@@ -76,6 +81,7 @@ public final class ServerMobility {
         fallSpeed(player, switch (move) {
             case DOUBLE_JUMP -> tuning.doubleJumpVelocity();
             case DASH -> facts.has(Flag.GROUNDED) ? player.getDeltaMovement().y : 0;
+            case ROLL -> player.getDeltaMovement().y;
             case WALL_JUMP -> tuning.moves().wallJumpUp();
             case GLIDE -> -tuning.moves().glideFall();
             case PLUNGE -> -PlungeConfig.tuning().speed();
@@ -108,6 +114,15 @@ public final class ServerMobility {
                 Deeds.done(player, Deed.GLIDE);
             }
             case PLUNGE -> ServerPlunge.start(player, fallen);
+            case ROLL -> {
+                AnimNetwork.show(player, MobilityClips.roll(Heading.of(player.getYRot(), clean)), false);
+                RollSounds.play(player);
+            }
+        }
+        if (ServerConfig.newCore()) {
+            CombatData data = CombatAttachments.data(player);
+            data.moved(move, level.getGameTime(), tuning.dashTicks(), tuning.serverTimingSlack());
+            LowBody.set(player, data.feet.low(level.getGameTime()));
         }
         return decision;
     }
@@ -138,6 +153,7 @@ public final class ServerMobility {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        CombatAttachments.data(player).feet.jumped();
         MobilityTuning tuning = ServerConfig.tuning();
         if (MobilityAttachments.state(player).jumped(player.level().getGameTime(), tuning, tuning.serverTimingSlack())
                 && tuning.moves().dashJumpFactor() > 1) {
@@ -151,6 +167,7 @@ public final class ServerMobility {
     /** Once per tick: the wings spend stamina and take the fall away for as long as they are open. */
     public static void tick(ServerPlayer player) {
         ServerPlunge.tick(player);
+        LowBody.set(player, CombatAttachments.data(player).feet.low(player.level().getGameTime()));
         MobilityState state = MobilityAttachments.state(player);
         if (state.gliding()) {
             ComboState combo = CombatAttachments.data(player).combo;

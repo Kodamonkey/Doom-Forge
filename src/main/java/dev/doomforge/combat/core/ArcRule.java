@@ -19,6 +19,11 @@ public final class ArcRule {
      * under the crosshair, or next to it with no eligible target in the arc.
      */
     public static ArcResult select(Vec look, double reach, List<TargetFacts> candidates, ComboTuning t) {
+        return select(look, reach, candidates, t.arcDegrees());
+    }
+
+    /** @param arc full width, in degrees */
+    public static ArcResult select(Vec look, double reach, List<TargetFacts> candidates, double arc) {
         if (look.normalized().equals(Vec.ZERO)) return ArcResult.NONE;
         List<TargetFacts> valid = new ArrayList<>();
         TargetFacts principal = null;
@@ -26,7 +31,7 @@ public final class ArcRule {
         for (TargetFacts c : candidates) {
             if (!c.visible() || !(c.boxDistance() < reach) || !c.toAim().isFinite()) continue;
             double angle = angleDegrees(look, c.toAim());
-            if (angle > t.arcDegrees() / 2 + ANGLE_EPSILON) continue;
+            if (angle > arc / 2 + ANGLE_EPSILON) continue;
             if (!c.secondaryEligible() && angle > AIMED_DEGREES) continue;
             valid.add(c);
             boolean tie = Math.abs(angle - bestAngle) < ANGLE_EPSILON;
@@ -38,7 +43,7 @@ public final class ArcRule {
         if (principal == null) return ArcResult.NONE;
         if (!principal.secondaryEligible() && bestAngle > ANGLE_EPSILON) {
             List<TargetFacts> eligible = candidates.stream().filter(TargetFacts::secondaryEligible).toList();
-            ArcResult withoutBystanders = select(look, reach, eligible, t);
+            ArcResult withoutBystanders = select(look, reach, eligible, arc);
             if (withoutBystanders.hitsAnything()) return withoutBystanders;
         }
         List<Integer> secondaries = new ArrayList<>();

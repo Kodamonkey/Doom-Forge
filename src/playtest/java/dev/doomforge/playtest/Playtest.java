@@ -241,6 +241,8 @@ final class Playtest {
         all.addAll(new SwornScenes(this).all());
         all.addAll(new DeepScenes(this).all());
         all.addAll(new PathScenes(this).all());
+        all.addAll(new ImpactScenes(this).all());
+        all.addAll(new ArenaMoveScenes(this).all());
         String seed = System.getProperty("doomforge.playtest.terrain", "");
         terrain = !seed.isBlank();
         for (Scene s : all) {

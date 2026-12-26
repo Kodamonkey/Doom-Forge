@@ -2,6 +2,7 @@ package dev.doomforge.sorcery.server;
 
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.anim.net.AnimNetwork;
+import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
@@ -81,6 +82,12 @@ public final class ServerSorcery {
             }
             case CAST -> cast(player, spell, payload.chargeTicks(),
                     new Vec(payload.aimX(), payload.aimY(), payload.aimZ()));
+            case CAST_ON_EDGE -> {
+                if (spell == Spell.BOLT && ServerConfig.newCore()) {
+                    cast(player, spell, payload.chargeTicks(), new Vec(payload.aimX(), payload.aimY(), payload.aimZ()), false);
+                    CombatAttachments.data(player).seenCasts = SorceryAttachments.state(player).castCount();
+                }
+            }
         }
     }
 
@@ -91,6 +98,11 @@ public final class ServerSorcery {
      * falls back to the server's look when it is not finite, zero or too far off.
      */
     public static CastDecision cast(ServerPlayer player, Spell spell, int chargeTicks, Vec aim) {
+        return cast(player, spell, chargeTicks, aim, true);
+    }
+
+    /** @param gesture whether the body shows it; not while the arms strike */
+    private static CastDecision cast(ServerPlayer player, Spell spell, int chargeTicks, Vec aim, boolean gesture) {
         SorceryTuning tuning = ServerConfig.sorcery();
         int charge = effectiveCharge(player, spell, chargeTicks, tuning);
         Vec3 look = player.getViewVector(1.0F);
@@ -112,7 +124,9 @@ public final class ServerSorcery {
         }
         boolean offHand = SpellClips.offHand(player);
         // Farness is a gesture that lasts: the one of its key being held.
-        AnimNetwork.show(player, spell == Spell.FARNESS ? SpellClips.charge(spell) : SpellClips.cast(spell), offHand);
+        if (gesture) {
+            AnimNetwork.show(player, spell == Spell.FARNESS ? SpellClips.charge(spell) : SpellClips.cast(spell), offHand);
+        }
         switch (spell) {
             case BOLT -> SpellEffects.fireBolt(player, facing, BoltMath.damage(charge, tuning), tuning);
             case REPULSION -> SpellEffects.repulse(player, facing, tuning);

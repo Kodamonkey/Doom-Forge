@@ -2,6 +2,7 @@ package dev.doomforge.combat;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.WeaponKind;
 import java.util.Locale;
 
@@ -16,6 +17,10 @@ public final class CombatClips {
     public static final String PLUNGE = DoomForge.MOD_ID + ":plunge";
     public static final String PLUNGE_LANDING = DoomForge.MOD_ID + ":plunge_landing";
 
+    /** Out of a dash and out of a roll, with the new core. */
+    public static final String DASH_HIT = DoomForge.MOD_ID + ":dash_hit";
+    public static final String ROLL_HIT = DoomForge.MOD_ID + ":roll_hit";
+
     private CombatClips() {
     }
 
@@ -25,6 +30,15 @@ public final class CombatClips {
             return DoomForge.MOD_ID + ":sword_critical";
         }
         return DoomForge.MOD_ID + ":sword_slash_" + (index + 1);
+    }
+
+    /** The clip of a strike of this kind, in this place of the combo. */
+    public static String of(Move move, int index) {
+        return switch (move) {
+            case DASH -> DASH_HIT;
+            case ROLL -> ROLL_HIT;
+            default -> hit(index);
+        };
     }
 
     /** The raised guard with this kind of weapon: a loop. */

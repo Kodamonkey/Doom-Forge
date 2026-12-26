@@ -18,6 +18,10 @@ public final class MobilityClips {
     public static final String WALL_JUMP_RIGHT = id("wall_jump_right");
     public static final String WALL_JUMP_LEFT = id("wall_jump_left");
     public static final String HARD_LANDING = id("hard_landing");
+    public static final String ROLL_FORWARD = id("roll_forward");
+    public static final String ROLL_BACK = id("roll_back");
+    public static final String ROLL_RIGHT = id("roll_right");
+    public static final String ROLL_LEFT = id("roll_left");
 
     /** Ticks a dash clip goes on after the push, while the player brakes. */
     private static final int BRAKING = 6;
@@ -36,6 +40,16 @@ public final class MobilityClips {
             case BACK -> DASH_BACK;
             case LEFT -> DASH_LEFT;
             case RIGHT -> DASH_RIGHT;
+        };
+    }
+
+    /** The roll of the new core; played at the pace it was drawn for. */
+    public static String roll(Heading heading) {
+        return switch (heading) {
+            case FORWARD -> ROLL_FORWARD;
+            case BACK -> ROLL_BACK;
+            case LEFT -> ROLL_LEFT;
+            case RIGHT -> ROLL_RIGHT;
         };
     }
 

@@ -29,6 +29,11 @@ public final class MobilityAttachments {
             REGISTRY.register("gliding", () -> AttachmentType.builder(() -> false)
                     .sync((holder, to) -> holder != to, ByteBufCodecs.BOOL).build());
 
+    /** Curled up in a roll, for everyone who sees this player. {@link LowBody} reads and changes it. */
+    static final Supplier<AttachmentType<Boolean>> LOW_BODY =
+            REGISTRY.register("low_body", () -> AttachmentType.builder(() -> false)
+                    .sync((holder, to) -> holder != to, ByteBufCodecs.BOOL).build());
+
     private MobilityAttachments() {
     }
 

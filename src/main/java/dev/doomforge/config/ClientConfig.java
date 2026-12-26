@@ -15,6 +15,8 @@ public final class ClientConfig {
     private static final boolean DEFAULT_RESPONSIVE_AIR = true;
     private static final boolean DEFAULT_SHOULDER_CAMERA = true;
     private static final double DEFAULT_SHOULDER_OFFSET = 0.75;
+    private static final double DEFAULT_IMPACT_PAUSE = 1;
+    private static final double DEFAULT_IMPACT_STRENGTH = 1;
     private static final ModConfigSpec.BooleanValue SHOW_STAMINA_BAR;
     private static final ModConfigSpec.BooleanValue SHOW_ESSENCE_BAR;
     private static final ModConfigSpec.BooleanValue SHOW_THREATS;
@@ -24,6 +26,8 @@ public final class ClientConfig {
     private static final ModConfigSpec.BooleanValue RESPONSIVE_AIR_MOVEMENT;
     private static final ModConfigSpec.BooleanValue SHOULDER_CAMERA;
     private static final ModConfigSpec.DoubleValue SHOULDER_OFFSET;
+    private static final ModConfigSpec.DoubleValue IMPACT_PAUSE;
+    private static final ModConfigSpec.DoubleValue IMPACT_STRENGTH;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -64,6 +68,13 @@ public final class ClientConfig {
         SHOULDER_OFFSET = b
                 .comment("Blocks to the right. Below 0, over the left shoulder.")
                 .defineInRange("shoulderOffset", DEFAULT_SHOULDER_OFFSET, -1.5, 1.5);
+        IMPACT_PAUSE = b
+                .comment("With the new combat core, how long both bodies stop when your blow lands: 0 never, 1 as designed.",
+                        "Only how it looks: no blow lands sooner or later for it.")
+                .defineInRange("impactPause", DEFAULT_IMPACT_PAUSE, 0.0, 2.0);
+        IMPACT_STRENGTH = b
+                .comment("With the new combat core, how much the view nods when your blow lands: 0 not at all.")
+                .defineInRange("impactStrength", DEFAULT_IMPACT_STRENGTH, 0.0, 1.0);
         b.pop();
         SPEC = b.build();
     }
@@ -105,5 +116,15 @@ public final class ClientConfig {
     /** Blocks to the right of the player's eyes. */
     public static double shoulderOffset() {
         return SPEC.isLoaded() ? SHOULDER_OFFSET.get() : DEFAULT_SHOULDER_OFFSET;
+    }
+
+    /** What the pause of every impact is multiplied by. */
+    public static float impactPause() {
+        return (float) (SPEC.isLoaded() ? IMPACT_PAUSE.get() : DEFAULT_IMPACT_PAUSE);
+    }
+
+    /** What the nod of the view on every impact is multiplied by. */
+    public static float impactStrength() {
+        return (float) (SPEC.isLoaded() ? IMPACT_STRENGTH.get() : DEFAULT_IMPACT_STRENGTH);
     }
 }
