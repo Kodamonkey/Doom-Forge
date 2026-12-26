@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.doomforge.progress.core.Ability;
+import dev.doomforge.progress.core.AbilityTree;
 import dev.doomforge.progress.core.EmberSource;
 import dev.doomforge.progress.core.ProgressState;
 import java.io.IOException;
@@ -14,6 +16,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -59,6 +62,14 @@ class PathFilesTest {
                 assertTrue(words.has("hint.doomforge." + hint.id()), language + " " + hint.id());
                 assertTrue(words.has("hint.doomforge." + hint.id() + ".about"), language + " " + hint.id());
             }
+            for (Ability ability : Ability.values()) {
+                String name = "ability.doomforge." + ability.name().toLowerCase(Locale.ROOT);
+                assertTrue(words.has(name) && words.has(name + ".about"), language + " " + name);
+            }
+            for (AbilityTree.Branch branch : AbilityTree.Branch.values()) {
+                assertTrue(words.has("screen.doomforge.branch." + branch.name().toLowerCase(Locale.ROOT)), language + " " + branch);
+            }
+            assertEquals("wawi", words.get("screen.doomforge.branch.wawi").getAsString(), "as the owner wrote it");
             for (PlaceKind kind : PlaceKind.values()) {
                 assertTrue(words.has("guide.doomforge." + kind.id()), language + " " + kind.id());
             }

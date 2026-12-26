@@ -41,6 +41,7 @@ public final class Hints {
     private static Object[] keys(Hint hint) {
         return switch (hint) {
             case MAP -> new Object[] {key("key.doomforge.map")};
+            case FORMS -> new Object[] {key("key.use"), key("key.attack")};
             case SWORD -> new Object[] {key("key.attack"), key("key.use")};
             case DASH -> new Object[] {key("key.doomforge.dash")};
             case CRITICAL -> new Object[] {key("key.attack")};

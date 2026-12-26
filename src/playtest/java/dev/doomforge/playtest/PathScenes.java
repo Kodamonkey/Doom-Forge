@@ -346,6 +346,7 @@ final class PathScenes {
                     server(p -> Hints.give(p, Hint.MAP));
                 }).at(166, () -> t.shot("map")).at(168, () -> {
                     ClientProgress.clear();
+                    server(p -> Hints.give(p, Hint.FORMS));
                     Set<Hint> before = told();
                     server(p -> Hints.give(p, Hint.MAP));
                     t.check("each of them once", before.equals(told()) && before.size() == Hint.values().length, before);

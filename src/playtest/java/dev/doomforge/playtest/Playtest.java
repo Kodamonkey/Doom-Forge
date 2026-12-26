@@ -93,8 +93,12 @@ final class Playtest {
     private static final int MAX_CRASHES = 5;
     private static final int WARM_UP = 60;
     private static final int USUAL_SCALE = 2;
-    /** What {@link #reset} teaches: all but what only raises a maximum, for scenes count on the plain ones. */
-    private static final Set<Ability> USUAL = EnumSet.complementOf(EnumSet.of(Ability.LONG_BREATH, Ability.ESSENCE_WELL));
+    /**
+     * What {@link #reset} teaches: all but what raises a maximum or changes what light weapons do, for scenes count on
+     * the plain ones.
+     */
+    private static final Set<Ability> USUAL = EnumSet.complementOf(EnumSet.of(Ability.LONG_BREATH, Ability.ESSENCE_WELL,
+            Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE, Ability.EDGE_STORM));
     private static final int CLOSE_AFTER_TICKS = 60;
     private static final long CLOSE_WITHIN_MILLIS = 60_000;
     /** To open the world and close it, besides twice what the scenes last. */
@@ -229,6 +233,7 @@ final class Playtest {
         all.addAll(new MoveScenes(this).all());
         all.addAll(new GraveScenes(this).all());
         all.addAll(new ProgressScenes(this).all());
+        all.addAll(new WawiTreeScenes(this).all());
         all.addAll(new MurkScenes(this).all());
         all.addAll(new TieScenes(this).all());
         all.addAll(new ArmsScenes(this).all());

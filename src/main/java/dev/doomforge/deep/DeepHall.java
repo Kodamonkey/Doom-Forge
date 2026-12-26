@@ -7,7 +7,9 @@ import dev.doomforge.deep.core.HallState;
 import dev.doomforge.deep.net.MomentPayload;
 import dev.doomforge.murk.Murk;
 import dev.doomforge.progress.EmberFlaskItem;
+import dev.doomforge.progress.Progress;
 import dev.doomforge.progress.ProgressRegistry;
+import dev.doomforge.progress.core.EmberSource;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -241,6 +243,7 @@ public final class DeepHall {
             DeepDeeds deeds = DeepAttachments.of(player);
             deeds.won();
             DeepAttachments.sync(player);
+            Progress.award(player, EmberSource.VHAL);
             winners.add(player.getUUID());
             boolean drank = EmberFlaskItem.charges(player) < flasks.getOrDefault(player.getUUID(), 0);
             new DeepVictory(player, echo, drank).tell();
