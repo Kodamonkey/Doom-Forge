@@ -39,6 +39,13 @@ public final class ClipParser {
                 throw new ClipFormatException("loop_from: must be between 0 and " + (length - 1));
             }
         }
+        float blend = ClipPlayback.FADE_IN_TICKS;
+        if (root.get("blend") != null) {
+            blend = number(root.get("blend"), "blend");
+            if (blend <= 0 || blend > length) {
+                throw new ClipFormatException("blend: must be above 0 and at most " + length);
+            }
+        }
 
         Map<Part, Track> parts = new EnumMap<>(Part.class);
         for (Map.Entry<?, ?> entry : optionalObject(root.get("parts"), "parts").entrySet()) {
@@ -62,7 +69,7 @@ public final class ClipParser {
         if (parts.isEmpty() && firstPerson.isEmpty()) {
             throw new ClipFormatException("parts: the clip has no tracks");
         }
-        return new Clip(length, contact, layer, loop, loopFrom, parts, firstPerson);
+        return new Clip(length, contact, layer, loop, loopFrom, blend, parts, firstPerson);
     }
 
     private static Mode mode(Object value, Part part, String at) throws ClipFormatException {

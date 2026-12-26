@@ -65,6 +65,7 @@ public final class ServerConfig {
     private static final EdgeValues EDGE;
 
     private static final ModConfigSpec.BooleanValue COMBAT_ENABLED;
+    private static final ModConfigSpec.BooleanValue NEW_CORE;
     private static final List<HitValues> HITS;
     private static final ModConfigSpec.IntValue CHAIN_WINDOW_TICKS;
     private static final ModConfigSpec.DoubleValue REACH_BONUS;
@@ -203,6 +204,8 @@ public final class ServerConfig {
         b.push("combat");
         COMBAT_ENABLED = b.comment("Use DoomForge's own sword combo. Off: the sword works as in Minecraft.")
                 .define("combatEnabled", c.enabled());
+        NEW_CORE = b.comment("Fight with the new core, still being tried out. Off: the combat as it was.")
+                .define("newCore", false);
         List<HitValues> hits = new ArrayList<>();
         for (int i = 0; i < c.hitCount(); i++) {
             hits.add(HitValues.define(b, "hit" + (i + 1), c.hit(i)));
@@ -300,6 +303,11 @@ public final class ServerConfig {
     /** The combat switch alone, for those who ask on every tick. */
     public static boolean combatEnabled() {
         return !SPEC.isLoaded() || COMBAT_ENABLED.get();
+    }
+
+    /** Whether the new core of the combat is on; off until the config file has been loaded. */
+    public static boolean newCore() {
+        return SPEC.isLoaded() && NEW_CORE.get();
     }
 
     /** The combo as this kind of weapon plays it. For a player's hit use {@code CombatWeapons.tuning}. */

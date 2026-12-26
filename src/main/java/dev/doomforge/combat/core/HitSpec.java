@@ -8,4 +8,7 @@ public record HitSpec(int impactTick, int durationTicks, float damageFraction, f
         damageFraction = Math.max(0f, damageFraction);
         knockback = Math.max(0f, knockback);
     }
+
+    /** When the blade is heard, with the new core: a tick before it lands. */
+    public int whistleTick() { return Math.max(0, impactTick - 1); }
 }

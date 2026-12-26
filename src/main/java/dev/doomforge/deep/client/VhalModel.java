@@ -13,6 +13,7 @@ import dev.doomforge.deep.core.VhalPoser.Act;
 import dev.doomforge.deep.core.VhalStages.Stage;
 import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.client.PosesBlows;
+import dev.doomforge.foe.client.StruckPause;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -125,9 +126,10 @@ final class VhalModel<T extends LivingEntity> extends EntityModel<T> implements 
             case FALLING -> VhalPoser.act(pose, Act.FALLING, t, 1);
             case FIGHTING -> {
                 if (move != null && move.staggered()) {
-                    VhalPoser.act(pose, Act.STAGGER, age, move.slumped(vhal, partialTick));
+                    VhalPoser.act(pose, Act.STAGGER, age, move.slumped(vhal, StruckPause.partial(vhal, partialTick)));
                 } else if (move != null) {
-                    VhalPoser.blow(pose, move.id(), move.raised(vhal, partialTick), move.struck(vhal, partialTick));
+                    float partial = StruckPause.partial(vhal, partialTick);
+                    VhalPoser.blow(pose, move.id(), move.raised(vhal, partial), move.struck(vhal, partial));
                 } else {
                     guard = vhal.guards();
                     if (guard) {

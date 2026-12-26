@@ -40,6 +40,15 @@ class ClipParserTest {
         assertEquals(0, ClipParser.parse(TestJson.parse(
                 "{\"length\": 8, \"layer\": \"upper\", \"loop\": true, " + head)).loopFrom());
     }
+    @Test void aClipMaySayHowLongItBlends() throws Exception {
+        String head = "\"parts\": {\"head\": {\"keyframes\": [{\"tick\": 0}]}}}";
+        assertEquals(2.5f, ClipParser.parse(TestJson.parse("{\"length\": 8, \"layer\": \"full\", \"blend\": 2.5, " + head)).blendTicks());
+        assertEquals(1f, ClipParser.parse(TestJson.parse("{\"length\": 8, \"layer\": \"full\", " + head)).blendTicks());
+        for (String wrong : new String[] {"0", "9", "true"}) {
+            assertThrows(ClipFormatException.class, () -> ClipParser.parse(TestJson.parse(
+                    "{\"length\": 8, \"layer\": \"full\", \"blend\": " + wrong + ", " + head)), wrong);
+        }
+    }
     @ParameterizedTest
     @ValueSource(strings = {
         "{\"layer\": \"upper\", \"parts\": {\"head\": {\"keyframes\": [{\"tick\": 0}]}}}",                     // no length

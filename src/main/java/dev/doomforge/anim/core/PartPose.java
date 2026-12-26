@@ -12,5 +12,10 @@ public record PartPose(float rotX, float rotY, float rotZ, float offX, float off
     /** The same pose seen in a mirror, for the opposite side of the body. */
     public PartPose mirrored() { return new PartPose(rotX, -rotY, -rotZ, -offX, offY, offZ); }
 
+    /** The same pose with no angle beyond half a turn: 200 degrees one way are 160 the other. */
+    public PartPose unwound() { return new PartPose(unwound(rotX), unwound(rotY), unwound(rotZ), offX, offY, offZ); }
+
+    private static float unwound(float degrees) { return degrees - 360 * Math.round(degrees / 360); }
+
     private static float mix(float a, float b, float t) { return a + (b - a) * t; }
 }

@@ -16,6 +16,10 @@ public final class CombatClips {
     public static final String PLUNGE = DoomForge.MOD_ID + ":plunge";
     public static final String PLUNGE_LANDING = DoomForge.MOD_ID + ":plunge_landing";
 
+    /** Out of a dash and out of a roll, with the new core. */
+    public static final String DASH_HIT = DoomForge.MOD_ID + ":dash_hit";
+    public static final String ROLL_HIT = DoomForge.MOD_ID + ":roll_hit";
+
     private CombatClips() {
     }
 
