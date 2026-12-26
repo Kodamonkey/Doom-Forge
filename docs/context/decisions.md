@@ -77,6 +77,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-067 | 2026-12-25 | Tercera tanda: los tres guardianes, lo que guía el camino y las correcciones de la revisión | Asistente (delegado, D-064) | Vigente; los números, pendientes de ver por el dueño |
 | D-068 | 2026-12-25 | Reglas que salieron de la revisión final de la primera versión | Asistente (delegado, D-064) | Vigente |
 | D-069 | 2026-12-25 | La saga: jugabilidad primero, seis capítulos, entregas que se juegan. Diseño y construcción delegados | Dueño (dirección); asistente (detalle) | Vigente; la Arena espera el juicio del dueño |
+| D-070 | 2026-12-25 | Rama nueva del árbol, «wawi»: dos dagas, cinco habilidades, un gesto (cubrirse y pegar) | Dueño (rama, nombre y personaje que la inspira); asistente (detalle) | Vigente; números pendientes de ver por el dueño |
 
 ---
 
@@ -893,3 +894,12 @@ El dueño pidió historia, misiones, aliados, parkour, duelos de espada, sigilo,
 - **El diseño completo está cerrado** (2026-12-25): portada en `docs/superpowers/specs/saga/README.md` y orden de obra en `docs/superpowers/plans/2026-12-25-saga-hoja-de-ruta.md`. Tres críticos hallaron 78 fallos y se corrigieron antes de guardarlo.
 - **Siete entregas** (E1 a E7), cada una jugable sola. Los números de las partes son cálculo: se confirman al construir.
 - **D-049 sigue igual** (dueño, 2026-12-25). Se le propuso correr la partida completa solo al cerrar cada entrega y contestó: "No, en cada cambio". Ninguna tarea se da por terminada sin ella.
+
+## D-070 · La rama wawi
+
+El dueño pidió una rama del árbol "enfocad[a] en las habilidades" de Soshiro Hoshina, de *Kaiju No. 8*, "y llamale \"wawi\"". Diseño: `docs/superpowers/specs/2026-12-25-wawi-design.md`.
+
+- **Se inspira en el estilo, no copia:** nombres de técnicas, dibujos y sonidos son propios (reglas 5 y 8 de `AGENTS.md`), como se hizo con Lejanía y Convergencia.
+- **Sin teclas nuevas:** la forma sale al pegar mientras te cubres, y depende de la situación.
+- **Vhal da 6 ascuas** para que el árbol entero siga siendo alcanzable: 36 de 36.
+- **El árbol sí crece.** Las partes de la saga decían que no cambiaba; eso vale para los dones de la historia, que siguen fuera de él.
