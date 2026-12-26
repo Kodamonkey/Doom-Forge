@@ -1,0 +1,244 @@
+package dev.doomforge.combat.core.sim;
+
+import dev.doomforge.foe.core.Blow;
+import dev.doomforge.foe.core.BlowPower;
+import dev.doomforge.rival.core.Stance;
+
+/** What a player does with their hands. Asked once a tick; one for each duel. */
+@FunctionalInterface
+public interface Style {
+    void act(PlayerSim p);
+
+    /** Runs at it with the attack button held down, pressing without a rest. */
+    static Style masher() {
+        return p -> {
+            p.walk(p.distance() > 1.6 ? 1 : 0, 0);
+            if (p.distance() < 4) p.hands.attack(true);
+        };
+    }
+
+    /**
+     * Clicks without looking, sees one warning in two, late, and holds the guard up until the attack is over
+     * (nucleo-tiempos.md, 9 and 10).
+     */
+    static Style novice() { return new Watcher(new Nerves(9, 12, 2, 0, 0, 0, 9), false, true, Answers.HOLD); }
+
+    /** The one of {@code Styles.Reader}: watches and answers, and one time out of six does nothing. */
+    static Style reader() { return new Watcher(Nerves.READER, false, false, Answers.PARRY); }
+
+    /** Fails once in twenty, looks for the last moment, strikes on the beat and does not wait for an opening. */
+    static Style master() { return new Watcher(Nerves.MASTER, true, true, Answers.PARRY); }
+
+    /** A reader that never raises the guard: everything with the dash. */
+    static Style onlyDash() { return new Watcher(Nerves.READER, false, false, Answers.DASH); }
+
+    /** A reader that only strikes criticals and leaves the rest to its feet. */
+    static Style onlyParry() { return new Watcher(Nerves.READER, false, false, Answers.WAIT); }
+
+    /**
+     * The novice, the master and the dash alone played the other way: waiting for openings the first two, striking
+     * whenever nothing is coming the third. The design does not say which; the goals are read with both.
+     */
+    static Style patientNovice() { return new Watcher(new Nerves(9, 12, 2, 0, 0, 0, 9), false, false, Answers.HOLD); }
+
+    static Style patientMaster() { return new Watcher(Nerves.MASTER, true, false, Answers.PARRY); }
+
+    static Style pressingDash() { return new Watcher(Nerves.READER, false, true, Answers.DASH); }
+
+    /** On the beat and out of its movements, without a parry. */
+    static Style dancer() { return new Watcher(Nerves.DANCER, true, false, Answers.DANCE); }
+
+    /** Never fails. If this one is ever hurt, something cannot be avoided. */
+    static Style flawless() { return new Flawless(); }
+
+    /** What a {@link Watcher} answers a blow with. */
+    enum Answers {
+        /** Steel with a parry; the dash for what nothing stops. */
+        PARRY,
+        /** The same, and the guard stays up. */
+        HOLD,
+        /** Everything with the dash. */
+        DASH,
+        /** Steel with a parry, a step aside for the rest, and no strike but the critical. */
+        WAIT,
+        /** A roll under what passes high, the dash for the rest. */
+        DANCE
+    }
+
+    /**
+     * How good somebody is.
+     *
+     * @param from       ticks to understand a warning, at least; {@code to}, at most
+     * @param fails      one time out of so many does nothing
+     * @param parryEarly ticks before the contact at which it tries to raise the guard; {@code dashEarly}, to dash
+     * @param shakes     how far from that it presses, as a deviation
+     * @param opening    ticks to see that the rival is open
+     */
+    record Nerves(int from, int to, int fails, double parryEarly, double dashEarly, double shakes, int opening) {
+        static final Nerves READER = new Nerves(5, 7, 6, 1.5, 2, 1.3, 3);
+        static final Nerves MASTER = new Nerves(5, 7, 20, 1, 1.5, 0.6, 1);
+        static final Nerves DANCER = new Nerves(5, 7, 6, 1.5, 1.5, 1, 2);
+    }
+
+    /** Keeps its distance, answers what comes and strikes when the rival is open. */
+    final class Watcher implements Style {
+        private static final long NOT_YET = Long.MAX_VALUE;
+        private static final int GUARD_TICKS = 9;
+        /** Striking would give up what is left of the dash. */
+        private static final int CALM = 7;
+
+        private final Nerves nerves;
+        private final boolean onBeat;
+        private final Answers answers;
+        /** Strikes also when the rival is not open, if nothing is seen coming. */
+        private final boolean presses;
+        private Blow seen;
+        private int seenIndex = -1;
+        private long pressAt = NOT_YET;
+        private boolean steel;
+        private boolean high;
+        /** Going aside until the blow is over. */
+        private boolean steps;
+        private long lowerAt;
+        private long openAt;
+        private long calmUntil;
+        private long clickAt;
+        private long clickFor = -1;
+
+        Watcher(Nerves nerves, boolean onBeat, boolean presses, Answers answers) {
+            this.nerves = nerves;
+            this.onBeat = onBeat;
+            this.answers = answers;
+            this.presses = presses;
+        }
+
+        @Override
+        public void act(PlayerSim p) {
+            watch(p);
+            if (p.now >= pressAt) {
+                pressAt = NOT_YET;
+                answer(p);
+                return;
+            }
+            if (steps && p.warned()) {
+                p.walk(0, 1);
+                return;
+            }
+            steps = false;
+            if (p.hands.guardHeld()) {
+                boolean over = answers == Answers.HOLD ? !p.warned() && p.now >= lowerAt - GUARD_TICKS + 3 : p.now >= lowerAt;
+                if (over || p.staggered()) p.hands.lowerGuard();
+                return;
+            }
+            boolean open = p.staggered() && p.staggeredUntil - p.now > 3 || p.resting();
+            if (!open) {
+                openAt = 0;
+            } else if (openAt == 0) {
+                openAt = p.now + nerves.opening();
+            }
+            if (open && p.now >= openAt && p.distance() < 3 && p.now >= calmUntil) {
+                p.walk(p.distance() > 2 ? 1 : 0, 0);
+                strike(p);
+            } else if (open) {
+                p.walk(1, 0);
+            } else if (presses && pressAt == NOT_YET && p.now >= calmUntil) {
+                p.walk(p.distance() > 1.6 ? 1 : 0, 0);
+                if (p.distance() < 3) strike(p);
+            } else {
+                p.walk(p.distance() > 3.6 ? 1 : p.distance() < 3 ? -1 : 0, 0.5);
+            }
+        }
+
+        private void answer(PlayerSim p) {
+            if (steel && answers != Answers.DASH && answers != Answers.DANCE) {
+                p.hands.raiseGuard();
+                lowerAt = p.now + GUARD_TICKS;
+            } else if (answers == Answers.WAIT) {
+                steps = true;
+                p.walk(0, 1);
+            } else if (answers == Answers.DANCE && high && p.roll(0.6, 1)) {
+                calmUntil = p.now + 3;
+            } else if (p.dash(0.2, 1)) {
+                calmUntil = p.now + CALM;
+            }
+        }
+
+        /** A new warning: decides when to answer it, and how. */
+        private void watch(PlayerSim p) {
+            Blow blow = p.blow();
+            if (blow == null || !p.warned()) {
+                if (blow == null) seen = null;
+                return;
+            }
+            if (blow == seen && p.cycle.index() == seenIndex) return;
+            seen = blow;
+            seenIndex = p.cycle.index();
+            if (p.random.nextInt(nerves.fails()) == 0) return;
+            long lands = p.now + blow.windup() - p.cycle.elapsed() - 1; // The rival moves after the player.
+            long reacts = p.now + nerves.from() + p.random.nextInt(nerves.to() - nerves.from() + 1);
+            steel = blow.parryable();
+            high = blow.shape().from() > 0;
+            double early = (steel && answers != Answers.DASH && answers != Answers.DANCE ? nerves.parryEarly()
+                    : nerves.dashEarly()) + p.random.nextGaussian() * nerves.shakes();
+            boolean atOnce = nerves.shakes() == 0 || !steel && answers == Answers.WAIT;
+            pressAt = atOnce ? reacts : Math.max(reacts, Math.round(lands - early));
+        }
+
+        private void strike(PlayerSim p) {
+            if (answers == Answers.WAIT && !p.criticalReady()) return;
+            if (!onBeat || !p.hands.combo.active() || !p.hands.combo.spec().hasBeat()) {
+                p.hands.attack(true);
+                return;
+            }
+            long hit = p.hands.combo.hitStart();
+            if (hit != clickFor) { // Hears the beat of this hit, and now and then it does not.
+                clickFor = hit;
+                int from = p.hands.combo.spec().beatFrom();
+                int last = p.hands.combo.spec().link();
+                clickAt = hit + (p.random.nextInt(nerves.fails()) == 0 ? 1 : from + p.random.nextInt(last - from + 1));
+            }
+            if (p.now >= clickAt) {
+                clickAt = NOT_YET;
+                p.hands.attack(true);
+            }
+            if (answers == Answers.DANCE && p.hands.combo.landed() && p.hands.combo.hitIndex() == 1) {
+                boolean safe = p.staggered() || p.resting();
+                if (safe && p.hands.dashIn() > 0) p.roll(1, 0.4); else if (safe) p.dash(1, 0);
+            }
+        }
+    }
+
+    /** Parries steel, dashes from the rest at the last moment and strikes whenever nothing is coming. */
+    final class Flawless implements Style {
+        private long lowerAt;
+        private int way = 1;
+
+        @Override
+        public void act(PlayerSim p) {
+            if (p.hands.guardHeld()) {
+                if (p.now >= lowerAt || p.staggered()) p.hands.lowerGuard();
+                return;
+            }
+            Blow blow = p.blow();
+            boolean comes = blow != null && p.warned();
+            int left = comes ? blow.windup() - p.cycle.elapsed() : 0;
+            if (comes && blow.parryable()) {
+                if (left <= 3) {
+                    p.hands.raiseGuard();
+                    lowerAt = p.now + 6;
+                }
+                return;
+            }
+            if (comes && blow.power() == BlowPower.UNSTOPPABLE && left <= 4) {
+                if (p.dash(0.6, way)) way = -way;
+                return;
+            }
+            if (comes) {
+                p.walk(1, way); // Its hands stay free, and the dash ready.
+                return;
+            }
+            p.walk(p.distance() > 1.5 ? 1 : 0, 0);
+            if (p.distance() < 2.3 && p.mind.stance() != Stance.GUARD) p.hands.attack(true);
+        }
+    }
+}
