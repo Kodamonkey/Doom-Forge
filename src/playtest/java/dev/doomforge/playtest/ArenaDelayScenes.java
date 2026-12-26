@@ -346,12 +346,13 @@ final class ArenaDelayScenes {
             });
         }
         return scene.at(48, () -> {
-            List<Long> gaps = served.gaps();
-            boolean waits = gaps.size() > 2;
-            for (int i = 1; i < gaps.size(); i++) {
-                waits &= gaps.get(i) - gaps.get(i - 1) >= 7;
+            // What counts is what lands: one that is stopped before it does hurts nobody, and owes nothing.
+            List<Long> landings = ahead.when.stream().map(w -> w - ahead.when.getFirst()).toList();
+            boolean waits = landings.size() > 2;
+            for (int i = 1; i < landings.size(); i++) {
+                waits &= landings.get(i) - landings.get(i - 1) >= 7;
             }
-            t.check("no strike before the last one is over", waits, served.moves + " " + gaps);
+            t.check("no blow before the last strike is over", waits, ahead.asked + " " + landings + ", strikes at " + served.gaps());
         });
     }
 

@@ -15,6 +15,8 @@ import net.minecraft.world.level.Level;
 class Sparring extends Husk implements ReactsToBlows {
     volatile BlowResult answer = BlowResult.LANDS;
     final List<String> asked = new ArrayList<>();
+    /** When each of them came. */
+    final List<Long> when = new ArrayList<>();
     int parried;
 
     Sparring(Level level) {
@@ -24,6 +26,7 @@ class Sparring extends Husk implements ReactsToBlows {
     @Override
     public BlowResult onBlow(ServerPlayer attacker, BlowKind kind, WeaponKind weapon, int hit) {
         asked.add(kind + " " + weapon + " " + hit);
+        when.add(level().getGameTime());
         return answer;
     }
 
