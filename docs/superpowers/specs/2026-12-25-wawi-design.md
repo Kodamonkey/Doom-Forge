@@ -36,7 +36,7 @@ Si no tienes ninguna que valga, el clic hace lo de hoy. Sin estamina suficiente 
 
 ## Ascuas
 
-La rama cuesta 9 y el árbol pasa de 27 a 36. Hoy hay 30 ascuas. **Vhal da 6 al vencerlo**, una vez por jugador (`EmberSource.VHAL`, al final de la lista): 36 justas. Quien ya lo venció las recibe al entrar al mundo. Desde la primera ascua se puede empezar por wawi.
+La rama cuesta 9 y el árbol pasa de 27 a 36. Hoy hay 30 ascuas. **Vhal da 9 al vencerlo**, una vez por jugador (`EmberSource.VHAL`, al final de la lista): 39, y sobran 3, igual que hoy, para no obligar a encontrar cada fuente. Quien ya lo venció las recibe al entrar al mundo. Desde la primera ascua se puede empezar por wawi.
 
 ## Qué se ve
 
@@ -53,6 +53,6 @@ La rama cuesta 9 y el árbol pasa de 27 a 36. Hoy hay 30 ascuas. **Vhal da 6 al 
 ## Se prueba
 
 - En `core`: la elección de forma, cada línea de la lista; tiempos y daños; árbol, costes y ascuas; mundo viejo con Vhal vencido.
-- Con el robot, `WawiScenes`: cada forma con su daño, su distancia y su gesto de lado, de frente y en primera persona; Contrafilo contra una pared, al borde de un hueco y con el enemigo en movimiento; sin estamina; con espada no sale; el árbol en tres tamaños de ventana; las seis ascuas de Vhal.
+- Con el robot, `WawiScenes`: cada forma con su daño, su distancia y su gesto de lado, de frente y en primera persona; Contrafilo contra una pared, al borde de un hueco y con el enemigo en movimiento; sin estamina; con espada no sale; el árbol en tres tamaños de ventana; las nueve ascuas de Vhal.
 - Partida completa (D-049).
 - **Juzga el dueño:** si se siente rápido, si el gesto de cubrirse y pegar es cómodo, y el sonido.
