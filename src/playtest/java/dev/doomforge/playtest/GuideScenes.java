@@ -485,10 +485,9 @@ final class GuideScenes {
             won(true);
             // With no heart within reach the ember goes on to the echo; only the search can tell.
             agree(NextStep.HEART, List.of("heart", "echo"));
-        }).at(6, () -> t.tap(ProgressKeys.TREE)).at(9, () -> forge.stroke(GLFW.GLFW_KEY_5)).at(16, () -> {
-            says("and so does the screen", "next.heart");
-            t.shot("heart");
-        }).at(18, () -> {
+        }).at(6, () -> t.tap(ProgressKeys.TREE)).at(9, () -> forge.stroke(GLFW.GLFW_KEY_5))
+                // While the land loads there are many ticks to a frame, and nothing is written before it is drawn.
+                .until(16, "and so does the screen", 200, () -> says("next.heart")).at(16, () -> t.shot("heart")).at(18, () -> {
             light(false);
             agree(NextStep.FORGE, List.of("forge"));
         }).until(20, "the screen follows when the forge goes out", 100, () -> says("next.forge_again")).at(21, () -> t.shot("gone-out")).at(23, () -> {
