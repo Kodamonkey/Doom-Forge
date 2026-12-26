@@ -1,6 +1,7 @@
 package dev.doomforge.combat.core.sim;
 
 import dev.doomforge.combat.core.sim.Tally.Answered;
+import dev.doomforge.combat.core.wawi.Form;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
@@ -19,10 +20,11 @@ import java.util.function.Supplier;
  * @param perSecond  strikes, guards, dashes and rolls
  * @param answered   how many blows each defence kept from hurting
  * @param hurtBy     how many times each blow hurt
+ * @param forms      how many of each form of the wawi branch came out
  */
 public record DuelReport(int duels, double won, double winSeconds, double seconds, double lost, double timed,
         double unanswered, double tired, double perSecond, double criticals, double breaks, double parriedBack,
-        Map<Answered, Double> answered, Map<String, Double> hurtBy) {
+        Map<Answered, Double> answered, Map<String, Double> hurtBy, Map<Form, Double> forms) {
     private static final float IRON_ARMOR = 15;
 
     /** The same seeds as {@code DuelTest}, in iron armour. */
@@ -37,6 +39,7 @@ public record DuelReport(int duels, double won, double winSeconds, double second
         double lost = 0, criticals = 0, breaks = 0, parriedBack = 0;
         Map<Answered, Double> answered = new EnumMap<>(Answered.class);
         Map<String, Double> hurtBy = new TreeMap<>();
+        Map<Form, Double> forms = new EnumMap<>(Form.class);
         for (int i = 0; i < duels; i++) {
             PlayerSim p = new PlayerSim(rival, weapon, IRON_ARMOR, rules, (first + i) * 7919L);
             if (p.run(style.get())) {
@@ -56,13 +59,14 @@ public record DuelReport(int duels, double won, double winSeconds, double second
             breaks += t.breaks;
             parriedBack += t.parriedBack;
             t.answered.forEach((how, times) -> answered.merge(how, (double) times / duels, Double::sum));
+            t.forms.forEach((form, times) -> forms.merge(form, (double) times / duels, Double::sum));
             t.hurtBy.forEach((id, times) -> hurtBy.merge(id, (double) times / duels, Double::sum));
         }
         return new DuelReport(duels, 100.0 * won / duels, won == 0 ? Double.NaN : winTicks / 20.0 / won,
                 ticks / 20.0 / duels, lost / duels, 100.0 * timed / Math.max(1, strikes),
                 100.0 * unanswered / Math.max(1, asked), 100.0 * tired / Math.max(1, asked),
                 actions * 20.0 / ticks, criticals / duels, breaks / duels,
-                parriedBack / duels, answered, hurtBy);
+                parriedBack / duels, answered, hurtBy, forms);
     }
 
     /** One line of a table, under {@link #HEAD}. */

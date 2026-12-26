@@ -17,6 +17,16 @@ Plantilla:
 
 ---
 
+## 2026-12-25 · Pausa pedida por el dueño: Arena A uniéndose y wawi a medias
+
+**Quién:** Claude Code
+**Qué se hizo:** construidas las cinco piezas de la Arena A (`arena/core`, `draw`, `room`, `moves`, `defence`) y el simulador de duelos (`saga-sim`). Diseñada la rama `wawi` (D-070). El dueño pidió pausa y se detuvieron los agentes.
+**Comprobado** (compilado o visto correr): cada pieza por separado, con sus escenas: movimientos 98 de 98, defensa 79 de 79, sala 50 de 50. Unidas, todavía nada; ni partida completa ni `runServer`.
+**Falló o quedó raro:** el simulador halló trucos que ganan al Caballero casi sin habilidad (caminar atrás y pegar, 98 %, también en el juego de hoy). Cambios propuestos en `TrickTest.aKnightWithoutHoles`, sin aplicar.
+**Sigue:** en `.claude/worktrees/` quedan **cambios sin guardar en commit**, no borrarlos: `arena-join` (las cuatro uniones hechas, falta comprobarlas y cerrar los trucos), `wawi-tree` (árbol, ascuas y reglas) y `wawi-body` (gestos). Al volver: terminar esas tres, conectar wawi al combate unido, partida completa, revisión y entrega al dueño.
+
+---
+
 ## 2026-12-25 · La saga: diseño y plan completos, y empieza la Arena
 
 **Quién:** Claude Code, con agentes diseñadores, críticos y constructores

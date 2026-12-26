@@ -83,8 +83,12 @@ final class Playtest {
     private static final int MAX_CRASHES = 5;
     private static final int WARM_UP = 60;
     private static final int USUAL_SCALE = 2;
-    /** What {@link #reset} teaches: all but what only raises a maximum, for scenes count on the plain ones. */
-    private static final Set<Ability> USUAL = EnumSet.complementOf(EnumSet.of(Ability.LONG_BREATH, Ability.ESSENCE_WELL));
+    /**
+     * What {@link #reset} teaches: all but what raises a maximum or changes what light weapons do, for scenes count on
+     * the plain ones.
+     */
+    private static final Set<Ability> USUAL = EnumSet.complementOf(EnumSet.of(Ability.LONG_BREATH, Ability.ESSENCE_WELL,
+            Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE, Ability.EDGE_STORM));
     private static final int CLOSE_AFTER_TICKS = 60;
     private static final long CLOSE_WITHIN_MILLIS = 60_000;
     /** To open the world and close it, besides twice what the scenes last. */
@@ -218,6 +222,10 @@ final class Playtest {
         all.addAll(new MoveScenes(this).all());
         all.addAll(new GraveScenes(this).all());
         all.addAll(new ProgressScenes(this).all());
+        all.addAll(new WawiTreeScenes(this).all());
+        all.addAll(new WawiScenes(this).all());
+        all.addAll(new WawiFoeScenes(this).all());
+        all.addAll(new WawiFaultScenes(this).all());
         all.addAll(new MurkScenes(this).all());
         all.addAll(new TieScenes(this).all());
         all.addAll(new ArmsScenes(this).all());
@@ -235,6 +243,7 @@ final class Playtest {
         all.addAll(new ArenaDefenceScenes(this).all());
         all.addAll(new ArenaDelayScenes(this).all());
         all.addAll(new ArenaRoomScenes(this).all());
+        all.addAll(new WawiBodyScenes(this).all());
         String seed = System.getProperty("doomforge.playtest.terrain", "");
         terrain = !seed.isBlank();
         for (Scene s : all) {
@@ -379,8 +388,11 @@ final class Playtest {
                 z = spawn.getZ() + 0.5;
             }
             level.setDayTime(6000);
-            level.getEntities((Entity) null, new AABB(p.blockPosition()).inflate(80), e -> !(e instanceof Player))
-                    .forEach(Entity::discard);
+            // Around the player and around the place: whoever comes back from the Nether is not where the scene was.
+            for (BlockPos around : List.of(p.blockPosition(), BlockPos.containing(x, y, z))) {
+                level.getEntities((Entity) null, new AABB(around).inflate(80), e -> !(e instanceof Player))
+                        .forEach(Entity::discard);
+            }
             BlockPos feet = BlockPos.containing(x, y, z);
             if (!terrain) {
                 BlockPos.betweenClosed(feet.offset(-4, 0, -4), feet.offset(4, 5, 6))

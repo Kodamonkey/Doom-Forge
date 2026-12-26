@@ -18,7 +18,9 @@ public enum Hint {
     /** The first time inside the fog. */
     MURK,
     /** The first forge is behind them. */
-    ROAD;
+    ROAD,
+    /** The first form of the wawi branch they learn. */
+    FORMS;
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
 

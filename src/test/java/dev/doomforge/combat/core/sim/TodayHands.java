@@ -26,6 +26,7 @@ final class TodayHands extends Hands {
 
     @Override
     void attack(boolean held) {
+        if (!blades.press(true, dashing())) return;
         boolean deserved = held && streak.charged(sim.criticals) && breath.covers(sim.criticals.cost());
         boolean after = sim.rules.bareCritical() || combo.active() || sim.now - lastEnd <= CRITICAL_GRACE;
         if (deserved && after) {
@@ -49,6 +50,11 @@ final class TodayHands extends Hands {
             sim.tally.tired++;
             return false;
         }
+        if (!blades.canCut()) {
+            sim.tally.unanswered++;
+            return false;
+        }
+        blades.cut();
         sim.tally.actions++;
         dashX = ux * mobility.dashSpeed();
         dashZ = uz * mobility.dashSpeed();
@@ -66,12 +72,18 @@ final class TodayHands extends Hands {
 
     @Override
     void raiseGuard() {
-        if (guard.held()) return;
+        if (guard.held() || !blades.canCut()) return;
         sim.tally.asked++;
         sim.tally.actions++;
+        blades.cut();
         if (combo.active()) combo.loseWeapon();
         guard.press(sim.now, sim.guards, true);
     }
+
+    private boolean dashing() { return sim.now - dashStart < mobility.dashTicks(); }
+
+    @Override
+    void formBegan(boolean carries) { safeUntil = Math.min(safeUntil, sim.now); }
 
     @Override
     int dashIn() { return (int) Math.max(0, mobility.groundDashCooldownTicks() - (sim.now - dashStart)); }
@@ -81,11 +93,12 @@ final class TodayHands extends Hands {
 
     @Override
     void tick() {
+        blades.press(false, dashing());
         if (!sim.rules.bodies()) fight();
-        if (sim.now - dashStart < mobility.dashTicks()) {
+        if (dashing()) {
             sim.shoved.stop();
             sim.move(dashX, dashZ, true);
-        } else {
+        } else if (!blades.carries()) {
             double speed = combo.active() && sim.rules.slowed() ? 0.6 : 1;
             sim.walkOn(sim.moveX * speed, sim.moveZ * speed);
         }
@@ -97,6 +110,7 @@ final class TodayHands extends Hands {
     }
 
     private void fight() {
+        blades.tick();
         for (ComboEvent e : combo.tick(sim.now, NONE, sim.combos, true)) {
             if (e.type() == ComboEvent.Type.STARTED) {
                 sim.tally.strikes++;
@@ -110,10 +124,14 @@ final class TodayHands extends Hands {
             } else if (e.type() == ComboEvent.Type.ENDED) {
                 lastEnd = sim.now;
             } else if (e.type() == ComboEvent.Type.IMPACT) {
+                blades.follows(e.hit(), combo.hit());
                 strike(e.hit());
+            } else if (e.type() == ComboEvent.Type.CANCELLED) {
+                blades.cancelEcho();
             }
         }
-        guard.update(sim.now, NONE, combo.active(), sim.guards);
+        blades.echo();
+        guard.update(sim.now, NONE, striking(), sim.guards);
         streak.tick(sim.now, sim.criticals);
         breath.tick(!guard.stance(), sim.stamina);
     }
@@ -129,6 +147,7 @@ final class TodayHands extends Hands {
             sim.tally.blocked++;
             boolean parried = answer.result() == BlowResult.PARRIED;
             sim.tally.parriedBack += parried ? 1 : 0;
+            blades.cancelEcho();
             combo.interrupt(sim.now, parried ? sim.guards.cutTicks() : sim.guards.bounceTicks());
             if (parried) guard.breakFor(sim.now, sim.guards.cutTicks());
             return;
@@ -150,6 +169,7 @@ final class TodayHands extends Hands {
     void parried() {
         sim.tally.answer(Tally.Answered.PARRY);
         guard.markParried();
+        blades.defended();
         streak.charge(sim.now, sim.criticals);
         sim.stagger(sim.guards.staggerTicks());
         sim.stagger(sim.mind.parried(sim.now));
@@ -163,6 +183,7 @@ final class TodayHands extends Hands {
 
     @Override
     void dodged(Blow blow, long ago) {
-        if (ago <= mobility.dashIFrameTicks() && wouldHaveHit(blow)) sim.tally.answer(Tally.Answered.DASH);
+        if (ago > mobility.dashIFrameTicks() || !wouldHaveHit(blow)) return;
+        sim.tally.answer(Tally.Answered.DASH);
     }
 }

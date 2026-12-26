@@ -1,9 +1,12 @@
 package dev.doomforge.progress;
 
+import dev.doomforge.combat.core.wawi.Form;
 import dev.doomforge.config.ProgressConfig;
 import dev.doomforge.gear.GearItems;
 import dev.doomforge.path.Deeds;
+import dev.doomforge.path.Hints;
 import dev.doomforge.path.core.Deed;
+import dev.doomforge.path.core.Hint;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.progress.core.Purchase;
 import dev.doomforge.progress.core.Tempering;
@@ -92,6 +95,9 @@ public final class ForgeRequests {
             case OK -> {
                 sound(player, SoundEvents.ANVIL_USE, 0.6F, 1.1F);
                 Deeds.look(player);
+                if (Form.of(ability).isPresent()) {
+                    Hints.give(player, Hint.FORMS);
+                }
             }
             case OWNED -> {
             }

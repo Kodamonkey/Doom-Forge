@@ -31,15 +31,14 @@ final class TreeTab extends ForgeTab {
     /** Half a rhombus. */
     private static final int REACH = 17;
     private static final int LABEL_ROOM = 13;
-    /** Closer than this, the rhombuses would touch. The height is what lacks in most windows. */
-    private static final float TIGHTEST_X = 0.72F;
-    private static final float TIGHTEST_Y = 0.61F;
     private static final float WIDEST = 1.5F;
     /** How far the view can be moved past the end of the tree. */
     private static final int SPARE = 40;
     private static final int KEY_STEP = 16;
     private static final int RING_DOTS = 44;
     private static final int TIP_WIDTH = 176;
+    /** Room of the sign between two keys. */
+    private static final int PLUS = 10;
 
     private static final int NEAR = 0;
     private static final int OWNED = 1;
@@ -114,8 +113,8 @@ final class TreeTab extends ForgeTab {
     void fit(int width, int height) {
         viewWidth = width;
         viewHeight = height;
-        float sx = Mth.clamp((width - 2F * REACH - 20) / (TreeLayout.RIGHT - TreeLayout.LEFT), TIGHTEST_X, WIDEST);
-        float sy = Mth.clamp((height - 2F * REACH - LABEL_ROOM - 6) / (TreeLayout.BOTTOM - TreeLayout.TOP), TIGHTEST_Y, WIDEST);
+        float sx = Mth.clamp((width - 2F * REACH - 20) / (TreeLayout.RIGHT - TreeLayout.LEFT), TreeLayout.TIGHTEST_X, WIDEST);
+        float sy = Mth.clamp((height - 2F * REACH - LABEL_ROOM - 6) / (TreeLayout.BOTTOM - TreeLayout.TOP), TreeLayout.TIGHTEST_Y, WIDEST);
         places.clear();
         for (AbilityTree.Node node : AbilityTree.nodes()) {
             TreeLayout.Spot spot = TreeLayout.spot(node.ability());
@@ -268,11 +267,16 @@ final class TreeTab extends ForgeTab {
 
     private void renderNames(Ui ui, int x, int y) {
         int[] wall = places.get(Ability.WALL_JUMP);
-        ui.centred(tr("branch.movement"), x + wall[0], y + places.get(Ability.AIR_DASH)[1] - 32, Ui.DIM);
+        // Over the far half of its branch: the wawi one passes above the near half.
+        ui.centred(tr("branch.movement"), x + (wall[0] + places.get(Ability.ASH_GLIDE)[0]) / 2,
+                y + places.get(Ability.AIR_DASH)[1] - 32, Ui.DIM);
         int[] aegis = places.get(Ability.AEGIS);
         ui.centred(tr("branch.magic"), x + aegis[0], y + places.get(Ability.REPULSION)[1] - 32, Ui.DIM);
         int[] plunge = places.get(Ability.PLUNGE);
         ui.text(tr("branch.sword"), x + places.get(Ability.STEADY_PULSE)[0] + 24, y + plunge[1] - 4, Ui.DIM);
+        int[] cross = places.get(Ability.STEEL_CROSS);
+        Component wawi = tr("branch.wawi");
+        ui.text(wawi, x + cross[0] - REACH - 5 - ui.font.width(wawi), y + cross[1] - 4, Ui.DIM);
         int[] flask = places.get(Ability.DEEP_FLASK);
         ui.centred(tr("branch.fire"), x + flask[0], y + flask[1] + REACH + 3, Ui.DIM);
     }
@@ -346,7 +350,8 @@ final class TreeTab extends ForgeTab {
         int aboutLines = ui.font.split(about, inner).size();
         Component verdict = verdict(ability, check);
         int verdictLines = ui.font.split(verdict, inner).size();
-        int h = 9 + 13 + aboutLines * Ui.LINE + 5 + 15 + verdictLines * Ui.LINE + 7;
+        int keyRows = 1 + (keysWidth(ui, keys) > inner ? keys.size() - 1 : 0);
+        int h = 9 + 13 + aboutLines * Ui.LINE + 5 + 15 * keyRows + verdictLines * Ui.LINE + 7;
 
         int nodeX = screenX(ability);
         int nodeY = screenY(ability, top);
@@ -386,8 +391,16 @@ final class TreeTab extends ForgeTab {
             ui.text(tr("always_on"), left, line + 2, Ui.ASH);
         } else {
             int at = left;
-            for (Component key : keys) {
-                at += keycap(ui, key, at, line) + 4;
+            for (int i = 0; i < keys.size(); i++) {
+                if (i > 0) {
+                    ui.text("+", at, line + 2, Ui.ASH);
+                    at += PLUS;
+                    if (keyRows > 1) {
+                        at = left;
+                        line += 15;
+                    }
+                }
+                at += keycap(ui, keys.get(i), at, line) + 4;
             }
         }
         line += 15;
@@ -409,9 +422,18 @@ final class TreeTab extends ForgeTab {
         return count;
     }
 
+    /** In one row, with what joins them. */
+    private static int keysWidth(Ui ui, List<Component> keys) {
+        return keys.stream().mapToInt(key -> keyWidth(ui, key) + 4 + PLUS).sum() - 4 - PLUS;
+    }
+
+    private static int keyWidth(Ui ui, Component key) {
+        return Math.max(13, ui.font.width(key) + 8);
+    }
+
     /** A key of the keyboard. Says how wide it is. */
     private static int keycap(Ui ui, Component key, int x, int y) {
-        int w = Math.max(13, ui.font.width(key) + 8);
+        int w = keyWidth(ui, key);
         Quads q = Quads.begin(ui.graphics);
         q.rect(x, y, w, 13, 0xFF0B090D);
         q.rect(x + 1, y + 1, w - 2, 11, 0xFF8A7B78);
@@ -441,7 +463,7 @@ final class TreeTab extends ForgeTab {
         return Component.translatable("ability.doomforge." + id(ability));
     }
 
-    /** The keys it is used with, as the player has them set. */
+    /** The keys it is used with, as the player has them set. Two of them, both at once: the first is held. */
     private static List<Component> keys(Ability ability) {
         var options = Minecraft.getInstance().options;
         return switch (ability) {
@@ -455,7 +477,9 @@ final class TreeTab extends ForgeTab {
             case AEGIS -> List.of(modKey("aegis"));
             case FARNESS -> List.of(modKey("farness"));
             case CONVERGENCE -> List.of(modKey("convergence"));
-            case LONG_BREATH, ESSENCE_WELL, DEEP_FLASK -> List.of();
+            case WIND_BLADE, STEEL_CROSS, COUNTER_EDGE, EDGE_STORM -> List.of(options.keyUse.getTranslatedKeyMessage(),
+                    options.keyAttack.getTranslatedKeyMessage());
+            case LONG_BREATH, ESSENCE_WELL, DEEP_FLASK, DOUBLE_EDGE -> List.of();
         };
     }
 

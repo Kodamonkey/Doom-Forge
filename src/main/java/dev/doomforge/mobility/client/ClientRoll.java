@@ -5,6 +5,7 @@ import dev.doomforge.DoomForge;
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatData;
+import dev.doomforge.combat.client.ClientForms;
 import dev.doomforge.combat.core.CutMatrix.Action;
 import dev.doomforge.combat.core.ShiftOrder;
 import dev.doomforge.foe.client.ThreatArcs;
@@ -110,7 +111,7 @@ final class ClientRoll {
             PRESS.clear();
             return;
         }
-        if (data.guard.broken(now) || !data.feet.lets(Action.ROLL, now, data.combo)
+        if (data.guard.broken(now) || !ClientForms.lets(player) || !data.feet.lets(Action.ROLL, now, data.combo)
                 || !ClientMobility.tryMove(player, MobilityMove.ROLL, wish, facts)) {
             return;
         }

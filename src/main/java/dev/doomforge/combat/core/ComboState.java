@@ -138,6 +138,9 @@ public final class ComboState {
     /** True if a press is waiting for its turn. */
     public boolean buffered() { return buffered; }
 
+    /** A press or a critical is waiting for its turn. */
+    public boolean asked() { return buffered || critical != null; }
+
     /**
      * After an accepted press: true if it leads to the first hit of the combo. The client sends this
      * with the press, because the server's longer chain window could otherwise continue a combo that

@@ -38,6 +38,11 @@ public record Clip(int lengthTicks, int contactTick, Layer layer, boolean loop, 
         return false;
     }
 
+    /** Each hand has a weapon and a movement of its own, also in first person. */
+    public boolean twoHanded() {
+        return firstPerson.containsKey(FpPart.LEFT_ARM) && !gesture();
+    }
+
     private static <K extends Enum<K>> Map<K, Track> copy(Class<K> type, Map<K, Track> from) {
         Map<K, Track> out = new EnumMap<>(type);
         out.putAll(from);

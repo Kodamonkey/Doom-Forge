@@ -1,8 +1,10 @@
 package dev.doomforge.rival;
 
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.core.wawi.FormSpec;
 import dev.doomforge.rival.core.Senses;
 import dev.doomforge.sorcery.FarnessField;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,8 +51,12 @@ final class RivalEyes {
         boolean shielded = false;
         if (target instanceof ServerPlayer player) {
             reach = player.entityInteractionRange() + CombatWeapons.tuning(player).reachBonus() + HALF_BODY;
-            ComboState combo = CombatAttachments.data(player).combo;
-            if (combo.active()) {
+            CombatData data = CombatAttachments.data(player);
+            ComboState combo = data.combo;
+            if (data.form.active()) {
+                swing = Math.max(1, (int) (data.form.startedAt() & Integer.MAX_VALUE));
+                lands = FormSpec.of(data.form.form()).contacts().getFirst().tick();
+            } else if (combo.active()) {
                 swing = Math.max(1, (int) (combo.hitStart() & Integer.MAX_VALUE));
                 lands = combo.hit().impactTick();
                 careless |= combo.hitIndex() == ComboState.CRITICAL && struckBy != combo.hitStart()

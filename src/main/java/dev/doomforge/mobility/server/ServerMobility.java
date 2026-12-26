@@ -4,6 +4,7 @@ import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.server.ServerForms;
 import dev.doomforge.combat.server.ServerPlunge;
 import dev.doomforge.config.PlungeConfig;
 import dev.doomforge.config.ServerConfig;
@@ -59,6 +60,9 @@ public final class ServerMobility {
         Dir clean = DashMath.sanitize((float) dir.x(), (float) dir.z());
         MobilityState state = MobilityAttachments.state(player);
         MobilityTuning tuning = ServerConfig.tuning();
+        if (move == MobilityMove.DASH || move == MobilityMove.ROLL) {
+            ServerForms.cutShort(player);
+        }
         MobilityFacts facts = FactsReader.read(player);
         if (move == MobilityMove.WALL_JUMP) {
             facts = facts.withWall(WallJump.pick(WallFinder.around(player, tuning.moves().wallReach() + WALL_SLACK),
@@ -179,8 +183,9 @@ public final class ServerMobility {
         LowBody.set(player, CombatAttachments.data(player).feet.low(player.level().getGameTime()));
         MobilityState state = MobilityAttachments.state(player);
         if (state.gliding()) {
-            ComboState combo = CombatAttachments.data(player).combo;
-            boolean struck = combo.active() && combo.hitStart() > state.glidingSince();
+            CombatData data = CombatAttachments.data(player);
+            boolean struck = data.combo.active() && data.combo.hitStart() > state.glidingSince()
+                    || data.form.active() && data.form.startedAt() > state.glidingSince();
             boolean keeps = MobilityRules.keepsGliding(FactsReader.read(player), struck);
             // Without a sync: the client counts the same, and Stamina corrects it once a second.
             if (keeps && Stamina.state(player).spend(ServerConfig.tuning().moves().glideCostPerTick(), Stamina.tuning(player))) {

@@ -12,6 +12,7 @@ import dev.doomforge.deep.core.HallPlan;
 import dev.doomforge.deep.core.VhalPhase;
 import dev.doomforge.deep.core.VhalStages.Stage;
 import dev.doomforge.foe.core.Attack;
+import dev.doomforge.gear.GearItems;
 import dev.doomforge.grave.Graves;
 import dev.doomforge.murk.Murk;
 import dev.doomforge.murk.MurkWorld;
@@ -51,7 +52,7 @@ final class DeepScenes {
 
     List<Scene> all() {
         return List.of(hall(), enter(), wake(), hammer(), parry(), slag(), lit(), drawn(), chains(), judgement(), channels(), death(), fall(), rules(),
-                relog(), win(), echo(), brawl(), hides(), hidesFromTheBlade(), gate(), anvilParried(), lastParried(), echoSeen(), leavesEarly(), lingers());
+                relog(), win(), echo(), brawl(), hides(), hidesFromTheBlade(), gate(), anvilParried(), lastParried(), echoSeen(), leavesEarly(), lingers(), forms(false), forms(true));
     }
 
     // ---- What the scenes share
@@ -155,6 +156,24 @@ final class DeepScenes {
     }
 
     // ---- Blows
+
+    /** The four forms of the wawi branch, on him. */
+    private Scene forms(boolean core) {
+        WawiScenes forms = new WawiScenes(t);
+        Scene scene = awake("wawi-form-foe-vhal" + (core ? "-new" : ""), 20).at(72, () -> {
+            ArenaSettings.newCore(core);
+            t.knowOnly(WawiScenes.ALL);
+            t.give(0, new ItemStack(GearItems.VESPERITE_DAGGERS.get()));
+        }).at(74, () -> film(4.6, 2.6, 6.4, 0, 1.3, 4.9));
+        WawiFoeScenes.four(scene, t, forms, DeepHall::smith, apart -> {
+            t.holdLook = false;
+            stand(4 + apart + smith(v -> {
+                v.moveTo(MIDDLE.x, MIDDLE.y, MIDDLE.z + 4, 0, 0);
+                return v.getBbWidth() / 2;
+            }), 0);
+        }, 80, false);
+        return scene;
+    }
 
     private Scene hammer() {
         return awake("deep-hammer", 20).at(72, this::side).at(76, () -> {
@@ -642,7 +661,7 @@ final class DeepScenes {
     }
 
     /** He falls to one blow, at 240. */
-    private Scene beaten(String name) {
+    Scene beaten(String name) {
         return bladed(name).at(236, () -> {
             stand(9, 0);
             move(3);

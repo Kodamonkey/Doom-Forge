@@ -139,7 +139,7 @@ def track(keys):
 def write(name, clip):
     length = clip["length"]
     parts = {p: track(clip[p]) for p in ("root", "head", "body", "right_arm", "right_forearm", "left_arm",
-                                         "left_forearm") if p in clip}
+                                         "left_forearm", "right_item", "left_item") if p in clip}
     if "right_foot" in clip:
         steps = [i / 2 for i in range(2 * length + 1)]
         for side, sign in (("right", -1), ("left", 1)):

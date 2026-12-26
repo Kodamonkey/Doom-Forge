@@ -162,7 +162,7 @@ public final class PlayerSim {
         double ux = aheadX();
         double uz = aheadZ();
         double length = Math.max(1, Math.hypot(ahead, aside));
-        boolean runs = ahead > 0.1 && !(rules.slowed() && hands.combo.active());
+        boolean runs = ahead > 0.1 && !(rules.slowed() && hands.striking());
         double speed = hands.guard.stance() ? WALK * GUARDING : runs ? RUN : ahead < -0.1 ? BACKWARDS : WALK;
         moveX = (ux * ahead + uz * aside) / length * speed;
         moveZ = (uz * ahead - ux * aside) / length * speed;
@@ -285,8 +285,11 @@ public final class PlayerSim {
 
     private Senses senses() {
         boolean strikes = hands.combo.active();
-        return new Senses(distance(), true, front(), strikes ? (int) hands.combo.hitStart() : 0,
-                strikes ? hands.combo.hit().impactTick() : 0, REACH + BlowShape.PLAYER_HALF_WIDTH + combos.reachBonus(),
+        boolean form = hands.blades.active();
+        return new Senses(distance(), true, front(),
+                form ? (int) hands.blades.startedAt() : strikes ? (int) hands.combo.hitStart() : 0,
+                form ? hands.blades.lands() : strikes ? hands.combo.hit().impactTick() : 0,
+                REACH + BlowShape.PLAYER_HALF_WIDTH + combos.reachBonus(),
                 false, bolts.incoming(), false, false, true);
     }
 
@@ -380,11 +383,15 @@ public final class PlayerSim {
     private void land(Blow blow) {
         double height = hands.height();
         boolean caught = blow.shape().catches(spot(x, z, height), RIVAL_TALL);
+        if (hands.blades.untouchable()) return;
         if (caught) {
             switch (hands.defence(blow, faces(guards.coneDegrees()))) {
                 case PARRY -> hands.parried();
                 case GUARD -> hands.blocked(blow.damage());
-                case DASH -> hands.dodged(blow, now - hands.dashedAt());
+                case DASH -> {
+                    hands.blades.defended();
+                    hands.dodged(blow, now - hands.dashedAt());
+                }
                 default -> wound(blow);
             }
             return;

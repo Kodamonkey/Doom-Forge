@@ -6,7 +6,11 @@ import dev.doomforge.combat.core.Move;
 public enum BlowKind {
     COMBO, CRITICAL, PLUNGE, REPULSION, BOLT, CHARGED_BOLT, CONVERGENCE, ARCANE_CUT,
     /** Out of a dash and out of a roll. For whoever does not tell them apart, one of the combo. */
-    DASH_HIT, ROLL_HIT;
+    DASH_HIT, ROLL_HIT,
+    /** One of the cuts of a form of the wawi branch, by hand. */
+    FORM,
+    /** The other blade, a moment after a hit of the chain: part of that hit, which has already been answered. */
+    SECOND_EDGE;
 
     /** The one of a strike with the weapon. */
     public static BlowKind of(Move move) {
@@ -22,5 +26,7 @@ public enum BlowKind {
     public boolean thrown() { return this == BOLT || this == CHARGED_BOLT || this == CONVERGENCE; }
 
     /** One of the strikes in a row that the weapon gives. */
-    public boolean ofCombo() { return this == COMBO || this == DASH_HIT || this == ROLL_HIT; }
+    public boolean ofCombo() {
+        return this == COMBO || this == DASH_HIT || this == ROLL_HIT || this == FORM || this == SECOND_EDGE;
+    }
 }

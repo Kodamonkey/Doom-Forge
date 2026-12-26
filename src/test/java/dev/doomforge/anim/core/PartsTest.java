@@ -9,6 +9,7 @@ class PartsTest {
         assertEquals(Part.LEFT_FOREARM, Part.RIGHT_FOREARM.mirror());
         assertEquals(Part.RIGHT_SHIN, Part.LEFT_SHIN.mirror());
         assertEquals(Part.LEFT_LEG, Part.RIGHT_LEG.mirror());
+        assertEquals(Part.LEFT_ITEM, Part.RIGHT_ITEM.mirror());
         assertEquals(Part.ROOT, Part.ROOT.mirror());
         for (Part p : Part.values()) assertEquals(p, p.mirror().mirror());
     }

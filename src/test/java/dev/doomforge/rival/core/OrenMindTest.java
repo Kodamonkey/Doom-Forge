@@ -111,6 +111,13 @@ class OrenMindTest {
         assertEquals(T.plate(), mind.takes(START + 67));
     }
 
+    /** Ten small cuts are not ten hits of the chain: a form says what each of its cuts is worth. */
+    @Test
+    void aFormTakesFromHimWhatItSays() {
+        mind.answer(new Hit(BlowKind.FORM, WeaponKind.LIGHT, 0, false, 5, Toll.of(22)), START);
+        assertEquals(1 - 11 / T.knight().posture().max(), mind.posture(), 1e-4);
+    }
+
     @Test
     void anOathDoublesWhatAParryTakes() {
         mind.parried(START);

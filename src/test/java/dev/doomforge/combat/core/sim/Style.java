@@ -1,5 +1,6 @@
 package dev.doomforge.combat.core.sim;
 
+import dev.doomforge.combat.core.wawi.Form;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.rival.core.Stance;
@@ -44,6 +45,39 @@ public interface Style {
     static Style patientMaster() { return new Watcher(Nerves.MASTER, true, false, Answers.PARRY); }
 
     static Style pressingDash() { return new Watcher(Nerves.READER, false, true, Answers.DASH); }
+
+    /** Runs at it with the guard held and clicking without a rest: whatever form comes. */
+    static Style formMasher() {
+        return p -> {
+            p.walk(p.distance() > 1.6 ? 1 : 0, 0);
+            if (p.distance() > 4 && !p.hands.guardHeld()) return;
+            p.hands.raiseGuard();
+            p.hands.attack(true);
+        };
+    }
+
+    /** A reader with the wawi branch: a counter or a storm after each parry, and the chain for the openings. */
+    static Style bladeReader() { return new Watcher(Nerves.READER, false, false, Answers.PARRY, Forms.ANSWER); }
+
+    /** The same, with a form also at the start of every opening. */
+    static Style formReader() { return new Watcher(Nerves.READER, false, false, Answers.PARRY, Forms.ALWAYS); }
+
+    /** The first one, with a storm at the start of an opening when the streak is full. */
+    static Style stormReader() { return new Watcher(Nerves.READER, false, false, Answers.PARRY, Forms.STORM); }
+
+    static Style stormMaster() { return new Watcher(Nerves.MASTER, true, true, Answers.PARRY, Forms.STORM); }
+
+    static Style bladeMaster() { return new Watcher(Nerves.MASTER, true, true, Answers.PARRY, Forms.ANSWER); }
+
+    static Style formMaster() { return new Watcher(Nerves.MASTER, true, true, Answers.PARRY, Forms.ALWAYS); }
+
+    /** When a {@link Watcher} asks for a form of the wawi branch. */
+    enum Forms {
+        NEVER, ANSWER, STORM, ALWAYS;
+
+        /** At the start of an opening, with this one to be had. */
+        boolean opensWith(Form form) { return this == ALWAYS || this == STORM && form == Form.EDGE_STORM; }
+    }
 
     /** On the beat and out of its movements, without a parry. */
     static Style dancer() { return new Watcher(Nerves.DANCER, true, false, Answers.DANCE); }
@@ -106,8 +140,16 @@ public interface Style {
         private long calmUntil;
         private long clickAt;
         private long clickFor = -1;
+        private final Forms forms;
+        /** The guard is up only to ask for a form. */
+        private boolean asks;
 
         Watcher(Nerves nerves, boolean onBeat, boolean presses, Answers answers) {
+            this(nerves, onBeat, presses, answers, Forms.NEVER);
+        }
+
+        Watcher(Nerves nerves, boolean onBeat, boolean presses, Answers answers, Forms forms) {
+            this.forms = forms;
             this.nerves = nerves;
             this.onBeat = onBeat;
             this.answers = answers;
@@ -117,6 +159,7 @@ public interface Style {
         @Override
         public void act(PlayerSim p) {
             watch(p);
+            if (forms != Forms.NEVER && inForm(p)) return;
             if (p.now >= pressAt) {
                 pressAt = NOT_YET;
                 answer(p);
@@ -149,6 +192,32 @@ public interface Style {
             } else {
                 p.walk(p.distance() > 3.6 ? 1 : p.distance() < 3 ? -1 : 0, 0.5);
             }
+        }
+
+        /** True if a form takes the hands on this tick. */
+        private boolean inForm(PlayerSim p) {
+            Blades blades = p.hands.blades;
+            boolean comes = p.now >= pressAt;
+            if (blades.active()) {
+                p.hands.lowerGuard();
+                asks = false;
+                return !comes || !blades.canCut();
+            }
+            if (!p.hands.guardHeld()) {
+                asks = false;
+                return false;
+            }
+            if (comes) {
+                p.hands.lowerGuard(); // Pressed again, or it parries nothing.
+                return false;
+            }
+            if (!asks && !blades.answers()) return false;
+            if (blades.next().isEmpty() || asks && p.now >= lowerAt) {
+                asks = false;
+                return false;
+            }
+            p.hands.attack(true);
+            return true;
         }
 
         private void answer(PlayerSim p) {
@@ -189,6 +258,12 @@ public interface Style {
 
         private void strike(PlayerSim p) {
             if (answers == Answers.WAIT && !p.criticalReady()) return;
+            if (!p.hands.combo.active() && p.hands.blades.next().filter(forms::opensWith).isPresent()) {
+                p.hands.raiseGuard();
+                asks = true;
+                lowerAt = p.now + GUARD_TICKS;
+                return;
+            }
             if (!onBeat || !p.hands.combo.active() || !p.hands.combo.spec().hasBeat()) {
                 p.hands.attack(true);
                 return;

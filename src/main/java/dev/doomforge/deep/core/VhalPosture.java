@@ -55,6 +55,7 @@ public final class VhalPosture {
             case CHARGED_BOLT -> guarded ? 25 : 5;
             case CONVERGENCE -> guarded ? 100 : 30;
             case ARCANE_CUT -> guarded ? 12 : 0;
+            case FORM, SECOND_EDGE -> 0; // A form says it itself: Toll. The other blade is part of its hit.
         };
     }
 

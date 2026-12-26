@@ -4,9 +4,10 @@ import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** The two settings that the levers of the arena move. They change at once and are not written to disk. */
+/** The settings that the levers of the arena and some scenes move. They change at once and are not written to disk. */
 final class ArenaSettings {
     private static final String NEW_CORE = "combat.newCore";
+    private static final String COMBAT = "combat.combatEnabled";
     private static final String IMPACT_PAUSE = "camera.impactPause";
 
     private ArenaSettings() {
@@ -14,6 +15,10 @@ final class ArenaSettings {
 
     static void newCore(boolean on) {
         ArenaSettings.<Boolean>setting(ServerConfig.SPEC, NEW_CORE).set(on);
+    }
+
+    static void combat(boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, COMBAT).set(on);
     }
 
     /** 0, none; 1, as designed; 2, twice as long. */
@@ -24,6 +29,7 @@ final class ArenaSettings {
     /** As the mod comes. */
     static void standard() {
         restore(setting(ServerConfig.SPEC, NEW_CORE));
+        restore(setting(ServerConfig.SPEC, COMBAT));
         restore(setting(ClientConfig.SPEC, IMPACT_PAUSE));
     }
 

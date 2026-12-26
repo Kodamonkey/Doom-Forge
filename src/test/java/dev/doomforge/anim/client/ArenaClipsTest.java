@@ -109,7 +109,7 @@ class ArenaClipsTest {
         return middle;
     }
 
-    private static double[] foot(Clip clip, float tick, int side) {
+    static double[] foot(Clip clip, float tick, int side) {
         return foot(part -> pose(clip, part, tick), side);
     }
 

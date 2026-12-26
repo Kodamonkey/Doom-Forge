@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param seq the press that started the player's hit that was stopped, or {@link ComboState#NO_PRESS}. The news may
  *            arrive when the client is already in the next hit
- * @param by  id of whoever was parried, or -1
+ * @param by  id of whoever was parried or dodged, or -1
  */
 public record GuardOutcomePayload(Outcome outcome, int ticks, int seq, int by) implements CustomPacketPayload {
     public enum Outcome {
@@ -25,7 +25,9 @@ public record GuardOutcomePayload(Outcome outcome, int ticks, int seq, int by) i
         /** The player's hit was parried; besides, no guard and barely any walking for {@code ticks}. */
         CUT,
         /** With the new core, their last dash took them out of a blow at the last moment. */
-        STEPPED
+        STEPPED,
+        /** Their dash took them through a blow. Only for whoever can answer it with a counter. */
+        DODGED
     }
 
     public GuardOutcomePayload(Outcome outcome, int ticks, int seq) {

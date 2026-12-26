@@ -265,7 +265,8 @@ public class KnightMind extends Mind {
             return Answer.PARRIED;
         }
         return switch (hit.kind()) {
-            case COMBO, DASH_HIT, ROLL_HIT, PLUNGE, ARCANE_CUT -> {
+            case SECOND_EDGE -> covered ? Answer.BLOCKED : Answer.LANDS;
+            case COMBO, DASH_HIT, ROLL_HIT, FORM, PLUNGE, ARCANE_CUT -> {
                 if (!covered) {
                     if (!helpless()) {
                         taken = now - lastTaken <= FORGETS_TICKS ? taken + 1 : 1;

@@ -4,8 +4,9 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Where each ability is drawn, with the forge at the centre: movement to the left, the sword above, magic to
- * the right and fire below. In pixels of the drawing; the screen spreads them when it has room.
+ * Where each ability is drawn, with the forge at the centre: movement to the left, the sword above, the wawi
+ * branch between the two, magic to the right and fire below. In pixels of the drawing; the screen spreads
+ * them when it has room.
  */
 public final class TreeLayout {
     public record Spot(int x, int y) {}
@@ -43,12 +44,21 @@ public final class TreeLayout {
         put(Ability.CONVERGENCE, 208, -4);
         put(Ability.ESSENCE_WELL, 82, 34);
         put(Ability.DEEP_FLASK, 0, 50);
+        put(Ability.DOUBLE_EDGE, -58, -58);
+        put(Ability.WIND_BLADE, -84, -86);
+        put(Ability.STEEL_CROSS, -120, -112);
+        put(Ability.COUNTER_EDGE, -104, -146);
+        put(Ability.EDGE_STORM, -150, -148);
     }
 
     public static final int LEFT = -190;
     public static final int RIGHT = 228;
     public static final int TOP = -168;
     public static final int BOTTOM = 70;
+
+    /** How far the screen may close the drawing on each axis: closer, the rhombuses would cover one another. */
+    public static final float TIGHTEST_X = 0.72F;
+    public static final float TIGHTEST_Y = 0.61F;
 
     private TreeLayout() {}
 

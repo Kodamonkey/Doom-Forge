@@ -115,7 +115,7 @@ public final class StrikeExecutor {
             }
             float yaw = player.getYRot() * Mth.DEG_TO_RAD;
             float taken = wound(player, target, source, amount, spec.knockback(), Mth.sin(yaw), -Mth.cos(yaw),
-                    finisher ? critical.staggerTicks() : 0);
+                    finisher ? critical.staggerTicks() : 0, true);
             if (taken < 0) {
                 if (swinging && !combo.active()) {
                     turnedBack = true; // By another player's guard or parry.
@@ -165,10 +165,11 @@ public final class StrikeExecutor {
      *
      * @param knockback before enchantments, away from ({@code fromX}, {@code fromZ})
      * @param stagger   ticks, for an ordinary mob
+     * @param pushes    whether it moves them at all: if not, neither does an enchantment
      * @return the health it lost, or -1 if it could not be hurt
      */
     static float wound(ServerPlayer player, LivingEntity target, DamageSource source, float amount, float knockback,
-            double fromX, double fromZ, int stagger) {
+            double fromX, double fromZ, int stagger, boolean pushes) {
         ServerLevel level = player.serverLevel();
         float healthBefore = target.getHealth();
         Vec3 velocityBefore = target.getDeltaMovement();
@@ -180,7 +181,9 @@ public final class StrikeExecutor {
         }
         // Vanilla tells a player where the blow came from along with its own knockback, which strikes skip.
         target.indicateDamage(player.getX() - target.getX(), player.getZ() - target.getZ());
-        push(player, level, target, source, knockback, fromX, fromZ);
+        if (pushes) {
+            push(player, level, target, source, knockback, fromX, fromZ);
+        }
         if (target instanceof ServerPlayer victim && victim.hurtMarked) {
             // Like vanilla: the victim's own client moves them; the server keeps its velocity.
             victim.connection.send(new ClientboundSetEntityMotionPacket(victim));
@@ -207,15 +210,28 @@ public final class StrikeExecutor {
         }
     }
 
-    /** One use per hit that connects, however many targets it reached. */
+    /**
+     * One use per hit that connects, however many targets it reached.
+     *
+     * @param weapon the one that struck: for a cut that flew, the player may hold something else by now
+     */
     static void wearWeapon(ServerPlayer player, ItemStack weapon, LivingEntity target) {
+        boolean held = player.getMainHandItem() == weapon;
         ItemStack before = weapon.copy();
         if (weapon.hurtEnemy(target, player)) {
-            weapon.postHurtEnemy(target, player);
+            if (held) {
+                weapon.postHurtEnemy(target, player);
+            } else {
+                // Minecraft would show the pieces of whatever is in the hand now.
+                weapon.hurtAndBreak(1, player.serverLevel(), player, broken -> player.level().playSound(null, player.getX(),
+                        player.getY(), player.getZ(), SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 0.8F, 1.0F));
+            }
         }
         if (weapon.isEmpty() && !before.isEmpty()) {
-            EventHooks.onPlayerDestroyItem(player, before, InteractionHand.MAIN_HAND);
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            EventHooks.onPlayerDestroyItem(player, before, held ? InteractionHand.MAIN_HAND : null);
+            if (held) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            }
         }
     }
 }

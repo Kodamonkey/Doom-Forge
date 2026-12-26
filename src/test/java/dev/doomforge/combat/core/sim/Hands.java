@@ -9,6 +9,8 @@ import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.MobilityTuning;
+import dev.doomforge.rival.core.Answer;
+import dev.doomforge.rival.core.Hit;
 import dev.doomforge.stamina.core.StaminaState;
 import java.util.EnumSet;
 import java.util.Set;
@@ -22,6 +24,7 @@ abstract class Hands {
     final ComboState combo = new ComboState();
     final GuardState guard = new GuardState();
     final StreakState streak = new StreakState();
+    final Blades blades;
     StaminaState breath;
     int seq;
     /** Where the player stood when the last dash began. */
@@ -30,6 +33,7 @@ abstract class Hands {
 
     Hands(PlayerSim sim) {
         this.sim = sim;
+        blades = new Blades(sim, this);
         breath = StaminaState.full(sim.stamina);
     }
 
@@ -72,7 +76,7 @@ abstract class Hands {
 
     /** What stops this blow, which has just reached the player. {@code faced} if they look at whoever makes it. */
     final Defense defence(Blow blow, boolean faced) {
-        guard.update(sim.now, heldBack(), combo.active(), sim.guards);
+        guard.update(sim.now, heldBack(), striking(), sim.guards);
         return first(protectedNow(), faced && blow.parryable() && parries(), faced && blow.guardable() && guard.up(sim.now, sim.guards));
     }
 
@@ -91,6 +95,22 @@ abstract class Hands {
         if (breath.spend(GuardMath.cost(damage, 0, sim.guards), sim.stamina)) return;
         guard.shatterFor(sim.now, sim.guards.breakTicks());
         sim.tally.shattered++;
+    }
+
+    final boolean striking() { return combo.active() || blades.active(); }
+
+    /**
+     * A form of the wawi branch has just begun.
+     *
+     * @param carries it moves the player
+     */
+    abstract void formBegan(boolean carries);
+
+    /** The rival answers a cut of the wawi branch. */
+    Answer struck(Hit hit) {
+        Answer answer = sim.mind.answer(hit, sim.now);
+        sim.apply(answer);
+        return answer;
     }
 
     /** What keeps the guard down on this tick. */

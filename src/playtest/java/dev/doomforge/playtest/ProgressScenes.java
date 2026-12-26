@@ -89,7 +89,7 @@ final class ProgressScenes {
                 ProgressRegistry.FORGE.get().defaultBlockState().setValue(ForgeBlock.LIT, lit)));
     }
 
-    private void change(Consumer<PlayerProgress> change) {
+    void change(Consumer<PlayerProgress> change) {
         t.server(p -> {
             change.accept(ProgressAttachments.of(p));
             ProgressAttachments.sync(p);
@@ -98,7 +98,7 @@ final class ProgressScenes {
     }
 
     /** Embers as if from so many forges and hearts. */
-    private void embers(int count) {
+    void embers(int count) {
         change(progress -> {
             for (int i = 0; i < count; i++) {
                 progress.state().award(i < 6 ? EmberSource.FORGE : EmberSource.HEART);
@@ -107,11 +107,11 @@ final class ProgressScenes {
     }
 
     /** As the player has it on the server. */
-    private boolean knows(Ability ability) {
+    boolean knows(Ability ability) {
         return t.server(p -> ProgressAttachments.of(p).state().knows(ability));
     }
 
-    private int embersLeft() {
+    int embersLeft() {
         return t.server(p -> ProgressAttachments.of(p).state().embers());
     }
 
@@ -120,7 +120,7 @@ final class ProgressScenes {
     }
 
     /** A lit forge in front, its screen open on the last tick of the wait. */
-    private Scene atForge(String name) {
+    Scene atForge(String name) {
         return new Scene(name).at(-11, () -> {
             put(forge(), true);
             // One they already know, or the screen would wait.
@@ -129,21 +129,21 @@ final class ProgressScenes {
         }).at(-4, this::use);
     }
 
-    private ForgeScreen screen() {
+    ForgeScreen screen() {
         return (ForgeScreen) t.mc.screen;
     }
 
-    private void hold(int key) {
+    void hold(int key) {
         t.mc.screen.keyPressed(key, 0, 0);
     }
 
-    private void letGo(int key) {
+    void letGo(int key) {
         if (t.mc.screen != null) { // The key may have closed it.
             t.mc.screen.keyReleased(key, 0, 0);
         }
     }
 
-    private void stroke(int key) {
+    void stroke(int key) {
         hold(key);
         letGo(key);
     }
@@ -153,17 +153,17 @@ final class ProgressScenes {
         t.point(place[0], place[1]);
     }
 
-    private void click(Ability ability) {
+    void click(Ability ability) {
         point(ability);
         int[] place = screen().place(ability);
         t.mc.screen.mouseClicked(place[0], place[1], GLFW.GLFW_MOUSE_BUTTON_LEFT);
     }
 
-    private void unclick() {
+    void unclick() {
         t.mc.screen.mouseReleased(0, 0, GLFW.GLFW_MOUSE_BUTTON_LEFT);
     }
 
-    private void close() {
+    void close() {
         t.mc.setScreen(null);
     }
 
@@ -277,7 +277,7 @@ final class ProgressScenes {
                 });
     }
 
-    private void ask(ForgeRequestPayload.Action action, int arg) {
+    void ask(ForgeRequestPayload.Action action, int arg) {
         PacketDistributor.sendToServer(new ForgeRequestPayload(action, forge(), arg, Optional.empty()));
     }
 
@@ -334,7 +334,7 @@ final class ProgressScenes {
         }).at(156, () -> { });
     }
 
-    private void language(String code) {
+    void language(String code) {
         t.mc.getLanguageManager().setSelected(code);
         t.mc.getLanguageManager().onResourceManagerReload(t.mc.getResourceManager());
     }

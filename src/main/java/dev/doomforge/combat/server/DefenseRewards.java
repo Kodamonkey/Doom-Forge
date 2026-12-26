@@ -46,8 +46,9 @@ public final class DefenseRewards {
         give(player, award);
         MobilityAttachments.state(player).steppedPerfectly();
         data.feet.steppedPerfectly();
+        data.defended(player.level().getGameTime(), attacker.getId());
         PacketDistributor.sendToPlayer(player,
-                new GuardOutcomePayload(GuardOutcomePayload.Outcome.STEPPED, 0, ComboState.NO_PRESS));
+                new GuardOutcomePayload(GuardOutcomePayload.Outcome.STEPPED, 0, ComboState.NO_PRESS, attacker.getId()));
         if (award.opens() > 0) {
             Stagger.apply(attacker, award.opens());
             if (attacker instanceof ReactsToBlows rival) {

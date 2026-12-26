@@ -66,6 +66,7 @@ public final class ServerGuard {
         data.guard.hold(true);
         long now = player.level().getGameTime();
         if (payload.change() == GuardPayload.Change.PRESS && !GuardState.busy(flags(player), GuardConfig.guard())) {
+            ServerForms.cutShort(player);
             GuardPress.apply(player, data, now);
         }
         update(player, now);
@@ -76,13 +77,13 @@ public final class ServerGuard {
         long now = player.level().getGameTime();
         update(player, now);
         CombatData data = CombatAttachments.data(player);
-        data.pose.update(now, data.guard.stance(), data.combo.active(), data.seenKind, onlookers(player));
+        data.pose.update(now, data.guard.stance(), data.striking(), data.seenKind, onlookers(player));
     }
 
     private static void update(ServerPlayer player, long now) {
         CombatData data = CombatAttachments.data(player);
         GuardPress.tick(player, data, now);
-        data.guard.update(now, flags(player), data.combo.active(), GuardConfig.guard());
+        data.guard.update(now, flags(player), data.striking(), GuardConfig.guard());
     }
 
     private static Set<ComboFlag> flags(ServerPlayer player) {
@@ -154,6 +155,7 @@ public final class ServerGuard {
         ServerCombat.showStreak(player);
         data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, onlookers(player));
         LivingEntity attacker = (LivingEntity) source.getEntity();
+        data.defended(now, attacker.getId());
         PacketDistributor.sendToPlayer(player,
                 new GuardOutcomePayload(Outcome.PARRIED, 0, ComboState.NO_PRESS, attacker.getId()));
         Blows.showParry(player.serverLevel(), Blows.contact(player, attacker), how);

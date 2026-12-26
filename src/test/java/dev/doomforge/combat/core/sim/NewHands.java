@@ -34,6 +34,7 @@ import dev.doomforge.mobility.core.Roll;
 import dev.doomforge.mobility.core.Side;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.rival.core.Answer;
+import dev.doomforge.rival.core.Hit;
 import dev.doomforge.rival.core.Stance;
 import java.util.EnumSet;
 import java.util.List;
@@ -161,19 +162,27 @@ final class NewHands extends Hands {
 
     @Override
     void strikes() {
+        blades.tick();
         List<ComboEvent> events = combo.tick(sim.now, waits(feet.holds(Action.STRIKE, sim.now)), sim.combos, false);
         boolean critical = events.stream().anyMatch(e -> e.type() == ComboEvent.Type.STARTED && e.critical());
         for (ComboEvent e : events) {
             switch (e.type()) {
                 case STARTED -> started(e);
-                case IMPACT, ACTIVE -> strike(e);
-                case CANCELLED -> lunge.stop();
+                case IMPACT, ACTIVE -> {
+                    if (e.type() == ComboEvent.Type.IMPACT && e.move() == Move.CHAIN) blades.follows(e.hit(), combo.hit());
+                    strike(e);
+                }
+                case CANCELLED -> {
+                    lunge.stop();
+                    blades.cancelEcho();
+                }
                 case DROPPED -> sim.tally.unanswered += replaced || critical || e.critical() ? 0 : 1;
                 case ENDED -> lastEnd = sim.now;
             }
         }
+        blades.echo();
         guard.opensKept(sim.now, sim.guards, false);
-        guard.update(sim.now, heldBack(), combo.active(), sim.guards);
+        guard.update(sim.now, heldBack(), striking(), sim.guards);
         streak.tick(sim.now, sim.criticals);
         breath.tick(!guard.stance(), sim.stamina);
     }
@@ -194,12 +203,12 @@ final class NewHands extends Hands {
             rollPress.clear();
             sim.tally.unanswered++;
         }
-        if (rollPress.waiting() && !guard.broken(sim.now) && feet.lets(Action.ROLL, sim.now, combo)
+        if (rollPress.waiting() && blades.canCut() && !guard.broken(sim.now) && feet.lets(Action.ROLL, sim.now, combo)
                 && moves(MobilityMove.ROLL, rollTo).accepted()) {
             rollPress.clear();
             roll.start(rollTo, Push.ROLL);
         }
-        if (dashPress.waiting()) {
+        if (dashPress.waiting() && blades.canCut()) {
             Decision decision = moves(MobilityMove.DASH, dashTo);
             if (decision.accepted()) {
                 dashFromX = sim.x;
@@ -227,6 +236,7 @@ final class NewHands extends Hands {
         Decision decision = MobilityRules.decide(move, body, facts, mobility, Side.CLIENT);
         if (!decision.accepted()) return decision;
         sim.tally.actions++;
+        blades.cut();
         breath.spend(decision.staminaCost(), sim.stamina);
         feet.moves(move, sim.now, mobility.dashTicks(), 0, combo);
         run.reset();
@@ -238,10 +248,11 @@ final class NewHands extends Hands {
 
     /** True if the guard has just cut what the player was doing. */
     private boolean raise() {
-        boolean pressed = guardAsked && !feet.holds(Action.GUARD, sim.now);
+        boolean pressed = guardAsked && !feet.holds(Action.GUARD, sim.now) && blades.canCut();
         if (pressed) {
             guardAsked = false;
             held = false;
+            blades.cut();
             combo.cutByGuard(sim.now);
             guard.pressPerfect(sim.now, sim.guards, false);
             body.endIFrames(sim.now);
@@ -250,8 +261,19 @@ final class NewHands extends Hands {
         return pressed;
     }
 
+    @Override
+    void formBegan(boolean carries) {
+        body.endIFrames(sim.now);
+        held = false;
+        if (!carries) return;
+        run.reset();
+        roll.reset();
+        lunge.reset();
+    }
+
     /** True for a critical on somebody open. */
     private boolean choose() {
+        clicked = blades.press(clicked, feet.holds(Action.STRIKE, sim.now));
         boolean open = open() && sim.faces(StrikeChoice.OPEN_CONE) && sim.distance() - BlowShape.PLAYER_HALF_WIDTH
                 <= PlayerSim.REACH + sim.combos.reachBonus() + StrikeChoice.OPEN_STEP;
         Click click = Click.of(feet.facts(table, open, breath.covers(sim.criticals.cost()), sim.now));
@@ -322,6 +344,7 @@ final class NewHands extends Hands {
             boolean parried = answer.result() == BlowResult.PARRIED;
             sim.tally.parriedBack += parried ? 1 : 0;
             int ticks = parried ? sim.guards.cutTicks() : sim.guards.bounceTicks();
+            blades.cancelEcho();
             combo.interrupt(sim.now, ticks);
             if (parried) guard.breakFor(sim.now, ticks);
             return;
@@ -331,6 +354,15 @@ final class NewHands extends Hands {
         sim.hurtFoe(sim.weapon.damage() * spec.damage());
         sim.pushFoe(spec.knockback());
         if (!e.critical()) streak.connect(sim.now, sim.criticals);
+    }
+
+    @Override
+    Answer struck(Hit hit) {
+        boolean stood = sim.mind.stance() != Stance.BROKEN;
+        long reeled = sim.staggeredUntil;
+        Answer answer = super.struck(hit);
+        opened = opened && sim.staggeredUntil == reeled || stood && sim.mind.stance() == Stance.BROKEN;
+        return answer;
     }
 
     /** Where the body goes on this tick. */
@@ -349,7 +381,7 @@ final class NewHands extends Hands {
             push(roll.dir(), roll.speed(), false);
         } else if (lunges) {
             push(lunge.dir(), Push.upTo(lunge.speed(), gap), false);
-        } else {
+        } else if (!blades.carries()) {
             sim.walkOn(sim.moveX, sim.moveZ);
         }
     }
@@ -369,6 +401,7 @@ final class NewHands extends Hands {
         Parry how = guard.judge(sim.now, 0, sim.guards);
         sim.tally.answer(how == Parry.PERFECT ? Tally.Answered.PERFECT_PARRY : Tally.Answered.PARRY);
         guard.markParried(how);
+        blades.defended();
         combo.parried(sim.now);
         sim.stagger(sim.guards.staggerTicks());
         sim.stagger(sim.rival.parried(sim.mind, how, sim.now));
@@ -388,6 +421,7 @@ final class NewHands extends Hands {
                 sim.spot(dashFromX, dashFromZ, PlayerSim.TALL), PlayerSim.RIVAL_TALL);
         sim.tally.answer(just ? Tally.Answered.PERFECT_STEP : Tally.Answered.DASH);
         if (!just) return;
+        blades.defended();
         boolean headOn = blow.shape().kind() == BlowShape.Kind.LINE
                 && PerfectStep.towards(dashDir, sim.fx - dashFromX, sim.fz - dashFromZ);
         DefenseAward award = DefenseAward.step(blow.power(), headOn, dashCost());
