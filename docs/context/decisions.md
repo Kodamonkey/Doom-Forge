@@ -901,5 +901,5 @@ El dueño pidió una rama del árbol "enfocad[a] en las habilidades" de Soshiro 
 
 - **Se inspira en el estilo, no copia:** nombres de técnicas, dibujos y sonidos son propios (reglas 5 y 8 de `AGENTS.md`), como se hizo con Lejanía y Convergencia.
 - **Sin teclas nuevas:** la forma sale al pegar mientras te cubres, y depende de la situación.
-- **Vhal da 6 ascuas** para que el árbol entero siga siendo alcanzable: 36 de 36.
+- **Vhal da 9 ascuas:** el árbol cuesta 36 y hay 39, así siguen sobrando 3 y nadie tiene que encontrar cada fuente.
 - **El árbol sí crece.** Las partes de la saga decían que no cambiaba; eso vale para los dones de la historia, que siguen fuera de él.
