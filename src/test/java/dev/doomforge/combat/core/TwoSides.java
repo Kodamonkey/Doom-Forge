@@ -26,7 +26,8 @@ final class TwoSides {
     static final float CRITICAL_COST = 4, LATE = 0.3f;
     static final double REACH = 4.5, SLACK = 2;
     /** Ticks more that a body still looks staggered to the client. */
-    private static final int SEEN_LONGER = 2, NOBODY = -1;
+    private static final int SEEN_LONGER = 2;
+    static final int NOBODY = -1;
     private static final long NEVER = -1000;
     private static final ComboTuning T = ComboTuning.defaults();
     private static final CriticalTuning CRITICAL = CriticalTuning.defaults();
@@ -128,12 +129,16 @@ final class TwoSides {
     /** A client that is not ours says that its bolt leaves now with an edge. */
     TwoSides claimsEdge(int t) { return key(t, () -> tell(this::edge)); }
     /** The same, for a critical on somebody that it knows to be open. */
-    TwoSides claimsCritical(int t, int number, int foe) {
+    TwoSides claimsCritical(int t, int number, int foe) { return claimsCritical(t, number, 0, foe); }
+    /** The same, which says that it takes the place of a press. */
+    TwoSides claimsCritical(int t, int number, int instead, int foe) {
         return key(t, () -> {
-            long since = rivals.get(foe).toldAt;
-            tell(() -> asked(number, 0, foe, since));
+            long since = foe == NOBODY ? 0 : rivals.get(foe).toldAt;
+            tell(() -> asked(number, instead, foe, since));
         });
     }
+    TwoSides claimsPress(int t, int number) { return key(t, () -> tell(() -> pressed(number, new StrikeOrder(Move.CHAIN, 0, false)))); }
+    TwoSides claimsGuard(int t) { return key(t, () -> tell(() -> server.cutByGuard(now))); }
     /** The first contact from this tick on is thrown back by a guard. */
     TwoSides turnsBack(int from, int ticks) {
         turnedFrom = from;
@@ -325,28 +330,28 @@ final class TwoSides {
     private StrikeChoice.Facts serverFacts() { return serverFeet.facts(SWORD, false, false, now); }
 
     private void asked(int number, int instead, int foe, long since) {
-        openFoe = foe;
-        openSince = since;
-        if (server.owes(now + T.serverSlackTicks()) || !earns()) {
-            server.cancelSeq(instead);
+        if (server.owes(now + T.serverSlackTicks()) || !earns(foe, since)) {
+            server.withdraw(instead);
             refuse(number);
             giveBack();
             return;
         }
-        server.awaitCritical(SWORD.spec(Move.CRITICAL, 0), number, instead, granted());
+        openFoe = foe;
+        openSince = since;
+        server.awaitCritical(SWORD.spec(Move.CRITICAL, 0), number, instead, granted(foe, since));
     }
 
-    private boolean granted() {
-        Rival rival = rivals.get(openFoe);
-        return rival != null && rival.opening.grants(openSince, now) && rival.distance <= REACH + SLACK;
+    private boolean granted(int foe, long since) {
+        Rival rival = rivals.get(foe);
+        return rival != null && rival.opening.grants(since, now) && rival.distance <= REACH + SLACK;
     }
 
-    private boolean earns() { return (granted() || streak.charged(CRITICAL)) && serverStamina >= CRITICAL_COST - LATE; }
+    private boolean earns(int foe, long since) { return (granted(foe, since) || streak.charged(CRITICAL)) && serverStamina >= CRITICAL_COST - LATE; }
 
     private boolean pays() {
-        if (!earns()) return false;
+        if (!earns(openFoe, openSince)) return false;
         serverStamina = Math.max(0, serverStamina - CRITICAL_COST);
-        if (granted()) close(openFoe);
+        if (granted(openFoe, openSince)) close(openFoe);
         streak.lose();
         showStreak();
         return true;

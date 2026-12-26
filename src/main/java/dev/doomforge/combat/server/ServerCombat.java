@@ -89,19 +89,20 @@ public final class ServerCombat {
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
         CriticalTuning critical = ServerGuard.critical(player);
-        data.openFoe = payload.open();
-        data.openSince = payload.since();
-        if (unheard(player, data) || !earnsCritical(player, data, critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
+        boolean granted = ServerConfig.newCore() && Openings.grants(player, payload.open(), payload.since());
+        if (unheard(player, data) || !granted && !data.streak.charged(critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
             if (ServerConfig.newCore()) {
-                data.combo.cancelSeq(payload.instead()); // Gone on the player's own side: nobody would see it.
+                data.combo.withdraw(payload.instead()); // Gone on the player's own side: nobody would see it.
             }
             reject(player, payload.seq());
             Stamina.sync(player); // The client already took the cost off its own bar.
             return;
         }
+        data.openFoe = payload.open(); // Not before: one that was granted may still be waiting to be paid for.
+        data.openSince = payload.since();
         if (ServerConfig.newCore()) {
             data.combo.awaitCritical(CombatWeapons.moves(player).spec(Move.CRITICAL, 0), payload.seq(), payload.instead(),
-                    grantedOpening(player, data));
+                    granted);
         } else {
             // This press came earlier and may have started already.
             data.combo.cancelSeq(payload.instead());

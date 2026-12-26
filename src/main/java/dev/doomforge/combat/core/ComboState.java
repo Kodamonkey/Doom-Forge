@@ -239,8 +239,20 @@ public final class ComboState {
      * @param instead the press whose place it takes. One still kept stays until the critical starts, which may be on its beat
      */
     public void awaitCritical(MoveSpec spec, int seq, int instead, boolean open) {
-        if (activeSeq == instead) cancelSeq(instead);
+        if (activeSeq == instead && !impactDone) cancelSeq(instead); // One that has landed is not forgiven its recovery.
         awaitCritical(spec, seq, open);
+    }
+
+    /**
+     * On the server, with the new core: the player's own side gave that press up, and nothing took its place. If it is
+     * still kept it is gone; if it came out already it goes no further, but the next strike waits for its end.
+     */
+    public void withdraw(int seq) {
+        if (active && activeSeq == seq) {
+            loseWeapon();
+        } else if (buffered && bufferedSeq == seq) {
+            buffered = false;
+        }
     }
 
     /** Advances to {@code now}. Returns, in order, everything that happened since the previous call. */

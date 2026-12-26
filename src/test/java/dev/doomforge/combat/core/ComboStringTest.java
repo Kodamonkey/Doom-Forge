@@ -431,6 +431,25 @@ class ComboStringTest {
         assertEquals(0, server.hitIndex()); assertEquals(0.95f, server.hit().damageFraction());
     }
 
+    // A press that the player's own side gave up.
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 3, 5})
+    void aStrikeGivenUpStillOwesItsRecovery(int at) {
+        click(0); run(1, at);
+        c.withdraw(1);
+        run(at, 4);
+        press(5, Move.CHAIN);
+        List<String> log = run(5, 11);
+        assertFalse(c.landed() && c.activeSeq() == 1);
+        assertTrue(log.contains("8 STARTED CHAIN 0"), log.toString());
+    }
+    @Test void aKeptPressGivenUpLeavesTheStrikeAlone() {
+        click(0); press(2, Move.CHAIN);
+        c.withdraw(2);
+        assertEquals(List.of("3 IMPACT CHAIN 0", "8 ENDED CHAIN 0"), run(2, 20).stream().filter(e -> !e.contains("ACTIVE")).toList());
+    }
+
     // The matrix and the machine say the same about the next strike.
 
     @ParameterizedTest

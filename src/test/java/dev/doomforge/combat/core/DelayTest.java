@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import java.util.Random;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -262,6 +263,43 @@ class DelayTest {
     private static long criticalsLeftAlone(TwoSides game) { return game.finished.stream().filter(s -> s.startsWith("CRITICAL")).count(); }
 
     private static long tick(String strike) { return Long.parseLong(strike.replaceAll(".* at ", "")); }
+
+    // A client that is not ours.
+
+    /** Strikes as fast as it can and plays its trick after each contact. No contact may come before the link of the last strike. */
+    private static void skipsNoRecovery(int every, TwoSides game, BiConsumer<Integer, Integer> trick) {
+        for (int i = 0; i * every < LAST - 10; i++) {
+            game.claimsPress(i * every, 10 * i + 10);
+            trick.accept(i * every + 4, 10 * i + 10); // The contact was the tick before.
+        }
+        game.play(LAST);
+        assertTrue(game.landed.size() > 3, game.landed.toString());
+        for (int i = 1; i < game.landed.size(); i++) {
+            assertTrue(tick(game.landed.get(i)) - tick(game.landed.get(i - 1)) >= MoveTable.SWORD.spec(Move.CHAIN, 0).link(),
+                    game.landed.toString());
+        }
+    }
+    @Test void aRefusedCriticalForgivesNoRecovery() {
+        TwoSides game = new TwoSides(0, 0);
+        skipsNoRecovery(4, game, (t, last) -> game.claimsCritical(t, last + 1, last, TwoSides.NOBODY));
+    }
+    /** The bolt of the edge brings the contact forward, and the refused critical comes in the same tick. */
+    @Test void norAfterABoltOfTheEdge() {
+        TwoSides game = new TwoSides(0, 0).claimsPress(0, 10).claimsEdge(1).claimsCritical(1, 11, 10, TwoSides.NOBODY);
+        game.claimsPress(3, 20).play(LAST);
+        assertEquals(List.of("CHAIN 0 at 1", "CHAIN 0 at " + (MoveTable.SWORD.spec(Move.CHAIN, 0).hit().durationTicks() + 3)), game.landed);
+    }
+    /** It earns one, says that it takes the place of the strike that has landed, and gives it up before it is paid for. */
+    @Test void norDoesOneThatIsGivenUp() {
+        TwoSides game = new TwoSides(0, 0).opens(-20, 1, 100);
+        skipsNoRecovery(4, game, (t, last) -> game.claimsCritical(t, last + 1, last, 1).claimsGuard(t));
+        assertEquals(List.of(), game.spent);
+    }
+    /** It earns one, and with another request says that it was for nobody. */
+    @Test void norDoesOneWhoseRivalIsTakenBack() {
+        TwoSides game = new TwoSides(0, 0).opens(-20, 1, 100);
+        skipsNoRecovery(5, game, (t, last) -> game.claimsCritical(t, last + 1, 1).claimsCritical(t, last + 2, TwoSides.NOBODY));
+    }
 
     /** Whatever the keys: clicks, the button held, dashes and guards on two rivals that keep being opened. */
     @Test void anyFightIsTheSameOnBothSides() {

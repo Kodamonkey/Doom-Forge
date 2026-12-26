@@ -86,7 +86,7 @@ final class ArenaDelayScenes {
             all.addAll(List.of(onceForEach(late), keptTired(late), atTheClosedOne(late), offTheEdge(late), string(late)));
         }
         all.addAll(List.of(boltThenAnother(0), boltThenAnother(2), brokenThenRoll(), falseEdge(), unpaidEdge(), edgeThenCritical(),
-                taken(5), bounced(5)));
+                impatient(false), impatient(true), taken(5), bounced(5)));
         return all;
     }
 
@@ -324,6 +324,35 @@ final class ArenaDelayScenes {
                     t.check("the slash lands as a slash and then the critical", blows.equals(List.of("COMBO", "CRITICAL")), ahead.asked);
                     t.check("which closes the opening", !open(ahead), "");
                 });
+    }
+
+    /**
+     * A client that asks for a critical after each contact only to have the strike stopped and begin the next one: with
+     * nobody open, or taking back one that it had earned.
+     */
+    private Scene impatient(boolean earned) {
+        int every = earned ? 5 : 4;
+        Scene scene = scene(earned ? "taken-back-critical" : "refused-critical", 0, 50).at(-9, () -> ahead = sparring(0, 2));
+        if (earned) {
+            scene.at(-2, () -> opens(ahead));
+        }
+        for (int i = 0; i < 6; i++) {
+            int seq = 1000 + 10 * i;
+            scene.at(every * i, () -> press(seq)).at(every * i + 4, () -> {
+                if (earned) {
+                    PacketDistributor.sendToServer(new CriticalPayload(seq + 1, 0, ahead.getId(), t.server(p -> FoeMove.of(ahead).toldAt())));
+                }
+                PacketDistributor.sendToServer(new CriticalPayload(seq + 2, seq, CriticalPayload.NOBODY, 0));
+            });
+        }
+        return scene.at(48, () -> {
+            List<Long> gaps = served.gaps();
+            boolean waits = gaps.size() > 2;
+            for (int i = 1; i < gaps.size(); i++) {
+                waits &= gaps.get(i) - gaps.get(i - 1) >= 7;
+            }
+            t.check("no strike before the last one is over", waits, served.moves + " " + gaps);
+        });
     }
 
     private float served() {
