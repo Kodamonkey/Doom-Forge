@@ -78,4 +78,21 @@ class FormRulesTest {
     void thereAreNoFormsWithTheCombatOff() {
         assertTrue(FormRules.stops(FREE, false));
     }
+
+    /** The client holds every spell back until the blow: one held that is heard of before it only came early. */
+    @Test
+    void aCrossingLandsBeforeTheSpellThatIsHeld() {
+        Set<ComboFlag> holding = EnumSet.of(ComboFlag.HOLDING_SPELL);
+        form.start(T, Form.COUNTER_EDGE, 1);
+        assertTrue(FormRules.landsFirst(form, holding, true, T));
+        assertTrue(FormRules.landsFirst(form, EnumSet.of(ComboFlag.HOLDING_SPELL, ComboFlag.DASHING), true, T + 4));
+        assertFalse(FormRules.landsFirst(form, holding, true, T + 5), "the blow has come");
+        assertFalse(FormRules.landsFirst(form, holding, false, T), "with the combat off");
+        for (ComboFlag flag : EnumSet.of(ComboFlag.NO_WEAPON, ComboFlag.BAD_STATE, ComboFlag.USING_ITEM, ComboFlag.LOCKED)) {
+            assertFalse(FormRules.landsFirst(form, EnumSet.of(flag), true, T), flag.name());
+            assertFalse(FormRules.landsFirst(form, EnumSet.of(flag, ComboFlag.HOLDING_SPELL), true, T), flag + " besides");
+        }
+        form.start(T, Form.EDGE_STORM, 2);
+        assertFalse(FormRules.landsFirst(form, holding, true, T), "the others go through nobody");
+    }
 }

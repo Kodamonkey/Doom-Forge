@@ -122,14 +122,12 @@ public final class ServerForms {
         }
         data.asked = null;
         FormChoice.Facts facts = Forms.facts(player, data, Forms.known(player), asked.covered(),
-                data.streak.charged(ServerGuard.critical(player)), Stamina.state(player).amount() + Stamina.late(), SLACK,
-                e -> Blows.isRival(player, e) || Forms.looksLikeRival(e), now);
-        if (Double.isInfinite(facts.foeAt)) {
-            // A client does not know who may not be harmed: it saw somebody there, and its form comes out, on nobody.
-            for (Player near : player.level().getEntitiesOfClass(Player.class, player.getBoundingBox().inflate(LOOKS_FOR_PLAYERS),
-                    e -> e != player && !e.isSpectator())) {
-                facts.foeAt = Math.min(facts.foeAt, Forms.away(player, near));
-            }
+                data.streak.charged(ServerGuard.critical(player)), Stamina.state(player).amount() + Stamina.late(),
+                Forms.nearestAt(player, SLACK, e -> Blows.isRival(player, e) || Forms.looksLikeRival(e)), now);
+        // A client does not know who may not be harmed: it saw somebody there, and its form comes out, on nobody.
+        for (Player near : player.level().getEntitiesOfClass(Player.class, player.getBoundingBox().inflate(LOOKS_FOR_PLAYERS),
+                e -> e != player && !e.isSpectator())) {
+            facts.foeAt = Math.min(facts.foeAt, Forms.away(player, near));
         }
         int late = tuning.serverSlackTicks() + Math.min(player.connection.latency() / MILLIS_PER_TICK, MOST_LATE_TICKS);
         if (waits || Forms.stops(flags) || !FormChoice.allows(asked.form(), facts, late, SLACK)
@@ -166,7 +164,11 @@ public final class ServerForms {
     static void tick(ServerPlayer player, CombatData data, Set<ComboFlag> flags, long now) {
         FormRun run = data.form;
         if (run.active() && Forms.stops(flags)) {
-            stop(player, data);
+            if (Forms.landsFirst(run, flags, now)) {
+                cutShort(player);
+            } else {
+                stop(player, data);
+            }
         }
         if (run.active()) {
             WawiSounds.tick(player, run.form(), now - run.startedAt());
