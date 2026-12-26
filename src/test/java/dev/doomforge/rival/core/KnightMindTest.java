@@ -199,6 +199,21 @@ class KnightMindTest {
         assertEquals(0.20f, mind.posture(), 1e-4, "only the first one");
     }
 
+    /** Like the Master of the arena, that rests after each opening. */
+    @Test
+    void norDoesOneThatDecidesByItselfRemember() {
+        mind = new KnightMind(T, () -> luck, now) {
+            @Override
+            protected Plan decide(long at, Senses s) { return Plan.walk(Plan.Feet.STAND, 0, 0); }
+        };
+        mind.parried(now, Parry.NORMAL);
+        mind.endure(++now, sees(3, 0), true);
+        think(sees(3, 0));
+        float before = mind.posture();
+        mind.answer(hit(BlowKind.CRITICAL, 0, 6), now);
+        assertEquals(0.30f, before - mind.posture(), 1e-4);
+    }
+
     @Test
     void onceItIsBackOnItsFeetTheParryIsForgotten() {
         mind.parried(now, Parry.NORMAL);

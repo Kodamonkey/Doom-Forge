@@ -1,17 +1,20 @@
 package dev.doomforge.combat;
 
+import dev.doomforge.combat.core.AskedOpenings;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Footwork;
 import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.MoveSpec;
 import dev.doomforge.combat.core.MoveTable;
+import dev.doomforge.combat.core.SpentStreak;
 import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.Toll;
 import dev.doomforge.combat.core.WeaponKind;
-import dev.doomforge.combat.core.wawi.Form;
-import dev.doomforge.combat.core.wawi.FormRun;
-import dev.doomforge.combat.core.wawi.SecondEdge;
+import dev.doomforge.combat.core.twinblades.Form;
+import dev.doomforge.combat.core.twinblades.FormRun;
+import dev.doomforge.combat.core.twinblades.SecondEdge;
+import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
 import java.util.HashSet;
@@ -48,12 +51,21 @@ public final class CombatData {
     @Nullable
     public Vec3 dashFrom;
     public Dir dashDir = Dir.ZERO;
+    /** With the new core, whoever is open and the critical is for, and since when: see {@link CriticalPayload}. */
+    public int openFoe = CriticalPayload.NOBODY;
+    public long openSince;
+    /** Server only, with the new core: see {@link StrikeChoice#offset}, for the last press. */
+    public int feetOffset;
+    /** On the player's own side, with the new core. */
+    public final AskedOpenings askedOpenings = new AskedOpenings();
+    /** On the player's own side: whether the streak they see is still theirs to spend. */
+    public final SpentStreak spentStreak = new SpentStreak();
     /** Kind of weapon last seen in the main hand. */
     public WeaponKind seenKind = WeaponKind.NORMAL;
     /** The clip of the last strike of the combo, for whoever has to stop it. */
     public String shownStrike;
 
-    /** The form of the wawi branch in progress. */
+    /** The form of the twin blades branch in progress. */
     public final FormRun form = new FormRun();
     /** Whom the form in progress is for, by entity number, or -1: the counter goes through that one. */
     public int formFoe = -1;
@@ -170,7 +182,7 @@ public final class CombatData {
         feet.keepPlace(now, combo);
     }
 
-    /** With the new core: {@link Footwork#facts}, for whom {@link Openings#before} finds. */
+    /** With the new core: {@link Footwork#facts}, for whom {@link Openings#aimed} finds. */
     public StrikeChoice.Facts strikeFacts(MoveTable table, boolean open, boolean pays, long now) {
         return feet.facts(table, open, pays, now);
     }

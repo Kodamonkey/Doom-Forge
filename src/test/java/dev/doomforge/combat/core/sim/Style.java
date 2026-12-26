@@ -1,6 +1,6 @@
 package dev.doomforge.combat.core.sim;
 
-import dev.doomforge.combat.core.wawi.Form;
+import dev.doomforge.combat.core.twinblades.Form;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.rival.core.Stance;
@@ -56,7 +56,7 @@ public interface Style {
         };
     }
 
-    /** A reader with the wawi branch: a counter or a storm after each parry, and the chain for the openings. */
+    /** A reader with the twin blades branch: a counter or a storm after each parry, and the chain for the openings. */
     static Style bladeReader() { return new Watcher(Nerves.READER, false, false, Answers.PARRY, Forms.ANSWER); }
 
     /** The same, with a form also at the start of every opening. */
@@ -71,7 +71,7 @@ public interface Style {
 
     static Style formMaster() { return new Watcher(Nerves.MASTER, true, true, Answers.PARRY, Forms.ALWAYS); }
 
-    /** When a {@link Watcher} asks for a form of the wawi branch. */
+    /** When a {@link Watcher} asks for a form of the twin blades branch. */
     enum Forms {
         NEVER, ANSWER, STORM, ALWAYS;
 

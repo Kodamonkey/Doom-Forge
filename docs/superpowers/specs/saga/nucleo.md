@@ -263,7 +263,7 @@ El número es el tick de la pulsación y entre corchetes va el contacto. `Clic+`
 
 **Convergencia.** "Quiebre blanco" no funcionaba: hoy quita **0** de postura al Caballero descubierto (`KnightMind#answer`). Pasa a 65; con los 35 del parry suma 100 justos. Y contra un rival aturdido, abierto o roto **no empuja**: hoy lo alejaría unos 3 bloques y el Quiebre daría en el aire. Vhal conserva sus 30. Contra Oren no cabe.
 
-**Bucles.** En 200 ticks contra un poste, sin crítico, repetir el mejor gesto suelto rinde como mucho un 19 % más que la cadena a compás. La mezcla perfecta de todos, un 21 % con espada y un 36 % con mandoble; pulsada 2 ticks tarde, 12 % y 25 %. Es a propósito: no admite un tick de error y vacía la estamina. Tabla por arma, en `nucleo-secuencias.md`. Si sale fácil, se alarga la recarga del golpe adelantado de la picada.
+**Bucles.** En 200 ticks contra un poste, sin crítico, repetir el mejor gesto suelto rinde como mucho un 19 % más que la cadena a compás. La mezcla perfecta de todos, un 21 % con espada y un 34 % con mandoble; pulsada 2 ticks tarde, 12 % y 25 %. Es a propósito: no admite un tick de error y vacía la estamina. Tabla por arma, en `nucleo-secuencias.md`. Si sale fácil, se alarga la recarga del golpe adelantado de la picada.
 
 ## 10. Capas del cuerpo e impacto
 

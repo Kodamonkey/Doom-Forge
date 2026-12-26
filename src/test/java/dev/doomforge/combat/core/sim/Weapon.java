@@ -1,13 +1,13 @@
 package dev.doomforge.combat.core.sim;
 
 import dev.doomforge.combat.core.WeaponKind;
-import dev.doomforge.combat.core.wawi.Form;
+import dev.doomforge.combat.core.twinblades.Form;
 import java.util.List;
 import java.util.Set;
 
 /**
  * @param damage  of the item, before what each strike makes of it
- * @param doubled its other blade repeats each hit of the chain; {@code forms}, those of the wawi branch that its owner knows
+ * @param doubled its other blade repeats each hit of the chain; {@code forms}, those of the twin blades branch that its owner knows
  */
 public record Weapon(WeaponKind kind, float damage, boolean doubled, Set<Form> forms) {
     public static final Weapon STONE = new Weapon(WeaponKind.NORMAL, 5);
@@ -18,8 +18,8 @@ public record Weapon(WeaponKind kind, float damage, boolean doubled, Set<Form> f
 
     public Weapon(WeaponKind kind, float damage) { this(kind, damage, false, Set.of()); }
 
-    /** The daggers of whoever has learnt so many abilities of the wawi branch, from 0 to 5. */
-    public static Weapon wawi(int learnt) {
+    /** The daggers of whoever has learnt so many abilities of the twin blades branch, from 0 to 5. */
+    public static Weapon twinBlades(int learnt) {
         List<Form> order = List.of(Form.WIND_BLADE, Form.STEEL_CROSS, Form.COUNTER_EDGE, Form.EDGE_STORM);
         return new Weapon(WeaponKind.LIGHT, 5, learnt > 0, Set.copyOf(order.subList(0, Math.max(0, learnt - 1))));
     }

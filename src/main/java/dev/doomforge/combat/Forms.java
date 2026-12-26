@@ -3,18 +3,18 @@ package dev.doomforge.combat;
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.WeaponKind;
-import dev.doomforge.combat.core.wawi.CounterStep;
-import dev.doomforge.combat.core.wawi.Form;
-import dev.doomforge.combat.core.wawi.FormChoice;
-import dev.doomforge.combat.core.wawi.FormRules;
-import dev.doomforge.combat.core.wawi.FormRun;
-import dev.doomforge.combat.core.wawi.FormSpec;
+import dev.doomforge.combat.core.twinblades.CounterStep;
+import dev.doomforge.combat.core.twinblades.Form;
+import dev.doomforge.combat.core.twinblades.FormChoice;
+import dev.doomforge.combat.core.twinblades.FormRules;
+import dev.doomforge.combat.core.twinblades.FormRun;
+import dev.doomforge.combat.core.twinblades.FormSpec;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.LowBody;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.core.Vec;
-import dev.doomforge.wawi.WawiClips;
+import dev.doomforge.twinblades.TwinBladesClips;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -32,7 +32,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** What the forms of the wawi branch need from the world. The same on both sides. */
+/** What the forms of the twin blades branch need from the world. The same on both sides. */
 public final class Forms {
     /** How far the enemy of the farthest form that needs one is looked for, and the width of the look in degrees. */
     private static final double LOOKS = 4;
@@ -176,15 +176,15 @@ public final class Forms {
 
     /** The clip of a strike of the combo, with one blade or with both. */
     public static String strikeClip(Player player, CombatData data, Move move, int hit) {
-        return doubled(player, data, move) ? WawiClips.twin(hit) : CombatClips.of(move, hit);
+        return doubled(player, data, move) ? TwinBladesClips.twin(hit) : CombatClips.of(move, hit);
     }
 
     public static String clip(Form form) {
         return switch (form) {
-            case WIND_BLADE -> WawiClips.WIND_BLADE;
-            case STEEL_CROSS -> WawiClips.STEEL_CROSS;
-            case COUNTER_EDGE -> WawiClips.BACK_EDGE;
-            case EDGE_STORM -> WawiClips.BLADE_STORM;
+            case WIND_BLADE -> TwinBladesClips.WIND_BLADE;
+            case STEEL_CROSS -> TwinBladesClips.STEEL_CROSS;
+            case COUNTER_EDGE -> TwinBladesClips.BACK_EDGE;
+            case EDGE_STORM -> TwinBladesClips.BLADE_STORM;
         };
     }
 }

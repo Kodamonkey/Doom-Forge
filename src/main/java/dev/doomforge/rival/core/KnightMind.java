@@ -90,6 +90,7 @@ public class KnightMind extends Mind {
     @Override
     protected void settle(long now) {
         super.settle(now);
+        if (!helpless()) openedByParry = false;
         posture.tick(now);
     }
 
@@ -108,7 +109,6 @@ public class KnightMind extends Mind {
 
     @Override
     protected Plan decide(long now, Senses s) {
-        openedByParry = false;
         far = s.distance() > FAR;
         Plan walk = Plan.walk(Feet.CIRCLE, NEAR, FAR);
         if (posture.broken(now)) return Plan.walk(Feet.STAND, NEAR, FAR);

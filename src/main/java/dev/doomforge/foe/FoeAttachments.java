@@ -2,6 +2,7 @@ package dev.doomforge.foe;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.foe.core.GroupTurns;
+import dev.doomforge.foe.core.Opening;
 import java.util.function.Supplier;
 import net.minecraft.world.entity.Mob;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -24,6 +25,10 @@ final class FoeAttachments {
     /** Game time until which it is staggered. Server only. */
     static final Supplier<AttachmentType<Long>> STAGGERED =
             REGISTRY.register("staggered", () -> AttachmentType.builder(() -> 0L).build());
+
+    /** Whether a critical is there for the taking. Server only: what clients see of it is in {@link #MOVE}. */
+    static final Supplier<AttachmentType<Opening>> OPENING =
+            REGISTRY.register("opening", () -> AttachmentType.builder(() -> new Opening()).build());
 
     /** On a player, server only: who may attack it now. */
     static final Supplier<AttachmentType<GroupTurns>> TURNS =

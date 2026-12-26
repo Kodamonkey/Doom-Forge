@@ -441,9 +441,9 @@ Aporrear no recibe castigo directo: es como empieza todo el mundo. Rinde lo de h
 
 | | Espada | Mandoble | Dagas | Hacha | Lanza |
 |---|---|---|---|---|---|
-| El mejor gesto suelto, repetido con la cadena | +12 % | +19 % | +8 % | +18 % | +18 % |
-| Mezcla perfecta de todo, al tick | +21 % | +36 % | +9 % | +32 % | +29 % |
-| La misma mezcla, pulsada 2 ticks tarde | +12 % | +25 % | +2 % | +24 % | +19 % |
-| Mezcla perfecta con crítico, contra compás con crítico | +15 % | +19 % | +1 % | +19 % | +17 % |
+| El mejor gesto suelto, repetido con la cadena | +11 % | +19 % | +7 % | +18 % | +18 % |
+| Mezcla perfecta de todo, al tick | +21 % | +34 % | +7 % | +32 % | +25 % |
+| La misma mezcla, pulsada 2 ticks tarde | +12 % | +25 % | +2 % | +24 % | +17 % |
+| Mezcla perfecta con crítico, contra compás con crítico | +13 % | +19 % | +0 % | +19 % | +15 % |
 
 Repetir un gesto nunca pasa del 20 %. La mezcla perfecta sí, y es a propósito: pide alternar tres gestos o más sin fallar un tick y se come la barra de estamina. Si en el juego sale fácil, se alarga la recarga del golpe adelantado de la picada, que es lo que más pesa.

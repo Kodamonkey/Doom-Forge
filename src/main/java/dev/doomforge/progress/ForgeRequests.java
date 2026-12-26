@@ -1,6 +1,6 @@
 package dev.doomforge.progress;
 
-import dev.doomforge.combat.core.wawi.Form;
+import dev.doomforge.combat.core.twinblades.Form;
 import dev.doomforge.config.ProgressConfig;
 import dev.doomforge.gear.GearItems;
 import dev.doomforge.path.Deeds;

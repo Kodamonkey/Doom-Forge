@@ -237,7 +237,7 @@ public final class ClientGuard {
                 data.feet.steppedPerfectly();
             }
             case BROKEN -> {
-                data.guard.breakFor(now, payload.ticks());
+                data.guard.shatterFor(now, payload.ticks());
                 data.pose.forget(screen);
                 PlayerAnimations.play(player.getId(), CombatClips.REELING, false);
             }

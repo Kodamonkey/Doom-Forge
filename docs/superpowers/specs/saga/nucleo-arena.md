@@ -28,6 +28,7 @@ Detalla la sección 13 de `nucleo.md`, que manda. Las reglas y los números de t
 ## 2. Interruptor
 
 - `combat.newCore` en `ServerConfig`, **falso** por defecto. Lo leen los dos lados con `ServerConfig.newCore()`. Apagado, ni un tick cambia: todas las pruebas y escenas de hoy pasan sin tocarlas.
+- **Una excepción, aceptada:** las teclas X y C de los hechizos rápidos se registran siempre, porque Minecraft crea las teclas antes de poder leer el interruptor. Apagado no hacen nada, pero salen en los controles en rojo: X y C ya son de las barras guardadas del modo creativo, y `nucleo.md` acepta ese choque. La escena `path-keys` espera 11 teclas y admite esos dos choques, además del del dash.
 - `camera.impactPause`, de 0 a 2, y `camera.impactStrength`, de 0 a 1, en `ClientConfig`; los dos valen 1.
 - La palanca de la sala cambia esos valores con `.set(...)`, como ya hace `MurkScenes`.
 - Se queda apagado hasta cerrar la primera entrega. Ese día pasa a verdadero.

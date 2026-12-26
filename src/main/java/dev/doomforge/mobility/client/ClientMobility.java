@@ -35,6 +35,7 @@ import dev.doomforge.mobility.core.RejectReason;
 import dev.doomforge.mobility.core.Side;
 import dev.doomforge.mobility.core.Wall;
 import dev.doomforge.mobility.core.WallJump;
+import dev.doomforge.mobility.net.LateJumpPayload;
 import dev.doomforge.mobility.net.MobilityRejectedPayload;
 import dev.doomforge.mobility.net.MobilityRequestPayload;
 import dev.doomforge.stamina.Stamina;
@@ -121,6 +122,12 @@ public final class ClientMobility {
         if (MobilityAttachments.state(player).plunging()) {
             fallStraight(player);
             return;
+        }
+        if (ClientForms.crosses(player)) {
+            // It carries the player, also over a gap: they are not falling, and no jump would lift them.
+            risingEdge = false;
+            JUMP.clear();
+            HOP.clear();
         }
         MobilityFacts facts = FactsReader.read(player);
         MobilityTuning tuning = ServerConfig.tuning();
@@ -279,6 +286,7 @@ public final class ClientMobility {
                 MobilityAttachments.state(player).airTicks(), player.getDeltaMovement().y, feet.jumping())) {
             HOP.clear();
             player.jumpFromGround();
+            PacketDistributor.sendToServer(new LateJumpPayload());
             return true;
         }
         return pressed && landing;

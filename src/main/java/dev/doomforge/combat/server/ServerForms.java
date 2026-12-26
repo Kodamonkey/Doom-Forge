@@ -15,12 +15,12 @@ import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.StrikeMath;
 import dev.doomforge.combat.core.Toll;
-import dev.doomforge.combat.core.wawi.Form;
-import dev.doomforge.combat.core.wawi.FormChoice;
-import dev.doomforge.combat.core.wawi.FormRules;
-import dev.doomforge.combat.core.wawi.FormRun;
-import dev.doomforge.combat.core.wawi.FormSpec;
-import dev.doomforge.combat.core.wawi.SecondEdge;
+import dev.doomforge.combat.core.twinblades.Form;
+import dev.doomforge.combat.core.twinblades.FormChoice;
+import dev.doomforge.combat.core.twinblades.FormRules;
+import dev.doomforge.combat.core.twinblades.FormRun;
+import dev.doomforge.combat.core.twinblades.FormSpec;
+import dev.doomforge.combat.core.twinblades.SecondEdge;
 import dev.doomforge.combat.net.FormPayload;
 import dev.doomforge.combat.net.GuardOutcomePayload;
 import dev.doomforge.config.GuardConfig;
@@ -31,8 +31,8 @@ import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.server.ServerEdge;
 import dev.doomforge.stamina.Stamina;
-import dev.doomforge.wawi.WawiSounds;
-import dev.doomforge.wawi.WindCut;
+import dev.doomforge.twinblades.TwinBladesSounds;
+import dev.doomforge.twinblades.WindCut;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -54,7 +54,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Server authority over the forms of the wawi branch: checks what the client says it began with the same rule, takes the
+ * Server authority over the forms of the twin blades branch: checks what the client says it began with the same rule, takes the
  * stamina and lands each cut through the same pieces as any other strike. {@link ServerCombat} drives it.
  */
 public final class ServerForms {
@@ -156,7 +156,7 @@ public final class ServerForms {
         MobilityAttachments.state(player).endIFrames(now);
         AnimNetwork.show(player, Forms.clip(form), false);
         if (data.form.startedAt() == now) {
-            WawiSounds.tick(player, form, 0);
+            TwinBladesSounds.tick(player, form, 0);
         }
     }
 
@@ -171,7 +171,7 @@ public final class ServerForms {
             }
         }
         if (run.active()) {
-            WawiSounds.tick(player, run.form(), now - run.startedAt());
+            TwinBladesSounds.tick(player, run.form(), now - run.startedAt());
             land(player, data, run.tick(now));
         }
         if (data.asked != null) {
@@ -220,12 +220,16 @@ public final class ServerForms {
      * @return false if it cannot be: too much of it is left
      */
     static boolean over(ServerPlayer player, CombatData data) {
-        long now = player.level().getGameTime();
-        if (data.form.left(now) > CombatWeapons.tuning(player).serverSlackTicks() + 1) {
+        if (!nearlyOver(player, data)) {
             return false;
         }
-        land(player, data, data.form.cutShort(now, EARLY));
+        land(player, data, data.form.cutShort(player.level().getGameTime(), EARLY));
         return true;
+    }
+
+    /** Whether it {@link #over can be}, without ending it: what is refused does not take its last ticks away. */
+    static boolean nearlyOver(ServerPlayer player, CombatData data) {
+        return data.form.nearlyOver(player.level().getGameTime(), CombatWeapons.tuning(player).serverSlackTicks() + 1);
     }
 
     /** Nothing of this may go on somewhere else. */
@@ -278,7 +282,7 @@ public final class ServerForms {
 
     /** The other blade repeats a hit of the chain. */
     static void echo(ServerPlayer player, CombatData data, SecondEdge.Echo echo, ComboTuning tuning) {
-        WawiSounds.play(player, WawiSounds.ECHO);
+        TwinBladesSounds.play(player, TwinBladesSounds.ECHO);
         if (!player.isAlive() || data.secondOf == null) {
             return;
         }
@@ -322,7 +326,7 @@ public final class ServerForms {
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_KNOCKBACK,
                     SoundSource.PLAYERS, 1.0F, 1.1F);
         } else {
-            WawiSounds.NICK.play(level, firstHurt.position());
+            TwinBladesSounds.NICK.play(level, firstHurt.position());
         }
     }
 
@@ -404,7 +408,7 @@ public final class ServerForms {
             return false;
         }
         player.awardStat(Stats.DAMAGE_DEALT, Math.round(lost * 10.0F));
-        WawiSounds.WIND_HIT.play(player.serverLevel(), target.position());
+        TwinBladesSounds.WIND_HIT.play(player.serverLevel(), target.position());
         if (first) {
             connected(player, data, edge.weapon, target, Blows.isRival(player, target));
         }

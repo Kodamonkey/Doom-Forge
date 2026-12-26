@@ -62,7 +62,7 @@ final class ArenaFighter {
         } else if (combo.buffered()) {
             combo.choose(choose(t));
         }
-        if (held && combo.active() && streak.charged(CRITICAL)) combo.awaitCritical(SWORD.spec(Move.CRITICAL, 0), seq + 1);
+        if (held && combo.active() && streak.charged(CRITICAL)) combo.awaitCritical(SWORD.spec(Move.CRITICAL, 0), seq + 1, false);
         for (ComboEvent e : combo.tick(t, flags(t), T, false)) happened(e, t);
     }
 

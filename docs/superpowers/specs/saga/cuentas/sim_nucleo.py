@@ -20,7 +20,7 @@ W = {
 }
 LAND = {'mandoble':8, 'hacha':8}
 PLUNGE = {k:(1.5,2.5) for k in W}; PLUNGE['hacha']=(1.0,1.7)
-R = dict(debt=True, rollResets=False, short=60, airPlunge=False, liftCd=60, late=0)   # the rules under test
+R = dict(debt=True, rollCost=2.5, rollWait=10, rollResets=True, liftResets=False, short=60, airPlunge=False, liftCd=60, late=0)   # the rules under test
 
 def flight(v0, events, dj=None, upto=60):
     """Height per tick after a jump at 0. events: tick -> upward speed set by a hit that connects."""
@@ -99,10 +99,10 @@ def search(w, name, allow, crit, T=200, beam=400):
                     st=max(t,d+4) if R['debt'] else d+4
                     ground(w['dash'],st,'dash',True,st=p[0],de=p[1],clk=p[2],da=d+15)
             if 'rodar' in allow:
-                d=max(early,s.ro)+R['late']; p=pay(s,d,1.5,R['rollResets'])
+                d=max(early,s.ro)+R['late']; p=pay(s,d,R['rollCost'],R['rollResets'])
                 if p and d-t<=12:
                     st=max(t,d+3) if R['debt'] else d+3
-                    ground(w['roll'],st,'rodar',True,st=p[0],de=p[1],clk=p[2],ro=d+10)
+                    ground(w['roll'],st,'rodar',True,st=p[0],de=p[1],clk=p[2],ro=d+R['rollWait'])
             def air(first, base, kw, tag, usePl):
                 """Air hits from tick `first` on; then slam, fall or plunge."""
                 a=first; dm=s.dmg+base; sk=min(3,s.sk+(1 if tag else 0)); path=s.path+tag
@@ -130,7 +130,7 @@ def search(w, name, allow, crit, T=200, beam=400):
                         if J+ps>=t:
                             plunge(J+la,top,s.dmg,s.path,s.sk,dict(st=p[0],de=p[1],clk=p[2])); break
             if 'levantar' in allow and s.li<=t:
-                p=pay(s,t,1,R['rollResets']); m=w['lift']
+                p=pay(s,t,1,R['liftResets']); m=w['lift']
                 if p:
                     kw=dict(st=p[0],de=p[1],clk=p[2],li=t+R['liftCd'])
                     ground(m,t,'levantar',True,**kw)
@@ -161,7 +161,7 @@ def play(weapon, keys, end=90, blows=(), firm=0, guard=False, common=True, wall=
     """keys: [(tick, key)]. blows: ticks at which the rival's blow arrives. Returns contacts, end, damage, posture, stamina."""
     w=W[weapon]; P=POST.get(weapon,POST['espada']); log=[]; dmg=post=0.; st=15.; de=0; low=15.
     h=None; block=0; feet=None; y=v=0.; ground=not wall; pl=sk=0; click=None; gp=-99; parry=-99; opened=(-1,0); broken=False
-    wj=-99; airN=0; swung=False; onwall=wall; bolt=None; clicks=[]; last=0; lift=-99; hold_jump=None; double=False
+    wj=-99; airN=0; swung=False; onwall=wall; bolt=None; clicks=[]; last=0; lift=-99; rolled=-99; hold_jump=None; double=False
     def cost(c,reset=True):
         nonlocal st,de,low
         assert st+1e-3>=c, f'sin estamina: {st:.1f} < {c}'
@@ -187,9 +187,10 @@ def play(weapon, keys, end=90, blows=(), firm=0, guard=False, common=True, wall=
         for k in sorted((k for a,k in keys if a==t),key=lambda k:k[0] in 'CDVYN'):
             if k=='Ctrl': cost(3); feet=dict(k='dash',s=t,n=6,used=False); block=max(block,h['l'] if h else 0); h=None
             elif k=='M':
-                cost(1.5,False)
-                if sprint: feet=dict(k='slide',s=t,n=14,used=False)
-                else: feet=dict(k='roll',s=t,n=6,used=False); block=max(block,h['l'] if h else 0); h=None
+                if sprint: cost(1.5,False); feet=dict(k='slide',s=t,n=14,used=False)
+                else:
+                    assert t-rolled>=R['rollWait'],'aun no puede rodar'
+                    cost(R['rollCost'],R['rollResets']); rolled=t; feet=dict(k='roll',s=t,n=6,used=False); block=max(block,h['l'] if h else 0); h=None
             elif k in('E','E+'):
                 if h and h['n'] in('C1','C2','C3') and t-h['s']<3 and common:
                     cost(1,False); m=w['lift']; i=int(h['n'][1])-1; s0=h['s']; start('levantar',s0,m); lift=s0
@@ -297,7 +298,7 @@ def frase8():
         if t>=200: return n/10
 
 if __name__=='__main__' and 'viejo' in sys.argv:
-    R.update(debt=False,rollResets=True,short=0,airPlunge=True,liftCd=0)
+    R.update(debt=False,rollCost=1.5,rollResets=True,liftResets=True,short=0,airPlunge=True,liftCd=0)
     W['hacha']['dash']=(4,15,12,1.15); W['hacha'].update(roll=(4,14,11,1.0),lift=(6,17,14,1.05),air=[(4,11,10,.85)],slam=(5,16,16,1.45)); PLUNGE['hacha']=(1.5,2.5); LAND.clear()
     W['mandoble'].update(dash=(6,17,14,1.25),roll=(5,17,14,1.15),air=[(5,12,11,.95)],slam=(6,17,17,1.50))
     table(100); table(200)

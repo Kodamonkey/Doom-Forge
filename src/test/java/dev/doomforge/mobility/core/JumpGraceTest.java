@@ -14,6 +14,12 @@ class JumpGraceTest {
         assertFalse(JumpGrace.offTheEdge(2, -0.1, true));
         assertFalse(JumpGrace.offTheEdge(2, 0.2, false));
     }
+    @Test void theServerBelievesItAFewTicksOff() {
+        assertTrue(JumpGrace.believed(0, false, 2));
+        assertTrue(JumpGrace.believed(5, false, 2));
+        assertFalse(JumpGrace.believed(6, false, 2));
+        assertFalse(JumpGrace.believed(2, true, 2));
+    }
     @Test void onTheGroundItIsNotNeeded() {
         assertFalse(JumpGrace.offTheEdge(0, 0, false));
     }

@@ -1,5 +1,6 @@
 package dev.doomforge.combat.core.sim;
 
+import dev.doomforge.combat.core.Click;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.combat.core.CutMatrix.Action;
@@ -12,7 +13,6 @@ import dev.doomforge.combat.core.MoveSpec;
 import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.StrikeChoice;
-import dev.doomforge.combat.core.StrikeOrder;
 import dev.doomforge.combat.core.Toll;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowResult;
@@ -157,8 +157,7 @@ final class NewHands extends Hands {
         carry();
         replaced = raise() || clicked;
         feet.keepPlace(sim.now, combo);
-        choose();
-        wantCritical();
+        wantCritical(choose());
     }
 
     @Override
@@ -200,6 +199,10 @@ final class NewHands extends Hands {
         keep(dashPress, dashAsked);
         rollAsked = false;
         dashAsked = false;
+        if (rollPress.waiting() && guard.loses(Action.ROLL, sim.now)) {
+            rollPress.clear();
+            sim.tally.unanswered++;
+        }
         if (rollPress.waiting() && blades.canCut() && !guard.broken(sim.now) && feet.lets(Action.ROLL, sim.now, combo)
                 && moves(MobilityMove.ROLL, rollTo).accepted()) {
             rollPress.clear();
@@ -268,24 +271,28 @@ final class NewHands extends Hands {
         lunge.reset();
     }
 
-    private void choose() {
+    /** True for a critical on somebody open. */
+    private boolean choose() {
         clicked = blades.press(clicked, feet.holds(Action.STRIKE, sim.now));
         boolean open = open() && sim.faces(StrikeChoice.OPEN_CONE) && sim.distance() - BlowShape.PLAYER_HALF_WIDTH
                 <= PlayerSim.REACH + sim.combos.reachBonus() + StrikeChoice.OPEN_STEP;
-        if (open && combo.landed()) combo.postureBroke();
-        Move move = StrikeChoice.choose(feet.facts(table, open, breath.covers(sim.criticals.cost()), sim.now)).move();
+        Click click = Click.of(feet.facts(table, open, breath.covers(sim.criticals.cost()), sim.now));
+        boolean asks = click.critical() && (clicked || combo.buffered());
         if (clicked) {
             if (!combo.buffered()) sim.tally.asked++;
-            combo.press(sim.now, ++seq, StrikeOrder.of(move), waits(feet.holds(Action.STRIKE, sim.now)), table, sim.combos, false);
+            click.press(combo, sim.now, ++seq, waits(feet.holds(Action.STRIKE, sim.now)), table, sim.combos);
+        } else {
+            combo.choose(click.strike().move());
         }
-        combo.choose(move);
         clicked = false;
+        return asks;
     }
 
-    private void wantCritical() {
+    /** @param asks somebody is open */
+    private void wantCritical(boolean asks) {
         boolean wanted = held && (combo.active() ? combo.move() != Move.CRITICAL : sim.now - lastEnd <= CRITICAL_GRACE)
                 && streak.charged(sim.criticals) && breath.covers(sim.criticals.cost());
-        combo.awaitCritical(wanted ? table.spec(Move.CRITICAL, 0) : null, seq + 1);
+        combo.awaitCritical(asks || wanted ? table.spec(Move.CRITICAL, 0) : null, seq + 1, asks);
     }
 
     private boolean open() { return opened && sim.staggered(); }

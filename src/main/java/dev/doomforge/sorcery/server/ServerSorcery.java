@@ -3,6 +3,7 @@ package dev.doomforge.sorcery.server;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatData;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
@@ -84,8 +85,16 @@ public final class ServerSorcery {
                     new Vec(payload.aimX(), payload.aimY(), payload.aimZ()));
             case CAST_ON_EDGE -> {
                 if (spell == Spell.BOLT && ServerConfig.newCore()) {
-                    cast(player, spell, payload.chargeTicks(), new Vec(payload.aimX(), payload.aimY(), payload.aimZ()), false);
-                    CombatAttachments.data(player).seenCasts = SorceryAttachments.state(player).castCount();
+                    CombatData data = CombatAttachments.data(player);
+                    // Away from the contact of a strike it is a bolt like any other, which cuts and is seen.
+                    int slack = ServerConfig.combat().serverSlackTicks();
+                    boolean edge = data.combo.nearContact(now, slack);
+                    CastDecision decision = cast(player, spell, payload.chargeTicks(),
+                            new Vec(payload.aimX(), payload.aimY(), payload.aimZ()), !edge);
+                    if (edge && decision.accepted()) {
+                        data.combo.touched(now, slack);
+                        data.seenCasts++; // This one does not cut the strike it leaves with.
+                    }
                 }
             }
         }

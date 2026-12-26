@@ -93,7 +93,7 @@ class ComboStringTest {
         assertEquals(List.of("8 STARTED CHAIN 0"), run(5, 8));
     }
     @Test void theGuardDropsTheKeptClickAndTheCritical() {
-        click(0); click(1); c.awaitCritical(SWORD.spec(Move.CRITICAL, 0), 9); c.cutByGuard(2);
+        click(0); click(1); c.awaitCritical(SWORD.spec(Move.CRITICAL, 0), 9, false); c.cutByGuard(2);
         assertEquals(List.of("CANCELLED 1", "DROPPED 2", "DROPPED 9"),
                 c.tick(2, OK, T, false).stream().map(e -> e.type() + " " + e.seq()).toList());
         assertEquals(List.of(), run(3, 20));
@@ -311,31 +311,85 @@ class ComboStringTest {
         assertEquals(List.of("8 STARTED CHAIN 1"), run(5, 8));
     }
 
+    @Test void onTheTickThatFreesAKeptPressTheLastOneCounts() {
+        press(0, Move.DASH, EnumSet.of(ComboFlag.DASHING)); run(c, 0, 0, EnumSet.of(ComboFlag.DASHING), false);
+        assertEquals(STARTED, press(1, Move.CHAIN));
+        assertEquals(Move.CHAIN, c.order().move());
+        assertFalse(c.buffered());
+    }
+
     // The critical.
 
     @Test void heldOnTheBeatTheCriticalComesOnTheLink() {
         press(0, Move.CHAIN); run(0, 4); press(5, Move.CHAIN);
-        c.awaitCritical(SWORD.spec(Move.CRITICAL, 0), 9);
+        c.awaitCritical(SWORD.spec(Move.CRITICAL, 0), 9, false);
         assertEquals(List.of("7 ENDED CHAIN 0", "7 DROPPED CHAIN 0", "7 STARTED CRITICAL -1", "13 IMPACT CRITICAL -1"), run(5, 13));
         press(18, Move.CHAIN);                                    // its own beat: 11 to 14
         assertTrue(run(14, 21).contains("21 STARTED CHAIN 0"));
     }
-    @Test void theHitThatBreaksThePostureLetsTheCriticalOut() {
-        click(0); run(1, 2); c.postureBroke();                    // not landed yet: nothing broke with it
-        run(3, 3); press(3, Move.CRITICAL);
-        assertFalse(run(4, 4).contains("4 STARTED CRITICAL -1"));
-        ComboState d = new ComboState();
-        d.press(0, 1, StrikeOrder.of(Move.CHAIN), OK, SWORD, T, false); run(d, 0, 3, OK, false);
-        d.postureBroke();
-        d.press(4, 2, StrikeOrder.of(Move.CRITICAL), OK, SWORD, T, false);
-        assertEquals(List.of("4 ENDED CHAIN 0", "4 STARTED CRITICAL -1"), run(d, 4, 4, OK, false));
+    @Test void forSomebodyOpenTheCriticalCutsAHitThatHasLanded() {
+        click(0); run(1, 1); press(1, Move.CHAIN);
+        c.awaitCritical(SWORD.spec(Move.CRITICAL, 0), 9, true);
+        assertEquals(List.of("3 IMPACT CHAIN 0", "4 ENDED CHAIN 0", "4 DROPPED CHAIN 0", "4 STARTED CRITICAL -1"), run(2, 4));
     }
-    @Test void aBrokenPostureDoesNotHurryTheChain() {
-        click(0); run(1, 3); c.postureBroke(); press(4, Move.CHAIN);
-        assertEquals(List.of("7 ENDED CHAIN 0", "7 STARTED CHAIN 1"), run(4, 7));
+    /** The one who reads its events looks at the numbers of the strike in progress, which would be the critical's. */
+    @Test void aCriticalHidesNoTickOfTheHitItCuts() {
+        press(0, Move.DASH); run(0, 4);
+        c.awaitCritical(SWORD.spec(Move.CRITICAL, 0), 9, true);
+        assertEquals(List.of("5 ENDED DASH 0", "5 STARTED CRITICAL -1"), run(5, 5));
+    }
+    @Test void aCriticalWaitsForBusyHands() {
+        c.awaitCritical(SWORD.spec(Move.CRITICAL, 0), 9, true);
+        assertEquals(List.of(), run(c, 0, 2, EnumSet.of(ComboFlag.USING_ITEM), false));
+        assertEquals(List.of("3 STARTED CRITICAL -1"), run(3, 3));
     }
 
     // The server.
+
+    @Test void aBoltLeavesWithTheEdgeOnlyNearItsContact() {
+        assertFalse(c.nearContact(0, 2));
+        click(0);
+        assertFalse(c.nearContact(0, 2));
+        for (int t = 1; t <= 5; t++) { run(t, t); assertTrue(c.nearContact(t, 2), "tick " + t); }
+        run(6, 6); assertFalse(c.nearContact(6, 2));
+        run(7, 8); assertFalse(c.nearContact(3, 2), "it is over");
+    }
+    @Test void whateverFollowsABoltOfTheEdgeDoesNotTakeTheHitAway() {
+        click(0); run(0, 1);
+        assertTrue(c.touched(2, 2)); // The player's own blade is one tick ahead,
+        c.cutBySpell(2, 0);          // and so is the spell that waited for it.
+        assertEquals(List.of("IMPACT 1", "CANCELLED 1"),
+                c.tick(2, OK, T, true).stream().map(e -> e.type() + " " + e.seq()).toList());
+    }
+    @Test void aBoltOfTheEdgeLandsTheHitOnce() {
+        click(0); run(0, 1);
+        assertTrue(c.touched(2, 2));
+        long hits = 0;
+        for (int t = 2; t <= 8; t++) hits += c.tick(t, OK, T, true).stream().filter(e -> e.type() == ComboEvent.Type.IMPACT).count();
+        assertEquals(1, hits);
+    }
+    /** What is heard between two ticks is read in the next one, by the numbers of the strike in progress. */
+    @Test void nothingStartsBeforeTheContactOfABoltOfTheEdgeIsRead() {
+        click(0); run(0, 2);
+        assertTrue(c.touched(2, 2));
+        c.cutBySpell(2, 0);
+        press(2, Move.CHAIN);
+        assertEquals(List.of("3 IMPACT CHAIN 0", "3 CANCELLED CHAIN 0"), run(3, 3));
+        assertEquals(List.of("4 STARTED CHAIN 1"), run(4, 4));
+    }
+    @Test void norDoesTheCriticalThatCameWithIt() {
+        click(0); run(0, 2);
+        assertTrue(c.touched(2, 2));
+        c.awaitCritical(SWORD.spec(Move.CRITICAL, 0), 9, ComboState.NO_PRESS, true);
+        assertEquals(List.of("3 IMPACT CHAIN 0", "3 ACTIVE CHAIN 0"), run(3, 3));
+        assertEquals(List.of("4 ENDED CHAIN 0", "4 STARTED CRITICAL -1"), run(4, 4));
+    }
+    @Test void aBoltOfNoEdgeLandsNothing() {
+        click(0); run(0, 0);
+        assertFalse(c.touched(0, 2));
+        c.cutBySpell(0, 0);
+        assertEquals(List.of("CANCELLED 1"), c.tick(0, OK, T, true).stream().map(e -> e.type() + " " + e.seq()).toList());
+    }
 
     /** Sends to the server what the client made of its press, {@code late} ticks after. */
     static void send(ComboState client, ComboState server, long now, int late, int seq) {
@@ -375,6 +429,24 @@ class ComboStringTest {
         ComboState server = new ComboState();
         server.press(0, 1, new StrikeOrder(Move.DASH, 2, false), OK, SWORD, T, true);
         assertEquals(0, server.hitIndex()); assertEquals(0.95f, server.hit().damageFraction());
+    }
+
+    // A press that the player's own side gave up.
+
+    @ParameterizedTest
+    @CsvSource({"1,5", "2,5", "3,8", "5,8"})
+    void aStrikeGivenUpOwesItsRecoveryOnceItHasLanded(int at, int next) {
+        click(0); run(1, at);
+        c.withdraw(1);
+        run(at, 4);
+        press(5, Move.CHAIN);
+        List<String> log = run(5, 11);
+        assertTrue(log.contains(next + " STARTED CHAIN 0"), log.toString());
+    }
+    @Test void aKeptPressGivenUpLeavesTheStrikeAlone() {
+        click(0); press(2, Move.CHAIN);
+        c.withdraw(2);
+        assertEquals(List.of("3 IMPACT CHAIN 0", "8 ENDED CHAIN 0"), run(2, 20).stream().filter(e -> !e.contains("ACTIVE")).toList());
     }
 
     // The matrix and the machine say the same about the next strike.

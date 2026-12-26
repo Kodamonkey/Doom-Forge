@@ -267,16 +267,15 @@ final class TreeTab extends ForgeTab {
 
     private void renderNames(Ui ui, int x, int y) {
         int[] wall = places.get(Ability.WALL_JUMP);
-        // Over the far half of its branch: the wawi one passes above the near half.
+        // Over the far half of its branch: the twin blades one passes above the near half.
         ui.centred(tr("branch.movement"), x + (wall[0] + places.get(Ability.ASH_GLIDE)[0]) / 2,
                 y + places.get(Ability.AIR_DASH)[1] - 32, Ui.DIM);
         int[] aegis = places.get(Ability.AEGIS);
         ui.centred(tr("branch.magic"), x + aegis[0], y + places.get(Ability.REPULSION)[1] - 32, Ui.DIM);
         int[] plunge = places.get(Ability.PLUNGE);
         ui.text(tr("branch.sword"), x + places.get(Ability.STEADY_PULSE)[0] + 24, y + plunge[1] - 4, Ui.DIM);
-        int[] cross = places.get(Ability.STEEL_CROSS);
-        Component wawi = tr("branch.wawi");
-        ui.text(wawi, x + cross[0] - REACH - 5 - ui.font.width(wawi), y + cross[1] - 4, Ui.DIM);
+        int[] storm = places.get(Ability.EDGE_STORM); // Above its end: to its left a small window has no room.
+        ui.centred(tr("branch.twin_blades"), x + (storm[0] + places.get(Ability.COUNTER_EDGE)[0]) / 2, y + storm[1] - REACH - 11, Ui.DIM);
         int[] flask = places.get(Ability.DEEP_FLASK);
         ui.centred(tr("branch.fire"), x + flask[0], y + flask[1] + REACH + 3, Ui.DIM);
     }

@@ -93,20 +93,20 @@ abstract class Hands {
     final void blocked(float damage) {
         sim.tally.answer(Tally.Answered.GUARD);
         if (breath.spend(GuardMath.cost(damage, 0, sim.guards), sim.stamina)) return;
-        guard.breakFor(sim.now, sim.guards.breakTicks());
+        guard.shatterFor(sim.now, sim.guards.breakTicks());
         sim.tally.shattered++;
     }
 
     final boolean striking() { return combo.active() || blades.active(); }
 
     /**
-     * A form of the wawi branch has just begun.
+     * A form of the twin blades branch has just begun.
      *
      * @param carries it moves the player
      */
     abstract void formBegan(boolean carries);
 
-    /** The rival answers a cut of the wawi branch. */
+    /** The rival answers a cut of the twin blades branch. */
     Answer struck(Hit hit) {
         Answer answer = sim.mind.answer(hit, sim.now);
         sim.apply(answer);

@@ -19,7 +19,7 @@ public enum Hint {
     MURK,
     /** The first forge is behind them. */
     ROAD,
-    /** The first form of the wawi branch they learn. */
+    /** The first form of the twin blades branch they learn. */
     FORMS,
     /** From the start, and to those who were already playing when there was none: there is a guide. */
     GUIDE;

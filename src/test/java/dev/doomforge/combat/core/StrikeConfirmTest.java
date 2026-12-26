@@ -11,7 +11,7 @@ class StrikeConfirmTest {
         f.moves = StrikeChoice.ARENA;
         f.sinceDash = sinceDash;
         f.sinceRoll = sinceRoll;
-        return StrikeChoice.confirm(told, f, 2);
+        return StrikeChoice.choose(f, StrikeChoice.offset(told, f, 2));
     }
 
     @Test void theClientIsBelievedAtTheEdgeOfAWindow() {
@@ -29,7 +29,7 @@ class StrikeConfirmTest {
     @Test void theFactsStayAsTheyWere() {
         StrikeChoice.Facts f = new StrikeChoice.Facts();
         f.sinceDash = 6;
-        StrikeChoice.confirm(Move.DASH, f, 2);
+        StrikeChoice.choose(f, StrikeChoice.offset(Move.DASH, f, 2));
         assertEquals(6, f.sinceDash);
         assertEquals(StrikeWindow.NEVER, f.sinceRoll);
     }

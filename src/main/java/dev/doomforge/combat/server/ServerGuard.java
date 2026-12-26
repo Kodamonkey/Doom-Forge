@@ -211,7 +211,7 @@ public final class ServerGuard {
     static void shatter(ServerPlayer player, LivingEntity attacker) {
         CombatData data = CombatAttachments.data(player);
         int ticks = GuardConfig.guard().breakTicks();
-        data.guard.breakFor(player.level().getGameTime(), ticks);
+        data.guard.shatterFor(player.level().getGameTime(), ticks);
         data.pose.forget(onlookers(player));
         AnimNetwork.show(player, CombatClips.REELING, false);
         PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(Outcome.BROKEN, ticks, ComboState.NO_PRESS));

@@ -10,7 +10,7 @@ import dev.doomforge.anim.core.PartPose;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.client.EdgeGlow;
-import dev.doomforge.wawi.client.BladeTrail;
+import dev.doomforge.twinblades.client.BladeTrail;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;

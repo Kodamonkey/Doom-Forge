@@ -4,7 +4,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Where each ability is drawn, with the forge at the centre: movement to the left, the sword above, the wawi
+ * Where each ability is drawn, with the forge at the centre: movement to the left, the sword above, the twin blades
  * branch between the two, magic to the right and fire below. In pixels of the drawing; the screen spreads
  * them when it has room.
  */

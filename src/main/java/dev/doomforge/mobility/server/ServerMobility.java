@@ -19,6 +19,7 @@ import dev.doomforge.mobility.core.Decision;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.Flag;
 import dev.doomforge.mobility.core.Heading;
+import dev.doomforge.mobility.core.JumpGrace;
 import dev.doomforge.mobility.core.MobilityFacts;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.MobilityRules;
@@ -149,6 +150,14 @@ public final class ServerMobility {
                     wall.nx() == 0 ? player.getX() : wall.plane() / 16.0 + wall.nx() * 0.05, player.getY() + 0.4,
                     wall.nz() == 0 ? player.getZ() : wall.plane() / 16.0 + wall.nz() * 0.05,
                     10, 0.12, 0.15, 0.12, 0.05);
+        }
+    }
+
+    /** With the new core, the client says that the player jumped just off an edge: the same as any other jump. */
+    public static void jumpLate(ServerPlayer player) {
+        if (ServerConfig.newCore() && !player.onGround() && JumpGrace.believed(MobilityAttachments.state(player).airTicks(),
+                CombatAttachments.data(player).feet.jumping(), ServerConfig.tuning().serverTimingSlack())) {
+            player.jumpFromGround(); // As Minecraft does for one that leaves the ground. It comes to onJump.
         }
     }
 

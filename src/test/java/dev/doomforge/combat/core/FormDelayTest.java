@@ -1,0 +1,259 @@
+package dev.doomforge.combat.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.doomforge.combat.core.twinblades.Form;
+import dev.doomforge.combat.core.twinblades.FormSpec;
+import java.util.List;
+import java.util.Random;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.Test;
+
+/** The forms of the twin blades branch and the critical on somebody open, one after the other, on two machines 0 to 6 ticks apart. */
+class FormDelayTest {
+    private static final int FARTHEST = 6, LAST = 70;
+    private static final Form[] ALL = Form.values();
+
+    private static void everywhere(Consumer<TwoSides> script, Consumer<TwoSides> judge) {
+        for (int up = 0; up <= FARTHEST; up++) {
+            for (int down = 0; down <= FARTHEST; down++) {
+                TwoSides game = new TwoSides(up, down).daggers(ALL);
+                script.accept(game);
+                game.play(LAST);
+                String at = up + " there and " + down + " back, shown " + game.shown + ", played " + game.played + ", landed " + game.landed
+                        + ", refused " + game.refused;
+                assertEquals(game.shown, game.played, at);
+                assertEquals(game.clientStamina, game.serverStamina, at);
+                try {
+                    judge.accept(game);
+                } catch (AssertionError e) {
+                    throw new AssertionError(at + ": " + e.getMessage(), e);
+                }
+            }
+        }
+    }
+
+    private static void plays(TwoSides game, String... strikes) { assertEquals(List.of(strikes), game.played); }
+
+    // The click behind the guard is of the forms, whoever is open.
+
+    @Test void withTheGuardUpAFormGoesBeforeTheCritical() {
+        everywhere(g -> g.opens(-20, 1, 70).guards(-10, 30).click(0), g -> {
+            plays(g, "STEEL_CROSS at 0");
+            assertEquals(List.of(), g.spent);
+        });
+    }
+    @Test void theOpeningIsStillThereAfterTheForm() {
+        everywhere(g -> g.opens(-20, 1, 70).guards(-10, 3).click(0, 20, 40), g -> {
+            plays(g, "STEEL_CROSS at 0", "CRITICAL -1 at 20", "CHAIN 0 at 40");
+            assertEquals(List.of(1), g.spent);
+        });
+    }
+    /** Kept during the form, and the guard comes down before it ends. */
+    @Test void aClickKeptDuringAFormIsACritical() {
+        for (int click = 9; click <= 14; click++) {
+            int at = click;
+            everywhere(g -> g.opens(-20, 1, 70).guards(-10, 3).click(0, at), g -> plays(g, "STEEL_CROSS at 0", "CRITICAL -1 at 14"));
+        }
+    }
+    /** Through whoever has just been parried, and then the critical that the parry left. */
+    @Test void aCriticalRightAfterTheCounter() {
+        for (int click = 19; click <= 24; click++) {
+            int at = click;
+            everywhere(g -> g.guards(-2, 16).parries(0, 1, 60).click(14, at), g -> {
+                plays(g, "COUNTER_EDGE at 14", "CRITICAL -1 at 24");
+                assertEquals(List.of(1), g.spent);
+            });
+        }
+    }
+    @Test void aFormAfterACriticalThatTheGuardCut() {
+        for (int guard = 1; guard <= 4; guard++) {
+            int at = guard;
+            everywhere(g -> g.opens(-20, 1, 70).click(0).guards(at, 30).click(at + 3), g -> {
+                assertEquals(2, g.played.size());
+                assertTrue(g.played.get(1).startsWith("STEEL_CROSS"));
+                assertEquals(List.of(1), g.spent);
+            });
+        }
+    }
+    @Test void aFormKeptDuringADash() {
+        everywhere(g -> g.opens(-20, 1, 70).guards(-10, 30).dash(0).click(2), g -> plays(g, "STEEL_CROSS at 4"));
+    }
+
+    // What arrives sooner or later than what was sent before it.
+
+    private static void unevenly(Consumer<TwoSides> script, Consumer<TwoSides> judge) {
+        for (int seed = 0; seed < 400; seed++) {
+            TwoSides game = new TwoSides(seed % 7, seed / 7 % 7).daggers(ALL).uneven(seed, 2);
+            script.accept(game);
+            game.play(LAST);
+            String at = "seed " + seed + ", shown " + game.shown + ", played " + game.played + ", landed " + game.landed + ", refused " + game.refused;
+            assertEquals(names(game.shown), names(game.played), at);
+            assertEquals(game.clientStamina, game.serverStamina, at);
+            assertEquals(List.of(), game.mistaken, at);
+            try {
+                judge.accept(game);
+            } catch (AssertionError e) {
+                throw new AssertionError(at + ": " + e.getMessage(), e);
+            }
+        }
+    }
+
+    private static List<String> names(List<String> strikes) { return strikes.stream().map(FormDelayTest::name).toList(); }
+
+    @Test void aCriticalOnTheHeelsOfAForm() {
+        unevenly(g -> g.opens(-20, 1, 70).guards(-10, 3).click(0, 12), g ->
+                assertEquals(List.of("STEEL_CROSS 0", "CRITICAL -1"), names(g.landed)));
+        unevenly(g -> g.guards(-2, 16).parries(0, 1, 60).click(16, 24), g -> assertEquals(List.of(1), g.spent));
+    }
+    /** With the guard sooner than that both may arrive together, and the critical is given back. */
+    @Test void aFormOnTheHeelsOfACritical() {
+        for (int guard = 3; guard <= 8; guard++) {
+            int at = guard;
+            unevenly(g -> g.opens(-20, 1, 70).click(0).guards(at, 40).click(at + 4), g ->
+                    assertEquals("STEEL_CROSS 0", name(g.landed.getLast())));
+        }
+    }
+    /** The cut that a dash or a guard follows at once has been seen to land, and lands. */
+    @Test void whatFollowsACutTakesNothingFromIt() {
+        unevenly(g -> g.guards(-10, 30).click(0).dash(6).click(12), g -> assertEquals("STEEL_CROSS 0", name(g.landed.getFirst())));
+    }
+
+    // What the client has not heard of yet.
+
+    /** The last cut of the form was thrown back, and the player asked for a critical before they knew. */
+    @Test void aCriticalAskedBeforeHearingThatTheFormBouncedIsNotPlayedLater() {
+        for (int ticks : new int[] {6, 8}) {
+            for (int up = 0; up <= FARTHEST; up++) {
+                for (int down = 0; down <= FARTHEST; down++) {
+                    TwoSides game = new TwoSides(up, down).daggers(ALL).opens(-20, 1, 70).guards(-10, 3).turnsBack(0, ticks).click(0, 12);
+                    game.play(LAST);
+                    String at = up + " there and " + down + " back: shown " + game.shown + ", played " + game.played + ", refused " + game.refused;
+                    long seen = game.finished.stream().filter(s -> s.startsWith("CRITICAL")).count();
+                    assertEquals(seen, game.played.stream().filter(s -> s.startsWith("CRITICAL")).count(), at);
+                    assertEquals(seen, game.spent.size(), at);
+                    assertEquals(game.clientStamina, game.serverStamina, at);
+                }
+            }
+        }
+    }
+    /** Somebody else has the critical first; the opening of another one is theirs, with a form in between. */
+    @Test void aRefusedCriticalWhoseNewsComesDuringAForm() {
+        for (int up = 0; up <= FARTHEST; up++) {
+            for (int down = Math.max(0, 2 - up); down <= FARTHEST; down++) {
+                TwoSides game = new TwoSides(up, down).daggers(ALL).rival(2, 2).opens(-20, 1, 70).opens(-20, 2, 70).taken(up - 1, 1)
+                        .click(0).guards(1, 13).click(4).aims(20, 2).click(30);
+                game.play(LAST);
+                String at = up + " there and " + down + " back: shown " + game.shown + ", played " + game.played + ", refused " + game.refused;
+                assertEquals(List.of("CRITICAL -1", "STEEL_CROSS", "CRITICAL -1"), names(game.shown), at);
+                assertEquals(List.of("STEEL_CROSS", "CRITICAL -1"), names(game.played), at);
+                assertEquals(List.of(2), game.spent, at);
+                assertEquals(game.clientStamina, game.serverStamina, at);
+            }
+        }
+    }
+
+    // A client that is not ours.
+
+    /** In the middle of a form, or going through the enemy: the form goes on, and the critical is refused. */
+    @Test void aCriticalClaimedDuringAForm() {
+        for (Form form : ALL) {
+            for (int at = 1; at < FormSpec.of(form).duration() - 4; at++) {
+                TwoSides game = new TwoSides(0, 0).daggers(ALL).opens(-20, 1, 70).streak(-1).guards(-2, LAST).parries(0, 1, 60);
+                game.claimsForm(2, 10, form).claimsCritical(2 + at, 11, 1).play(LAST);
+                assertEquals(List.of(form + " at 2"), game.played, form + ", " + at + " after it began");
+                assertEquals(FormSpec.of(form).contacts().size(), game.landed.size(), game.landed.toString());
+                assertEquals(List.of(), game.spent);
+                assertEquals(List.of(11), game.refused);
+            }
+        }
+    }
+    /** A bolt that says that it leaves with an edge, when there is no strike but a form: it cuts it as any other. */
+    @Test void aFormHasNoEdgeForABolt() {
+        TwoSides game = new TwoSides(0, 0).daggers(ALL).guards(-2, LAST).claimsForm(0, 10, Form.STEEL_CROSS).claimsEdge(3);
+        game.play(LAST);
+        assertEquals(0, game.edges);
+        assertEquals(List.of(), game.landed);
+    }
+    /** Both claimed in one tick with a critical waiting: only the critical comes out. */
+    @Test void aFormClaimedWithACriticalWaiting() {
+        TwoSides game = new TwoSides(0, 0).daggers(ALL).opens(-20, 1, 70).guards(-10, LAST);
+        game.claimsPress(0, 10).claimsCritical(1, 11, 1).claimsForm(1, 12, Form.STEEL_CROSS).play(LAST);
+        assertEquals(List.of("CHAIN 0", "CRITICAL -1"), names(game.played));
+        assertTrue(game.refused.contains(12), game.refused.toString());
+    }
+
+    /** Near its end a form gives way to a critical that is granted. One that is refused leaves it as it was. */
+    @Test void aRefusedCriticalForgivesNoneOfTheForm() {
+        for (Form form : List.of(Form.WIND_BLADE, Form.STEEL_CROSS)) {
+            int lasts = FormSpec.of(form).duration();
+            for (int early = 1; early <= 4; early++) {
+                int again = lasts - early;
+                TwoSides game = new TwoSides(0, 0).daggers(ALL).stamina(60).guards(-10, LAST);
+                game.claimsForm(0, 10, form).claimsCritical(again, 11, TwoSides.NOBODY).claimsForm(again, 12, form).play(LAST);
+                assertEquals(List.of(form + " at 0", form + " at " + lasts), early < 4 ? game.played : List.of(form + " at 0", form + " at " + lasts),
+                        early + " before its end: " + game.landed);
+            }
+        }
+    }
+
+    // Whatever the keys.
+
+    /** @param rich with spells and bolts of the edge besides */
+    private static void anyFight(Random keys, TwoSides g, boolean rich) {
+        int[] last = {-100, -100, -100};
+        g.rival(2, 3.6).stamina(200);
+        g.essence = LAST;
+        for (int t = 0; t < LAST - 12; t++) {
+            switch (keys.nextInt(rich ? 16 : 12)) {
+                case 0, 1, 2, 3 -> g.click(t);
+                case 4 -> {
+                    if (t - last[0] < 15) continue; // Nor dashes before their wait.
+                    last[0] = t;
+                    g.dash(t);
+                }
+                case 5, 6 -> g.guards(t, t + 3 + keys.nextInt(20));
+                case 7 -> g.aims(t, 1 + keys.nextInt(2));
+                case 8 -> {
+                    int foe = 1 + keys.nextInt(2);
+                    if (t - last[foe] < 8) continue; // No faster than the hits that do it.
+                    last[foe] = t;
+                    g.opens(t - 10, foe, 8 + keys.nextInt(20));
+                }
+                case 9 -> g.hold(t).release(t + 6);
+                case 12, 13 -> g.spell(t);
+                case 14, 15 -> g.bolt(t);
+                default -> { }
+            }
+        }
+    }
+
+    private static void fights(int seeds, boolean rich) {
+        int bad = 0, all = 0;
+        StringBuilder said = new StringBuilder();
+        for (int seed = 0; seed < seeds; seed++) {
+            for (int up = 0; up <= FARTHEST; up++) {
+                for (int down = 0; down <= FARTHEST; down++) {
+                    TwoSides game = new TwoSides(up, down).daggers(ALL);
+                    anyFight(new Random(seed), game, rich);
+                    game.play(LAST);
+                    all++;
+                    boolean same = game.mistaken.isEmpty() && game.shown.equals(game.played) && game.clientStamina == game.serverStamina;
+                    if (!same && bad++ < 14) {
+                        said.append("\nseed ").append(seed).append(", ").append(up).append(" there and ").append(down).append(" back\n  shown  ")
+                                .append(game.shown).append("\n  played ").append(game.played).append("\n  landed ").append(game.landed)
+                                .append("\n  refused ").append(game.refused).append(", stamina ").append(game.clientStamina).append(' ').append(game.serverStamina);
+                    }
+                }
+            }
+        }
+        assertEquals(0, bad, "of " + all + said);
+    }
+
+    private static String name(String strike) { return strike.replaceAll(" at .*", ""); }
+
+    @Test void anyFightIsTheSameOnBothSides() { fights(300, false); }
+
+    @Test void soItIsWithSpellsAndBolts() { fights(300, true); }
+}
