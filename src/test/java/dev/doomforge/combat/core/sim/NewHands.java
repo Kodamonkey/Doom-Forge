@@ -7,6 +7,7 @@ import dev.doomforge.combat.core.Cut;
 import dev.doomforge.combat.core.CutMatrix;
 import dev.doomforge.combat.core.CutMatrix.Action;
 import dev.doomforge.combat.core.CutMatrix.Doing;
+import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.MoveSpec;
 import dev.doomforge.combat.core.MoveTable;
@@ -163,13 +164,19 @@ final class NewHands extends Hands {
         for (ComboEvent e : events) {
             switch (e.type()) {
                 case STARTED -> started(e);
-                case IMPACT, ACTIVE -> strike(e);
+                case IMPACT, ACTIVE -> {
+                    if (e.type() == ComboEvent.Type.IMPACT && !e.critical()) {
+                        blades.follows(Math.max(0, e.hit()), new HitSpec(1, 1, combo.spec().damage(), 0));
+                    }
+                    strike(e);
+                }
                 case CANCELLED -> push.reset();
                 case DROPPED -> sim.tally.unanswered += replaced || critical || e.critical() ? 0 : 1;
                 case ENDED -> { }
             }
         }
-        guard.update(sim.now, heldBack(), combo.active(), sim.guards);
+        blades.tick();
+        guard.update(sim.now, heldBack(), striking(), sim.guards);
         streak.tick(sim.now, sim.criticals);
         breath.tick(!guard.stance(), sim.stamina);
         carry();
@@ -211,8 +218,9 @@ final class NewHands extends Hands {
         }
         if (rolls && sim.shoved.aloft()) return; // Nobody rolls in the air: it is kept.
         boolean rested = rolls ? sim.now - rollAt >= CutMatrix.of(Doing.ROLL, Action.ROLL).ticks() : dashIn() == 0;
-        if (sim.now < out || !rested) return;
+        if (sim.now < out || !rested || !blades.canCut()) return;
         feet = null;
+        blades.cutByFeet();
         sim.tally.actions++;
         combo.cutByFeet(sim.now);
         run.reset();
@@ -239,7 +247,9 @@ final class NewHands extends Hands {
 
     /** True if the guard has just cut what the player was doing. */
     private boolean raise() {
+        if (!blades.canCut()) return false;
         if (guard.opensKept(sim.now, sim.guards, false)) {
+            blades.cutByGuard();
             combo.cutByGuard(sim.now);
             return true;
         }
@@ -249,6 +259,7 @@ final class NewHands extends Hands {
         boolean broken = guard.broken(sim.now);
         guard.pressPerfect(sim.now, sim.guards, false);
         if (broken) return false;
+        blades.cutByGuard();
         combo.cutByGuard(sim.now);
         body.endIFrames(sim.now);
         held = false;
@@ -256,6 +267,7 @@ final class NewHands extends Hands {
     }
 
     private void strikeOrder() {
+        clicked = clicked && !blades.press(dashing() || rolling()) && !blades.active();
         if (clicked) {
             boolean waiting = combo.buffered();
             if (!waiting) sim.tally.asked++;
@@ -350,6 +362,7 @@ final class NewHands extends Hands {
         if (answer.result() != BlowResult.LANDS) {
             sim.tally.blocked++;
             push.reset();
+            blades.turnedBack();
             boolean parried = answer.result() == BlowResult.PARRIED;
             combo.interrupt(sim.now, CutMatrix.of(parried ? Doing.DEFLECTED : Doing.BOUNCED, Action.STRIKE).ticks());
             if (parried) {
@@ -384,7 +397,7 @@ final class NewHands extends Hands {
         } else if (push.step() == DashStep.PUSH) {
             double speed = chases ? Push.upTo(push.speed(), d) : push.speed();
             sim.move((chases ? ux : push.dir().x()) * speed, (chases ? uz : push.dir().z()) * speed, false);
-        } else {
+        } else if (!blades.carries()) {
             sim.walkOn(sim.moveX, sim.moveZ);
         }
     }
@@ -398,6 +411,7 @@ final class NewHands extends Hands {
         boolean just = how == Parry.PERFECT;
         sim.tally.answer(just ? Tally.Answered.PERFECT_PARRY : Tally.Answered.PARRY);
         guard.markParried();
+        blades.defended();
         combo.parried(sim.now);
         streak.charge(sim.now, sim.criticals);
         breath.restore(just ? pays.perfectStamina() : pays.parryStamina(), sim.stamina);
@@ -423,6 +437,7 @@ final class NewHands extends Hands {
         boolean just = PerfectStep.dodged(body.lastDashStart(), sim.now, blow.shape(),
                 sim.spot(dashFromX, dashFromZ, PlayerSim.TALL), PlayerSim.RIVAL_TALL);
         sim.tally.answer(just ? Tally.Answered.PERFECT_STEP : Tally.Answered.DASH);
+        blades.defended();
         if (!just) return;
         perfect = pays.stepRests();
         breath.restore(pays.stepStamina(), sim.stamina);

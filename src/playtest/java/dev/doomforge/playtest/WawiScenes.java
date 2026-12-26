@@ -42,6 +42,8 @@ final class WawiScenes {
     private static final float WHOLE = 500;
     private static final Ability[] ALL = {Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE,
             Ability.EDGE_STORM};
+    /** A parry fills the streak, and then the storm goes before the counter. */
+    private static final Ability[] CALM = {Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE};
 
     private final Playtest t;
     private final Options keys;
@@ -189,7 +191,7 @@ final class WawiScenes {
         return scene("cross-" + view, core, Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS).at(-10, () -> foe = husk(2.2, 0))
                 .at(-9, () -> look(view, 150, 4)).at(0, () -> t.press(keys.keyUse)).at(4, () -> t.tap(keys.keyAttack)).shots(t, ticks(4, 19))
                 .at(6, () -> t.check("the steel cross begins", form() == Form.STEEL_CROSS && serverActive(), form()))
-                .at(8, () -> lost("not before its tick", foe, 0)).at(22, () -> {
+                .at(7, () -> lost("not before its tick", foe, 0)).at(22, () -> {
                     lost("the two blades at once", foe, 1.6F);
                     t.check("it ends on both sides", form() == null && !serverActive(), form());
                     letGo();
@@ -198,7 +200,7 @@ final class WawiScenes {
 
     /** Parries the husk and answers. */
     private Scene parried(Scene scene) {
-        return scene.at(0, () -> t.press(keys.keyUse)).at(2, () -> blow(foe)).at(5, () -> {
+        return scene.at(-2, () -> t.press(keys.keyUse)).at(0, () -> blow(foe)).at(5, () -> {
             t.check("the blow was parried", mine().defendedBy == foe.getId(), mine().defendedBy);
             began = t.player().position();
             t.holdLook = false; // The gesture turns it.
@@ -207,11 +209,18 @@ final class WawiScenes {
     }
 
     private Scene counter(boolean core, String view) {
-        return parried(scene("counter-" + view, core, ALL).at(-10, () -> foe = husk(2, 0)).at(-9, () -> {
+        List<Float> turn = new ArrayList<>();
+        return parried(scene("counter-" + view, core, CALM).at(-10, () -> foe = husk(2, 0)).at(-9, () -> {
             if (view.equals("side")) {
                 fromTheSide();
             }
-        })).shots(t, ticks(4, 17)).at(7, () -> blow(foe)).at(18, () -> {
+        })).shots(t, ticks(4, 17)).during(5, 12, () -> turn.add(t.player().getYRot())).at(7, () -> blow(foe)).at(18, () -> {
+            boolean even = true;
+            for (int i = 1; i < turn.size(); i++) {
+                float step = turn.get(i) - turn.get(i - 1);
+                even &= step * Math.signum(turn.get(turn.size() - 1) - turn.get(0)) >= -0.01F;
+            }
+            t.check("the view turns to one side only", even, turn);
             lost("cut from behind", foe, 1.8F);
             t.check("nothing hurts whoever crosses", t.player().getHealth() == t.player().getMaxHealth(), t.player().getHealth());
             t.check("on the other side", t.player().getZ() > foe.getZ() + 0.8 && Math.abs(t.player().getX() - t.x) < 0.3, t.player().position());
@@ -293,7 +302,10 @@ final class WawiScenes {
                     refill();
                     t.press(keys.keyLeft);
                     t.tap(MobilityKeys.DASH);
-                }).at(94, () -> blow(foe)).at(95, () -> t.release(keys.keyLeft)).at(98, () -> {
+                }).at(94, () -> blow(foe)).at(95, () -> {
+                    t.release(keys.keyLeft);
+                    on(p -> foe.moveTo(p.getX() + 1.5, t.y, t.z + 2.5, 180, 0)); // It goes after them.
+                }).at(98, () -> {
                     t.check("the dodge is known here", mine().defendedBy == foe.getId(), mine().defendedBy);
                     t.holdLook = false;
                     t.tap(keys.keyAttack);
@@ -373,7 +385,7 @@ final class WawiScenes {
 
     /** No room behind it nor at its sides. */
     private Scene counterWall() {
-        return parried(scene("counter-wall", false, ALL).at(-10, () -> {
+        return parried(scene("counter-wall", false, CALM).at(-10, () -> {
             blocks(-2, 0, 3, 2, 2, 3);
             blocks(-1, 0, 2, -1, 2, 2);
             blocks(1, 0, 2, 1, 2, 2);
@@ -386,7 +398,7 @@ final class WawiScenes {
 
     /** On a ledge three blocks high: behind the enemy there is only air. */
     private Scene counterLedge() {
-        return parried(scene("counter-ledge", false, ALL).at(-12, () -> blocks(-1, 0, -2, 1, 2, 2)).at(-10, () -> {
+        return parried(scene("counter-ledge", false, CALM).at(-12, () -> blocks(-1, 0, -2, 1, 2, 2)).at(-10, () -> {
             foe = husk(2, 0);
             on(p -> {
                 foe.moveTo(t.x, t.y + 3, t.z + 2.3, 180, 0);
@@ -399,7 +411,7 @@ final class WawiScenes {
     }
 
     private Scene counterMoving() {
-        return parried(scene("counter-moving", true, ALL).at(-10, () -> foe = husk(2, 0)).at(-9, this::fromTheSide))
+        return parried(scene("counter-moving", true, CALM).at(-10, () -> foe = husk(2, 0)).at(-9, this::fromTheSide))
                 .during(5, 11, () -> on(p -> foe.moveTo(foe.getX() + 0.2, foe.getY(), foe.getZ() + 0.1, 180, 0)))
                 .shots(t, ticks(5, 16)).at(18, () -> {
                     lands("after an enemy that walks");
@@ -448,21 +460,21 @@ final class WawiScenes {
         return scene("cut-guard", core, ALL).at(-10, () -> {
             foe = husk(2, 0);
             charge();
-        }).at(0, () -> t.press(keys.keyUse)).at(3, () -> t.tap(keys.keyAttack)).at(9, () -> {
+        }).at(0, () -> t.press(keys.keyUse)).at(3, () -> t.tap(keys.keyAttack)).at(22, () -> {
             t.check("the guard held does not cut it", form() == Form.EDGE_STORM, form());
             letGo();
-        }).at(11, () -> t.press(keys.keyUse)).at(14, () -> {
+        }).at(24, () -> t.press(keys.keyUse)).at(26, () -> {
             t.check("a new press does", form() == null && !serverActive(), form());
             blow(foe);
-        }).at(17, () -> {
+        }).at(29, () -> {
             t.check("and it parries", mine().defendedBy == foe.getId(), mine().defendedBy);
             letGo();
-        }).at(24, () -> t.check("unhurt", t.player().getHealth() == t.player().getMaxHealth(), t.player().getHealth()));
+        }).at(36, () -> t.check("unhurt", t.player().getHealth() == t.player().getMaxHealth(), t.player().getHealth()));
     }
 
     /** The other way round: what is asked for in the very tick of the start waits for the crossing. */
     private Scene oneStep(boolean core) {
-        return parried(scene("dash-in-crossing", core, ALL).at(-10, () -> foe = husk(2, 0))).at(7, () -> t.tap(MobilityKeys.DASH))
+        return parried(scene("dash-in-crossing", core, CALM).at(-10, () -> foe = husk(2, 0))).at(7, () -> t.tap(MobilityKeys.DASH))
                 .at(18, () -> {
                     lost("the crossing is not cut", foe, 1.8F);
                     t.check("nothing is left", form() == null && !serverActive(), form());

@@ -21,6 +21,7 @@ abstract class Hands {
     final ComboState combo = new ComboState();
     final GuardState guard = new GuardState();
     final StreakState streak = new StreakState();
+    final Blades blades;
     StaminaState breath;
     int seq;
     /** Where the player stood when the last dash began. */
@@ -29,6 +30,7 @@ abstract class Hands {
 
     Hands(PlayerSim sim) {
         this.sim = sim;
+        blades = new Blades(sim, this);
         breath = StaminaState.full(sim.stamina);
     }
 
@@ -71,7 +73,7 @@ abstract class Hands {
 
     /** The guard stops this blow, and that costs. True if it did. */
     final boolean guards(float damage) {
-        guard.update(sim.now, heldBack(), combo.active(), sim.guards);
+        guard.update(sim.now, heldBack(), striking(), sim.guards);
         if (!guard.up(sim.now, sim.guards)) return false;
         sim.tally.answer(Tally.Answered.GUARD);
         if (!breath.spend(GuardMath.cost(damage, 0, sim.guards), sim.stamina)) {
@@ -83,6 +85,8 @@ abstract class Hands {
     }
 
     void shattered() {}
+
+    final boolean striking() { return combo.active() || blades.active(); }
 
     /** What keeps the guard down on this tick. */
     Set<ComboFlag> heldBack() { return NONE; }
