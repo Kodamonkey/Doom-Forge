@@ -18,7 +18,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * the depth of the image, so a mob drawn after them would cover them even from behind.
  */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
-final class EnergyQueue {
+public final class EnergyQueue {
     private static final List<Waiting> WAITING = new ArrayList<>();
     private static boolean worldBeingDrawn;
 
@@ -28,7 +28,7 @@ final class EnergyQueue {
     }
 
     /** At once outside of the world: an entity in a menu. */
-    static void draw(PoseStack poses, MultiBufferSource buffers, BiConsumer<PoseStack, MultiBufferSource> shapes) {
+    public static void draw(PoseStack poses, MultiBufferSource buffers, BiConsumer<PoseStack, MultiBufferSource> shapes) {
         if (!worldBeingDrawn) {
             shapes.accept(poses, buffers);
             return;

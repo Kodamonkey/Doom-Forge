@@ -1,0 +1,78 @@
+package dev.doomforge.wawi.core;
+
+import dev.doomforge.anim.core.Clip;
+import dev.doomforge.anim.core.ClipPlayback;
+import dev.doomforge.anim.core.ClipSampler;
+import dev.doomforge.anim.core.Part;
+import dev.doomforge.anim.core.PartPose;
+import dev.doomforge.anim.core.Rot;
+import dev.doomforge.anim.core.Track;
+import java.util.function.Function;
+
+/**
+ * Where a blade is at any moment of a clip, seen from outside, worked out as the player's model does: the hips carry the
+ * torso, and this the arm, the forearm and the wrist. In the model's pixels: x to the player's left, y down, z backwards.
+ */
+public final class BladeReach {
+    private static final double WAIST = 12;
+    private static final double SHOULDER_X = 5;
+    private static final double SHOULDER_Y = 2;
+    private static final double ELBOW = 4;
+    /** From the elbow to the fist. The model bends the wrist there too. */
+    public static final double FIST = 4.5;
+    /** How Minecraft holds a weapon (item/handheld and ItemInHandLayer). */
+    private static final Rot HELD = Rot.ofDegrees(0, -90, 0).times(Rot.ofDegrees(0, 0, 55));
+    private static final Rot IN_HAND = Rot.ofDegrees(-90, 0, 0).times(Rot.ofDegrees(0, 180, 0));
+    private static final double SCALE = 0.85;
+
+    private BladeReach() {
+    }
+
+    /**
+     * @param hips  how much of the clip's hips the body follows, 0 to 1
+     * @param along from the end of the grip, 0, to the corner of the picture that the point is in, 1
+     */
+    public static double[] at(ClipPlayback clip, boolean left, double now, float hips, double along) {
+        return at(part -> clip.sample(part, now).map(ClipPlayback.Sample::pose).orElse(PartPose.ZERO), left, hips, along);
+    }
+
+    /** At this tick of the drawing, with nothing before it. */
+    public static double[] pose(Clip clip, boolean left, float tick, double along) {
+        return at(part -> {
+            Track track = clip.parts().get(part);
+            return track == null ? PartPose.ZERO : ClipSampler.sample(track, tick);
+        }, left, 1, along);
+    }
+
+    private static double[] at(Function<Part, PartPose> pose, boolean left, float hips, double along) {
+        int side = left ? 1 : -1;
+        double[] v = held(side, along);
+        v = turned(pose.apply(left ? Part.LEFT_ITEM : Part.RIGHT_ITEM), 1, v, side, ELBOW + FIST);
+        v = turned(pose.apply(left ? Part.LEFT_FOREARM : Part.RIGHT_FOREARM), 1, v, side, ELBOW);
+        v = rot(pose.apply(left ? Part.LEFT_ARM : Part.RIGHT_ARM), 1).apply(v[0], v[1], v[2]);
+        v = new double[] {v[0] + SHOULDER_X * side, v[1] + SHOULDER_Y, v[2]};
+        v = moved(pose.apply(Part.BODY), 1, v);
+        return moved(pose.apply(Part.ROOT), hips, v);
+    }
+
+    /** In an arm that hangs, from its shoulder. */
+    private static double[] held(int side, double along) {
+        double[] v = HELD.apply((along * 16 - 8) * SCALE, (along * 16 - 8) * SCALE, 0);
+        return IN_HAND.apply(v[0] - side, v[1] + 4 + 2, v[2] + 0.5 - 10);
+    }
+
+    private static double[] moved(PartPose pose, float share, double[] v) {
+        double[] out = turned(pose, share, v, 0, WAIST);
+        return new double[] {out[0] + pose.offX() * share, out[1] + pose.offY() * share, out[2] + pose.offZ() * share};
+    }
+
+    /** About a point of the plane z = 0. */
+    private static double[] turned(PartPose pose, float share, double[] v, double x, double y) {
+        double[] out = rot(pose, share).apply(v[0] - x, v[1] - y, v[2]);
+        return new double[] {out[0] + x, out[1] + y, out[2]};
+    }
+
+    private static Rot rot(PartPose pose, float share) {
+        return Rot.ofDegrees(pose.rotX() * share, pose.rotY() * share, pose.rotZ() * share);
+    }
+}

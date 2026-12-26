@@ -272,4 +272,28 @@ class ClipPlaybackTest {
         assertEquals(-5, new ClipPlayback(blow, 100, 4, 10, null).turning(104), 0.01f);
         assertEquals(0, new ClipPlayback(C, 100, 4, 10, null).turning(104));
     }
+    private static Clip hands(Map<FpPart, Track> tracks) { return new Clip(10, 4, Layer.FULL, false, Map.of(), tracks); }
+    private static Track eyes(float x) { return new Track(Mode.ADD, List.of(new Keyframe(0, new PartPose(x, 0, 0, 0, 0, 0), Ease.LINEAR))); }
+    @Test void theSecondHandCopiesTheFirstUnlessTheClipHasOneOfItsOwn() {
+        Clip one = hands(Map.of(FpPart.RIGHT_ARM, eyes(10), FpPart.ITEM, eyes(20)));
+        Clip two = hands(Map.of(FpPart.RIGHT_ARM, eyes(10), FpPart.ITEM, eyes(20), FpPart.LEFT_ARM, eyes(-30), FpPart.LEFT_ITEM, eyes(-40)));
+        assertFalse(one.twoHanded()); assertTrue(two.twoHanded());
+        ClipPlayback a = new ClipPlayback(one, 0, 4, 10, null);
+        ClipPlayback b = new ClipPlayback(two, 0, 4, 10, null);
+        assertEquals(10f, a.sampleSecondHand(FpPart.RIGHT_ARM, 3).orElseThrow().pose().rotX());
+        assertEquals(-30f, b.sampleSecondHand(FpPart.RIGHT_ARM, 3).orElseThrow().pose().rotX());
+        assertEquals(-40f, b.sampleSecondHand(FpPart.ITEM, 3).orElseThrow().pose().rotX());
+    }
+    @Test void theSecondHandLeavesFromWhatItWasDoing() {
+        ClipPlayback guard = new ClipPlayback(hands(Map.of(FpPart.RIGHT_ARM, eyes(10))), 0, 4, 10, null);
+        ClipPlayback form = new ClipPlayback(hands(Map.of(FpPart.RIGHT_ARM, eyes(50), FpPart.LEFT_ARM, eyes(-30))), 5, 4, 10, guard);
+        assertEquals(10f, form.sampleSecondHand(FpPart.RIGHT_ARM, 5).orElseThrow().pose().rotX(), 1e-4);
+        assertEquals(-10f, form.sampleSecondHand(FpPart.RIGHT_ARM, 5.5).orElseThrow().pose().rotX(), 1e-4);
+        ClipPlayback back = new ClipPlayback(guard.clip(), 10, 4, 10, form);
+        assertEquals(-30f, back.sampleSecondHand(FpPart.RIGHT_ARM, 10).orElseThrow().pose().rotX(), 1e-4);
+    }
+    @Test void tellsHowFarIntoTheDrawingItIs() {
+        ClipPlayback p = new ClipPlayback(C, 100, 3, 8, null);
+        assertEquals(4f, p.drawnTick(103), 1e-4); assertEquals(0f, p.drawnTick(99), 1e-4); assertEquals(10f, p.drawnTick(120), 1e-4);
+    }
 }

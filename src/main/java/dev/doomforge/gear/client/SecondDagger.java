@@ -6,6 +6,7 @@ import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.anim.client.FirstPersonCombat;
 import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.anim.client.PlayerAnimations.Playing;
+import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.gear.GearItems;
 import net.minecraft.client.Minecraft;
@@ -35,7 +36,7 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
  */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class SecondDagger {
-    /** Ticks the second blade goes behind the first one. */
+    /** Ticks the second blade goes behind the first one when it does the same. */
     private static final double DELAY = 0.75;
     /** From here on the hand is so low that the dagger can be left out. */
     private static final float PUT_AWAY = 0.95F;
@@ -75,9 +76,11 @@ public final class SecondDagger {
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
         poses.translate(0, -0.6F * putAway, 0);
-        FirstPersonCombat.drawArmed(event, player, shownInMainHand, player.getMainArm() == HumanoidArm.LEFT,
-                FirstPersonCombat.weaponClip(player), AnimClock.ticks() + event.getPartialTick() - DELAY,
-                0.0F, mainHandLowered);
+        ClipPlayback clip = FirstPersonCombat.weaponClip(player);
+        // With a movement of its own it is where that says, neither before nor after.
+        double behind = clip != null && clip.clip().twoHanded() ? 0 : DELAY;
+        FirstPersonCombat.drawArmed(event, player, shownInMainHand, player.getMainArm() == HumanoidArm.LEFT, true, clip,
+                AnimClock.ticks() + event.getPartialTick() - behind, 0.0F, mainHandLowered);
         poses.popPose();
     }
 

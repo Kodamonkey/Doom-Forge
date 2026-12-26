@@ -36,9 +36,12 @@ class SpellGestureClipsTest {
         Clip clip = read(name);
         assertTrue(clip.gesture());
         assertEquals(name.endsWith("_charge"), clip.loop());
-        for (Part part : Part.values()) assertTrue(clip.parts().containsKey(part), name + " " + part);
+        for (Part part : Part.values()) {
+            if (part == Part.RIGHT_ITEM || part == Part.LEFT_ITEM) continue; // The weapon stays as it is held.
+            assertTrue(clip.parts().containsKey(part), name + " " + part);
+        }
         for (FpPart part : FpPart.values()) {
-            if (part == FpPart.ITEM || part == FpPart.LEFT_ARM) continue;
+            if (part == FpPart.ITEM || part == FpPart.LEFT_ITEM || part == FpPart.LEFT_ARM) continue;
             assertTrue(clip.firstPerson().containsKey(part), name + " " + part);
         }
     }

@@ -10,6 +10,8 @@ import dev.doomforge.anim.core.PartPose;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.client.EdgeGlow;
+import dev.doomforge.wawi.client.BladeTrail;
+import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -96,9 +98,9 @@ public final class FirstPersonCombat {
         poses.pushPose();
         // Around the hand, arm and all.
         poses.translate(side * HAND_X, HAND_Y, HAND_Z);
-        apply(poses, offer(player), FpPart.ITEM, side, now);
+        apply(poses, sample(offer(player), false, FpPart.ITEM, now), side);
         poses.translate(side * -HAND_X, -HAND_Y, -HAND_Z);
-        drawArmed(event, player, event.getItemStack(), right, weaponClip(player), now, event.getSwingProgress(),
+        drawArmed(event, player, event.getItemStack(), right, false, weaponClip(player), now, event.getSwingProgress(),
                 event.getEquipProgress());
         poses.popPose();
     }
@@ -106,10 +108,11 @@ public final class FirstPersonCombat {
     /**
      * An arm that holds {@code stack}, following the clip as the weapon's own hand does.
      *
+     * @param second  it is the other one of two weapons, which may have a movement of its own
      * @param lowered how far Minecraft has the hand down, 0 to 1
      */
     public static void drawArmed(RenderHandEvent event, LocalPlayer player, ItemStack stack, boolean right,
-            ClipPlayback playing, double now, float vanillaSwing, float lowered) {
+            boolean second, ClipPlayback playing, double now, float vanillaSwing, float lowered) {
         Minecraft mc = Minecraft.getInstance();
         int side = right ? 1 : -1;
         PoseStack poses = event.getPoseStack();
@@ -122,13 +125,13 @@ public final class FirstPersonCombat {
         // Minecraft lowers the hand for a weapon just drawn and for each point of wear, that is, on every
         // hit that lands. The clip has to stay in view, so it takes over as it fades in.
         float shown = playing == null ? 0.0F
-                : playing.sampleFirstPerson(FpPart.RIGHT_ARM, now).map(Sample::weight).orElse(0.0F);
+                : sample(playing, second, FpPart.RIGHT_ARM, now).map(Sample::weight).orElse(0.0F);
         poses.translate(side * HAND_X, HAND_Y + lowered * -0.6F * (1.0F - shown), HAND_Z);
         swingRotation(poses, side, swing);
-        apply(poses, playing, FpPart.RIGHT_ARM, side, now);
+        apply(poses, sample(playing, second, FpPart.RIGHT_ARM, now), side);
 
         poses.pushPose();
-        apply(poses, playing, FpPart.ITEM, side, now);
+        apply(poses, sample(playing, second, FpPart.ITEM, now), side);
         mc.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(player, stack,
                 right ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
                 !right, poses, event.getMultiBufferSource(), event.getPackedLight());
@@ -154,6 +157,20 @@ public final class FirstPersonCombat {
             poses.popPose();
         }
         poses.popPose();
+        BladeTrail.inOwnHand(player, stack, right, second, playing, poses, event.getMultiBufferSource(), now);
+    }
+
+    /** Puts the pose where a weapon was at this moment of the clip, starting from that of the event. */
+    public static void follow(PoseStack poses, ClipPlayback playing, boolean second, boolean right, double now) {
+        int side = right ? 1 : -1;
+        poses.translate(side * HAND_X, HAND_Y, HAND_Z);
+        apply(poses, sample(playing, second, FpPart.RIGHT_ARM, now), side);
+        apply(poses, sample(playing, second, FpPart.ITEM, now), side);
+    }
+
+    private static Optional<Sample> sample(ClipPlayback playing, boolean second, FpPart part, double now) {
+        return playing == null ? Optional.empty()
+                : second ? playing.sampleSecondHand(part, now) : playing.sampleFirstPerson(part, now);
     }
 
     /** The rotation of ItemInHandRenderer.applyItemArmAttackTransform; nothing at all when not swinging. */
@@ -167,13 +184,12 @@ public final class FirstPersonCombat {
     }
 
     /** Clips are drawn for the right hand; the left one gets them in a mirror. */
-    private static void apply(PoseStack poses, ClipPlayback playing, FpPart part, int side, double now) {
-        Sample s = playing == null ? null : playing.sampleFirstPerson(part, now).orElse(null);
-        if (s == null) {
+    private static void apply(PoseStack poses, Optional<Sample> shown, int side) {
+        if (shown.isEmpty()) {
             return;
         }
-        PartPose pose = s.pose();
-        float w = s.weight();
+        PartPose pose = shown.get().pose();
+        float w = shown.get().weight();
         poses.translate(side * pose.offX() * w * PIXEL, pose.offY() * w * PIXEL, pose.offZ() * w * PIXEL);
         poses.mulPose(Axis.ZP.rotationDegrees(side * pose.rotZ() * w));
         poses.mulPose(Axis.YP.rotationDegrees(side * pose.rotY() * w));

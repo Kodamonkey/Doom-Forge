@@ -74,7 +74,7 @@ class ArenaClipsTest {
     }
 
     /** The middle of a sole, with the height of its lowest corner, in the model's pixels, which grow downwards. */
-    private static double[] foot(Clip clip, float tick, int side) {
+    static double[] foot(Clip clip, float tick, int side) {
         PartPose root = pose(clip, Part.ROOT, tick);
         Rot hips = turn(root);
         Rot thigh = turn(pose(clip, side < 0 ? Part.RIGHT_LEG : Part.LEFT_LEG, tick));

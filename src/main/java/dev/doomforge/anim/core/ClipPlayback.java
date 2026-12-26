@@ -1,6 +1,7 @@
 package dev.doomforge.anim.core;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -29,6 +30,8 @@ public final class ClipPlayback {
     /** What the previous clip was showing when this one started; the fade-in leaves from there. */
     private final Map<Part, Sample> from = new EnumMap<>(Part.class);
     private final Map<FpPart, Sample> fromFirstPerson = new EnumMap<>(FpPart.class);
+    /** The same for the hand of a second weapon, by the names of the first one. */
+    private final Map<FpPart, Sample> fromSecondHand = new EnumMap<>(FpPart.class);
     /** It goes on with a turn of the body that the previous clip left past its half. */
     private final boolean finishesTurn;
     /** How much of the legs the previous clip owned when this one started, or -1 if nothing was showing. */
@@ -86,6 +89,10 @@ public final class ClipPlayback {
         fromFirstPerson.clear();
         for (FpPart part : FpPart.values()) {
             previous.sampleFirstPerson(part, now).ifPresent(s -> fromFirstPerson.put(part, s));
+        }
+        fromSecondHand.clear();
+        for (FpPart part : List.of(FpPart.RIGHT_ARM, FpPart.ITEM)) {
+            previous.sampleSecondHand(part, now).ifPresent(s -> fromSecondHand.put(part, s));
         }
     }
 
@@ -187,6 +194,18 @@ public final class ClipPlayback {
                 : sample(track, Mode.ADD, fromFirstPerson.get(part), now);
     }
 
+    /**
+     * What the hand of a second weapon does in first person: what the clip has for it, or else the same as the first one.
+     *
+     * @param part {@link FpPart#RIGHT_ARM} for its arm or {@link FpPart#ITEM} for its weapon
+     */
+    public Optional<Sample> sampleSecondHand(FpPart part, double now) {
+        FpPart own = !clip.twoHanded() ? part : part == FpPart.ITEM ? FpPart.LEFT_ITEM : FpPart.LEFT_ARM;
+        Track track = clip.firstPerson().get(own);
+        Sample before = fromSecondHand.get(part);
+        return track == null ? leftOver(before, now) : sample(track, Mode.ADD, before, now);
+    }
+
     /** What the previous clip did with a part that this one leaves alone goes away during the fade-in. */
     private Optional<Sample> leftOver(Sample before, double now) {
         float in = fadeIn(now);
@@ -208,6 +227,9 @@ public final class ClipPlayback {
         float flat = (float) -Math.sin(Math.toRadians(p.rotX()));
         return new PartPose(p.rotX(), p.rotY(), p.rotZ(), p.offX(), p.offY() + LYING * flat * flat * flat, p.offZ());
     }
+
+    /** The tick of the drawing that is seen at this moment. */
+    public float drawnTick(double now) { return clipTick(now); }
 
     /** Only the hips and the head go around. */
     private static Sample unwound(Part part, Sample s) {
