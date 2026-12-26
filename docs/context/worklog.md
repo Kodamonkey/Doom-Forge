@@ -17,6 +17,16 @@ Plantilla:
 
 ---
 
+## 2026-12-26 · GitHub Actions: comprobar cada push y crear releases
+
+**Quién:** Claude Code
+**Qué se hizo:** `.github/workflows/build.yml` y `tools/check-rules.sh`, que reúne las cuatro búsquedas de las reglas 1 a 3 (D-071). Solo se publica desde `main`. Hecho en la rama `ci/build-release`, que sale de `main`; D-069 y D-070 están en `saga`. `.gitattributes` fija finales de línea de Linux para los `.sh`.
+**Comprobado** (compilado o visto correr): en una copia limpia del repositorio, `./gradlew build` y las 954 pruebas unitarias. En un contenedor Linux, `check-rules.sh` pasa limpio y detecta una violación puesta a propósito de cada búsqueda; la comprobación de la etiqueta y la orden de la release, con un `gh` de mentira. El `.jar` tiene el mismo contenido que el anterior, así que no se corrió `runPlaytest` ni `runServer`.
+**Leído, sin comprobar:** el flujo no ha corrido en GitHub, y la compilación no se ha visto en Linux. Lo dirá el primer push.
+**Sigue:** mirar esa primera ejecución y unir la rama a `main`. Lo pendiente de la saga está en la bitácora de la rama `saga`.
+
+---
+
 ## 2026-12-25 · Todas las ramas juntas en `main`
 
 **Quién:** Claude Code, a pedido del dueño

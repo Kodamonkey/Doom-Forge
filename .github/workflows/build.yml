@@ -1,0 +1,82 @@
+# Every push to a branch: check the project rules, build and run the unit tests.
+# A tag like v0.1.0, on a commit of main, does the same and then publishes that very jar as a GitHub release.
+name: build
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the whole history, to know whether a tag is on main
+
+      # First, so that a wrong tag fails in seconds.
+      - name: Tag is on main and matches mod_version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match mod_version=$version in gradle.properties"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME is not on main: merge into main first, then tag"
+            exit 1
+          fi
+
+      - name: Project rules
+        run: bash tools/check-rules.sh
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # Through bash because gradlew is not marked executable in git.
+      - name: Build and test
+        run: bash ./gradlew build --no-daemon
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: doomforge-jar
+          path: build/libs/doomforge-*.jar
+          if-no-files-found: error
+
+      - name: Keep the test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: build/reports/tests
+          if-no-files-found: ignore
+
+  release:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: doomforge-jar
+          path: jar
+
+      # A version with a hyphen (0.2.0-beta.1) is published as a pre-release.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" jar/*.jar \
+            --verify-tag --title "DoomForge ${GITHUB_REF_NAME#v}" --generate-notes "${flags[@]}"

@@ -76,6 +76,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-066 | 2026-12-25 | Segunda tanda de la primera versión: lo que el diseño no decía, o cambió, de armas, mobs, rivales, ruinas, mazmorra y Vhal | Asistente (delegado, D-064) | Vigente; los números, pendientes de ver por el dueño |
 | D-067 | 2026-12-25 | Tercera tanda: los tres guardianes, lo que guía el camino y las correcciones de la revisión | Asistente (delegado, D-064) | Vigente; los números, pendientes de ver por el dueño |
 | D-068 | 2026-12-25 | Reglas que salieron de la revisión final de la primera versión | Asistente (delegado, D-064) | Vigente |
+| D-071 | 2026-12-26 | GitHub Actions compila y prueba cada push, y una etiqueta `vX.Y.Z` crea la release en GitHub. `main` es la rama de producción: solo se publica desde ella. Sin tiendas todavía | Dueño (el alcance y `main`); asistente (detalle) | Vigente |
 
 ---
 
@@ -879,3 +880,15 @@ Lo decidió el asistente al corregir lo que encontró la revisión final (D-064)
 - **Un rival no se acerca a menos de 1,3 bloques al dar el paso de su golpe.** Más cerca, su cuerpo tapaba la vista de quien se cubre (`MakesBlows.stepsUpTo`).
 - **Vhal golpea por encima de su yunque.** Con él en medio no puede dar el paso de cada golpe, así que alcanza sin moverse lo mismo que alcanzaría dándolo. Antes, quien se quedaba detrás pasaba casi 8 segundos sin recibir nada.
 - **El español vale para todos los países.** Minecraft pasa al inglés, no al español de España, si falta la variante; al compilar se copia el mismo archivo para Argentina, Chile, Ecuador, México, Uruguay y Venezuela.
+
+## D-071 · Comprobar cada push y publicar en GitHub
+
+El dueño preguntó dónde se suben los mods y si se podía automatizar. Eligió: "Compruebo cada push y creo releases en GitHub por versión; sin tiendas todavía".
+
+- **`main` es la productiva** (dueño, 2026-12-26: "la idea es que la main sea la productiva"). Lo que está a medias vive en otras ramas y llega a `main` terminado. Una etiqueta sobre un commit que no está en `main` falla sin publicar.
+- **Un solo archivo,** `.github/workflows/build.yml`: la release publica el mismo `.jar` que pasó las pruebas, no uno compilado aparte.
+- **La etiqueta tiene que coincidir con `mod_version`** de `gradle.properties` (`v0.1.0` para `0.1.0`); si no, falla antes de compilar. Con guion (`v0.2.0-beta.1`) sale como versión preliminar.
+- **`runPlaytest` y `runServer` no corren ahí.** El primero abre el juego y tarda cerca de una hora; el segundo exige aceptar el EULA. D-049 sigue igual: se corren en local.
+- **Tiendas, para cuando toque** (leído el 2026-12-26):
+  - Modrinth no admite en público proyectos hechos por entero o en su mayor parte con IA, y el código cuenta ([reglas](https://modrinth.com/legal/rules), sección 6; [detalle](https://support.modrinth.com/en/articles/16551575)). Suele permitirlos sin listar. Hay que declarar el uso de IA, y el icono y las imágenes de la página no pueden ser de IA. No está claro cómo trataría a DoomForge: conviene preguntar a su soporte.
+  - En la [moderación de CurseForge](https://support.curseforge.com/en/support/solutions/articles/9000197279) no se encontró una regla así. Pide la descripción en inglés primero y un icono de 400x400.
