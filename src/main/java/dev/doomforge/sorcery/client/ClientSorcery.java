@@ -1,6 +1,8 @@
 package dev.doomforge.sorcery.client;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.ArcaneBolt;
 import dev.doomforge.sorcery.SorceryAttachments;
@@ -8,6 +10,7 @@ import dev.doomforge.sorcery.SorceryFacts;
 import dev.doomforge.sorcery.SorceryParticles;
 import dev.doomforge.sorcery.SorcerySounds;
 import dev.doomforge.sorcery.SorceryStats;
+import dev.doomforge.sorcery.SpellHands;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.CastDecision;
 import dev.doomforge.sorcery.core.CastReject;
@@ -20,6 +23,7 @@ import dev.doomforge.sorcery.net.SorceryRequestPayload;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -47,12 +51,12 @@ public final class ClientSorcery {
     private static final double CIRCLE_MIN_RADIUS = 0.05;
     private static final double CIRCLE_MAX_RADIUS = 0.3;
 
-    private static final Trigger REPULSION = new Trigger(SorceryKeys.REPULSION);
+    private static final Trigger REPULSION = new Trigger(SorceryKeys.REPULSION, SorceryKeys.QUICK_2);
     private static final Trigger AEGIS = new Trigger(SorceryKeys.AEGIS);
     private static final Trigger ARCANE_EDGE = new Trigger(SorceryKeys.ARCANE_EDGE);
     /** The spells that last as long as their key, in the order they win when pressed in the same tick. */
     private static final Map<Spell, Trigger> HOLDABLE = new EnumMap<>(Map.of(
-            Spell.BOLT, new Trigger(SorceryKeys.BOLT),
+            Spell.BOLT, new Trigger(SorceryKeys.BOLT, SorceryKeys.QUICK_1),
             Spell.FARNESS, new Trigger(SorceryKeys.FARNESS),
             Spell.CONVERGENCE, new Trigger(SorceryKeys.CONVERGENCE)));
 
@@ -60,6 +64,8 @@ public final class ClientSorcery {
     private static Spell held;
     /** Ticks since its key went down. */
     private static int heldTicks;
+    /** A hit of the sword goes on beside the bolt being held. */
+    private static boolean striking;
     /** The server has raised the Farness being held; from then on, its falling ends the hold. */
     private static boolean farnessSeenUp;
     /** Client ticks since the last accepted local cast; drives the essence bar's visibility. */
@@ -76,9 +82,9 @@ public final class ClientSorcery {
         return ticksSinceCast;
     }
 
-    /** True while a bolt or Convergence charges or Farness is held up: the hands are busy. */
+    /** True while a spell being held keeps the sword from striking: any of them, or with the new core all but the bolt. */
     public static boolean holdingSpell() {
-        return held != null;
+        return held != null && !SpellHands.leaveSwordFree(held);
     }
 
     /** Goes up by one with every cast accepted here, so the combo can notice a new one. */
@@ -86,9 +92,18 @@ public final class ClientSorcery {
         return castCount;
     }
 
-    /** Goes up by one with every spell that starts being held, even one given up in the same tick. */
+    /** Goes up by one with every spell that starts being held and takes the hands, even one given up in the same tick. */
     public static int chargeCount() {
         return chargeCount;
+    }
+
+    /** The guard goes up: a bolt being charged is let go of for free. */
+    public static void dropBolt(LocalPlayer player) {
+        if (held == Spell.BOLT) {
+            SpellGestures.giveUp(player, held);
+            send(SorceryAction.CANCEL_CHARGE, held);
+            letGo();
+        }
     }
 
     /** Static state must not leak into the next world. */
@@ -136,17 +151,30 @@ public final class ClientSorcery {
             tapCast(player, Spell.ARCANE_EDGE);
         }
         if (held != null) {
-            heldTicks++;
-            if (HOLDABLE.get(held).key.isDown()) {
+            ComboState combo = CombatAttachments.data(player).combo;
+            waitForSword(player, combo);
+            if (HOLDABLE.get(held).isDown()) {
                 keepHolding(player);
-            } else {
-                release(player);
+            } else if (!striking || combo.landed()) {
+                release(player); // Let go of in the warning of a hit, the bolt leaves with the edge.
             }
         } else if (pressed != null) {
             startHolding(player, pressed);
-            if (held != null && !HOLDABLE.get(held).key.isDown()) {
+            if (held != null && !HOLDABLE.get(held).isDown()) {
                 // Pressed and released within one tick: a quick tap fires a bolt with no charge.
                 release(player);
+            }
+        }
+    }
+
+    /** A bolt charges on, or waits for the hit that goes on beside it and then shows in the hand again. */
+    private static void waitForSword(LocalPlayer player, ComboState combo) {
+        boolean before = striking;
+        striking = SpellHands.leaveSwordFree(held) && combo.active();
+        if (!striking) {
+            heldTicks++;
+            if (before) {
+                SpellGestures.charge(player, held);
             }
         }
     }
@@ -182,7 +210,9 @@ public final class ClientSorcery {
         }
         held = spell;
         heldTicks = 0;
-        chargeCount++;
+        if (!SpellHands.leaveSwordFree(spell)) {
+            chargeCount++;
+        }
         farnessSeenUp = false;
         SpellGestures.charge(player, spell);
         send(SorceryAction.START_CHARGE, spell);
@@ -257,6 +287,7 @@ public final class ClientSorcery {
     private static void letGo() {
         held = null;
         heldTicks = 0;
+        striking = false;
     }
 
     /**
@@ -383,10 +414,22 @@ public final class ClientSorcery {
      */
     private static final class Trigger {
         private final KeyMapping key;
+        /** Another key for the same, only with the new core, or null. */
+        @Nullable
+        private final KeyMapping quick;
         private boolean wasDown;
 
         private Trigger(KeyMapping key) {
+            this(key, null);
+        }
+
+        private Trigger(KeyMapping key, @Nullable KeyMapping quick) {
             this.key = key;
+            this.quick = quick;
+        }
+
+        private boolean isDown() {
+            return key.isDown() || quick != null && quick.isDown() && ServerConfig.newCore();
         }
 
         /** Call once per tick: it empties the queue of clicks. */
@@ -395,8 +438,11 @@ public final class ClientSorcery {
             while (key.consumeClick()) {
                 clicked = true;
             }
+            while (quick != null && quick.consumeClick()) {
+                clicked |= ServerConfig.newCore();
+            }
             boolean edge = clicked && !wasDown;
-            wasDown = key.isDown();
+            wasDown = isDown();
             return edge;
         }
     }

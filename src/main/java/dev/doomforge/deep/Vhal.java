@@ -827,13 +827,16 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
 
     @Override
     public void onParried(ServerPlayer by) {
-        if (posture.parried()) {
+        if (posture.parried(CombatAttachments.data(by).guard.lastParry())) {
             breakPosture();
         }
     }
 
-    void onEchoParried() {
-        onParried(null);
+    @Override
+    public void onStepped(ServerPlayer by, float taken) {
+        if (posture.take(taken)) {
+            breakPosture();
+        }
     }
 
     private void breakPosture() {
@@ -841,6 +844,7 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
         yielding = true;
         Stagger.apply(this, VhalPosture.BROKEN_TICKS);
         yielding = false;
+        Stagger.open(this);
         level().playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_DESTROY, getSoundSource(), 1.6F, 0.6F);
         level().playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STUNNED, getSoundSource(), 1.6F, 0.7F);
     }

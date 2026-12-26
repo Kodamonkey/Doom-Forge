@@ -1,5 +1,6 @@
 package dev.doomforge.rival.core;
 
+import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
@@ -55,6 +56,8 @@ public class KnightMind extends Mind {
     /** Hits it has taken since it last had the upper hand, not counting those it was helpless against. */
     private int taken;
     private long lastTaken = NEVER;
+    /** With the new core, it is helpless because of a parry and no critical has reached it since. */
+    private boolean openedByParry;
     /** A blow it owes: it comes before anything else. */
     private Attack owed;
 
@@ -96,6 +99,7 @@ public class KnightMind extends Mind {
 
     @Override
     protected Plan decide(long now, Senses s) {
+        openedByParry = false;
         Plan walk = Plan.walk(Feet.CIRCLE, NEAR, FAR);
         if (posture.broken(now)) return Plan.walk(Feet.STAND, NEAR, FAR);
         if (s.shielded()) return walk;
@@ -261,7 +265,9 @@ public class KnightMind extends Mind {
                     take(Stance.FREE, now, 0);
                     yield wear(p.guardedCritical(), now, Answer.LANDS);
                 }
-                yield wear(p.critical(), now, unstoppable() ? Answer.LANDS : Answer.LANDS.staggered(CRITICAL_STAGGER));
+                float cost = openedByParry ? p.criticalAfterParry() : p.critical();
+                openedByParry = false;
+                yield wear(cost, now, unstoppable() ? Answer.LANDS : Answer.LANDS.staggered(CRITICAL_STAGGER));
             }
             case REPULSION -> {
                 Answer pushed = unstoppable() ? Answer.LANDS : Answer.LANDS.cutting();
@@ -313,11 +319,18 @@ public class KnightMind extends Mind {
     }
 
     @Override
-    public int parried(long now) {
+    public int parried(long now) { return parried(now, Parry.NONE); }
+
+    @Override
+    public int parried(long now, Parry how) {
         owed = null;
         taken = 0;
-        return wear(tuning.posture().parried(), now, Answer.LANDS).stagger();
+        openedByParry = how != Parry.NONE;
+        return wear(tuning.posture().parried() * how.posture(), now, Answer.LANDS).stagger();
     }
+
+    @Override
+    public int stepped(long now, float posture) { return wear(posture, now, Answer.LANDS).stagger(); }
 
     /** Whether this answer left it without posture. For the sound and the sparks. */
     public final boolean broken(long now) { return posture.broken(now); }

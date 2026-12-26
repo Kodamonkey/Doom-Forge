@@ -1,5 +1,6 @@
 package dev.doomforge.deep.core;
 
+import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.foe.core.BlowKind;
 
@@ -34,7 +35,9 @@ public final class VhalPosture {
     }
 
     /** Somebody parried him. True if that broke it. */
-    public boolean parried() { return take(PARRIED); }
+    public boolean parried() { return parried(Parry.NONE); }
+
+    public boolean parried(Parry how) { return take(PARRIED * how.posture()); }
 
     /** What a blow takes from it, stopped by his guard or not. */
     public static float cost(BlowKind kind, WeaponKind weapon, int hit, boolean guarded) {

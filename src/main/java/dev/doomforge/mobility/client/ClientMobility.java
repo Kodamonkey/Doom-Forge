@@ -2,6 +2,7 @@ package dev.doomforge.mobility.client;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.combat.client.ClientPlunge;
+import dev.doomforge.combat.client.DirectCritical;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.PlungeConfig;
 import dev.doomforge.config.ServerConfig;
@@ -242,6 +243,9 @@ public final class ClientMobility {
         LocalPlayer player = mc.player;
         if (player == null || event.getEntity() != player || mc.getCameraEntity() != player
                 || player.isDeadOrDying() || player.isSleeping()) {
+            return;
+        }
+        if (DirectCritical.carries(player, event.getInput())) {
             return;
         }
         boolean groundOn = ClientConfig.responsiveGroundMovement();

@@ -4,8 +4,11 @@ import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.combat.core.WeaponKind;
+import dev.doomforge.mobility.core.Dir;
 import java.util.HashSet;
 import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.world.phys.Vec3;
 
 /** One player's combo and guard on one side, with what was last seen of the things that cut it short. */
 public final class CombatData {
@@ -26,8 +29,17 @@ public final class CombatData {
     public int seenCasts;
     /** Number of charges started already taken into account. */
     public int seenCharges;
+    /** Server only: where the last dash began, null before the first one, and where it went. */
+    @Nullable
+    public Vec3 dashFrom;
+    public Dir dashDir = Dir.ZERO;
     /** Kind of weapon last seen in the main hand. */
     public WeaponKind seenKind = WeaponKind.NORMAL;
+
+    public void dashed(Vec3 from, Dir dir) {
+        dashFrom = from;
+        dashDir = dir;
+    }
 
     /**
      * A dash, a spell or another kind of weapon since the last call cuts the current hit. Call before

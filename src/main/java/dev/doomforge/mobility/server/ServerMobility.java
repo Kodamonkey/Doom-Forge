@@ -91,6 +91,7 @@ public final class ServerMobility {
                         6, 0.2, 0.05, 0.2, 0.02);
             }
             case DASH -> {
+                CombatAttachments.data(player).dashed(player.position(), clean);
                 int push = tuning.dashTicks();
                 AnimNetwork.show(player, MobilityClips.dash(Heading.of(player.getYRot(), clean)), push,
                         MobilityClips.dashDuration(push));

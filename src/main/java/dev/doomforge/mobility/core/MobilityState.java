@@ -4,6 +4,8 @@ package dev.doomforge.mobility.core;
 public final class MobilityState {
     /** A plunge that falls less than this in a tick is not falling. */
     private static final double STUCK_FALL = 0.3;
+    /** Tick of a dash that was a perfect step from which a strike may start. */
+    private static final int PERFECT_HANDS_TICKS = 2;
 
     private int airJumpsUsed;
     private int airDashesUsed;
@@ -20,6 +22,8 @@ public final class MobilityState {
     private long dashStart;
     private int dashIFrames;
     private boolean dashFromGround;
+    /** The last dash dodged a blow at the last moment. */
+    private boolean perfectStep;
     private boolean momentum;
     private boolean plunging;
     private double plungeTop;
@@ -123,6 +127,7 @@ public final class MobilityState {
                 dashStart = gameTime;
                 dashIFrames = tuning.dashIFrameTicks();
                 dashFromGround = grounded;
+                perfectStep = false;
             }
             case WALL_JUMP -> {
                 wallJumpsUsed++;
@@ -186,7 +191,7 @@ public final class MobilityState {
      * (minus slack, never below 0) after the last dash of either kind.
      */
     public boolean groundDashTooSoon(long gameTime, MobilityTuning tuning, int slack) {
-        if (!hasDash) return false;
+        if (!hasDash || perfectStep) return false;
         return gameTime - dashStart < Math.max(0, tuning.groundDashCooldownTicks() - slack);
     }
 
@@ -201,6 +206,12 @@ public final class MobilityState {
     public boolean dashPushActive(long gameTime, MobilityTuning tuning) {
         return hasDash && dashStart <= gameTime && gameTime < dashStart + tuning.dashTicks();
     }
+
+    /** With the new core, the last dash was a {@link PerfectStep}: another may follow at once, and a strike sooner. */
+    public void steppedPerfectly() { perfectStep = hasDash; }
+
+    /** The push of the last dash no longer holds the hands, though it may still move the feet. */
+    public boolean handsFree(long gameTime) { return perfectStep && gameTime - dashStart >= PERFECT_HANDS_TICKS; }
 
     /** Closes what is left of the i-frame window, from {@code gameTime} on. The dash cooldown stays. */
     public void endIFrames(long gameTime) {

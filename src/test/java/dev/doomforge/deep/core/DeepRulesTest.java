@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.foe.core.BlowKind;
 import java.util.Random;
@@ -175,5 +176,13 @@ class DeepRulesTest {
         assertEquals(EndingScript.Beat.LIGHT, last);
         assertEquals(0, EndingScript.finished(EndingScript.RISE));
         assertEquals(1, EndingScript.finished(EndingScript.GIVEN));
+    }
+
+    @Test void fivePerfectParriesBreakVhalAndFiveCommonOnesDoNot() {
+        VhalPosture posture = new VhalPosture(200);
+        for (int i = 0; i < 4; i++) assertFalse(posture.parried(Parry.PERFECT));
+        assertTrue(posture.parried(Parry.PERFECT));
+        VhalPosture other = new VhalPosture(200);
+        for (int i = 0; i < 5; i++) assertFalse(other.parried(Parry.NORMAL));
     }
 }

@@ -12,8 +12,9 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param seq the press that started the player's hit that was stopped, or {@link ComboState#NO_PRESS}. The news may
  *            arrive when the client is already in the next hit
+ * @param by  id of whoever was parried, or -1
  */
-public record GuardOutcomePayload(Outcome outcome, int ticks, int seq) implements CustomPacketPayload {
+public record GuardOutcomePayload(Outcome outcome, int ticks, int seq, int by) implements CustomPacketPayload {
     public enum Outcome {
         BLOCKED,
         PARRIED,
@@ -22,7 +23,13 @@ public record GuardOutcomePayload(Outcome outcome, int ticks, int seq) implement
         /** The player's hit bounced off a guard; {@code ticks} are added to its recovery. */
         BOUNCED,
         /** The player's hit was parried; besides, no guard and barely any walking for {@code ticks}. */
-        CUT
+        CUT,
+        /** With the new core, their last dash took them out of a blow at the last moment. */
+        STEPPED
+    }
+
+    public GuardOutcomePayload(Outcome outcome, int ticks, int seq) {
+        this(outcome, ticks, seq, -1);
     }
 
     public static final Type<GuardOutcomePayload> TYPE = new Type<>(
@@ -33,8 +40,10 @@ public record GuardOutcomePayload(Outcome outcome, int ticks, int seq) implement
                 buf.writeEnum(p.outcome);
                 buf.writeVarInt(p.ticks);
                 buf.writeVarInt(p.seq);
+                buf.writeVarInt(p.by);
             },
-            buf -> new GuardOutcomePayload(buf.readEnum(Outcome.class), buf.readVarInt(), buf.readVarInt()));
+            buf -> new GuardOutcomePayload(buf.readEnum(Outcome.class), buf.readVarInt(), buf.readVarInt(),
+                    buf.readVarInt()));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

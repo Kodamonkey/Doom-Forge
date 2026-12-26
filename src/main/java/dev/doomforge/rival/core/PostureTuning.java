@@ -14,6 +14,9 @@ package dev.doomforge.rival.core;
 public record PostureTuning(float max, float regenPerSecond, int regenDelay, int brokenTicks, float hit, float lastHit,
         float light, float heavy, float parried, float guardedCritical, float critical, float repulsion, float bolt,
         float chargedBolt, float convergence) {
+    /** With the new core, a critical against somebody that a parry has opened: half of it. */
+    public float criticalAfterParry() { return critical / 2; }
+
     public static PostureTuning defaults() {
         return new PostureTuning(100, 15, 40, 60, 8, 12, 0.5f, 1.25f, 35, 60, 30, 20, 10, 25, 100);
     }

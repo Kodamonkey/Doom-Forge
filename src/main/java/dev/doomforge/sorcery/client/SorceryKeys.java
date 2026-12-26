@@ -28,6 +28,12 @@ public final class SorceryKeys {
     public static final KeyMapping ARCANE_EDGE = new KeyMapping(
             "key.doomforge.arcane_edge", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
 
+    /** The two spells at hand while fighting, with the new core. {@link ClientSorcery} says which ones. */
+    public static final KeyMapping QUICK_1 = new KeyMapping(
+            "key.doomforge.quick_1", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
+    public static final KeyMapping QUICK_2 = new KeyMapping(
+            "key.doomforge.quick_2", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY);
+
     private SorceryKeys() {
     }
 
@@ -39,5 +45,7 @@ public final class SorceryKeys {
         event.register(FARNESS);
         event.register(CONVERGENCE);
         event.register(ARCANE_EDGE);
+        event.register(QUICK_1);
+        event.register(QUICK_2);
     }
 }

@@ -25,6 +25,8 @@ public record FoeMove(String id, int windup, int active, int recovery, BlowPower
     /** Drawing a bow for the last ticks before the shot. */
     public static final String BOW = "bow";
     static final String STAGGER = "stagger";
+    /** Staggered, and a critical is there for the taking. */
+    private static final String OPEN = "open";
     static final FoeMove NONE = new FoeMove("", 0, 1, 0, BlowPower.NORMAL, -1, 0, 0, 0);
     private static final int LONGEST_ID = 64;
 
@@ -45,7 +47,18 @@ public record FoeMove(String id, int windup, int active, int recovery, BlowPower
     }
 
     public boolean staggered() {
-        return id.equals(STAGGER);
+        return id.equals(STAGGER) || open();
+    }
+
+    /** Defenceless: with the new core a click is a critical. See {@link Stagger#open}. */
+    public boolean open() {
+        return id.equals(OPEN);
+    }
+
+    /** The same stagger, open or no longer. */
+    FoeMove opened(boolean open, Entity by) {
+        return new FoeMove(open ? OPEN : STAGGER, windup, active, recovery, power, target, start,
+                by.tickCount - start, by.level().getGameTime());
     }
 
     public int length() {

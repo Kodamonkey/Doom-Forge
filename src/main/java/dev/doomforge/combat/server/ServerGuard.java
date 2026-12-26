@@ -11,6 +11,7 @@ import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.DamageTags;
 import dev.doomforge.combat.GuardPose;
+import dev.doomforge.combat.GuardPress;
 import dev.doomforge.combat.core.BlowFacts;
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.combat.core.ComboState;
@@ -19,10 +20,12 @@ import dev.doomforge.combat.core.Defense;
 import dev.doomforge.combat.core.GuardMath;
 import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.GuardTuning;
+import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.net.GuardOutcomePayload;
 import dev.doomforge.combat.net.GuardOutcomePayload.Outcome;
 import dev.doomforge.combat.net.GuardPayload;
 import dev.doomforge.config.GuardConfig;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.MakesBlows;
 import dev.doomforge.foe.ReactsToBlows;
 import dev.doomforge.foe.Stagger;
@@ -63,8 +66,7 @@ public final class ServerGuard {
         data.guard.hold(true);
         long now = player.level().getGameTime();
         if (payload.change() == GuardPayload.Change.PRESS && !GuardState.busy(flags(player), GuardConfig.guard())) {
-            data.combo.giveWay();
-            data.guard.press(now, GuardConfig.guard(), true);
+            GuardPress.apply(player, data, now);
         }
         update(player, now);
     }
@@ -79,6 +81,7 @@ public final class ServerGuard {
 
     private static void update(ServerPlayer player, long now) {
         CombatData data = CombatAttachments.data(player);
+        GuardPress.tick(player, data, now);
         data.guard.update(now, flags(player), data.combo.active(), GuardConfig.guard());
     }
 
@@ -93,9 +96,17 @@ public final class ServerGuard {
         }
         long now = player.level().getGameTime();
         update(player, now);
-        int window = GuardConfig.guard().parryTicks()
-                + (Abilities.has(player, Ability.STEADY_PULSE) ? GuardConfig.steadyTicks() : 0);
-        return CombatAttachments.data(player).guard.parries(now, window);
+        return ServerConfig.newCore() ? judge(player, now) != Parry.NONE
+                : CombatAttachments.data(player).guard.parries(now, GuardConfig.guard().parryTicks() + steady(player));
+    }
+
+    private static int steady(ServerPlayer player) {
+        return Abilities.has(player, Ability.STEADY_PULSE) ? GuardConfig.steadyTicks() : 0;
+    }
+
+    /** How well a blow that lands now is parried, with the new core. */
+    private static Parry judge(ServerPlayer player, long now) {
+        return CombatAttachments.data(player).guard.judge(now, steady(player), GuardConfig.guard());
     }
 
     /** Whether the raised guard would stop it. */
@@ -133,14 +144,18 @@ public final class ServerGuard {
         CombatData data = CombatAttachments.data(player);
         GuardTuning tuning = GuardConfig.guard();
         long now = player.level().getGameTime();
-        data.guard.markParried();
+        Parry how = ServerConfig.newCore() ? judge(player, now) : Parry.NONE;
+        data.guard.markParried(how);
+        if (how != Parry.NONE) {
+            data.combo.parried(now);
+        }
         data.streak.charge(now, critical(player));
         ServerCombat.showStreak(player);
         data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, onlookers(player));
-        PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(Outcome.PARRIED, 0, ComboState.NO_PRESS));
-
         LivingEntity attacker = (LivingEntity) source.getEntity();
-        Blows.showParry(player.serverLevel(), Blows.contact(player, attacker));
+        PacketDistributor.sendToPlayer(player,
+                new GuardOutcomePayload(Outcome.PARRIED, 0, ComboState.NO_PRESS, attacker.getId()));
+        Blows.showParry(player.serverLevel(), Blows.contact(player, attacker), how);
         int stagger = tuning.staggerTicks() + Trophies.longerStagger(player);
         Stagger.apply(attacker, stagger);
         Trophies.parried(player);
@@ -149,6 +164,9 @@ public final class ServerGuard {
             rival.onParried(player);
         } else if (attacker instanceof ServerPlayer other) {
             ServerCombat.recoil(other, stagger, true);
+        }
+        if (how != Parry.NONE) {
+            DefenseRewards.parried(player, attacker, how);
         }
     }
 

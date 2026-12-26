@@ -7,6 +7,7 @@ import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatFacts;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.combat.Openings;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.ComboTuning;
@@ -23,6 +24,7 @@ import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.SpellHands;
 import dev.doomforge.sorcery.core.SorceryTuning;
 import dev.doomforge.sorcery.core.Spell;
 import dev.doomforge.stamina.Stamina;
@@ -34,6 +36,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Server authority over the combo: runs the same rules as the client and lands the hits (design 11.2). */
 public final class ServerCombat {
+    /** Blocks further that somebody open may be here than where the client saw them. */
+    private static final double OPENING_SLACK = 0.5;
+
     private ServerCombat() {
     }
 
@@ -45,7 +50,9 @@ public final class ServerCombat {
         applyCuts(player, data);
         // The client never sends a press while it charges, and tells nobody when it cancels a charge:
         // a press means that the charge is over.
-        SorceryAttachments.charge(player).clear();
+        if (!SpellHands.leaveSwordFree(SorceryAttachments.charge(player).spell())) {
+            SorceryAttachments.charge(player).clear();
+        }
         PressResult result = data.combo.press(now, payload.seq(), payload.startOver(),
                 CombatFacts.read(player, holdingSpell(player, now)), CombatWeapons.tuning(player), true);
         if (result == PressResult.IGNORED) {
@@ -59,7 +66,7 @@ public final class ServerCombat {
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
         CriticalTuning critical = ServerGuard.critical(player);
-        if (!data.streak.charged(critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
+        if (!earnsCritical(player, data, critical) || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
             reject(player, payload.seq());
             Stamina.sync(player); // The client already took the cost off its own bar.
             return;
@@ -161,12 +168,17 @@ public final class ServerCombat {
     /** The streak and the stamina go when it starts, and do not come back if it misses. */
     private static boolean payCritical(ServerPlayer player, CombatData data) {
         CriticalTuning critical = ServerGuard.critical(player);
-        if (!data.streak.charged(critical) || !Stamina.spend(player, critical.cost())) {
+        if (!earnsCritical(player, data, critical) || !Stamina.spend(player, critical.cost())) {
             return false;
         }
         data.streak.lose();
         showStreak(player);
         return true;
+    }
+
+    /** With the streak full, or for nothing against somebody open. */
+    private static boolean earnsCritical(ServerPlayer player, CombatData data, CriticalTuning critical) {
+        return data.streak.charged(critical) || Openings.before(player, OPENING_SLACK) != null;
     }
 
     private static void land(ServerPlayer player, CombatData data, int hit, ComboTuning tuning, long now) {
@@ -206,7 +218,7 @@ public final class ServerCombat {
             return true;
         }
         SorceryAttachments.ChargeMark mark = SorceryAttachments.charge(player);
-        if (mark.spell() == null) {
+        if (mark.spell() == null || SpellHands.leaveSwordFree(mark.spell())) {
             return false;
         }
         SorceryTuning tuning = ServerConfig.sorcery();

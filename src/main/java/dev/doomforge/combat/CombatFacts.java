@@ -32,7 +32,9 @@ public final class CombatFacts {
         if (!player.level().isClientSide() && Stagger.active(player) || MobilityAttachments.state(player).plunging()) {
             flags.add(ComboFlag.LOCKED);
         }
-        if (MobilityAttachments.state(player).dashPushActive(player.level().getGameTime(), ServerConfig.tuning())) {
+        long now = player.level().getGameTime();
+        if (MobilityAttachments.state(player).dashPushActive(now, ServerConfig.tuning())
+                && !MobilityAttachments.state(player).handsFree(now)) {
             flags.add(ComboFlag.DASHING);
         }
         return flags;

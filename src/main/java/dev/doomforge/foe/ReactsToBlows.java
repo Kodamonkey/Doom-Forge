@@ -17,6 +17,15 @@ public interface ReactsToBlows {
     default void onParried(ServerPlayer by) {
     }
 
+    /**
+     * With the new core, this player has dashed out of an unstoppable blow of this mob at the last moment. The common
+     * stagger is applied by the caller.
+     *
+     * @param posture what it takes from whoever has any
+     */
+    default void onStepped(ServerPlayer by, float posture) {
+    }
+
     /** Asked right after it has stopped something thrown: the share of its damage that enters all the same, from 0 to 1. */
     default float letsThrough() {
         return 0;

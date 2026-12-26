@@ -153,7 +153,9 @@ public final class ClientCombat {
                 ClientSorcery.chargeCount(), CombatWeapons.kind(player.getMainHandItem()));
         Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.holdingSpell());
         ClientGuard.readButton(mc, player, data, flags, now);
-        if (pressed && ClientPlunge.tryStart(player, data, flags)) {
+        if (pressed && DirectCritical.tryStart(player, data, flags, nextSeq + 1, now)) {
+            nextSeq();
+        } else if (pressed && ClientPlunge.tryStart(player, data, flags)) {
             heldSinceHit = false;
         } else if (pressed) {
             int seq = nextSeq();
@@ -251,5 +253,6 @@ public final class ClientCombat {
         heldSinceHit = false;
         ClientGuard.forget();
         ClientPlunge.forget();
+        DirectCritical.forget();
     }
 }

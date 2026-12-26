@@ -7,6 +7,8 @@
   "key.doomforge.farness": "Lejanía",
   "key.doomforge.convergence": "Convergencia",
   "key.doomforge.arcane_edge": "Filo arcano",
+  "key.doomforge.quick_1": "Hechizo rápido 1 (núcleo nuevo)",
+  "key.doomforge.quick_2": "Hechizo rápido 2 (núcleo nuevo)",
   "key.categories.doomforge.sorcery": "DoomForge: hechicería",
   "death.attack.doomforge.arcane": "La fuerza arcana de %2$s destrozó a %1$s",
   "death.attack.doomforge.arcane.player": "Una fuerza arcana destrozó a %1$s mientras luchaba contra %2$s",

@@ -11,6 +11,7 @@ import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.StrikeMath;
 import dev.doomforge.combat.core.TargetFacts;
+import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.path.Deeds;
@@ -107,6 +108,9 @@ public final class StrikeExecutor {
             float amount = EnchantmentHelper.modifyDamage(level, weapon, target, source, base);
             if (amount <= 0) {
                 continue;
+            }
+            if (finisher) {
+                Stagger.close(target); // Before it answers: losing its posture to this one opens it again.
             }
             BlowResult answer = Blows.ask(player, target, finisher ? BlowKind.CRITICAL : BlowKind.COMBO, Math.max(0, hit),
                     i == 0);

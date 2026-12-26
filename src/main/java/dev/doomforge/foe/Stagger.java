@@ -1,6 +1,7 @@
 package dev.doomforge.foe;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.config.ServerConfig;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -65,6 +66,28 @@ public final class Stagger {
     public static boolean active(LivingEntity target) {
         Long until = target.getExistingDataOrNull(FoeAttachments.STAGGERED);
         return until != null && target.level().getGameTime() < until;
+    }
+
+    /** The stagger under way leaves it open to one critical, and everybody sees it. Nothing without the new core. */
+    public static void open(LivingEntity target) {
+        if (ServerConfig.newCore() && active(target)) {
+            tell(target, true);
+        }
+    }
+
+    /** Its opening has been used, if it had one: it is only staggered. */
+    public static void close(LivingEntity target) {
+        FoeMove move = FoeMove.of(target);
+        if (move != null && move.open()) {
+            tell(target, false);
+        }
+    }
+
+    private static void tell(LivingEntity target, boolean open) {
+        FoeMove move = FoeMove.of(target);
+        if (move != null && move.staggered()) {
+            target.setData(FoeAttachments.MOVE, move.opened(open, target));
+        }
     }
 
     /** Before its own tick. */

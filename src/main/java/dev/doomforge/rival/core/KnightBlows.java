@@ -35,8 +35,9 @@ public final class KnightBlows {
         for (int i = 0; i < slashes; i++) {
             boolean last = i == slashes - 1;
             String id = last && i >= 2 ? SLASH_3 : i % 2 == 0 ? SLASH_1 : SLASH_2;
-            blows.add(Blow.of(id, i == 0 ? s.firstWindup() : s.nextWindup(), last ? s.recovery() : 0, s.reach())
-                    .damage(s.damage()).advance(i == 0 ? s.lunge() : s.step()).lock(LOCK));
+            Blow blow = Blow.of(id, i == 0 ? s.firstWindup() : s.nextWindup(), last ? s.recovery() : 0, s.reach())
+                    .damage(s.damage()).advance(i == 0 ? s.lunge() : s.step()).lock(LOCK);
+            blows.add(id.equals(SLASH_2) ? blow.shape(blow.shape().above(s.sweep())) : blow);
         }
         return new Attack(blows);
     }

@@ -5,6 +5,8 @@ import dev.doomforge.foe.core.BlowShape;
 /** A dash that begins at the last moment and takes the player out of a blow. */
 public final class PerfectStep {
     private static final int TICKS = 3;
+    /** Cosine of the furthest that a dash may point away from whoever it goes for. */
+    private static final double TOWARDS = Math.cos(Math.toRadians(45));
 
     private PerfectStep() {}
 
@@ -18,5 +20,10 @@ public final class PerfectStep {
      */
     public static boolean dodged(long dashStart, long contact, BlowShape blow, BlowShape.Spot from, double attackerHeight) {
         return dashStart <= contact && dashStart >= contact - TICKS && blow.catches(from, attackerHeight);
+    }
+
+    /** Whether a dash goes for somebody who stood at ({@code dx}, {@code dz}) from where it began. */
+    public static boolean towards(Dir dash, double dx, double dz) {
+        return dash.x() * dx + dash.z() * dz > TOWARDS * Math.hypot(dx, dz);
     }
 }
