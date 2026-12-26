@@ -33,6 +33,8 @@ public class KnightMind extends Mind {
     private static final int PRESSED_TICKS = 25;
     /** So long without being able to begin an attack, it thinks of another one. */
     private static final int IMPATIENT_TICKS = 80;
+    /** What somebody who runs gains on it while its first slash warns, and a little more: it begins that much nearer. */
+    private static final double HEAD_START = 3.2;
     private static final int CRITICAL_STAGGER = 10;
     /** A blow that lands sooner than this after it began is quicker than its eyes: daggers. */
     private static final int REACTION_TICKS = 3;
@@ -49,6 +51,9 @@ public class KnightMind extends Mind {
     private boolean wantsToShine;
     private long stepAt = NEVER;
     private long punishAt = NEVER;
+    private long chaseUntil = NEVER;
+    /** Its opponent was out of its ring when it last looked. */
+    private boolean far;
     private long guardSince = NEVER;
     private long guardAt = NEVER;
     private long lastBlock = NEVER;
@@ -99,8 +104,12 @@ public class KnightMind extends Mind {
     }
 
     @Override
+    protected void held(long now, Senses s) { far = s.distance() > FAR; }
+
+    @Override
     protected Plan decide(long now, Senses s) {
         openedByParry = false;
+        far = s.distance() > FAR;
         Plan walk = Plan.walk(Feet.CIRCLE, NEAR, FAR);
         if (posture.broken(now)) return Plan.walk(Feet.STAND, NEAR, FAR);
         if (s.shielded()) return walk;
@@ -129,13 +138,14 @@ public class KnightMind extends Mind {
                 return walk;
             }
         }
-        if (wantsToShine && now >= shineAt && !pressed(now, CALM_TICKS) && s.distance() < FAR + 1) {
+        if (wantsToShine && now >= shineAt && !pressed(now, CALM_TICKS) && !chases(now) && s.distance() < FAR + 1) {
             wantsToShine = false;
             shineAt = now + tuning.shine().every();
             attackAt = Math.max(attackAt, now + tuning.shine().ticks() + 2);
             take(Stance.SHINING, now, tuning.shine().ticks());
             return walk;
         }
+        if (chases(now) && s.sees() && far) return Plan.walk(Feet.CHASE, NEAR, FAR);
         if (now < attackAt) return walk;
         if (planned == null || now - plannedAt > IMPATIENT_TICKS) {
             planned = choose(now, s);
@@ -184,12 +194,15 @@ public class KnightMind extends Mind {
         Blow first = attack.blows().getFirst();
         // What reaches nobody by itself is a trick, and those were asked about the distance already.
         boolean near = first.shape().kind() == BlowShape.Kind.NONE
-                || s.distance() <= first.shape().reach() + first.advance() - 0.3;
-        if (!near || !s.sees()) return Plan.walk(Feet.CLOSE_IN, NEAR, FAR);
+                || s.distance() <= first.shape().reach() + first.advance() - (chases(now) ? HEAD_START : 0.3);
+        if (!near || !s.sees()) return Plan.walk(chases(now) ? Feet.CHASE : Feet.CLOSE_IN, NEAR, FAR);
         if (!s.clear()) return Plan.walk(Feet.CIRCLE, NEAR, FAR);
         if (stance() == Stance.GUARD) take(Stance.FREE, now, 0);
         return Plan.walk(Feet.STAND, NEAR, FAR).strike(attack);
     }
+
+    /** Somebody has just struck it from afar, and it does not let them do it again. */
+    private boolean chases(long now) { return now < chaseUntil; }
 
     /** The next attack. Another kind of knight may prefer others; its {@link #learn tricks} come first by themselves. */
     protected Attack choose(long now, Senses s) {
@@ -239,6 +252,7 @@ public class KnightMind extends Mind {
     @Override
     public Answer answer(Hit hit, long now) {
         PostureTuning p = tuning.posture();
+        if ((far || chases(now)) && hit.kind().thrown()) chaseUntil = now + tuning.punish().chase();
         if (posture.broken(now)) return Answer.LANDS;
         if (stance() == Stance.STEP && hit.byHand()) return Answer.DODGED;
         boolean late = hit.age() > 0 && hit.age() < REACTION_TICKS && now - hit.age() <= guardSince;

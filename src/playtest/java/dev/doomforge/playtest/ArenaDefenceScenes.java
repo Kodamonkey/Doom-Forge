@@ -28,6 +28,7 @@ import dev.doomforge.rival.Rival;
 import dev.doomforge.rival.RivalEntities;
 import dev.doomforge.rival.RuneKnight;
 import dev.doomforge.rival.core.KnightBlows;
+import dev.doomforge.rival.core.KnightTuning;
 import dev.doomforge.rival.core.Mind;
 import dev.doomforge.rival.core.Moods;
 import dev.doomforge.sorcery.ArcaneBolt;
@@ -70,7 +71,8 @@ final class ArenaDefenceScenes {
     }
 
     List<Scene> all() {
-        return List.of(highSweep(), rollsUnder(), parryWindow(), parrySeen(), parryInDash(), parryInDashOnce(),
+        return List.of(highSweep(), rollsUnder(), knightSteps(), knightFollows(true), knightFollows(false), knightTurns(),
+                knightChases(), parryWindow(), parrySeen(), parryInDash(), parryInDashOnce(),
                 criticalSeen(), criticalSteps(), criticalTired(), criticalOnce(), criticalDash(), criticalRoll(), dashCritical(),
                 criticalBreaks(), stepWindow(), stepSeen(), stepStrikes(), useOrder(), cast(), castOnTheEdge(), castGivenUp(),
                 cutHit(), cutCritical(), cutParry(), cutDeflected(), off());
@@ -298,6 +300,124 @@ final class ArenaDefenceScenes {
             t.check("a roll goes under the second slash", took[0] == 0, took[0]);
             t.check("and not under the first", took[1] > 0, took[1]);
         }), 91);
+    }
+
+    // The longer steps of the Rune Knight.
+
+    /** How far each slash takes it, on its way and up to whoever is already near. */
+    private Scene knightSteps() {
+        double[] far = {4.8, 3.9, 3.9, 2, 1.5};
+        int[] slash = {0, 1, 2, 0, 1};
+        Scene scene = scene("knight-steps").at(-9, () -> t.film(new Vec3(t.x + 4, t.y + 1.4, t.z + 2.4), new Vec3(t.x, t.y + 0.9, t.z + 2.4)));
+        double[] start = new double[1];
+        for (int i = 0; i < far.length; i++) {
+            int me = i;
+            int at = i * 40;
+            scene.at(at, () -> {
+                t.server(p -> {
+                    p.setHealth(20);
+                    p.invulnerableTime = 0;
+                    p.teleportTo(p.serverLevel(), t.x, t.y, t.z, 0, 0);
+                    return null;
+                });
+                doll = doll(far[me]);
+            }).at(at + 8, () -> t.server(p -> {
+                start[0] = doll.getZ();
+                Attack attack = Attack.of(KnightBlows.chain(RivalConfig.knight(), 3).blows().get(slash[me]));
+                double step = Math.min(slash[me] == 0 ? 2.5 : 1.6, far[me] - 1.3);
+                doll.eachTick = elapsed -> {
+                    if (elapsed == attack.firstImpact()) {
+                        double went = start[0] - doll.getZ();
+                        double apart = Math.sqrt(doll.distanceToSqr(p));
+                        t.check("slash " + (slash[me] + 1) + " from " + far[me] + " steps " + step, Math.abs(went - step) < 0.05, went);
+                        t.check("and stops at 1.3 at the nearest", apart > 1.29, apart);
+                    }
+                };
+                return Strikes.of(doll).start(attack, p);
+            })).at(at + 30, () -> t.server(p -> {
+                doll.discard();
+                return null;
+            }));
+            if (me < 3) {
+                scene.shots(t, at + 14, at + 16, at + 17, at + 18, at + 19, at + 20, at + 22);
+            }
+        }
+        return ends(scene, 200);
+    }
+
+    /** Whoever only walks back from its chain: caught now, and as free as ever with the switch off. */
+    private Scene knightFollows(boolean on) {
+        Scene scene = scene(on ? "knight-follows" : "knight-follows-off").at(-9, () -> {
+            ArenaSettings.newCore(on);
+            t.orbit(90, 12, 6);
+            doll = doll(3.8);
+        }).at(0, () -> t.server(p -> {
+            p.setHealth(20);
+            p.invulnerableTime = 0;
+            return Strikes.of(doll).start(KnightBlows.chain(RivalConfig.knight(), 2), p);
+        })).at(6, () -> t.press(keys.keyDown)).at(30, () -> {
+            t.release(keys.keyDown);
+            float lost = t.server(p -> 20 - p.getHealth());
+            t.check(on ? "it reaches whoever walks back" : "whoever walks back is out of its reach", lost > 0 == on, lost);
+        });
+        if (on) {
+            scene.shots(t, 6, 9, 11, 13, 16, 19, 21, 24);
+        }
+        return ends(scene, 31);
+    }
+
+    /** Whoever runs round it is followed up to the tick before the contact. */
+    private Scene knightTurns() {
+        float[] yaw = new float[4];
+        return ends(scene("knight-turns").at(-9, () -> {
+            t.orbit(180, 30, 6);
+            doll = doll(1.6);
+        }).at(0, () -> t.server(p -> {
+            Attack attack = KnightBlows.chain(RivalConfig.knight(), 1);
+            doll.eachTick = elapsed -> {
+                int left = attack.firstImpact() - elapsed;
+                if (left >= 0 && left <= 3) {
+                    yaw[left] = doll.getYRot();
+                }
+            };
+            return Strikes.of(doll).start(attack, p);
+        })).at(1, () -> t.press(keys.keyLeft)).shots(t, 6, 9, 11, 13).at(20, () -> {
+            t.release(keys.keyLeft);
+            t.check("two ticks before the contact it still turns", yaw[2] != yaw[3], yaw[3] + " " + yaw[2]);
+            t.check("and no more from the last one on", yaw[1] == yaw[2] && yaw[0] == yaw[2], yaw[2] + " " + yaw[1] + " " + yaw[0]);
+        }), 21);
+    }
+
+    /** The real one at whoever has just thrown a bolt at it from afar, faster than they do. */
+    private Scene knightChases() {
+        Rival[] foe = new Rival[1];
+        Vec3[] was = new Vec3[1];
+        double[] seen = {0, 99};
+        return ends(scene("knight-chases").at(-9, () -> {
+            foe[0] = t.spawn(RivalEntities.RUNE_KNIGHT.get(), 12, 0, true);
+            t.pitch = 0;
+        }).at(20, () -> t.press(SorceryKeys.QUICK_1)).at(44, () -> t.release(SorceryKeys.QUICK_1)).at(52, () -> {
+            t.server(p -> { // It is always the same way that they look, so they run on from its other side.
+                p.teleportTo(p.serverLevel(), t.x, t.y, foe[0].getZ() + 6, 0, 0);
+                return null;
+            });
+            t.orbit(90, 20, 9);
+            t.press(keys.keySprint);
+            t.press(keys.keyUp);
+        }).during(53, 230, () -> t.server(p -> {
+            if (was[0] != null) {
+                seen[0] = Math.max(seen[0], foe[0].position().subtract(was[0]).horizontalDistance() * 20);
+            }
+            was[0] = foe[0].position();
+            seen[1] = Math.min(seen[1], foe[0].distanceTo(p));
+            p.setHealth(20);
+            return null;
+        })).shots(t, 60, 80, 100, 120, 140, 160).at(231, () -> {
+            t.release(keys.keyUp);
+            t.release(keys.keySprint);
+            t.check("it runs faster than a player", seen[0] > 6, seen[0]);
+            t.check("and gets to them", seen[1] < 2.6, seen[1]);
+        }), 232);
     }
 
     // Parry.
@@ -923,6 +1043,8 @@ final class ArenaDefenceScenes {
         }).at(11, () -> t.release(keys.keyUse)).at(14, this::click).at(16, () -> t.check("a click is the first hit of the chain",
                 mine().combo.active() && mine().combo.hitIndex() == 0, mine().combo.hitIndex())).at(17, () -> t.check(
                 "no slash of the knight is high", KnightBlows.chain(RivalConfig.knight(), 3).blows().stream()
-                        .allMatch(b -> b.shape().from() == 0), ""));
+                        .allMatch(b -> b.shape().from() == 0), "")).at(18, () -> t.check("and its numbers are those of today",
+                                RivalConfig.knight().equals(KnightTuning.defaults())
+                                        && GuardConfig.guard().missedPressTicks() == 20, RivalConfig.knight()));
     }
 }

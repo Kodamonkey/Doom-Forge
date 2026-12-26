@@ -201,8 +201,8 @@ PIES Y MANOS JUNTOS   Quiebre (28) · Golpe callado (9)
 | Ticks · bloques | 6 · 4,8 (hoy) | 6 · 2,7 | 14 · 4,4 |
 | Protege | Ticks 0 a 8 (hoy); golpear **o pulsar guardia** lo termina en ese tick | Nunca; caja baja en ticks 1 a 4 | Nunca; caja baja en ticks 1 a 13 |
 | Entra en huecos de 1 bloque | No | No | Sí |
-| Estamina, de 15 | 3 (hoy) | 1,5; al caer, gratis | 1,5 |
-| Frena la recuperación 20 ticks | Sí (hoy) | No | No |
+| Estamina, de 15 | 3 (hoy) | 2,5; al caer, gratis | 1,5 |
+| Frena la recuperación 20 ticks | Sí (hoy) | Sí | No |
 | Espera en suelo | 15 (hoy) | 10 | 10 |
 
 Levantar tampoco la frena; el crítico sí, como hoy.
@@ -232,7 +232,7 @@ Levantar tampoco la frena; el crítico sí, como hoy.
 
 - **Paso justo** exige que el golpe te hubiera dado donde empezaste. Hoy solo da un logro. Oren queda abierto 18 ticks, lo que hoy dura su aturdido.
 - **Pulso sereno,** el nodo del árbol, conserva sus 2 ticks solo en el parry normal: 0–7. No toca el justo ni la lanza.
-- **Fallar el parry.** Hoy, 20 ticks sin otro. Nuevo: la siguiente pulsación abre 3 ticks, sin justo; la tercera, nada. Se limpia con 20 ticks sin pulsar, o en el acto con un acierto. En la escena de la lanza no rige.
+- **Fallar el parry.** Hoy, 20 ticks sin otro. Nuevo: la siguiente pulsación abre 3 ticks, sin justo; la tercera, nada. Se limpia con 40 ticks sin pulsar, o en el acto con un acierto. En la escena de la lanza no rige.
 - **Tras acertar, sin espera.** Hoy, 10 ticks desde la pulsación.
 - **Parry dentro del dash:** hoy la protección del dash responde antes (`DefenseRule`) y el parry no cuenta. El orden pasa a ser Lejanía, Égida, **parry**, dash, guardia. Pulsar guardia apaga la protección del dash: o aciertas el parry o te dan.
 - **Martilleo** [E3] (qué enemigos, Parte 4): tu parry no lo corta. Quita 15 (justo, 18) y sale tu respuesta; el último quita 35 o 42 y abre. Nunca menos de 12 ticks entre impactos. Cada acierto sube el tono: 1,00 · 1,06 · 1,12 · 1,19 · 1,26.
@@ -366,6 +366,24 @@ Cada medida, secuencia y arma se exige desde la entrega en que entra lo que mide
 | Solo dash y golpe | ≤ 35 % |
 | Solo parry y crítico | Gana, pero tarda al menos 1,5 veces lo del Lector |
 | **Bailarín,** contra cada jefe nuevo: a compás y con golpes de movimiento, sin parry | 40–60 % |
+
+**El Caballero de las Runas con el núcleo nuevo.** Con los números de hoy se le ganaba sin pelear: andando hacia atrás, corriendo a su alrededor o tirándole rayos de lejos. Solo cambia lo de esta tabla, y solo con `combat.newCore`; los avisos son los de hoy.
+
+| | Hoy | Nuevo |
+|---|---|---|
+| Paso del primer golpe de cada ataque (tajo, fuerte, estocada, castigo) | 1,5 bloques | 2,5 |
+| Paso de los tajos 2 y 3 y de la respuesta a su parry | 0,8 | 1,6 |
+| Descanso tras una cadena o esa respuesta | 16 ticks | 12 |
+| Deja de girar antes del contacto (la estocada, 4, igual) | 2 | 1 |
+| Tras un hechizo que le llega de más de 4,6 bloques | Anda, a 4,8 bloques por segundo | 200 ticks a 7,5, más que quien corre (5,6); no brilla y empieza el golpe más cerca |
+
+- **Sigue parando a 1,3 bloques.** En esos golpes su sitio se envía en cada tick y las piernas dibujan una zancada: antes, en el contacto, se le veía más de un bloque atrás.
+- **Justicia,** golpe a golpe (`FairnessTest`): la guardia vale desde cualquier tick del aviso; el dash, en los 9 últimos; rodar bajo el tajo alto, con 1 a 4 ticks por delante; un paso al lado de la estocada, hasta 4 antes. A quien tarda 7 ticks en responder le da tiempo a todo. **Avisar 12 ticks no se cumple** en los tajos (11 y 10) ni en el castigo (9), hoy tampoco: con 12 ganan el Solo dash (43 %), el Novato (62 %) y los rayos de lejos (100 %).
+- **Queda abierto.**
+  - Dash pulsando siempre: 62 % (era 91 %), perdiendo 19,6 de vida. Con un paso justo que no devolviera estamina, 37 %, pero el Bailarín caería del 27 % al 2 %.
+  - Mandoble tras la guardia: 44 %, como hoy.
+  - Un dash **de lado**, de cerca y 2 o 3 ticks antes, protege pero no cuenta como justo: el Caballero ya ha girado y el tajo no habría dado donde empezaste. Contra la cadena entera deja sin dash para el tajo 2; hay que parar. Contarlo como justo es más fiel a la sección 8, pero sube el Solo dash al 63 % y el Bailarín al 42 %: lo decide el dueño.
+  - Maestro: 73 % del tiempo del Lector y no 70 %.
 
 El Bailarín vigila que moverse pague: un jefe nuevo cerrado solo reduce la **cadena a destiempo** (Parte 4).
 

@@ -22,6 +22,13 @@ public record GuardTuning(boolean enabled, int raiseTicks, double coneDegrees, f
         return new GuardTuning(true, 2, 120.0, 0.5f, 1f, 30, 5, 20, 10, 30, 6, 8, 2);
     }
 
+    /** With the new core, guards that parry nothing are forgiven later, unless somebody has changed that in the settings. */
+    public GuardTuning withNewCore() {
+        return missedPressTicks != defaults().missedPressTicks ? this : new GuardTuning(enabled, raiseTicks, coneDegrees,
+                costShare, minCost, breakTicks, parryTicks, 40, parriedPressTicks, staggerTicks, bounceTicks, cutTicks,
+                serverSlackTicks);
+    }
+
     /** Ticks that must have passed since the previous press for a new one to parry. */
     int wait(boolean parriedBefore, boolean server) {
         return Math.max(0, (parriedBefore ? parriedPressTicks : missedPressTicks) - (server ? serverSlackTicks : 0));

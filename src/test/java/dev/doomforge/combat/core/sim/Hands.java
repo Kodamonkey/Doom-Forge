@@ -2,12 +2,15 @@ package dev.doomforge.combat.core.sim;
 
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.core.Defense;
 import dev.doomforge.combat.core.GuardMath;
 import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.MobilityTuning;
+import dev.doomforge.rival.core.Answer;
+import dev.doomforge.rival.core.Hit;
 import dev.doomforge.stamina.core.StaminaState;
 import java.util.EnumSet;
 import java.util.Set;
@@ -50,8 +53,11 @@ abstract class Hands {
 
     void lowerGuard() { guard.hold(false); }
 
-    /** Between what the player asks for and what the rival does. */
+    /** Between what the player asks for and what the rival does: what reaches the server before its tick. */
     abstract void tick();
+
+    /** Once the rival has moved: what the server makes of the player's strikes on its tick. */
+    abstract void strikes();
 
     /** There is a critical to be had. */
     abstract boolean criticalReady();
@@ -68,25 +74,44 @@ abstract class Hands {
     /** How tall the player is for a blow. */
     double height() { return PlayerSim.TALL; }
 
-    /** A blow of steel that a parry turns back. True if it did. */
-    abstract boolean parries(Blow blow);
-
-    /** The guard stops this blow, and that costs. True if it did. */
-    final boolean guards(float damage) {
+    /** What stops this blow, which has just reached the player. {@code faced} if they look at whoever makes it. */
+    final Defense defence(Blow blow, boolean faced) {
         guard.update(sim.now, heldBack(), striking(), sim.guards);
-        if (!guard.up(sim.now, sim.guards)) return false;
-        sim.tally.answer(Tally.Answered.GUARD);
-        if (!breath.spend(GuardMath.cost(damage, 0, sim.guards), sim.stamina)) {
-            guard.breakFor(sim.now, sim.guards.breakTicks());
-            sim.tally.shattered++;
-            shattered();
-        }
-        return true;
+        return first(protectedNow(), faced && blow.parryable() && parries(), faced && blow.guardable() && guard.up(sim.now, sim.guards));
     }
 
-    void shattered() {}
+    /** Which of the three goes before the others. */
+    abstract Defense first(boolean dash, boolean parry, boolean guard);
+
+    /** A blow of steel that lands now would be parried. */
+    abstract boolean parries();
+
+    /** It was. */
+    abstract void parried();
+
+    /** The guard has stopped a blow, and that costs. */
+    final void blocked(float damage) {
+        sim.tally.answer(Tally.Answered.GUARD);
+        if (breath.spend(GuardMath.cost(damage, 0, sim.guards), sim.stamina)) return;
+        guard.breakFor(sim.now, sim.guards.breakTicks());
+        sim.tally.shattered++;
+    }
 
     final boolean striking() { return combo.active() || blades.active(); }
+
+    /**
+     * A form of the wawi branch has just begun.
+     *
+     * @param carries it moves the player
+     */
+    abstract void formBegan(boolean carries);
+
+    /** The rival answers a cut of the wawi branch. */
+    Answer struck(Hit hit) {
+        Answer answer = sim.mind.answer(hit, sim.now);
+        sim.apply(answer);
+        return answer;
+    }
 
     /** What keeps the guard down on this tick. */
     Set<ComboFlag> heldBack() { return NONE; }

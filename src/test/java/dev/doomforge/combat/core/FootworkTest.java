@@ -3,6 +3,7 @@ package dev.doomforge.combat.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import dev.doomforge.combat.core.CutMatrix.Action;
+import dev.doomforge.mobility.core.MobilityMove;
 import java.util.EnumSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -150,5 +151,37 @@ class FootworkTest {
         feet.fought(100);
         assertEquals(0, feet.sinceFight(100));
         assertEquals(10, feet.sinceFight(110));
+    }
+    @Test void aDashStopsTheStrikeAndKeepsItsPlace() {
+        strike(100, Move.CHAIN);
+        combo.tick(103, FREE, T, false);
+        feet.moves(MobilityMove.DASH, 104, PUSH, 0, combo);
+        assertFalse(combo.active());
+        assertTrue(feet.holds(Action.STRIKE, 107));
+        for (long now = 104; now < 115; now++) feet.keepPlace(now, combo);
+        combo.press(115, 2, StrikeOrder.of(Move.CHAIN), FREE, MoveTable.SWORD, T, false);
+        assertEquals(1, combo.hitIndex(), "its place is counted from the end of the dash");
+    }
+    @Test void aRollHeardOfTooSoonStillLetsTheStrikeLand() {
+        strike(100, Move.CHAIN);
+        feet.moves(MobilityMove.ROLL, 101, PUSH, 2, combo);
+        assertTrue(feet.rolling(101));
+        assertTrue(combo.tick(101, FREE, T, true).stream().anyMatch(e -> e.type() == ComboEvent.Type.IMPACT));
+    }
+    @Test void aJumpInTheAirCutsNothing() {
+        strike(100, Move.CHAIN);
+        feet.moves(MobilityMove.DOUBLE_JUMP, 101, PUSH, 0, combo);
+        assertTrue(combo.active());
+        assertTrue(feet.jumping());
+    }
+    @Test void aStrikeHangsOnTheFeetTheRivalAndTheWeapon() {
+        feet.moves(MobilityMove.DASH, 100, PUSH, 0, combo);
+        StrikeChoice.Facts f = feet.facts(MoveTable.SWORD, true, false, 102);
+        assertEquals(0, f.sinceDash);
+        assertTrue(f.open);
+        assertFalse(f.paysCritical);
+        assertEquals(StrikeChoice.ARENA, f.moves);
+        MoveTable daggers = MoveTable.of(WeaponKind.LIGHT, T, CriticalTuning.defaults().hit());
+        assertEquals(Set.of(Move.CHAIN, Move.CRITICAL), feet.facts(daggers, false, true, 102).moves);
     }
 }

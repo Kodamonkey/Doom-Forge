@@ -70,8 +70,7 @@ public final class ServerMobility {
         boolean unfit = move == MobilityMove.PLUNGE && !ServerPlunge.mayStart(player)
                 || move == MobilityMove.ROLL && !ServerConfig.newCore();
         Decision decision = unfit ? Decision.reject(RejectReason.BAD_STATE)
-                : MobilityService.request(move, state, facts, tuning, amount -> move == MobilityMove.ROLL
-                        ? Stamina.spendLightly(player, amount) : Stamina.spend(player, amount));
+                : MobilityService.request(move, state, facts, tuning, amount -> Stamina.spend(player, amount));
         if (!decision.accepted()) {
             // The client already took the cost off its own bar.
             Stamina.sync(player);

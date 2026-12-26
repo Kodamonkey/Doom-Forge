@@ -33,6 +33,9 @@ public abstract class RivalModel<T extends Rival> extends HierarchicalModel<T> i
     /** Minecraft's walking amount from which only the steps move the legs. */
     private static final float FULL_STEP = 0.25F;
 
+    /** The left leg thrown ahead, the right one left behind, and the hips down between them. */
+    private static final BodyPose.Feet LONG_STEP = new BodyPose.Feet(-10, 10, 2.6F, 3.5F);
+
     /** A joint and all it hangs from, the outermost first. */
     private final Map<String, ModelPart[]> chains = new HashMap<>();
     private final ModelPart root;
@@ -90,6 +93,11 @@ public abstract class RivalModel<T extends Rival> extends HierarchicalModel<T> i
         return 22;
     }
 
+    /** How much of a long step forward its legs show, from 0 to 1. */
+    protected float stride(T entity, @Nullable FoeMove move, float partial) {
+        return 0;
+    }
+
     /** How it stands in this stance, without blows. */
     protected abstract BodyPose standing(T entity, Stance stance);
 
@@ -124,6 +132,10 @@ public abstract class RivalModel<T extends Rival> extends HierarchicalModel<T> i
             pose = BodyPose.lerp(BodyPose.lerp(pose, strike.raised(), raised), strike.struck(), struck);
         }
         pose = entity.body.settle(pose, move, age - (onTime - partial));
+        float stride = stride(entity, move, partial) * entity.body.motion.at(onTime).speed();
+        if (stride > 0) {
+            pose = pose.towards(LONG_STEP, stride);
+        }
         apply(entity, pose, limbSwing, limbSwingAmount, age, busy, netHeadYaw, headPitch);
     }
 

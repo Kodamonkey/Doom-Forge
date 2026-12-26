@@ -22,6 +22,9 @@ public enum BlowKind {
         };
     }
 
+    /** Comes flying, and not with the hand. */
+    public boolean thrown() { return this == BOLT || this == CHARGED_BOLT || this == CONVERGENCE; }
+
     /** One of the strikes in a row that the weapon gives. */
     public boolean ofCombo() {
         return this == COMBO || this == DASH_HIT || this == ROLL_HIT || this == FORM || this == SECOND_EDGE;

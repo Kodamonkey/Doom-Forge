@@ -43,4 +43,13 @@ class GuardMathTest {
         var heavy = new BlowFacts(true, false, false, false, false, true);
         assertTrue(heavy.guardable()); assertFalse(heavy.parryable());
     }
+
+    /** With the new core a guard that parried nothing is forgiven later, unless the settings say something else. */
+    @Test void missedPressesAreForgivenLater() {
+        assertEquals(40, T.withNewCore().missedPressTicks());
+        assertEquals(T.parryTicks(), T.withNewCore().parryTicks());
+        GuardTuning own = new GuardTuning(true, T.raiseTicks(), T.coneDegrees(), T.costShare(), T.minCost(), T.breakTicks(),
+                T.parryTicks(), 30, T.parriedPressTicks(), T.staggerTicks(), T.bounceTicks(), T.cutTicks(), T.serverSlackTicks());
+        assertEquals(own, own.withNewCore());
+    }
 }

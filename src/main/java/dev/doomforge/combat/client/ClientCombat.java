@@ -282,6 +282,8 @@ public final class ClientCombat {
         int seq = nextSeq();
         if (data.combo.press(now, seq, StrikeOrder.of(choice.move()), flags, table, tuning, false) != PressResult.IGNORED) {
             tell(player, new ComboPressPayload(seq, data.combo.order(), choice.row(), now));
+        } else {
+            data.combo.choose(choice.move()); // It only repeats the one that waits, which can still turn into another strike.
         }
     }
 

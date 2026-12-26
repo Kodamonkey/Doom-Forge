@@ -5,7 +5,9 @@ public final class Roll {
     public static final int TICKS = Push.ROLL.size();
     /** The body is this long curled up under the blades. */
     public static final int LOW_TICKS = 4;
-    static final float COST = 1.5f;
+    /** And this tall, in blocks. */
+    public static final float LOW_HEIGHT = 0.6f;
+    static final float COST = 2.5f;
     /** From the start of one to the start of the next. */
     static final int WAIT_TICKS = 10;
 

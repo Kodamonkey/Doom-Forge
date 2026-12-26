@@ -38,12 +38,6 @@ class MeasuresTest {
 
         @Override
         public Answer answer(Mind mind, Strike strike, long now) { return Answer.LANDS; }
-
-        @Override
-        public int parried(Mind mind, float posture, long now) { return 0; }
-
-        @Override
-        public int worn(Mind mind, float posture, long now) { return 0; }
     }
 
     private static PlayerSim before(Weapon weapon, Rules rules) { return new PlayerSim(new Post(), weapon, 0, rules, 1); }

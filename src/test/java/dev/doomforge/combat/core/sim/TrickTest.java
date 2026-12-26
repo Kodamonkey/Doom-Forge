@@ -4,15 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.doomforge.mobility.core.Dir;
-import dev.doomforge.rival.core.KnightTuning;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 /**
- * Whoever looks for a way around the rules of the new core, against the Rune Knight. What still works stays here as a
- * disabled goal with what was measured; {@link #aKnightWithoutHoles} is the smallest set of numbers found that shuts
- * them. All of it is played with other seeds than the ones the numbers were chosen with.
+ * Whoever looks for a way around the rules of the new core, against the Rune Knight that comes with them. What still
+ * works stays here as a disabled goal with what was measured. All of it is played with other seeds than the ones the
+ * numbers were chosen with.
  */
 class TrickTest {
     private static final int DUELS = 1000;
@@ -23,35 +25,22 @@ class TrickTest {
     /** The goal of {@code Solo dash}: one single answer for everything. */
     private static final double ONE_ANSWER = 35;
 
-    private static final Rival TODAY = KnightRival.defaults();
+    private static final Rival KNIGHT = KnightRival.newCore();
 
-    /**
-     * Slashes 2 and 3 step 1.6 blocks and not 0.8, and the first one 2.5 and not 1.5; it rests 12 ticks and not 16, and
-     * goes on turning until 1 tick before the contact and not 2.
-     */
-    private static final Rival FIXED = fixed();
-    /** The roll costs 2.5 and not 1.5, and guards that parry nothing are forgiven in 40 ticks and not in 20. */
-    private static final Rules FIXED_RULES = Rules.with(Rewards.DESIGN.roll(2.5f).forgives(40));
+    private static final Map<String, DuelReport> PLAYED = new HashMap<>();
 
-    private static Rival fixed() {
-        KnightTuning t = KnightTuning.defaults();
-        KnightTuning.Slashes s = t.slashes();
-        return new KnightRival(t.withSlashes(new KnightTuning.Slashes(s.reach(), 2.5, 1.6, s.damage(), s.firstWindup(),
-                s.nextWindup(), 12, s.longest(), s.pauseMin(), s.pauseMax())), 1);
+    /** The same name is the same style. */
+    private static DuelReport play(String name, Weapon weapon, Supplier<Style> style) {
+        return PLAYED.computeIfAbsent(name + " " + weapon.kind() + " " + weapon.damage(), k -> {
+            DuelReport r = DuelReport.of(KNIGHT, weapon, Rules.NEW_CORE, SEEDS, DUELS, style);
+            System.out.println(r.line("x " + k));
+            return r;
+        });
     }
 
-    private static DuelReport play(String name, Rival rival, Weapon weapon, Rules rules, Supplier<Style> style) {
-        DuelReport r = DuelReport.of(rival, weapon, rules, SEEDS, DUELS, style);
-        System.out.println(r.line("x " + name));
-        return r;
-    }
-
-    private static double now(String name, Weapon weapon, Supplier<Style> style) {
-        return play("new " + name, TODAY, weapon, Rules.NEW_CORE, style).won();
-    }
-
-    private static double fixed(String name, Weapon weapon, Supplier<Style> style) {
-        return play("fixed " + name, FIXED, weapon, FIXED_RULES, style).won();
+    private static void atMost(double goal, String name, Weapon weapon, Supplier<Style> style) {
+        DuelReport r = play(name, weapon, style);
+        assertTrue(r.won() <= goal, name + ": " + r);
     }
 
     // The body that the simulator gives to both.
@@ -82,7 +71,7 @@ class TrickTest {
 
     @Test
     void theSimulatorKnowsThePushOfABlow() {
-        PlayerSim still = new PlayerSim(TODAY, Weapon.IRON, 15, Rules.NEW_CORE, 7);
+        PlayerSim still = new PlayerSim(KNIGHT, Weapon.IRON, 15, Rules.NEW_CORE, 7);
         double[] before = new double[1];
         while (still.tally.hurtBy.isEmpty()) {
             before[0] = still.z;
@@ -94,7 +83,7 @@ class TrickTest {
 
     @Test
     void aSlowLookDoesNotFollowWhoeverPassesBehind() {
-        PlayerSim p = new PlayerSim(TODAY, Weapon.IRON, 15, Rules.NEW_CORE, 7);
+        PlayerSim p = new PlayerSim(KNIGHT, Weapon.IRON, 15, Rules.NEW_CORE, 7);
         p.turnsUpTo(10);
         p.tick(q -> {});
         assertTrue(p.faces(100));
@@ -109,104 +98,104 @@ class TrickTest {
 
     @Test
     void theBeatAloneWinsNothing() {
-        assertTrue(now("beat", Weapon.IRON, () -> Trick.beatMasher(20)) <= BLIND);
-        // Right on the limit: 10.4 %, give or take one.
-        assertTrue(now("beat", Weapon.DIAMOND, () -> Trick.beatMasher(20)) <= BLIND + 3);
+        atMost(BLIND, "beat", Weapon.IRON, () -> Trick.beatMasher(20));
+        atMost(BLIND, "beat", Weapon.DIAMOND, () -> Trick.beatMasher(20));
     }
 
     @Test
     void theDashAndAttackWithoutLookingWinNothing() {
-        assertTrue(now("blind dash ahead", Weapon.IRON, () -> Trick.dashMasher(1, 0)) <= BLIND);
-        assertTrue(now("blind dash aside", Weapon.IRON, () -> Trick.dashMasher(0.2, 1)) <= BLIND);
-        assertTrue(now("blind dash ahead", Weapon.GREATSWORD, () -> Trick.dashMasher(1, 0)) <= BLIND_OTHERS);
+        atMost(BLIND, "blind dash ahead", Weapon.IRON, () -> Trick.dashMasher(1, 0));
+        atMost(BLIND, "blind dash aside", Weapon.IRON, () -> Trick.dashMasher(0.2, 1));
+        atMost(BLIND_OTHERS, "blind dash ahead", Weapon.GREATSWORD, () -> Trick.dashMasher(1, 0));
     }
 
     @Test
-    @Disabled("60 %: a roll ahead every 10 ticks costs what comes back in them, forgives the bounce off a guard, and so "
-            + "keeps the knight behind its guard until that breaks")
     void rollAndAttackWithoutLookingLoses() {
-        assertTrue(now("blind roll", Weapon.IRON, () -> Trick.rollMasher(1, 0, 10)) <= BLIND);
+        for (int every : new int[] {10, 12, 15, 20}) {
+            atMost(BLIND, "blind roll every " + every, Weapon.IRON, () -> Trick.rollMasher(1, 0, every));
+        }
+        atMost(BLIND, "blind roll aside", Weapon.IRON, () -> Trick.rollMasher(0.2, 1, 10));
     }
 
     @Test
-    @Disabled("39 % with the iron sword, 79 % with daggers, 59 % with the greatsword: the wait of 20 ticks between guards "
-            + "is what two slashes last, so every other one is parried")
     void aGuardEveryTwentyTicksLoses() {
-        assertTrue(now("tap 20", Weapon.IRON, () -> Trick.tapper(20, 12)) <= BLIND);
-        assertTrue(now("tap 20", Weapon.DAGGERS, () -> Trick.tapper(20, 12)) <= BLIND_OTHERS);
-        assertTrue(now("tap 20", Weapon.GREATSWORD, () -> Trick.tapper(20, 12)) <= BLIND_OTHERS);
+        atMost(BLIND, "tap 20", Weapon.IRON, () -> Trick.tapper(20, 12));
+        atMost(BLIND_OTHERS, "tap 20", Weapon.DAGGERS, () -> Trick.tapper(20, 12));
+        atMost(BLIND_OTHERS, "tap 20", Weapon.GREATSWORD, () -> Trick.tapper(20, 12));
     }
 
+    /** Turning the look 16 degrees a tick. */
     @Test
-    @Disabled("58 %, turning the look 16 degrees a tick. With the rules of today, 56 %: the blow stops turning 2 ticks "
-            + "before and whoever runs round it a block away is out of its 90 degrees by then")
     void runningRoundItLoses() {
-        assertTrue(now("orbit", Weapon.IRON, () -> Trick.orbiter(1, 16)) <= BLIND);
+        atMost(BLIND, "orbit", Weapon.IRON, () -> Trick.orbiter(1, 16));
+        atMost(BLIND_OTHERS, "orbit", Weapon.DAGGERS, () -> Trick.orbiter(1, 16));
+        atMost(BLIND_OTHERS, "orbit", Weapon.GREATSWORD, () -> Trick.orbiter(1, 16));
     }
 
     // With one single answer.
 
     @Test
-    @Disabled("98 % in 42 s, without guard, dash nor roll. With the rules of today, the same: the second slash steps 0.8 "
-            + "and whoever walks back is already further than it reaches")
-    void walkingBackIsNotEnough() {
-        assertTrue(now("walk back", Weapon.IRON, () -> Trick.baiter(false)) <= ONE_ANSWER);
-    }
+    void walkingBackIsNotEnough() { atMost(ONE_ANSWER, "walk back", Weapon.IRON, () -> Trick.baiter(false)); }
+
+    /** On the edge: 33.7 %. */
+    @Test
+    void dashingBackIsNotEnough() { atMost(ONE_ANSWER, "dash back", Weapon.IRON, () -> Trick.baiter(true)); }
 
     @Test
-    @Disabled("41 % turning 12 degrees a tick")
     void aStepAroundIsNotEnough() {
-        assertTrue(now("step around", Weapon.IRON, () -> Trick.circler(12)) <= ONE_ANSWER);
+        for (Weapon w : List.of(Weapon.IRON, Weapon.DAGGERS, Weapon.GREATSWORD)) {
+            atMost(ONE_ANSWER, "step around", w, () -> Trick.circler(12));
+        }
     }
 
     @Test
-    void theRollAloneIsNotEnough() {
-        assertTrue(now("roll", Weapon.IRON, () -> Trick.roller(0.3, 3, false)) <= ONE_ANSWER);
-    }
+    void theRollAloneIsNotEnough() { atMost(ONE_ANSWER, "roll", Weapon.IRON, () -> Trick.roller(0.3, 3, false)); }
 
-    /** On a floor with no end: a wall or a leash of the game may stop it. */
+    /** On a floor with no end: the knight has to reach whoever runs by itself. */
     @Test
-    @Disabled("97 % and never hurt, in 229 s, and the rest only for want of time: the knight runs at 0.24 and the player at 0.28")
     void boltsFromAfarAreNotSafe() {
-        DuelReport r = play("new bolts", TODAY, Weapon.IRON, Rules.NEW_CORE, () -> Trick.caster(14));
-        assertTrue(r.lost() > 0, r.toString());
+        atMost(ONE_ANSWER, "bolts", Weapon.IRON, () -> Trick.caster(14));
+        assertTrue(play("bolts", Weapon.IRON, () -> Trick.caster(14)).lost() > 0);
     }
 
-    // What shuts them.
+    @Test
+    @Disabled("61.8 %, losing 19.6 of health on the way, and 91 % before the longer steps. A perfect step that gave no "
+            + "stamina back leaves it at 37 %, and whoever fights by moving at 2 %")
+    void theDashThatPressesIsNotEnough() { atMost(ONE_ANSWER, "pressing dash", Weapon.IRON, Style::pressingDash); }
 
+    @Test
+    @Disabled("44.4 %, the same as with the rules of today: whoever hides behind a guard and strikes only when the knight "
+            + "rests loses with the sword (3.5 %), but two blows of a greatsword fit in each rest")
+    void theGreatswordBehindAGuardIsNotEnough() { atMost(ONE_ANSWER, "turtle", Weapon.GREATSWORD, Trick::turtle); }
+
+    // All at once.
+
+    /** The tricks shut and the goals of nucleo.md (section 12) still met, with the same seeds. */
     @Test
     void aKnightWithoutHoles() {
-        assertTrue(fixed("masher", Weapon.IRON, Style::masher) <= BLIND);
-        assertTrue(fixed("masher", Weapon.DIAMOND, Style::masher) <= BLIND);
-        assertTrue(fixed("masher", Weapon.DAGGERS, Style::masher) <= BLIND_OTHERS);
-        assertTrue(fixed("masher", Weapon.GREATSWORD, Style::masher) <= BLIND_OTHERS);
-        assertTrue(fixed("beat", Weapon.IRON, () -> Trick.beatMasher(20)) <= BLIND);
-        assertTrue(fixed("blind roll", Weapon.IRON, () -> Trick.rollMasher(1, 0, 10)) <= BLIND);
-        assertTrue(fixed("tap 20", Weapon.IRON, () -> Trick.tapper(20, 12)) <= BLIND);
-        assertTrue(fixed("tap 20", Weapon.DAGGERS, () -> Trick.tapper(20, 12)) <= BLIND_OTHERS);
-        assertTrue(fixed("tap 20", Weapon.GREATSWORD, () -> Trick.tapper(20, 12)) <= BLIND_OTHERS);
-        assertTrue(fixed("orbit", Weapon.IRON, () -> Trick.orbiter(1, 16)) <= BLIND);
-        assertTrue(fixed("walk back", Weapon.IRON, () -> Trick.baiter(false)) <= ONE_ANSWER);
-        assertTrue(fixed("step around", Weapon.IRON, () -> Trick.circler(12)) <= ONE_ANSWER);
-        assertTrue(fixed("only dash", Weapon.IRON, Style::onlyDash) <= ONE_ANSWER);
-        double novice = fixed("novice", Weapon.IRON, Style::novice);
+        atMost(BLIND, "masher", Weapon.IRON, Style::masher);
+        atMost(BLIND, "masher", Weapon.DIAMOND, Style::masher);
+        atMost(BLIND_OTHERS, "masher", Weapon.DAGGERS, Style::masher);
+        atMost(BLIND_OTHERS, "masher", Weapon.GREATSWORD, Style::masher);
+        theBeatAloneWinsNothing();
+        rollAndAttackWithoutLookingLoses();
+        aGuardEveryTwentyTicksLoses();
+        runningRoundItLoses();
+        walkingBackIsNotEnough();
+        aStepAroundIsNotEnough();
+        atMost(ONE_ANSWER, "only dash", Weapon.IRON, Style::onlyDash);
+        double novice = play("novice", Weapon.IRON, Style::novice).won();
         assertTrue(novice >= 15 && novice <= 40, "" + novice);
-        assertTrue(fixed("reader", Weapon.IRON, Style::reader) >= 70);
-        assertTrue(fixed("master", Weapon.IRON, Style::master) >= 95);
-        assertTrue(fixed("only parry", Weapon.IRON, Style::onlyParry) > 50);
-        assertEquals(0, play("fixed flawless", FIXED, Weapon.IRON, FIXED_RULES, Style::flawless).lost());
+        assertTrue(play("reader", Weapon.IRON, Style::reader).won() >= 70);
+        assertTrue(play("master", Weapon.IRON, Style::master).won() >= 95);
+        assertTrue(play("only parry", Weapon.IRON, Style::onlyParry).won() > 50);
+        assertEquals(0, play("flawless", Weapon.IRON, Style::flawless).lost());
     }
 
-    /** What is left open with those numbers, for whoever changes them. */
+    /** What has no goal, for whoever changes the numbers. */
     @Test
-    void whatIsLeft() {
-        fixed("dash that presses", Weapon.IRON, Style::pressingDash);
-        fixed("dash back", Weapon.IRON, () -> Trick.baiter(true));
-        fixed("dancer", Weapon.IRON, Style::dancer);
-        fixed("patient novice", Weapon.IRON, Style::patientNovice);
-        fixed("bolts", Weapon.IRON, () -> Trick.caster(14));
-        fixed("turtle", Weapon.GREATSWORD, Trick::turtle);
-        fixed("orbit", Weapon.DAGGERS, () -> Trick.orbiter(1, 16));
-        fixed("step around", Weapon.DAGGERS, () -> Trick.circler(12));
+    void whatElseIsMeasured() {
+        play("dancer", Weapon.IRON, Style::dancer);
+        play("patient novice", Weapon.IRON, Style::patientNovice);
     }
 }

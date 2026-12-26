@@ -1,6 +1,7 @@
 package dev.doomforge.combat;
 
 import dev.doomforge.combat.core.GuardMath;
+import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.foe.FoeMove;
 import java.util.Comparator;
 import javax.annotation.Nullable;
@@ -10,11 +11,6 @@ import net.minecraft.world.phys.Vec3;
 
 /** Whom a mere click strikes with a critical, with the new core. The same on both sides. */
 public final class Openings {
-    /** What the critical steps forward by itself. */
-    private static final double STEP = 1.5;
-    /** Full width of what counts as in front, in degrees. */
-    private static final double CONE = 100;
-
     private Openings() {
     }
 
@@ -25,7 +21,7 @@ public final class Openings {
      */
     @Nullable
     public static LivingEntity before(Player player, double slack) {
-        double reach = player.entityInteractionRange() + CombatWeapons.tuning(player).reachBonus() + STEP + slack;
+        double reach = player.entityInteractionRange() + CombatWeapons.tuning(player).reachBonus() + StrikeChoice.OPEN_STEP + slack;
         return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach),
                         e -> e != player && open(e) && distance(player, e) <= reach && inFront(player, e)
                                 && player.hasLineOfSight(e))
@@ -43,6 +39,6 @@ public final class Openings {
     }
 
     private static boolean inFront(Player player, LivingEntity e) {
-        return GuardMath.inFront(player.getYRot(), e.getX() - player.getX(), e.getZ() - player.getZ(), CONE);
+        return GuardMath.inFront(player.getYRot(), e.getX() - player.getX(), e.getZ() - player.getZ(), StrikeChoice.OPEN_CONE);
     }
 }

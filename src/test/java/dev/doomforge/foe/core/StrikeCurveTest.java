@@ -52,4 +52,12 @@ class StrikeCurveTest {
             }
         }
     }
+
+    @Test
+    void theLegsOpenWhileItStepsAndCloseAfterwards() {
+        assertEquals(0, StrikeCurve.stride(7, 11));
+        assertEquals(1, StrikeCurve.stride(9, 11));
+        assertEquals(1, StrikeCurve.stride(11, 11));
+        assertEquals(0, StrikeCurve.stride(14, 11));
+    }
 }

@@ -485,11 +485,7 @@ public final class ClientMobility {
             ClientForms.cut(player);
         }
         // The server takes it off too; this only keeps the bar from lagging behind the key.
-        if (move == MobilityMove.ROLL) {
-            Stamina.state(player).spendLightly(decision.staminaCost(), 0, Stamina.tuning(player));
-        } else {
-            Stamina.state(player).spend(decision.staminaCost(), Stamina.tuning(player));
-        }
+        Stamina.state(player).spend(decision.staminaCost(), Stamina.tuning(player));
         if (ServerConfig.newCore()) {
             CombatAttachments.data(player).moved(move, AnimClock.ticks(), tuning.dashTicks(), 0);
             ClientRoll.halt();

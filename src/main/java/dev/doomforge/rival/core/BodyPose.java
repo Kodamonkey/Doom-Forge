@@ -32,8 +32,14 @@ public record BodyPose(Trunk trunk, Arm right, Arm left, Blade blade, Feet feet)
                 mix(a.trunk.side, b.trunk.side, t), mix(a.trunk.nod, b.trunk.nod, t)),
                 mix(a.right, b.right, t), mix(a.left, b.left, t),
                 new Blade(mix(a.blade.x, b.blade.x, t), mix(a.blade.y, b.blade.y, t), mix(a.blade.z, b.blade.z, t)),
-                new Feet(mix(a.feet.right, b.feet.right, t), mix(a.feet.left, b.feet.left, t),
-                        mix(a.feet.apart, b.feet.apart, t), mix(a.feet.drop, b.feet.drop, t)));
+                mix(a.feet, b.feet, t));
+    }
+
+    /** The same with the feet, and nothing else, so far on their way to these. */
+    public BodyPose towards(Feet to, float t) { return new BodyPose(trunk, right, left, blade, mix(feet, to, t)); }
+
+    private static Feet mix(Feet a, Feet b, float t) {
+        return new Feet(mix(a.right, b.right, t), mix(a.left, b.left, t), mix(a.apart, b.apart, t), mix(a.drop, b.drop, t));
     }
 
     private static Arm mix(Arm a, Arm b, float t) {

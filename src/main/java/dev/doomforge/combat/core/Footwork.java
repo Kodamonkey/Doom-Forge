@@ -2,7 +2,9 @@ package dev.doomforge.combat.core;
 
 import dev.doomforge.combat.core.CutMatrix.Action;
 import dev.doomforge.combat.core.CutMatrix.Doing;
+import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.Roll;
+import java.util.EnumSet;
 
 /**
  * What the feet do, as far as the hands have to know, with the new core. One per player and per side, with the clock
@@ -21,6 +23,31 @@ public final class Footwork {
     /** In the air because of a jump, and not of a fall. */
     private boolean jumping;
     private long foughtAt = LONG_AGO;
+
+    /**
+     * The player begins a movement. Before the hands do anything in this tick.
+     *
+     * @param early ticks that it may be heard of before its time; 0 on the player's own side
+     */
+    public void moves(MobilityMove move, long now, int dashTicks, int early, ComboState combo) {
+        switch (move) {
+            case DASH -> {
+                dashed(now, dashTicks);
+                combo.cutByFeet(now);
+            }
+            case ROLL -> {
+                rolled(now);
+                combo.cutByRoll(now, early);
+            }
+            case DOUBLE_JUMP, WALL_JUMP -> jumped();
+            case GLIDE, PLUNGE -> {}
+        }
+    }
+
+    /** Once per tick before the hands move: moving does not lose the place in the combo. */
+    public void keepPlace(long now, ComboState combo) {
+        if (moving(now)) combo.remember(now);
+    }
 
     /** @param ticks how long its push lasts */
     public void dashed(long now, int ticks) {
@@ -102,6 +129,22 @@ public final class Footwork {
     public void read(StrikeChoice.Facts facts, long now) {
         facts.sinceDash = dash.since(now);
         facts.sinceRoll = roll.since(now);
+    }
+
+    /**
+     * What the player's strikes hang on now.
+     *
+     * @param open there is somebody defenceless in front of them
+     * @param pays there is stamina for a critical
+     */
+    public StrikeChoice.Facts facts(MoveTable table, boolean open, boolean pays, long now) {
+        StrikeChoice.Facts facts = new StrikeChoice.Facts();
+        facts.open = open;
+        facts.paysCritical = pays;
+        facts.moves = EnumSet.copyOf(StrikeChoice.ARENA);
+        facts.moves.retainAll(table.moves());
+        read(facts, now);
+        return facts;
     }
 
     private boolean dashing(long now) { return now - dashAt < dashTicks; }

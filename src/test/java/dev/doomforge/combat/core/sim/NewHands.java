@@ -2,91 +2,86 @@ package dev.doomforge.combat.core.sim;
 
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboFlag;
-import dev.doomforge.combat.core.ComboState;
-import dev.doomforge.combat.core.Cut;
-import dev.doomforge.combat.core.CutMatrix;
 import dev.doomforge.combat.core.CutMatrix.Action;
-import dev.doomforge.combat.core.CutMatrix.Doing;
-import dev.doomforge.combat.core.HitSpec;
+import dev.doomforge.combat.core.Defense;
+import dev.doomforge.combat.core.DefenseAward;
+import dev.doomforge.combat.core.DefenseRule;
+import dev.doomforge.combat.core.Footwork;
 import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.MoveSpec;
 import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.StrikeOrder;
-import dev.doomforge.combat.core.StrikeWindow;
+import dev.doomforge.combat.core.Toll;
 import dev.doomforge.foe.core.Blow;
-import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.mobility.core.DashRun;
 import dev.doomforge.mobility.core.DashStep;
+import dev.doomforge.mobility.core.Decision;
 import dev.doomforge.mobility.core.Dir;
+import dev.doomforge.mobility.core.Flag;
+import dev.doomforge.mobility.core.MobilityFacts;
 import dev.doomforge.mobility.core.MobilityMove;
+import dev.doomforge.mobility.core.MobilityRules;
 import dev.doomforge.mobility.core.MobilityState;
 import dev.doomforge.mobility.core.PerfectStep;
+import dev.doomforge.mobility.core.PressBuffer;
 import dev.doomforge.mobility.core.Push;
+import dev.doomforge.mobility.core.RejectReason;
+import dev.doomforge.mobility.core.Roll;
+import dev.doomforge.mobility.core.Side;
+import dev.doomforge.progress.core.Ability;
 import dev.doomforge.rival.core.Answer;
+import dev.doomforge.rival.core.Hit;
 import dev.doomforge.rival.core.Stance;
-import dev.doomforge.stamina.core.StaminaState;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * The rules of the new core, with what the Arena brings: combo on the beat, strikes of the dash and the roll, direct
- * critical, perfect parry and perfect step. Judged as the player's own game does, without the slack of the server.
+ * The rules of the new core, through the same classes that the game asks. The server is taken to agree at once with what
+ * the client shows.
  */
 final class NewHands extends Hands {
-    /** The low body of a roll (nucleo.md, 7), in ticks from its start and in blocks. */
-    private static final int LOW_FROM = 1;
-    private static final int LOW_TO = 4;
-    private static final double LOW_HEIGHT = 0.6;
-    /** What the direct critical covers by itself. */
-    private static final double CRITICAL_ADVANCE = 1.5;
-    private static final int KEPT = 6;
-
-    private static final int ROLL_TICKS = Push.ROLL.size();
     /** The rival is one, and its id in the hits is this. */
     private static final int FOE = 1;
+    /** {@code ClientMobility}, {@code ClientRoll} and {@code ClientCombat}: how long each press is worth something. */
+    private static final int DASH_KEPT = 6;
+    private static final int ROLL_KEPT = 7;
+    private static final int CRITICAL_GRACE = 5;
+    /** {@code ClientLunge}: a dash with a click waiting goes for whoever is this near its way. */
+    private static final double AIM_COS = Math.cos(Math.toRadians(30));
 
-    private final Rewards pays;
     private final MoveTable table;
-    private final Set<Move> moves;
+    private final Footwork feet = new Footwork();
     private final MobilityState body = new MobilityState();
+    private final PressBuffer dashPress = new PressBuffer(DASH_KEPT);
+    private final PressBuffer rollPress = new PressBuffer(ROLL_KEPT);
     private final DashRun run = new DashRun();
-    private final Push push = new Push();
-    private final StrikeWindow dashStrike = new StrikeWindow();
-    private final StrikeWindow rollStrike = new StrikeWindow();
-    private long rollAt = -100;
-    /** A dash took its place. */
-    private boolean rollCut;
-    /** The dash in progress, or the last one, dodged a blow at the last moment. */
-    private boolean perfect;
-    private boolean headOn;
-    /** The push in progress goes for the rival wherever it is. */
-    private boolean chases;
+    private final Push roll = new Push();
+    private final Push lunge = new Push();
 
-    private Action feet;
-    private Dir feetTo;
-    private long feetAt;
+    private boolean dashAsked;
+    private boolean rollAsked;
+    private Dir dashTo = Dir.ZERO;
+    private Dir rollTo = Dir.ZERO;
+    private Dir dashDir = Dir.ZERO;
     private boolean guardAsked;
+    private boolean guardDown;
     private boolean clicked;
+    /** The attack button stays down since the last click. */
     private boolean held;
-
-    /** The player's strike was parried. */
-    private boolean deflected;
-    private long brokenAt;
-    private long openUntil = -100;
-    /** The critical of this loss of posture is spent. */
-    private boolean brokenSpent;
+    private long lastEnd = -100;
+    /** Something was asked for on this tick, in place of whatever waited. */
+    private boolean replaced;
+    /** This loss of balance of the rival's leaves it open to a critical. */
+    private boolean opened;
 
     NewHands(PlayerSim sim) {
         super(sim);
-        pays = sim.rules.rewards();
         table = MoveTable.of(sim.weapon.kind(), sim.combos, sim.criticals.hit());
-        moves = EnumSet.copyOf(table.moves());
-        moves.retainAll(StrikeChoice.ARENA);
     }
 
     // The keys.
@@ -98,21 +93,26 @@ final class NewHands extends Hands {
     }
 
     @Override
-    boolean dash(double ux, double uz) { return move(Action.DASH, ux, uz); }
+    boolean dash(double ux, double uz) {
+        if (!asks(MobilityMove.DASH)) return false;
+        dashAsked = true;
+        dashTo = new Dir(ux, uz);
+        return true;
+    }
 
     @Override
-    boolean roll(double ux, double uz) { return move(Action.ROLL, ux, uz); }
-
-    private boolean move(Action what, double ux, double uz) {
-        sim.tally.asked++;
-        if (!breath.covers(what == Action.DASH ? dashCost() : pays.rollCost())) {
-            sim.tally.tired++;
-            return false;
-        }
-        feet = what;
-        feetTo = new Dir(ux, uz);
-        feetAt = sim.now;
+    boolean roll(double ux, double uz) {
+        if (!asks(MobilityMove.ROLL)) return false;
+        rollAsked = true;
+        rollTo = new Dir(ux, uz);
         return true;
+    }
+
+    private boolean asks(MobilityMove move) {
+        sim.tally.asked++;
+        if (breath.covers(mobility.cost(move))) return true;
+        sim.tally.tired++;
+        return false;
     }
 
     @Override
@@ -121,14 +121,15 @@ final class NewHands extends Hands {
         sim.tally.asked++;
         sim.tally.actions++;
         guardAsked = true;
+        guardDown = true;
     }
 
     @Override
-    boolean guardHeld() { return guardAsked || guard.held(); }
+    boolean guardHeld() { return guardAsked || guardDown; }
 
     @Override
     void lowerGuard() {
-        guardAsked = false;
+        guardDown = false;
         guard.hold(false);
     }
 
@@ -137,7 +138,7 @@ final class NewHands extends Hands {
 
     @Override
     int dashIn() {
-        return perfect || !body.groundDashTooSoon(sim.now, mobility, 0) ? 0
+        return !body.groundDashTooSoon(sim.now, mobility, 0) ? 0
                 : (int) (mobility.groundDashCooldownTicks() - (sim.now - dashedAt()));
     }
 
@@ -145,231 +146,200 @@ final class NewHands extends Hands {
     boolean protectedNow() { return body.invulnerableAt(sim.now); }
 
     @Override
-    double height() {
-        long at = sim.now - rollAt;
-        return !rollCut && at >= LOW_FROM && at <= LOW_TO ? LOW_HEIGHT : PlayerSim.TALL;
-    }
+    double height() { return feet.low(sim.now) ? Roll.LOW_HEIGHT : PlayerSim.TALL; }
 
     // A tick.
 
     @Override
     void tick() {
-        if (sim.mind.stance() != Stance.BROKEN) brokenSpent = false;
+        body.tickGround(!sim.shoved.aloft());
         moveFeet();
-        boolean replaced = raise() || clicked;
-        if (dashing() || rolling()) combo.remember(sim.now);
-        strikeOrder();
-        List<ComboEvent> events = combo.tick(sim.now, busyFeet(), sim.combos, false);
+        carry();
+        replaced = raise() || clicked;
+        feet.keepPlace(sim.now, combo);
+        choose();
+        wantCritical();
+    }
+
+    @Override
+    void strikes() {
+        blades.tick();
+        List<ComboEvent> events = combo.tick(sim.now, waits(feet.holds(Action.STRIKE, sim.now)), sim.combos, false);
         boolean critical = events.stream().anyMatch(e -> e.type() == ComboEvent.Type.STARTED && e.critical());
         for (ComboEvent e : events) {
             switch (e.type()) {
                 case STARTED -> started(e);
                 case IMPACT, ACTIVE -> {
-                    if (e.type() == ComboEvent.Type.IMPACT && !e.critical()) {
-                        blades.follows(Math.max(0, e.hit()), new HitSpec(1, 1, combo.spec().damage(), 0));
-                    }
+                    if (e.type() == ComboEvent.Type.IMPACT && e.move() == Move.CHAIN) blades.follows(e.hit(), combo.hit());
                     strike(e);
                 }
-                case CANCELLED -> push.reset();
+                case CANCELLED -> {
+                    lunge.stop();
+                    blades.cancelEcho();
+                }
                 case DROPPED -> sim.tally.unanswered += replaced || critical || e.critical() ? 0 : 1;
-                case ENDED -> { }
+                case ENDED -> lastEnd = sim.now;
             }
         }
-        blades.tick();
+        blades.echo();
+        guard.opensKept(sim.now, sim.guards, false);
         guard.update(sim.now, heldBack(), striking(), sim.guards);
         streak.tick(sim.now, sim.criticals);
         breath.tick(!guard.stance(), sim.stamina);
-        carry();
     }
 
-    private boolean dashing() { return body.dashPushActive(sim.now, mobility); }
+    private static Set<ComboFlag> waits(boolean feetHold) { return feetHold ? EnumSet.of(ComboFlag.DASHING) : NONE; }
 
-    private boolean rolling() { return !rollCut && sim.now - rollAt < ROLL_TICKS; }
-
-    /** On which tick the matrix lets this out of what the player is doing; never, for a press that is lost. */
-    private long comesOut(Action action) {
-        if (guard.broken(sim.now)) {
-            Cut cut = CutMatrix.of(deflected ? Doing.DEFLECTED : Doing.GUARD_BROKEN, action);
-            if (cut.lost()) return Long.MAX_VALUE;
-            return deflected ? combo.hitStart() + cut.from(combo.spec(), false)
-                    : brokenAt + cut.from(0, 0, sim.guards.breakTicks());
-        }
-        if (rolling()) return rollAt + CutMatrix.of(Doing.ROLL, action).from(0, ROLL_TICKS, ROLL_TICKS);
-        if (dashing()) {
-            return dashedAt() + CutMatrix.of(dash(), action).from(0, mobility.dashTicks(), mobility.dashTicks());
-        }
-        if (!combo.active()) return sim.now;
-        boolean critical = combo.move() == Move.CRITICAL;
-        Doing doing = combo.landed() ? critical ? Doing.CRITICAL_LANDED : Doing.HIT_LANDED
-                : critical ? Doing.CRITICAL_WINDUP : Doing.HIT_WINDUP;
-        return combo.hitStart() + CutMatrix.of(doing, action).from(combo.spec(), combo.timed());
-    }
-
-    private Doing dash() { return perfect ? Doing.PERFECT_DASH : Doing.GROUND_DASH; }
+    @Override
+    Set<ComboFlag> heldBack() { return waits(feet.holdsStance(sim.now)); }
 
     private void moveFeet() {
-        if (feet == null) return;
-        boolean rolls = feet == Action.ROLL;
-        long out = comesOut(feet);
-        if (sim.now - feetAt > KEPT || out == Long.MAX_VALUE) {
-            feet = null;
-            sim.tally.unanswered++;
-            return;
+        if (rollAsked) dashPress.clear();
+        if (dashAsked) rollPress.clear();
+        keep(rollPress, rollAsked);
+        keep(dashPress, dashAsked);
+        rollAsked = false;
+        dashAsked = false;
+        if (rollPress.waiting() && blades.canCut() && !guard.broken(sim.now) && feet.lets(Action.ROLL, sim.now, combo)
+                && moves(MobilityMove.ROLL, rollTo).accepted()) {
+            rollPress.clear();
+            roll.start(rollTo, Push.ROLL);
         }
-        if (rolls && sim.shoved.aloft()) return; // Nobody rolls in the air: it is kept.
-        boolean rested = rolls ? sim.now - rollAt >= CutMatrix.of(Doing.ROLL, Action.ROLL).ticks() : dashIn() == 0;
-        if (sim.now < out || !rested || !blades.canCut()) return;
-        feet = null;
-        blades.cutByFeet();
+        if (dashPress.waiting() && blades.canCut()) {
+            Decision decision = moves(MobilityMove.DASH, dashTo);
+            if (decision.accepted()) {
+                dashFromX = sim.x;
+                dashFromZ = sim.z;
+                dashDir = dashTo;
+                run.start(dashTo, mobility.dashTicks());
+            }
+            if (decision.reason() != RejectReason.TOO_SOON) {
+                dashPress.clear();
+                sim.tally.unanswered += decision.accepted() ? 0 : 1;
+            }
+        }
+    }
+
+    private void keep(PressBuffer press, boolean pressed) {
+        boolean waited = press.waiting();
+        press.tick(pressed);
+        if (waited && !press.waiting()) sim.tally.unanswered++;
+    }
+
+    private Decision moves(MobilityMove move, Dir to) {
+        // Whoever meets a knight can dash in the air already: a blow lifts them, and that is when they need it.
+        MobilityFacts facts = new MobilityFacts(sim.shoved.aloft() ? EnumSet.noneOf(Flag.class) : EnumSet.of(Flag.GROUNDED),
+                breath.amount(), sim.now, EnumSet.of(Ability.AIR_DASH), null);
+        Decision decision = MobilityRules.decide(move, body, facts, mobility, Side.CLIENT);
+        if (!decision.accepted()) return decision;
         sim.tally.actions++;
-        combo.cutByFeet(sim.now);
+        blades.cut();
+        breath.spend(decision.staminaCost(), sim.stamina);
+        feet.moves(move, sim.now, mobility.dashTicks(), 0, combo);
         run.reset();
-        push.reset();
-        if (rolls) {
-            breath = new StaminaState(breath.amount() - pays.rollCost(), breath.regenDelay()); // It does not hold it back.
-            rollAt = sim.now;
-            rollCut = false;
-            rollStrike.open(sim.now, ROLL_TICKS);
-            push.start(feetTo, Push.ROLL);
-            chases = false;
-        } else {
-            breath.spend(dashCost(), sim.stamina);
-            rollCut = true;
-            perfect = false;
-            dashFromX = sim.x;
-            dashFromZ = sim.z;
-            headOn = feetTo.x() * (sim.fx - sim.x) + feetTo.z() * (sim.fz - sim.z) > 0.5 * sim.distance();
-            body.record(MobilityMove.DASH, sim.now, mobility, true);
-            dashStrike.open(sim.now, mobility.dashTicks());
-            run.start(feetTo, mobility.dashTicks());
-        }
+        roll.reset();
+        lunge.reset();
+        body.record(move, facts, mobility);
+        return decision;
     }
 
     /** True if the guard has just cut what the player was doing. */
     private boolean raise() {
-        if (!blades.canCut()) return false;
-        if (guard.opensKept(sim.now, sim.guards, false)) {
-            blades.cutByGuard();
+        boolean pressed = guardAsked && !feet.holds(Action.GUARD, sim.now) && blades.canCut();
+        if (pressed) {
+            guardAsked = false;
+            held = false;
+            blades.cut();
             combo.cutByGuard(sim.now);
-            return true;
+            guard.pressPerfect(sim.now, sim.guards, false);
+            body.endIFrames(sim.now);
         }
-        // While it is broken the guard itself keeps the press.
-        if (!guardAsked || !guard.broken(sim.now) && sim.now < comesOut(Action.GUARD)) return false;
-        guardAsked = false;
-        boolean broken = guard.broken(sim.now);
-        guard.pressPerfect(sim.now, sim.guards, false);
-        if (broken) return false;
-        blades.cutByGuard();
-        combo.cutByGuard(sim.now);
+        guard.hold(guardDown);
+        return pressed;
+    }
+
+    @Override
+    void formBegan(boolean carries) {
         body.endIFrames(sim.now);
         held = false;
-        return true;
+        if (!carries) return;
+        run.reset();
+        roll.reset();
+        lunge.reset();
     }
 
-    private void strikeOrder() {
-        clicked = clicked && !blades.press(dashing() || rolling()) && !blades.active();
+    private void choose() {
+        clicked = blades.press(clicked, feet.holds(Action.STRIKE, sim.now));
+        boolean open = open() && sim.faces(StrikeChoice.OPEN_CONE) && sim.distance() - BlowShape.PLAYER_HALF_WIDTH
+                <= PlayerSim.REACH + sim.combos.reachBonus() + StrikeChoice.OPEN_STEP;
+        if (open && combo.landed()) combo.postureBroke();
+        Move move = StrikeChoice.choose(feet.facts(table, open, breath.covers(sim.criticals.cost()), sim.now)).move();
         if (clicked) {
-            boolean waiting = combo.buffered();
-            if (!waiting) sim.tally.asked++;
-            combo.press(sim.now, ++seq, StrikeOrder.of(choose()), busyFeet(), table, sim.combos, false);
-            if (waiting) combo.choose(choose());
-        } else if (combo.buffered()) {
-            combo.choose(choose());
+            if (!combo.buffered()) sim.tally.asked++;
+            combo.press(sim.now, ++seq, StrikeOrder.of(move), waits(feet.holds(Action.STRIKE, sim.now)), table, sim.combos, false);
         }
+        combo.choose(move);
         clicked = false;
-        boolean finish = held && combo.active() && combo.move() != Move.CRITICAL && streak.charged(sim.criticals)
-                && breath.covers(sim.criticals.cost());
-        if (finish) combo.awaitCritical(table.spec(Move.CRITICAL, 0), ++seq); else combo.awaitCritical(null, 0);
     }
 
-    private Move choose() {
-        StrikeChoice.Facts f = new StrikeChoice.Facts();
-        f.moves = moves;
-        f.held = held;
-        f.brokenAt = sim.mind.stance() == Stance.BROKEN && !brokenSpent ? sim.distance() : Double.POSITIVE_INFINITY;
-        f.open = open() && sim.distance() <= PlayerSim.REACH + BlowShape.PLAYER_HALF_WIDTH + CRITICAL_ADVANCE;
-        f.sinceDash = dashStrike.since(sim.now);
-        f.sinceRoll = rollStrike.since(sim.now);
-        f.streakFull = streak.charged(sim.criticals);
-        f.paysCritical = breath.covers(sim.criticals.cost());
-        // Row 13 is a request of its own, that waits for the hit: awaitCritical.
-        StrikeChoice.Strike strike = StrikeChoice.choose(f);
-        return strike.row() == 13 ? Move.CHAIN : strike.move();
+    private void wantCritical() {
+        boolean wanted = held && (combo.active() ? combo.move() != Move.CRITICAL : sim.now - lastEnd <= CRITICAL_GRACE)
+                && streak.charged(sim.criticals) && breath.covers(sim.criticals.cost());
+        combo.awaitCritical(wanted ? table.spec(Move.CRITICAL, 0) : null, seq + 1);
     }
 
-    /** A click now would be a direct critical, if there is stamina for it. */
-    private boolean open() { return sim.now < openUntil; }
+    private boolean open() { return opened && sim.staggered(); }
 
     @Override
-    boolean criticalReady() { return opened(); }
-
-    private boolean opened() { return open() || sim.mind.stance() == Stance.BROKEN && !brokenSpent; }
-
-    /** The feet still hold the hands back. */
-    private Set<ComboFlag> busyFeet() {
-        boolean waits = rolling() && sim.now < rollAt + CutMatrix.of(Doing.ROLL, Action.STRIKE).ticks()
-                || dashing() && sim.now < dashedAt() + CutMatrix.of(dash(), Action.STRIKE).ticks();
-        return waits ? EnumSet.of(ComboFlag.DASHING) : NONE;
-    }
-
-    @Override
-    Set<ComboFlag> heldBack() {
-        boolean waits = rolling() && sim.now < rollAt + CutMatrix.of(Doing.ROLL, Action.GUARD).ticks()
-                || dashing() && sim.now < dashedAt() + CutMatrix.STANCE_IN_DASH;
-        return waits ? EnumSet.of(ComboFlag.DASHING) : NONE;
-    }
+    boolean criticalReady() { return open(); }
 
     private void started(ComboEvent e) {
+        seq = Math.max(seq, e.seq());
         sim.tally.strikes++;
         sim.tally.actions++;
         sim.tally.timed += combo.timed() ? 1 : 0;
         body.endIFrames(sim.now);
+        feet.struck(e.move());
         held = false;
-        deflected = false;
-        double ahead = sim.moveX * (sim.fx - sim.x) + sim.moveZ * (sim.fz - sim.z);
-        if (e.move() == Move.DASH) {
-            dashStrike.close();
-            if (ahead > 0) lunge();
-        } else if (e.move() == Move.ROLL) {
-            rollStrike.close();
-        } else if (e.critical()) {
+        if (e.critical()) {
             sim.tally.criticals++;
-            boolean direct = opened();
-            openUntil = -100;
-            brokenSpent |= sim.mind.stance() == Stance.BROKEN;
             streak.lose();
             breath.spend(sim.criticals.cost(), sim.stamina);
-            if (direct) lunge();
+            if (open()) lunge(combo.spec().push());
+        } else if (e.move() == Move.DASH && sim.moveX * (sim.fx - sim.x) + sim.moveZ * (sim.fz - sim.z) > 0) {
+            List<Double> push = combo.spec().push(); // The dash has already moved the player on this tick.
+            lunge(run.active() && !push.isEmpty() ? push.subList(1, push.size()) : push);
         }
     }
 
-    /** The strike carries the player to the rival. */
-    private void lunge() {
+    /** The strike carries the player to the rival, in place of whatever else did. */
+    private void lunge(List<Double> push) {
+        if (push.isEmpty()) return;
         run.reset();
-        push.start(Dir.ZERO, combo.spec().push());
-        chases = true;
+        roll.reset();
+        double d = Math.max(1e-6, sim.distance());
+        lunge.start(new Dir((sim.fx - sim.x) / d, (sim.fz - sim.z) / d), push);
     }
 
     private void strike(ComboEvent e) {
         MoveSpec spec = combo.spec();
         if (combo.connected() || sim.distance() > spec.reach() + BlowShape.PLAYER_HALF_WIDTH || !sim.faces(spec.arc())) return;
         combo.strikes(FOE);
-        boolean standing = sim.mind.stance() != Stance.BROKEN;
-        Answer answer = sim.rival.answer(sim.mind, new Rival.Strike(e.move(), spec, sim.weapon.kind(),
-                Math.max(0, e.hit()), sim.front(), (int) (sim.now - combo.hitStart()), combo.timed(), combo.repeated()),
-                sim.now);
+        if (e.critical()) opened = false; // Before it answers: losing its posture to this one opens it again.
+        boolean stood = sim.mind.stance() != Stance.BROKEN;
+        long reeled = sim.staggeredUntil;
+        Answer answer = sim.rival.answer(sim.mind, new Rival.Strike(e.move(), sim.weapon.kind(), Math.max(0, e.hit()),
+                sim.front(), (int) (sim.now - combo.hitStart()), Toll.of(combo)), sim.now);
         sim.apply(answer);
+        opened = opened && sim.staggeredUntil == reeled || stood && sim.mind.stance() == Stance.BROKEN;
         if (answer.result() != BlowResult.LANDS) {
             sim.tally.blocked++;
-            push.reset();
-            blades.turnedBack();
             boolean parried = answer.result() == BlowResult.PARRIED;
-            combo.interrupt(sim.now, CutMatrix.of(parried ? Doing.DEFLECTED : Doing.BOUNCED, Action.STRIKE).ticks());
-            if (parried) {
-                sim.tally.parriedBack++;
-                deflected = true;
-                guard.breakFor(sim.now, (int) (comesOutDeflected() - sim.now));
-            }
+            sim.tally.parriedBack += parried ? 1 : 0;
+            int ticks = parried ? sim.guards.cutTicks() : sim.guards.bounceTicks();
+            blades.cancelEcho();
+            combo.interrupt(sim.now, ticks);
+            if (parried) guard.breakFor(sim.now, ticks);
             return;
         }
         if (answer.dodges()) return;
@@ -377,58 +347,64 @@ final class NewHands extends Hands {
         sim.hurtFoe(sim.weapon.damage() * spec.damage());
         sim.pushFoe(spec.knockback());
         if (!e.critical()) streak.connect(sim.now, sim.criticals);
-        if (standing && sim.mind.stance() == Stance.BROKEN) combo.postureBroke();
     }
 
-    private long comesOutDeflected() {
-        return combo.hitStart() + CutMatrix.of(Doing.DEFLECTED, Action.GUARD).from(combo.spec(), false);
+    @Override
+    Answer struck(Hit hit) {
+        boolean stood = sim.mind.stance() != Stance.BROKEN;
+        long reeled = sim.staggeredUntil;
+        Answer answer = super.struck(hit);
+        opened = opened && sim.staggeredUntil == reeled || stood && sim.mind.stance() == Stance.BROKEN;
+        return answer;
     }
 
     /** Where the body goes on this tick. */
     private void carry() {
         double d = Math.max(1e-6, sim.distance());
-        double ux = (sim.fx - sim.x) / d;
-        double uz = (sim.fz - sim.z) / d;
-        if (run.active() || push.active()) sim.shoved.stop(); // Its speed takes the place of any other.
-        if (run.step() == DashStep.PUSH) {
-            boolean goesForIt = run.dir().x() * ux + run.dir().z() * uz > 0.5 && combo.buffered();
-            double speed = goesForIt ? Push.upTo(mobility.dashSpeed(), d) : mobility.dashSpeed();
-            sim.move(run.dir().x() * speed, run.dir().z() * speed, true);
-        } else if (push.step() == DashStep.PUSH) {
-            double speed = chases ? Push.upTo(push.speed(), d) : push.speed();
-            sim.move((chases ? ux : push.dir().x()) * speed, (chases ? uz : push.dir().z()) * speed, false);
+        double gap = Math.max(0, d - BlowShape.PLAYER_HALF_WIDTH);
+        if (run.active() || roll.active() || lunge.active()) sim.shoved.stop(); // Its speed takes the place of any other.
+        boolean dashes = run.step() == DashStep.PUSH;
+        boolean rolls = roll.step() == DashStep.PUSH;
+        boolean lunges = lunge.step() == DashStep.PUSH;
+        if (dashes) {
+            boolean goesForIt = (run.dir().x() * (sim.fx - sim.x) + run.dir().z() * (sim.fz - sim.z)) / d >= AIM_COS
+                    && (combo.buffered() || combo.active() && combo.move() == Move.DASH);
+            push(run.dir(), goesForIt ? Push.upTo(mobility.dashSpeed(), gap) : mobility.dashSpeed(), true);
+        } else if (rolls) {
+            push(roll.dir(), roll.speed(), false);
+        } else if (lunges) {
+            push(lunge.dir(), Push.upTo(lunge.speed(), gap), false);
         } else if (!blades.carries()) {
             sim.walkOn(sim.moveX, sim.moveZ);
         }
     }
 
+    private void push(Dir to, double speed, boolean through) { sim.move(to.x() * speed, to.z() * speed, through); }
+
     // What reaches the player.
 
     @Override
-    boolean parries(Blow blow) {
-        Parry how = guard.judge(sim.now, 0, sim.guards);
-        if (how == Parry.NONE) return false;
-        boolean just = how == Parry.PERFECT;
-        sim.tally.answer(just ? Tally.Answered.PERFECT_PARRY : Tally.Answered.PARRY);
-        guard.markParried();
-        blades.defended();
-        combo.parried(sim.now);
-        streak.charge(sim.now, sim.criticals);
-        breath.restore(just ? pays.perfectStamina() : pays.parryStamina(), sim.stamina);
-        opens(sim.guards.staggerTicks());
-        sim.stagger(sim.rival.parried(sim.mind, just ? pays.perfectPosture() : pays.parryPosture(), sim.now));
-        return true;
-    }
-
-    private void opens(int ticks) {
-        openUntil = sim.now + ticks;
-        sim.stagger(ticks);
-    }
+    Defense first(boolean dash, boolean parry, boolean guard) { return DefenseRule.withNewCore(false, false, parry, dash, guard); }
 
     @Override
-    void shattered() {
-        deflected = false;
-        brokenAt = sim.now;
+    boolean parries() { return guard.judge(sim.now, 0, sim.guards) != Parry.NONE; }
+
+    @Override
+    void parried() {
+        Parry how = guard.judge(sim.now, 0, sim.guards);
+        sim.tally.answer(how == Parry.PERFECT ? Tally.Answered.PERFECT_PARRY : Tally.Answered.PARRY);
+        guard.markParried(how);
+        blades.defended();
+        combo.parried(sim.now);
+        sim.stagger(sim.guards.staggerTicks());
+        sim.stagger(sim.rival.parried(sim.mind, how, sim.now));
+        give(DefenseAward.of(how));
+        opened = true;
+    }
+
+    private void give(DefenseAward award) {
+        if (award.fullStreak()) streak.charge(sim.now, sim.criticals); else streak.connect(sim.now, sim.criticals);
+        breath.restore(award.stamina(), sim.stamina);
     }
 
     @Override
@@ -437,16 +413,17 @@ final class NewHands extends Hands {
         boolean just = PerfectStep.dodged(body.lastDashStart(), sim.now, blow.shape(),
                 sim.spot(dashFromX, dashFromZ, PlayerSim.TALL), PlayerSim.RIVAL_TALL);
         sim.tally.answer(just ? Tally.Answered.PERFECT_STEP : Tally.Answered.DASH);
-        blades.defended();
         if (!just) return;
-        perfect = pays.stepRests();
-        breath.restore(pays.stepStamina(), sim.stamina);
-        if (blow.power() != BlowPower.UNSTOPPABLE) {
-            streak.connect(sim.now, sim.criticals);
-            return;
-        }
-        streak.charge(sim.now, sim.criticals);
-        opens(headOn && blow.shape().kind() == BlowShape.Kind.LINE ? pays.stepIntoThrust() : pays.stepOpens());
-        sim.stagger(sim.rival.worn(sim.mind, pays.stepPosture(), sim.now));
+        blades.defended();
+        boolean headOn = blow.shape().kind() == BlowShape.Kind.LINE
+                && PerfectStep.towards(dashDir, sim.fx - dashFromX, sim.fz - dashFromZ);
+        DefenseAward award = DefenseAward.step(blow.power(), headOn, dashCost());
+        give(award);
+        body.steppedPerfectly();
+        feet.steppedPerfectly();
+        if (award.opens() == 0) return;
+        sim.stagger(award.opens());
+        sim.stagger(sim.rival.stepped(sim.mind, award.posture(), sim.now));
+        opened = true;
     }
 }
