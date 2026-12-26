@@ -239,6 +239,24 @@ class DelayTest {
             assertEquals(List.of("CRITICAL -1"), names(game.played), at);
         }
     }
+    /**
+     * The opening was used by somebody else, and the press whose place the critical took had just started on the server
+     * because the critical came a tick late. The next one, on somebody else who is open, is theirs.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {9, 10, 11, 12})
+    void aRefusedCriticalDoesNotCostTheNextOne(int click) {
+        int late = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            TwoSides game = new TwoSides(0, 0).uneven(seed, 1).aims(2).rival(2, 9).rival(3, 2).opens(-20, 1, 60).opens(-20, 3, 60)
+                    .taken(7, 1).click(0, 5).aims(7, 1).aims(9, 3).click(click);
+            game.play(LAST);
+            if (!game.shown.contains("CRITICAL -1 at 7") || game.spent.contains(1) || names(game.shown).stream().filter("CRITICAL -1"::equals).count() < 2) continue;
+            late++;
+            assertEquals(List.of(3), game.spent, "seed " + seed + ": shown " + game.shown + ", played " + game.played + ", refused " + game.refused);
+        }
+        assertTrue(late > 5, "only " + late + " rounds came to it");
+    }
     /** The slash was thrown back, by a guard or by a parry, and the player clicked on somebody open before they knew. */
     @ParameterizedTest
     @ValueSource(ints = {6, 8})
@@ -299,6 +317,18 @@ class DelayTest {
     @Test void norDoesOneWhoseRivalIsTakenBack() {
         TwoSides game = new TwoSides(0, 0).opens(-20, 1, 100);
         skipsNoRecovery(5, game, (t, last) -> game.claimsCritical(t, last + 1, 1).claimsCritical(t, last + 2, TwoSides.NOBODY));
+    }
+
+    /** It earns one, and steps out of reach before it is paid for. */
+    @Test void norDoesOneWalkedAwayFrom() {
+        TwoSides game = new TwoSides(0, 0).rival(2, 6.4).opens(-20, 2, 100);
+        for (int i = 0; i < 3; i++) {
+            int t = 5 * i;
+            game.steps(t, 2, 6.4).claimsPress(t, 10 * i + 10).claimsCritical(t + 4, 10 * i + 11, 2).steps(t + 4, 2, 6.6);
+        }
+        game.play(LAST);
+        assertEquals(List.of(2), game.spent, game.landed.toString());
+        assertEquals(11, game.serverStamina);
     }
 
     /** Whatever the keys: clicks, the button held, dashes and guards on two rivals that keep being opened. */

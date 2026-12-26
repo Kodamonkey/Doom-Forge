@@ -98,7 +98,7 @@ public final class ServerCombat {
             Stamina.sync(player); // The client already took the cost off its own bar.
             return;
         }
-        data.openFoe = payload.open(); // Not before: one that was granted may still be waiting to be paid for.
+        data.openFoe = granted ? payload.open() : CriticalPayload.NOBODY; // Not before: one that was granted may still be waiting to be paid for.
         data.openSince = payload.since();
         if (ServerConfig.newCore()) {
             data.combo.awaitCritical(CombatWeapons.moves(player).spec(Move.CRITICAL, 0), payload.seq(), payload.instead(),
@@ -240,7 +240,7 @@ public final class ServerCombat {
     }
 
     private static boolean grantedOpening(ServerPlayer player, CombatData data) {
-        return ServerConfig.newCore() && Openings.grants(player, data.openFoe, data.openSince);
+        return ServerConfig.newCore() && Openings.remains(player, data.openFoe, data.openSince);
     }
 
     private static StrikeExecutor.Landed land(ServerPlayer player, CombatData data, ComboTuning tuning, long now) {

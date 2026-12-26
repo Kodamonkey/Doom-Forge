@@ -44,6 +44,14 @@ public final class Openings {
                 && !StrikeTargets.isFriend(player, e) && distance(player, e) <= reach + SLACK;
     }
 
+    /**
+     * On the server: whether what was granted is still there when the critical starts. How far they are does not count
+     * any more: whoever could undo it with a step would have the end of their last strike for free.
+     */
+    public static boolean remains(Player player, int id, long since) {
+        return player.level().getEntity(id) instanceof LivingEntity e && Stagger.grants(e, since);
+    }
+
     private static boolean open(Player player, LivingEntity e) {
         FoeMove move = FoeMove.of(e);
         return move != null && move.open() && !StrikeTargets.isFriend(player, e)

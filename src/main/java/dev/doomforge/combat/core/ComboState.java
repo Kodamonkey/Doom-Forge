@@ -245,11 +245,12 @@ public final class ComboState {
 
     /**
      * On the server, with the new core: the player's own side gave that press up, and nothing took its place. If it is
-     * still kept it is gone; if it came out already it goes no further, but the next strike waits for its end.
+     * still kept it is gone; if it came out already it goes no further. One that has landed is not forgiven its recovery.
+     * One that has not owes nothing: the player's own side stopped it too, and does not know of any wait.
      */
     public void withdraw(int seq) {
         if (active && activeSeq == seq) {
-            loseWeapon();
+            if (impactDone) loseWeapon(); else cancelSeq(seq);
         } else if (buffered && bufferedSeq == seq) {
             buffered = false;
         }

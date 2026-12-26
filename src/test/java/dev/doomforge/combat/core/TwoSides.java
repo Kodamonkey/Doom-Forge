@@ -35,7 +35,7 @@ final class TwoSides {
 
     /** One that can be opened. {@code told} is what the client knows of it. */
     static final class Rival {
-        final double distance;
+        double distance;
         final Opening opening = new Opening();
         long toldUntil = NEVER, toldAt = NEVER, openedAt = NEVER;
         Rival(double distance) { this.distance = distance; }
@@ -137,6 +137,8 @@ final class TwoSides {
             tell(() -> asked(number, instead, foe, since));
         });
     }
+    /** They walk, or say that they do: from now on that one is this far for the server. */
+    TwoSides steps(int t, int foe, double distance) { return key(t, () -> tell(() -> rivals.get(foe).distance = distance)); }
     TwoSides claimsPress(int t, int number) { return key(t, () -> tell(() -> pressed(number, new StrikeOrder(Move.CHAIN, 0, false)))); }
     TwoSides claimsGuard(int t) { return key(t, () -> tell(() -> server.cutByGuard(now))); }
     /** The first contact from this tick on is thrown back by a guard. */
@@ -336,7 +338,7 @@ final class TwoSides {
             giveBack();
             return;
         }
-        openFoe = foe;
+        openFoe = granted(foe, since) ? foe : NOBODY;
         openSince = since;
         server.awaitCritical(SWORD.spec(Move.CRITICAL, 0), number, instead, granted(foe, since));
     }
@@ -349,9 +351,10 @@ final class TwoSides {
     private boolean earns(int foe, long since) { return (granted(foe, since) || streak.charged(CRITICAL)) && serverStamina >= CRITICAL_COST - LATE; }
 
     private boolean pays() {
-        if (!earns(openFoe, openSince)) return false;
+        boolean open = openFoe != NOBODY && rivals.get(openFoe).opening.grants(openSince, now);
+        if (!open && !streak.charged(CRITICAL) || serverStamina < CRITICAL_COST - LATE) return false;
         serverStamina = Math.max(0, serverStamina - CRITICAL_COST);
-        if (granted(openFoe, openSince)) close(openFoe);
+        if (open) close(openFoe);
         streak.lose();
         showStreak();
         return true;

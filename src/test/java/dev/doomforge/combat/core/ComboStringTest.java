@@ -434,15 +434,14 @@ class ComboStringTest {
     // A press that the player's own side gave up.
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 3, 5})
-    void aStrikeGivenUpStillOwesItsRecovery(int at) {
+    @CsvSource({"1,5", "2,5", "3,8", "5,8"})
+    void aStrikeGivenUpOwesItsRecoveryOnceItHasLanded(int at, int next) {
         click(0); run(1, at);
         c.withdraw(1);
         run(at, 4);
         press(5, Move.CHAIN);
         List<String> log = run(5, 11);
-        assertFalse(c.landed() && c.activeSeq() == 1);
-        assertTrue(log.contains("8 STARTED CHAIN 0"), log.toString());
+        assertTrue(log.contains(next + " STARTED CHAIN 0"), log.toString());
     }
     @Test void aKeptPressGivenUpLeavesTheStrikeAlone() {
         click(0); press(2, Move.CHAIN);
