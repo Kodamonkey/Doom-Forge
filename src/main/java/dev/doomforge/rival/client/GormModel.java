@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.client.PosesBlows;
+import dev.doomforge.foe.client.StruckPause;
 import dev.doomforge.rival.Gorm;
 import dev.doomforge.rival.core.GormBlows;
 import dev.doomforge.rival.core.GormPose;
@@ -88,7 +89,7 @@ final class GormModel extends EntityModel<Gorm> implements PosesBlows {
             GormPoser.act(pose, Act.RISING, t, 1);
         } else if (move != null && move.staggered()) {
             now = gorm.open() ? Act.OPEN : Act.REELING;
-            GormPoser.act(pose, (Act) now, age, move.slumped(gorm, partialTick));
+            GormPoser.act(pose, (Act) now, age, move.slumped(gorm, StruckPause.partial(gorm, partialTick)));
         } else if (move != null) {
             now = move;
             strike(gorm, move);
@@ -101,11 +102,12 @@ final class GormModel extends EntityModel<Gorm> implements PosesBlows {
     }
 
     private void strike(Gorm gorm, FoeMove move) {
-        float raised = move.raised(gorm, partialTick);
-        float struck = move.struck(gorm, partialTick);
+        float partial = StruckPause.partial(gorm, partialTick);
+        float raised = move.raised(gorm, partial);
+        float struck = move.struck(gorm, partial);
         GormPoser.blow(pose, move.id(), raised, struck);
         if (move.id().equals(GormBlows.CHARGE)) {
-            float t = move.elapsed(gorm, partialTick);
+            float t = move.elapsed(gorm, partial);
             GormPoser.scrape(pose, t, Mth.clamp(raised, 0, 1));
             // Only while he runs: afterwards he is brought up by his own weight.
             float over = Mth.clamp((t - move.windup() - move.active()) / 4, 0, 1);

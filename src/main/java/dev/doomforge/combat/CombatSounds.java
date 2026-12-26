@@ -2,6 +2,7 @@ package dev.doomforge.combat;
 
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.WeaponKind;
+import dev.doomforge.config.ServerConfig;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -38,6 +39,11 @@ public final class CombatSounds {
     public static final Cue CRITICAL_HIT = new Cue(SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.8F);
 
     private CombatSounds() {
+    }
+
+    /** With the new core the blade is heard cutting the air a tick before it lands, and not as it does. */
+    public static boolean whistles(ComboState combo, long now) {
+        return ServerConfig.newCore() && combo.active() && now - combo.hitStart() == combo.hit().whistleTick();
     }
 
     /** Each hit of the combo has its own pitch; a heavy blade sounds deeper and a light one sharper. */

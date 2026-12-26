@@ -4,7 +4,8 @@
 
 The poses below say where the feet are on the ground, down to the lowest edge of the sole; the legs are
 worked out from there, so that no foot floats, sinks or slides when the hips move. The head needs no track of
-its own: the model keeps it looking where the player does. "eyes" is the first-person view: x right, y up, z towards
+its own, unless the body goes right over: the model keeps it looking where the player does. "blend" is how many
+ticks it takes to leave the clip before, 1 if it is not there. "eyes" is the first-person view: x right, y up, z towards
 the player, turning the hand with its weapon, and "item" the weapon in the hand, which is the wrist.
 
 Model space, in pixels and degrees: x to the player's left, y down, z backwards; hips at y 12, ground at
@@ -83,6 +84,42 @@ def reach(root, foot, side):
     return ([-math.degrees(math.atan2(-z, drop)) - knee / 2, 0, -math.degrees(math.atan2(x, y))], [knee, 0, 0])
 
 
+def times(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+
+
+def lowest(clip, tick):
+    """How low any corner of the body gets, legs written by hand, with the hips where root says."""
+    at = lambda part: matrix(*sample(clip[part], tick)[:3])
+    root, low = at("root"), []
+    body = times(root, at("body"))
+
+    def box(joint, turn, x, y, z):
+        low.extend(joint[1] + apply(turn, (i, j, k))[1] for i in x for j in y for k in (-z, z))
+
+    def limb(joint, turn, lower, down, x):
+        box(joint, turn, x, (-2 if down == 4 else 0, down), 2)
+        elbow = [a + b for a, b in zip(joint, apply(turn, (sum(x) / 2, down, 0)))]
+        box(elbow, times(turn, at(lower)), (-1.9, 1.9), (0, HALF), 1.9)
+
+    box((0, HIP, 0), body, (-4, 4), (-12, 0), 2)
+    neck = [a + b for a, b in zip((0, HIP, 0), apply(body, (0, -12, 0)))]
+    box(neck, at("head"), (-4, 4), (-8, 0), 4)
+    for side, sign in (("right", -1), ("left", 1)):
+        shoulder = [a + b for a, b in zip((0, HIP, 0), apply(body, (5 * sign, -10, 0)))]
+        limb(shoulder, times(body, at(side + "_arm")), side + "_forearm", 4, (-1 + 2 * min(0, sign), 1 + 2 * max(0, sign)))
+        hip = [a + b for a, b in zip((0, HIP, 0), apply(root, (SIDE * sign, 0, 0)))]
+        limb(hip, times(root, at(side + "_leg")), side + "_shin", HALF, (-2, 2))
+    return max(low)
+
+
+def grounded(clip):
+    """For a body that rolls: the hips as high as they must be for its lowest corner to touch the ground."""
+    ticks = sorted({i / 4 for i in range(4 * clip["length"] + 1)} | {key[0] for key in clip["root"]})
+    clip["root"] = [(t, sample(clip["root"], t) + [0, GROUND - lowest(clip, t), 0]) for t in ticks]
+    return clip
+
+
 def tidy(values):
     return [int(v) if v == int(v) else v for v in (round(v, 1) for v in values)]
 
@@ -120,6 +157,8 @@ def write(name, clip):
     if "contact" in clip:
         head["contact"] = clip["contact"]
     head["layer"] = clip["layer"]
+    if "blend" in clip:
+        head["blend"] = clip["blend"]
     if "loop_from" in clip:
         head["loop"], head["loop_from"] = True, clip["loop_from"]
     lines = ["{"] + ["  %s: %s," % (json.dumps(k), json.dumps(v)) for k, v in head.items()]
@@ -440,6 +479,107 @@ CLIPS["hard_landing"] = {
                    (12, [-1.9, 0, 0]), (15, [-1.9, 0, 0])],
     "left_foot": [(0, [2.2, 0, -1]), (1.4, [2.8, 0, -4], OUTWARD), (10.5, [2.8, 0, -4]), (12.4, [2.3, 0.7, -1.8]),
                   (14, [1.9, 0, 0]), (15, [1.9, 0, 0])],
+}
+
+# Over the shoulder, like a ball: the right elbow turns the blade across, or it would go into the ground. By the contact
+# the feet are down, and there the turns that are all but complete are written as what is left of them.
+def roll(heading):
+    back, side = heading == "back", {"right": 90, "left": -90}.get(heading, 0)
+    over = [(0, 14), (1, 62), (2, 126), (3, 186), (4, 246), (5, 304), (6, 338), (6.01, -22), (7, -4), (8, 6), (10, 0)]
+    chin = [(0, 0), (1, 26), (2, 40), (3, 44), (4, 42), (5, 32), (6, 16), (6.01, 16), (7, 4), (8, -6), (10, 0)]
+    tilt = {} if side else {1: 30, 2: 44, 3: 44, 4: 24, 5: 6}
+    # Where the right arm keeps the blade off the ground.
+    tucked, rolling = ([-96, -28, 9], [-76, -28, 9]) if side else ([-96, 14, 12], [-88, 14, 12])
+    root, head = [], []
+    for (t, turn), (_, tuck) in zip(over, chin):
+        # Getting up backwards the weight comes forward all the same.
+        turn = (max(-turn, 0) if t > 6 else -turn) if back else turn
+        yaw = side * (min(1, t / 1.5) if t <= 6.01 else (10 - t) / 4)
+        root.append((t, [turn, yaw, tilt.get(t, 0)]))
+        head.append((t, [turn + tuck, yaw, tilt.get(t, 0)]))
+    return grounded({
+        "length": 10, "contact": 6, "layer": "full",
+        "root": root, "head": head,
+        "body": [(0, [24, 0, 0]), (1.2, [50, 0, 0], OUTWARD), (4.6, [52, 0, 0]), (6, [36, 0, 0], IN_OUT), (8, [14, 0, 0], IN_OUT),
+                 (10, [3, 0, 0], IN_OUT)],
+        "right_arm": [(0, [-50, 0, 10]), (1.2, tucked, OUTWARD), (4.8, rolling), (6.4, [-52, 18, 26], IN_OUT),
+                      (8, [-36, 10, 20], IN_OUT), (10, [-20, 0, 8], IN_OUT)],
+        "right_forearm": [(0, [-50, 0, 0]), (1.2, [-96, 70, 0], OUTWARD), (4.4, [-100, 70, 0]), (6.4, [-64, 0, 0], IN_OUT),
+                          (8, [-44, 0, 0], IN_OUT), (10, [-24, 0, 0], IN_OUT)],
+        "left_arm": [(0, [-70, 0, -10]), (1.2, [-98, -14, -12], OUTWARD), (4.8, [-88, -14, -12]), (6.2, [-20, 0, -34], IN_OUT),
+                     (8, [-6, 0, -22], IN_OUT), (10, [-8, 0, -6], IN_OUT)],
+        "left_forearm": [(0, [-40, 0, 0]), (1.2, [-96, 0, 0], OUTWARD), (4.8, [-100, 0, 0]), (6.4, [-40, 0, 0], IN_OUT),
+                         (10, [-20, 0, 0], IN_OUT)],
+        "right_leg": [(0, [-60, 0, 3]), (1.2, [-118, 0, 3], OUTWARD), (4.4, [-116, 0, 3]), (5.6, [-104, 0, 4], IN_OUT),
+                      (6.6, [-92, 0, 4], IN_OUT), (8, [-56, 0, 4], IN_OUT), (10, [-20, 0, 2], IN_OUT)],
+        "right_shin": [(0, [74, 0, 0]), (1.2, [128, 0, 0], OUTWARD), (4.4, [126, 0, 0]), (5.6, [104, 0, 0], IN_OUT),
+                       (6.6, [92, 0, 0], IN_OUT), (8, [78, 0, 0], IN_OUT), (10, [34, 0, 0], IN_OUT)],
+        "left_leg": [(0, [-34, 0, -3]), (1.2, [-108, 0, -3], OUTWARD), (4.4, [-108, 0, -3]), (5.6, [-70, 0, -4], IN_OUT),
+                     (6.6, [-24, 0, -4], IN_OUT), (8, [-10, 0, -3], IN_OUT), (10, [-10, 0, -2], IN_OUT)],
+        "left_shin": [(0, [80, 0, 0]), (1.2, [124, 0, 0], OUTWARD), (4.4, [122, 0, 0]), (5.6, [116, 0, 0], IN_OUT),
+                      (6.6, [92, 0, 0], IN_OUT), (8, [60, 0, 0], IN_OUT), (10, [24, 0, 0], IN_OUT)],
+        # The view never turns: the forearm crosses it, with the weapon out by the side.
+        "eyes": {
+            "right_arm": [(0, [0, 0, 0, 0, 0, 0]), (1.2, [16, 6, 58, -4, 1, -1], OUTWARD), (4.4, [8, 14, 70, -7, -1, -1]),
+                          (6.6, [-4, 4, 10, -1, -3, 0], IN_OUT), (10, [0, 0, 0, 0, 0, 0], IN_OUT)],
+            "item": [(0, [0, 0, 0]), (1.2, [0, 0, -125], OUTWARD), (4.4, [0, 0, -140]), (6.6, [-6, 0, -30], IN_OUT), (10, [0, 0, 0], IN_OUT)],
+        },
+    })
+
+
+for heading in ("forward", "back", "right", "left"):
+    CLIPS["roll_" + heading] = roll(heading)
+
+# Out of the dash, with the hips already low: level, from behind the right hip to past the left one.
+CLIPS["dash_hit"] = {
+    "length": 11, "contact": 3, "layer": "full", "blend": 1.5,
+    "root": [(0, [20, 8, 0, 0, 3, -1]), (1.4, [14, 34, 0, 0, 3.8, -0.6], OUTWARD), (3, [14, -16, 0, 0, 4, -2.8], INWARD),
+             (4.6, [12, -38, 0, 0.4, 4, -3.2], OUTWARD), (6.5, [8, -30, 0, 0.2, 3, -2.4]), (11, [0, -8, 0, 0, 0.6, -0.4], IN_OUT)],
+    "body": [(0, [16, 0, 0]), (1.4, [14, 30, 4], OUTWARD), (3, [18, -10, -4], INWARD), (4.6, [16, -34, -6], OUTWARD),
+             (6.5, [12, -28, -4]), (11, [4, -8, -1], IN_OUT)],
+    "right_arm": [(0, [40, 10, 24]), (1.4, [30, 40, 62], OUTWARD), (3, [-58, 24, 40], INWARD), (4.4, [-50, -50, 10], OUTWARD),
+                  (6, [-40, -60, 8]), (11, [-24, -20, 8], IN_OUT)],
+    "right_forearm": [(0, [-30, 0, 0]), (1.6, [-58, 0, 0], OUTWARD), (3, [-10, 0, -60], INWARD), (4.2, [-4, 0, -40], OUTWARD),
+                      (6, [-18, 0, -12], IN_OUT), (11, [-28, 0, 0], IN_OUT)],
+    "left_arm": [(0, [34, 0, -30]), (1.4, [-52, -10, -20], OUTWARD), (3, [-10, 0, -46], INWARD), (4.6, [44, 0, -52], OUTWARD),
+                 (6.5, [34, 0, -40]), (11, [4, 0, -10], IN_OUT)],
+    "left_forearm": [(0, [-30, 0, 0]), (1.4, [-60, 0, 0], OUTWARD), (4.6, [-34, 0, 0], IN_OUT), (11, [-24, 0, 0], IN_OUT)],
+    "right_foot": [(0, [-2.2, 1.6, -5.5]), (1.4, [-2.6, 1.4, -3]), (3, [-2.8, 0, -8], INWARD), (6.5, [-2.8, 0, -8]),
+                   (8.6, [-2.5, 0.9, -4], OUTWARD), (11, [-2.1, 0, -0.6], INWARD)],
+    "left_foot": [(0, [2, 0.6, 9.4]), (1.6, [2.2, 0.3, 8.4]), (3, [2.6, 0.3, 8.6]), (6.8, [2.6, 0, 8]), (9, [2.3, 0.8, 3.4], OUTWARD),
+                  (11, [2, 0, 0.8], INWARD)],
+    "eyes": {
+        "right_arm": [(0, [0, 0, 0, 0, 0, 0]), (1.4, [4, -24, -30, 7, -1, 2], OUTWARD), (3, [-4, 6, -4, -2, 1, -5], INWARD),
+                      (4.4, [8, 26, 10, -12, 1, -5], OUTWARD), (6.5, [6, 22, 10, -10, 1, -3]), (11, [0, 0, 0, 0, 0, 0], IN_OUT)],
+        "item": [(0, [0, 0, 0]), (1.4, [-6, 0, -64], OUTWARD), (3, [-34, -6, -14], INWARD), (4.4, [-20, -20, 62], OUTWARD),
+                 (6.5, [-16, -14, 48]), (11, [0, 0, 0], IN_OUT)],
+    },
+}
+
+# Out of the ball, with the left knee all but on the ground: the point goes up and forward from the hip.
+CLIPS["roll_hit"] = {
+    "length": 10, "contact": 3, "layer": "full", "blend": 2.5,
+    "root": [(0, [4, 22, 0, 0, 4.6, 1]), (1.6, [6, 30, 0, 0, 4.6, 0.4], OUTWARD), (3, [12, -20, 0, 0, 5, -3.4], INWARD),
+             (4.4, [14, -26, 0, 0, 4.6, -3.8], OUTWARD), (6, [8, -18, 0, 0, 3.2, -2.4], IN_OUT), (10, [0, -6, 0, 0, 0.5, -0.4], IN_OUT)],
+    "body": [(0, [34, 18, 0]), (1.6, [28, 26, 2], OUTWARD), (3, [14, -16, -2], INWARD), (4.4, [12, -22, -3], OUTWARD),
+             (6, [8, -14, -2], IN_OUT), (10, [3, -4, 0], IN_OUT)],
+    "right_arm": [(0, [-20, 10, 20]), (1.6, [34, 6, 18], OUTWARD), (3, [-50, 40, 4], INWARD), (4.4, [-58, 44, 4], OUTWARD),
+                  (6, [-46, 8, 6], IN_OUT), (10, [-22, 0, 6], IN_OUT)],
+    "right_forearm": [(0, [-90, 0, 0]), (1.8, [-84, 0, 0], OUTWARD), (3, [-6, 0, 0], INWARD), (4.4, [0, 0, 0], OUTWARD),
+                      (6, [-22, 0, 0], IN_OUT), (10, [-26, 0, 0], IN_OUT)],
+    "left_arm": [(0, [-60, -8, -14]), (1.6, [-64, -10, -18], OUTWARD), (3, [24, 0, -44], INWARD), (4.6, [34, 0, -48], OUTWARD),
+                 (10, [2, 0, -8], IN_OUT)],
+    "left_forearm": [(0, [-70, 0, 0]), (1.6, [-50, 0, 0], OUTWARD), (4.6, [-34, 0, 0], IN_OUT), (10, [-20, 0, 0], IN_OUT)],
+    "right_foot": [(0, [-2.4, 0, -4]), (1.6, [-2.5, 0.8, -5.6]), (3, [-2.7, 0, -8.4], INWARD), (6, [-2.7, 0, -8.4]),
+                   (8, [-2.4, 0.8, -4], OUTWARD), (10, [-2, 0, -0.6], INWARD)],
+    "left_foot": [(0, [2.4, 0, 6.4]), (2, [2.4, 0, 6.8]), (3, [2.6, 0.3, 7.4], OUTWARD), (6.4, [2.6, 0, 7.4]), (8.4, [2.2, 0.8, 3], OUTWARD),
+                  (10, [1.9, 0, 0.6], INWARD)],
+    "eyes": {
+        "right_arm": [(0, [0, 0, 0, 0, -3, 2]), (1.6, [10, -6, -4, 4, -4, 5], OUTWARD), (3, [-10, 2, 0, -3, 1, -9], INWARD),
+                      (4.4, [-12, 2, 0, -3, 2, -10], OUTWARD), (6, [-6, 0, 0, -2, 1, -5], IN_OUT), (10, [0, 0, 0, 0, 0, 0], IN_OUT)],
+        "item": [(0, [-30, 0, 0]), (1.6, [-66, 0, -4], OUTWARD), (3, [-74, 0, 0], INWARD), (4.4, [-70, 0, 0], OUTWARD), (6, [-46, 0, 0], IN_OUT),
+                 (10, [0, 0, 0], IN_OUT)],
+    },
 }
 
 if __name__ == "__main__":
