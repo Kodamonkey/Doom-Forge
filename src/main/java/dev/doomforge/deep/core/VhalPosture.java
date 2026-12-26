@@ -44,7 +44,7 @@ public final class VhalPosture {
             case HEAVY -> 1.25f;
         };
         return switch (kind) {
-            case COMBO -> guarded ? (hit == 2 ? 12 : 8) * times : 0;
+            case COMBO, DASH_HIT, ROLL_HIT -> guarded ? (hit == 2 ? 12 : 8) * times : 0;
             case CRITICAL -> guarded ? 60 : 30;
             case PLUNGE -> guarded ? 40 : 20;
             case REPULSION -> guarded ? 20 : 0;

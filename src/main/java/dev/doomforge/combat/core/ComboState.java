@@ -263,6 +263,16 @@ public final class ComboState {
     }
 
     /**
+     * The same for a roll, which only begins once the hit has landed: if it is about to, the roll was heard of too soon.
+     *
+     * @param early ticks that a roll may be heard of before its time; 0 for the player who rolls
+     */
+    public void cutByRoll(long now, int early) {
+        if (active && !impactDone) impactIfDue(now + early);
+        cutByFeet(now);
+    }
+
+    /**
      * With the new core, a spell goes out: it stops the hit in progress and forgives every debt.
      *
      * @param grace ticks more than usual that the place in the combo is remembered

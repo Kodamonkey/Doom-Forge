@@ -103,6 +103,15 @@ class ComboStringTest {
         press(5, Move.DASH);
         assertEquals(List.of("7 STARTED DASH 0"), run(5, 7));
     }
+    @Test void aRollHeardOfEarlyStillLetsTheHitLand() {
+        click(0); run(0, 0); c.cutByRoll(1, 2);
+        assertEquals(List.of("IMPACT 1", "CANCELLED 1"),
+                c.tick(1, OK, T, true).stream().map(e -> e.type() + " " + e.seq()).toList());
+    }
+    @Test void aRollTooEarlyForThatOnlyCutsIt() {
+        click(0); run(0, 0); c.cutByRoll(1, 1);
+        assertEquals(List.of("CANCELLED 1"), c.tick(1, OK, T, true).stream().map(e -> e.type() + " " + e.seq()).toList());
+    }
     @Test void rollingAgainForgivesNothing() {
         press(0, Move.CRITICAL); run(0, 6);
         c.cutByFeet(7); run(7, 9); c.cutByFeet(10); run(10, 12);

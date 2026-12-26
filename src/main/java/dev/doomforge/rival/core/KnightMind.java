@@ -246,22 +246,23 @@ public class KnightMind extends Mind {
             return Answer.PARRIED;
         }
         return switch (hit.kind()) {
-            case COMBO, PLUNGE, ARCANE_CUT -> {
+            case COMBO, DASH_HIT, ROLL_HIT, PLUNGE, ARCANE_CUT -> {
                 if (!covered) {
                     if (!helpless()) {
                         taken = now - lastTaken <= FORGETS_TICKS ? taken + 1 : 1;
                         lastTaken = now;
                     }
-                    yield open();
+                    yield hit.toll() == null ? open() : wear(hit.toll().bare(), now, open());
                 }
-                yield stop(p.hit() * weight(hit.weapon()) * (hit.index() >= 2 ? p.lastHit() / p.hit() : 1), now, Answer.BLOCKED);
+                yield stop(hit.toll() != null ? hit.toll().covered()
+                        : p.hit() * weight(hit.weapon()) * (hit.index() >= 2 ? p.lastHit() / p.hit() : 1), now, Answer.BLOCKED);
             }
             case CRITICAL -> {
                 if (covered) {
                     take(Stance.FREE, now, 0);
-                    yield wear(p.guardedCritical(), now, Answer.LANDS);
+                    yield wear(hit.toll() != null ? hit.toll().covered() : p.guardedCritical(), now, Answer.LANDS);
                 }
-                yield wear(p.critical(), now, unstoppable() ? Answer.LANDS : Answer.LANDS.staggered(CRITICAL_STAGGER));
+                yield wear(hit.toll() != null ? hit.toll().bare() : p.critical(), now, unstoppable() ? Answer.LANDS : Answer.LANDS.staggered(CRITICAL_STAGGER));
             }
             case REPULSION -> {
                 Answer pushed = unstoppable() ? Answer.LANDS : Answer.LANDS.cutting();

@@ -3,6 +3,7 @@ package dev.doomforge.anim.client;
 import static org.junit.jupiter.api.Assertions.*;
 
 import dev.doomforge.anim.core.Clip;
+import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.ClipSampler;
 import dev.doomforge.anim.core.FpPart;
 import dev.doomforge.anim.core.Layer;
@@ -13,6 +14,7 @@ import dev.doomforge.combat.CombatClips;
 import dev.doomforge.mobility.MobilityClips;
 import dev.doomforge.mobility.core.Heading;
 import java.util.List;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -73,12 +75,26 @@ class ArenaClipsTest {
         }
     }
 
+    /** The strike of a roll starts with the body upside down, and its legs come round over the floor and not through it. */
+    @ParameterizedTest @EnumSource
+    void theFeetDoNotSinkBetweenTheRollAndItsStrike(Heading heading) throws Exception {
+        ClipPlayback roll = new ClipPlayback(SwordClipsTest.clip(MobilityClips.roll(heading)), 0, 6, 10, null).unwinding();
+        ClipPlayback strike = new ClipPlayback(SwordClipsTest.clip(CombatClips.ROLL_HIT), 3, 3, 10, roll).unwinding();
+        for (double now = 3; now <= 6; now += 0.125) {
+            double at = now;
+            for (int side = -1; side <= 1; side += 2) {
+                double low = foot(part -> strike.sample(part, at).orElseThrow().pose(), side)[1];
+                assertTrue(low <= GROUND + 1, heading + " " + (at - 3) + ": " + (low - GROUND));
+            }
+        }
+    }
+
     /** The middle of a sole, with the height of its lowest corner, in the model's pixels, which grow downwards. */
-    private static double[] foot(Clip clip, float tick, int side) {
-        PartPose root = pose(clip, Part.ROOT, tick);
+    private static double[] foot(Function<Part, PartPose> pose, int side) {
+        PartPose root = pose.apply(Part.ROOT);
         Rot hips = turn(root);
-        Rot thigh = turn(pose(clip, side < 0 ? Part.RIGHT_LEG : Part.LEFT_LEG, tick));
-        Rot shin = turn(pose(clip, side < 0 ? Part.RIGHT_SHIN : Part.LEFT_SHIN, tick));
+        Rot thigh = turn(pose.apply(side < 0 ? Part.RIGHT_LEG : Part.LEFT_LEG));
+        Rot shin = turn(pose.apply(side < 0 ? Part.RIGHT_SHIN : Part.LEFT_SHIN));
         double[] middle = {0, Double.NEGATIVE_INFINITY, 0};
         for (int x = -2; x <= 2; x += 4) {
             for (int z = -2; z <= 2; z += 4) {
@@ -91,6 +107,10 @@ class ArenaClipsTest {
             }
         }
         return middle;
+    }
+
+    private static double[] foot(Clip clip, float tick, int side) {
+        return foot(part -> pose(clip, part, tick), side);
     }
 
     private static Rot turn(PartPose p) {

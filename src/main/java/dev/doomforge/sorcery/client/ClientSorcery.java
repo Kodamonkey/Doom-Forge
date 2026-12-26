@@ -1,6 +1,10 @@
 package dev.doomforge.sorcery.client;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.anim.client.AnimClock;
+import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.core.CutMatrix.Action;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.ArcaneBolt;
 import dev.doomforge.sorcery.SorceryAttachments;
@@ -41,6 +45,7 @@ import org.joml.Vector3f;
  */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class ClientSorcery {
+    private static final int NONE = -1;
     private static final float FIZZLE_VOLUME = 0.3F;
     /** Dust points of the charge circle added each tick; they rotate so the ring fills in. */
     private static final int CIRCLE_POINTS_PER_TICK = 3;
@@ -60,6 +65,10 @@ public final class ClientSorcery {
     private static Spell held;
     /** Ticks since its key went down. */
     private static int heldTicks;
+    /** With the new core, the charge of a bolt let go before the contact of a strike, or {@link #NONE}. */
+    private static int onEdge = NONE;
+    /** The bolt being held is under a strike, which hides its gesture. */
+    private static boolean covered;
     /** The server has raised the Farness being held; from then on, its falling ends the hold. */
     private static boolean farnessSeenUp;
     /** Client ticks since the last accepted local cast; drives the essence bar's visibility. */
@@ -76,9 +85,32 @@ public final class ClientSorcery {
         return ticksSinceCast;
     }
 
-    /** True while a bolt or Convergence charges or Farness is held up: the hands are busy. */
+    /**
+     * True while a bolt or Convergence charges or Farness is held up: the hands are busy. With the new core a bolt
+     * leaves them free.
+     */
     public static boolean holdingSpell() {
-        return held != null;
+        return held != null && !(held == Spell.BOLT && ServerConfig.newCore());
+    }
+
+    /** With the new core, the guard goes up: whatever was held or waiting to leave is given up. */
+    public static void giveWay(LocalPlayer player) {
+        if (held != null) {
+            giveUp(player);
+        } else if (onEdge != NONE) {
+            send(SorceryAction.CANCEL_CHARGE, Spell.BOLT);
+            fizzle(player);
+        }
+        onEdge = NONE;
+    }
+
+    /** With the new core, a strike makes contact: a bolt let go while it was coming leaves with it. */
+    public static void edgeLands(LocalPlayer player) {
+        if (onEdge != NONE) {
+            int charge = onEdge;
+            onEdge = NONE;
+            tryCast(player, Spell.BOLT, charge, SorceryAction.CAST_ON_EDGE);
+        }
     }
 
     /** Goes up by one with every cast accepted here, so the combo can notice a new one. */
@@ -99,6 +131,7 @@ public final class ClientSorcery {
         ARCANE_EDGE.wasDown = false;
         HOLDABLE.values().forEach(trigger -> trigger.wasDown = false);
         letGo();
+        onEdge = NONE;
         ticksSinceCast = Integer.MAX_VALUE;
     }
 
@@ -109,6 +142,14 @@ public final class ClientSorcery {
         }
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
+        if (player != null && ServerConfig.newCore()
+                && CombatAttachments.data(player).feet.holds(Action.SPELL, AnimClock.ticks())) {
+            // The keys are left alone, and wait for the end of the first ticks of a roll.
+            if (held != null) {
+                heldTicks++;
+            }
+            return;
+        }
         // Every key is read every tick, so that no click waits for the next one.
         boolean repulsion = REPULSION.pressed();
         boolean aegis = AEGIS.pressed();
@@ -124,7 +165,15 @@ public final class ClientSorcery {
             if (held != null) {
                 giveUp(player);
             }
+            onEdge = NONE;
             return;
+        }
+        boolean striking = ServerConfig.newCore() && CombatAttachments.data(player).combo.active();
+        if (onEdge != NONE && !striking) {
+            // Something else cut that strike, and its edge will not come.
+            int charge = onEdge;
+            onEdge = NONE;
+            tryCast(player, Spell.BOLT, charge);
         }
         if (repulsion) {
             tapCast(player, Spell.REPULSION);
@@ -136,7 +185,13 @@ public final class ClientSorcery {
             tapCast(player, Spell.ARCANE_EDGE);
         }
         if (held != null) {
-            heldTicks++;
+            if (!striking || held != Spell.BOLT) {
+                heldTicks++; // Under a strike a bolt neither grows nor runs out.
+            }
+            if (covered && !striking) {
+                SpellGestures.charge(player, held);
+            }
+            covered = striking;
             if (HOLDABLE.get(held).key.isDown()) {
                 keepHolding(player);
             } else {
@@ -232,7 +287,12 @@ public final class ClientSorcery {
             case BOLT -> {
                 int charge = reachedCharge(player);
                 letGo();
-                tryCast(player, Spell.BOLT, charge);
+                ComboState combo = CombatAttachments.data(player).combo;
+                if (ServerConfig.newCore() && combo.active() && !combo.landed()) {
+                    onEdge = charge;
+                } else {
+                    tryCast(player, Spell.BOLT, charge);
+                }
             }
             case CONVERGENCE -> {
                 int ticks = heldTicks;
@@ -257,6 +317,7 @@ public final class ClientSorcery {
     private static void letGo() {
         held = null;
         heldTicks = 0;
+        covered = false;
     }
 
     /**
@@ -324,6 +385,10 @@ public final class ClientSorcery {
     }
 
     private static void tryCast(LocalPlayer player, Spell spell, int chargeTicks) {
+        tryCast(player, spell, chargeTicks, SorceryAction.CAST);
+    }
+
+    private static void tryCast(LocalPlayer player, Spell spell, int chargeTicks, SorceryAction how) {
         CastDecision decision = CastRules.decide(spell, chargeTicks, SorceryAttachments.state(player),
                 SorceryFacts.read(player, spell), ServerConfig.sorcery());
         if (!decision.accepted()) {
@@ -349,11 +414,15 @@ public final class ClientSorcery {
                     SorcerySounds.EDGE_LIGHT.pitch());
             case FARNESS -> throw new IllegalStateException("Farness is cast by holding its key");
         }
-        SpellGestures.cast(player, spell);
         castAccepted();
+        if (how == SorceryAction.CAST_ON_EDGE) {
+            CombatAttachments.data(player).seenCasts = castCount; // It does not cut the strike it leaves with.
+        } else {
+            SpellGestures.cast(player, spell);
+        }
         Vector3f aim = Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector();
         PacketDistributor.sendToServer(
-                new SorceryRequestPayload(SorceryAction.CAST, spell, chargeTicks, aim.x(), aim.y(), aim.z()));
+                new SorceryRequestPayload(how, spell, chargeTicks, aim.x(), aim.y(), aim.z()));
     }
 
     private static void castAccepted() {

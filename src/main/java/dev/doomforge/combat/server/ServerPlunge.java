@@ -10,6 +10,7 @@ import dev.doomforge.combat.CombatParticles;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.Plunge;
+import dev.doomforge.combat.StrikeTargets;
 import dev.doomforge.combat.core.PlungeTuning;
 import dev.doomforge.combat.core.StrikeMath;
 import dev.doomforge.config.PlungeConfig;
@@ -58,9 +59,10 @@ public final class ServerPlunge {
     public static boolean mayStart(ServerPlayer player) {
         // A press means that whatever was being charged is over.
         SorceryAttachments.charge(player).clear();
+        long now = player.level().getGameTime();
         PlungeTuning tuning = PlungeConfig.tuning();
         return ServerConfig.combat().enabled()
-                && !Plunge.busy(CombatFacts.read(player, ServerCombat.holdingSpell(player, player.level().getGameTime())))
+                && !Plunge.busy(CombatFacts.read(player, ServerCombat.holdingSpell(player, now), now))
                 && tuning.allows(player.getXRot(), Plunge.clearBelow(player, tuning.clearanceFor(true)));
     }
 
@@ -170,7 +172,7 @@ public final class ServerPlunge {
         Set<Integer> struck = CombatAttachments.data(player).plungedThrough;
         List<LivingEntity> crossed = player.serverLevel().getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().expandTowards(0, fallen, 0), e -> !e.onGround() && !struck.contains(e.getId())
-                        && StrikeExecutor.canStrike(player, e) && !StrikeExecutor.isFriend(player, e) && Blows.isRival(player, e));
+                        && StrikeTargets.canStrike(player, e) && !StrikeTargets.isFriend(player, e) && Blows.isRival(player, e));
         if (!crossed.isEmpty()) {
             crossed.forEach(e -> struck.add(e.getId()));
             PlungeTuning tuning = PlungeConfig.tuning();
@@ -237,10 +239,10 @@ public final class ServerPlunge {
 
     private static boolean reaches(ServerPlayer player, LivingEntity e, Vec3 feet, PlungeTuning tuning) {
         double distance = Math.sqrt(e.getBoundingBox().distanceToSqr(feet));
-        return tuning.reaches(distance) && StrikeExecutor.canStrike(player, e) && !StrikeExecutor.isFriend(player, e)
+        return tuning.reaches(distance) && StrikeTargets.canStrike(player, e) && !StrikeTargets.isFriend(player, e)
                 && (distance <= UNDERFOOT || Blows.isRival(player, e))
                 && (player.hasLineOfSight(e)
-                        || StrikeExecutor.clear(player, player.serverLevel(), player.getEyePosition(), e.getBoundingBox().getCenter()));
+                        || StrikeTargets.clear(player, player.getEyePosition(), e.getBoundingBox().getCenter()));
     }
 
     /** The ground jumps: pieces of it in a ring that opens, and a few sparks where the point went in. */

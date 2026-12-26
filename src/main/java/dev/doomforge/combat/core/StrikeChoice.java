@@ -79,6 +79,29 @@ public final class StrikeChoice {
         return new Strike(13, f.held && can(f, Move.CHARGED) ? Move.CHARGED : Move.CHAIN);
     }
 
+    /**
+     * What a strike is for the server, told what the client made of it. Each side counts the ticks since a movement
+     * by itself: the client is believed if it would be right a few of them earlier or later.
+     */
+    public static Move confirm(Move told, Facts f, int slack) {
+        int dash = f.sinceDash;
+        int roll = f.sinceRoll;
+        Move own = choose(f).move();
+        boolean right = own == told;
+        for (int late : new int[] {-slack, slack}) {
+            f.sinceDash = shifted(dash, late);
+            f.sinceRoll = shifted(roll, late);
+            right |= choose(f).move() == told;
+        }
+        f.sinceDash = dash;
+        f.sinceRoll = roll;
+        return right ? told : own;
+    }
+
+    private static int shifted(int since, int ticks) {
+        return since == StrikeWindow.NEVER ? since : Math.max(0, since + ticks);
+    }
+
     private static boolean can(Facts f, Move move) {
         return f.moves.contains(move) && (move != Move.CRITICAL || f.paysCritical);
     }

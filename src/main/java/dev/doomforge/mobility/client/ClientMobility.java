@@ -1,12 +1,19 @@
 package dev.doomforge.mobility.client;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.anim.client.AnimClock;
+import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.client.ClientPlunge;
+import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.core.CutMatrix.Action;
+import dev.doomforge.combat.core.Footwork;
+import dev.doomforge.combat.core.Move;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.PlungeConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.FactsReader;
 import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.mobility.RollSounds;
 import dev.doomforge.mobility.WallFinder;
 import dev.doomforge.mobility.core.AirControl;
 import dev.doomforge.mobility.core.DashJump;
@@ -16,6 +23,7 @@ import dev.doomforge.mobility.core.Decision;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.Flag;
 import dev.doomforge.mobility.core.GroundMotion;
+import dev.doomforge.mobility.core.JumpGrace;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.MobilityRules;
 import dev.doomforge.mobility.core.MobilityState;
@@ -29,6 +37,7 @@ import dev.doomforge.mobility.core.WallJump;
 import dev.doomforge.mobility.net.MobilityRejectedPayload;
 import dev.doomforge.mobility.net.MobilityRequestPayload;
 import dev.doomforge.stamina.Stamina;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
@@ -64,6 +73,9 @@ public final class ClientMobility {
     /** A jump pressed up to this many ticks early still comes out: as long as a dash lasts. */
     private static final PressBuffer JUMP = new PressBuffer(6);
     private static final PressBuffer DASH_PRESS = new PressBuffer(4);
+    private static final PressBuffer NEW_CORE_DASH_PRESS = new PressBuffer(6);
+    /** With the new core: a jump pressed just before the ground, or as a roll begins, comes out on its own. */
+    private static final PressBuffer HOP = new PressBuffer(4);
     private static final ClientGlide GLIDE = new ClientGlide();
     /** The wall just jumped off, and for how long keys that go back into it do nothing. */
     private static Wall leftWall;
@@ -84,6 +96,10 @@ public final class ClientMobility {
         dashWasDown = false;
         JUMP.clear();
         DASH_PRESS.clear();
+        NEW_CORE_DASH_PRESS.clear();
+        HOP.clear();
+        ClientRoll.reset();
+        ClientLunge.reset();
         GLIDE.reset();
         leavingWall = 0;
     }
@@ -110,6 +126,23 @@ public final class ClientMobility {
         float yaw = player.getYRot();
         if (leavingWall > 0) {
             leavingWall--;
+        }
+
+        boolean newCore = ServerConfig.newCore();
+        PressBuffer dashPress = newCore ? NEW_CORE_DASH_PRESS : DASH_PRESS;
+        if (!newCore) {
+            ClientRoll.ignore();
+        } else {
+            if (ClientRoll.asked(player, input)) {
+                dashPress.clear();
+            }
+            if (risingEdge) {
+                ClientRoll.forget();
+                dashPress.clear();
+            }
+            if (forgiven(player, input, risingEdge)) {
+                risingEdge = false;
+            }
         }
 
         // A press on the ground is Minecraft's own jump, and in water or on a ladder it swims or climbs.
@@ -141,8 +174,14 @@ public final class ClientMobility {
         }
         boolean dashEdge = dashClicked && !dashWasDown;
         dashWasDown = dashDown;
-        DASH_PRESS.tick(dashEdge);
-        if (DASH_PRESS.waiting()) {
+        dashPress.tick(dashEdge);
+        if (dashEdge) {
+            ClientRoll.forget();
+        }
+        if (newCore) {
+            ClientRoll.tryStart(player, input, facts);
+        }
+        if (dashPress.waiting()) {
             Dir dir = DashMath.direction(yaw, input.forwardImpulse, input.leftImpulse);
             Decision decision = decide(player, MobilityMove.DASH, facts);
             if (decision.accepted()) {
@@ -152,13 +191,14 @@ public final class ClientMobility {
             }
             // Only worth waiting for if time is all that is missing.
             if (decision.reason() != RejectReason.TOO_SOON && decision.reason() != RejectReason.LOCKED) {
-                DASH_PRESS.clear();
+                dashPress.clear();
             }
         }
 
         // 2. Sustained push. Whatever locks the movement cuts the dash.
         if (facts.has(Flag.MOVEMENT_LOCKED)) {
             DASH.stop();
+            ClientLunge.stop();
         }
         Vec3 v = player.getDeltaMovement();
         switch (DASH.step()) {
@@ -167,7 +207,13 @@ public final class ClientMobility {
                 // An air dash flies flat. A ground dash keeps gravity, so the player can jump
                 // during it and falls off ledges.
                 double y = dashFromGround ? v.y : 0;
-                player.setDeltaMovement(d.x() * tuning.dashSpeed(), y, d.z() * tuning.dashSpeed());
+                double speed = tuning.dashSpeed();
+                ComboState combo = CombatAttachments.data(player).combo;
+                if (newCore && (combo.buffered() || combo.active() && combo.move() == Move.DASH)) {
+                    ClientRoll.holdStill(input); // The key would carry the player past where the push stops.
+                    speed = ClientLunge.shortOf(player, d, speed);
+                }
+                player.setDeltaMovement(d.x() * speed, y, d.z() * speed);
             }
             case EXIT -> {
                 double kept = MobilityAttachments.state(player).momentum() ? tuning.moves().dashJumpFactor() : 1;
@@ -177,17 +223,73 @@ public final class ClientMobility {
             case IDLE -> {
             }
         }
+        ClientRoll.step(player, input, facts, tuning.dashExitSpeed());
+        ClientLunge.step(player, input, tuning.dashExitSpeed());
 
         // 3. The wings, once nothing else wants the key.
-        GLIDE.tick(player, FactsReader.read(player), risingEdge, down, DASH.active());
+        GLIDE.tick(player, FactsReader.read(player), risingEdge, down, pushed());
 
         // 4. Ground and air movement: see onMovementInputLate.
+    }
+
+    /** Some push of ours moves the player, and not the keys. */
+    private static boolean pushed() {
+        return DASH.active() || ClientRoll.active() || ClientLunge.active();
+    }
+
+    /**
+     * With the new core, whether a press in the air is still Minecraft's own jump: just off an edge it comes out now,
+     * and just over the ground, on landing. A roll holds a jump back in the same way.
+     */
+    private static boolean forgiven(LocalPlayer player, Input input, boolean pressed) {
+        Footwork feet = CombatAttachments.data(player).feet;
+        boolean held = feet.holds(Action.JUMP, AnimClock.ticks());
+        boolean grounded = FactsReader.groundedForTick(player);
+        double falls = JumpGrace.fallAhead(player.getDeltaMovement().y);
+        boolean landing = !grounded && falls > 0 && !player.getAbilities().flying
+                && !player.level().noCollision(player, player.getBoundingBox().expandTowards(0, -falls, 0));
+        HOP.tick(pressed && (landing || held));
+        if (held) {
+            input.jumping = false;
+            return pressed;
+        }
+        if (grounded) {
+            if (HOP.waiting()) {
+                HOP.clear();
+                input.jumping = true;
+            }
+            return false;
+        }
+        if (pressed && !player.getAbilities().flying && JumpGrace.offTheEdge(
+                MobilityAttachments.state(player).airTicks(), player.getDeltaMovement().y, feet.jumping())) {
+            HOP.clear();
+            player.jumpFromGround();
+            return true;
+        }
+        return pressed && landing;
+    }
+
+    /**
+     * With the new core, the strike of a dash carries the player on instead of what was left of its push. Called once
+     * the player has moved in this tick: if that was the dash, it already was the first of {@code speeds}.
+     */
+    public static void lunge(LocalPlayer player, List<Double> speeds) {
+        if (speeds.isEmpty()) {
+            return;
+        }
+        ClientLunge.start(player, DASH.active() ? speeds.subList(1, speeds.size()) : speeds, DASH.active() && !dashFromGround);
+        DASH.reset();
+    }
+
+    public static void stopLunge() {
+        ClientLunge.stop();
     }
 
     /** A plunge: nothing the keys ask for happens until the ground. */
     private static void fallStraight(LocalPlayer player) {
         JUMP.clear();
         DASH_PRESS.clear();
+        NEW_CORE_DASH_PRESS.clear();
         while (MobilityKeys.DASH.consumeClick()) {
             // Not kept for later.
         }
@@ -211,6 +313,7 @@ public final class ClientMobility {
         if (!(event.getEntity() instanceof LocalPlayer player) || player != Minecraft.getInstance().player) {
             return;
         }
+        CombatAttachments.data(player).feet.jumped();
         MobilityTuning tuning = ServerConfig.tuning();
         double factor = tuning.moves().dashJumpFactor();
         if (!MobilityAttachments.state(player).jumped(player.level().getGameTime(), tuning, 0) || factor <= 1) {
@@ -270,7 +373,7 @@ public final class ClientMobility {
                 return;
             }
             float friction = FactsReader.groundFriction(player);
-            if (!GroundMotion.allowed(facts, DASH.active(), player.hurtTime > 0, FactsReader.stuckInBlock(player),
+            if (!GroundMotion.allowed(facts, pushed(), player.hurtTime > 0, FactsReader.stuckInBlock(player),
                     player.shouldDiscardFriction(), friction, FactsReader.groundSpeedFactor(player))) {
                 return;
             }
@@ -293,7 +396,7 @@ public final class ClientMobility {
         }
         boolean hasInput = strafe * strafe + up * up + forward * forward >= 1.0E-7F;
         // Knockback is left alone in the air too, so a hit still pushes.
-        if (player.hurtTime > 0 || !AirControl.allowed(facts, DASH.active(), hasInput)) {
+        if (player.hurtTime > 0 || !AirControl.allowed(facts, pushed(), hasInput)) {
             return;
         }
         Dir groundAccel = GroundMotion.inputVector(strafe, up, forward,
@@ -321,7 +424,11 @@ public final class ClientMobility {
                 payload.wallJumpsUsed());
         // A refused dash stops. The merge only applies within the same flight, and a jump during
         // a ground dash starts a new flight, so a running ground dash stops regardless (D-033).
-        if (payload.move() == MobilityMove.DASH && (applied || dashFromGround)) {
+        if (payload.move() == MobilityMove.ROLL) {
+            CombatAttachments.data(player).feet.refused();
+            MobilityGestures.rollRefused(player);
+        } else if (payload.move() == MobilityMove.DASH && (applied || dashFromGround)) {
+            CombatAttachments.data(player).feet.refused();
             DASH.stop();
             MobilityGestures.dashRefused(player);
         } else if (payload.move() == MobilityMove.GLIDE) {
@@ -350,7 +457,16 @@ public final class ClientMobility {
         MobilityTuning tuning = ServerConfig.tuning();
         MobilityState state = MobilityAttachments.state(player);
         // The server takes it off too; this only keeps the bar from lagging behind the key.
-        Stamina.state(player).spend(decision.staminaCost(), Stamina.tuning(player));
+        if (move == MobilityMove.ROLL) {
+            Stamina.state(player).spendLightly(decision.staminaCost(), 0, Stamina.tuning(player));
+        } else {
+            Stamina.state(player).spend(decision.staminaCost(), Stamina.tuning(player));
+        }
+        if (ServerConfig.newCore()) {
+            CombatAttachments.data(player).moved(move, AnimClock.ticks(), tuning.dashTicks(), 0);
+            ClientRoll.halt();
+            ClientLunge.reset();
+        }
         Vec3 v = player.getDeltaMovement();
         switch (move) {
             case DOUBLE_JUMP -> {
@@ -374,6 +490,11 @@ public final class ClientMobility {
                 player.playSound(type.getHitSound(), 0.7F * type.getVolume(), 0.8F * type.getPitch());
                 player.playSound(SoundEvents.PHANTOM_FLAP, 0.3F, 1.8F);
                 MobilityGestures.wallJump(player, leftWall.normal());
+            }
+            case ROLL -> {
+                DASH.reset(); // Its push is over; only the braking was left.
+                RollSounds.play(player);
+                MobilityGestures.roll(player, dir);
             }
             case GLIDE -> player.playSound(SoundEvents.PHANTOM_FLAP, 0.5F, 0.7F);
             case PLUNGE -> {

@@ -2,8 +2,11 @@ package dev.doomforge.rival;
 
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatSounds;
+import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.core.Toll;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.config.RivalConfig;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.MakesBlows;
 import dev.doomforge.foe.ReactsToBlows;
 import dev.doomforge.foe.Stagger;
@@ -743,7 +746,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     @Override
     public BlowResult onBlow(ServerPlayer attacker, BlowKind kind, WeaponKind weapon, int hit) {
         Vec3 from = attacker.position();
-        Answer answer = decide(kind, weapon, hit, eyes.inFront(from), age(attacker, kind), attacker);
+        Answer answer = decide(new Hit(kind, weapon, hit, eyes.inFront(from), age(attacker, kind), toll(attacker, kind)), attacker);
         if (kind == BlowKind.CRITICAL) {
             eyes.struckByCritical(attacker);
         }
@@ -755,13 +758,20 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
 
     /** Ticks since the player began this blow. */
     private int age(ServerPlayer attacker, BlowKind kind) {
-        if (kind != BlowKind.COMBO && kind != BlowKind.CRITICAL) {
+        if (!kind.ofCombo() && kind != BlowKind.CRITICAL) {
             return 0;
         }
         return (int) Math.clamp(level().getGameTime() - CombatAttachments.data(attacker).combo.hitStart(), 0, 100);
     }
 
-    private Answer decide(BlowKind kind, WeaponKind weapon, int hit, boolean front, int age, @Nullable Entity by) {
+    /** What the strike that makes this blow takes from a posture; it only says so itself with the new core. */
+    @Nullable
+    private static Toll toll(ServerPlayer attacker, BlowKind kind) {
+        ComboState combo = CombatAttachments.data(attacker).combo;
+        return ServerConfig.newCore() && kind == BlowKind.of(combo.move()) && combo.spec() != null ? Toll.of(combo, false) : null;
+    }
+
+    private Answer decide(Hit hit, @Nullable Entity by) {
         long now = level().getGameTime();
         if (!isAlive() || moods.mood() == Mood.IDLE || moods.mood() == Mood.RETURNING) {
             return Answer.LANDS;
@@ -772,7 +782,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             bar.addPlayer(player);
         }
         boolean stood = mind().posture() > 0;
-        Answer answer = mind().answer(new Hit(kind, weapon, hit, front, age), now);
+        Answer answer = mind().answer(hit, now);
         if (answer.stagger() > 0) {
             feet.stopDodging();
             Stagger.apply(this, answer.stagger());
@@ -783,7 +793,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             RivalSounds.broken(this);
         }
         if (answer.result() != BlowResult.LANDS) {
-            onStopped(kind, answer, by);
+            onStopped(hit.kind(), answer, by);
         }
         return answer;
     }
@@ -835,7 +845,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             Entity thing = source.getDirectEntity();
             boolean thrown = thing instanceof Projectile;
             Vec3 from = thing != null ? thing.position() : by.position();
-            Answer answer = decide(thrown ? BlowKind.BOLT : BlowKind.COMBO, WeaponKind.NORMAL, 0, eyes.inFront(from), 0, by);
+            Answer answer = decide(new Hit(thrown ? BlowKind.BOLT : BlowKind.COMBO, WeaponKind.NORMAL, 0, eyes.inFront(from), 0), by);
             if (answer.dodges()) {
                 return false;
             }

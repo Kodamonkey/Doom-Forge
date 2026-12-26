@@ -20,6 +20,8 @@ public final class MobilityState {
     private long dashStart;
     private int dashIFrames;
     private boolean dashFromGround;
+    private boolean hasRoll;
+    private long rollStart;
     private boolean momentum;
     private boolean plunging;
     private double plungeTop;
@@ -41,7 +43,7 @@ public final class MobilityState {
             case DOUBLE_JUMP -> airJumpsUsed;
             case DASH -> airDashesUsed;
             case WALL_JUMP -> wallJumpsUsed;
-            case GLIDE, PLUNGE -> 0;
+            case GLIDE, PLUNGE, ROLL -> 0;
         };
     }
 
@@ -133,6 +135,10 @@ public final class MobilityState {
                 return; // Wings hold nothing else back.
             }
             case PLUNGE -> momentum = false;
+            case ROLL -> {
+                hasRoll = true;
+                rollStart = gameTime;
+            }
         }
         lastMove = move;
         lastMoveTime = gameTime;
@@ -188,6 +194,11 @@ public final class MobilityState {
     public boolean groundDashTooSoon(long gameTime, MobilityTuning tuning, int slack) {
         if (!hasDash) return false;
         return gameTime - dashStart < Math.max(0, tuning.groundDashCooldownTicks() - slack);
+    }
+
+    /** The same for a roll, which waits for the one before it whatever came in between. */
+    public boolean rollTooSoon(long gameTime, int slack) {
+        return hasRoll && gameTime - rollStart < Math.max(0, Roll.WAIT_TICKS - slack);
     }
 
     public boolean invulnerableAt(long gameTime) {

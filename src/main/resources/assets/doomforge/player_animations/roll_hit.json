@@ -6,7 +6,7 @@
   "parts": {
     "root": {"keyframes": [
       {"tick": 0, "rot": [4, 22, 0], "offset": [0, 4.6, 1]},
-      {"tick": 1.6, "rot": [6, 30, 0], "offset": [0, 4.6, 0.4], "ease": "ease_out"},
+      {"tick": 1.6, "rot": [6, 30, 0], "offset": [0, 3.7, 0.4], "ease": "ease_out"},
       {"tick": 3, "rot": [12, -20, 0], "offset": [0, 5, -3.4], "ease": "ease_in"},
       {"tick": 4.4, "rot": [14, -26, 0], "offset": [0, 4.6, -3.8], "ease": "ease_out"},
       {"tick": 6, "rot": [8, -18, 0], "offset": [0, 3.2, -2.4], "ease": "ease_in_out"},
@@ -123,7 +123,8 @@
       {"tick": 0.5, "rot": [89.2, 0, 0]},
       {"tick": 1, "rot": [85.6, 0, 0]},
       {"tick": 1.5, "rot": [83.4, 0, 0]},
-      {"tick": 2, "rot": [79.8, 0, 0]},
+      {"tick": 2, "rot": [108, 0, 0]},
+      {"tick": 2.25, "rot": [95.4, 0, 0]},
       {"tick": 2.5, "rot": [63, 0, 0]},
       {"tick": 3, "rot": [44.4, 0, 0]},
       {"tick": 3.5, "rot": [38.1, 0, 0]},

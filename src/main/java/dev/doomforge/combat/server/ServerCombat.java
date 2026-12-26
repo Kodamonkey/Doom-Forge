@@ -12,7 +12,11 @@ import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.ComboTuning;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.HitSpec;
+import dev.doomforge.combat.core.Move;
+import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.PressResult;
+import dev.doomforge.combat.core.StrikeChoice;
+import dev.doomforge.combat.core.StrikeOrder;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.combat.net.CriticalPayload;
@@ -23,6 +27,7 @@ import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
+import dev.doomforge.sorcery.SpellClips;
 import dev.doomforge.sorcery.core.SorceryTuning;
 import dev.doomforge.sorcery.core.Spell;
 import dev.doomforge.stamina.Stamina;
@@ -43,14 +48,29 @@ public final class ServerCombat {
         long now = player.level().getGameTime();
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
+        if (payload.order() == null || press(player, data, payload, now) == PressResult.IGNORED) {
+            reject(player, payload.seq());
+        }
+    }
+
+    private static PressResult press(ServerPlayer player, CombatData data, ComboPressPayload payload, long now) {
+        ComboTuning tuning = CombatWeapons.tuning(player);
+        if (ServerConfig.newCore()) {
+            MoveTable table = CombatWeapons.moves(player);
+            StrikeOrder told = payload.order();
+            StrikeOrder order = new StrikeOrder(confirm(data, table, told.move(), tuning, now), told.place(), told.timed());
+            return data.combo.press(now, payload.seq(), order, CombatFacts.read(player, holdingSpell(player, now), now), table,
+                    tuning, true);
+        }
         // The client never sends a press while it charges, and tells nobody when it cancels a charge:
         // a press means that the charge is over.
         SorceryAttachments.charge(player).clear();
-        PressResult result = data.combo.press(now, payload.seq(), payload.startOver(),
-                CombatFacts.read(player, holdingSpell(player, now)), CombatWeapons.tuning(player), true);
-        if (result == PressResult.IGNORED) {
-            reject(player, payload.seq());
-        }
+        return data.combo.press(now, payload.seq(), payload.startOver(),
+                CombatFacts.read(player, holdingSpell(player, now), now), tuning, true);
+    }
+
+    private static Move confirm(CombatData data, MoveTable table, Move told, ComboTuning tuning, long now) {
+        return StrikeChoice.confirm(told, data.strikeFacts(table, now), tuning.serverSlackTicks());
     }
 
     /** Network entry point: the attack button was still down when a hit ended, with the streak full. */
@@ -66,7 +86,11 @@ public final class ServerCombat {
         }
         // This press came earlier and may have started already.
         data.combo.cancelSeq(payload.instead());
-        data.combo.requestCritical(critical.hit(), payload.seq());
+        if (ServerConfig.newCore()) {
+            data.combo.awaitCritical(CombatWeapons.moves(player).spec(Move.CRITICAL, 0), payload.seq());
+        } else {
+            data.combo.requestCritical(critical.hit(), payload.seq());
+        }
     }
 
     /**
@@ -106,8 +130,14 @@ public final class ServerCombat {
         ComboTuning tuning = CombatWeapons.tuning(player);
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
+        if (ServerConfig.newCore()) {
+            data.keepPlace(now);
+            if (data.combo.buffered()) {
+                data.combo.choose(confirm(data, CombatWeapons.moves(player), data.combo.order().move(), tuning, now));
+            }
+        }
         List<ComboEvent> events =
-                data.combo.tick(now, CombatFacts.read(player, holdingSpell(player, now)), tuning, true);
+                data.combo.tick(now, CombatFacts.read(player, holdingSpell(player, now), now), tuning, true);
         for (ComboEvent e : events) {
             switch (e.type()) {
                 case STARTED -> {
@@ -123,20 +153,24 @@ public final class ServerCombat {
                         data.combo.cancelSeq(e.seq());
                         break;
                     }
+                    data.feet.struck(e.move());
                     // Attacking gives up what is left of the dash's i-frames (design 7.3).
                     MobilityAttachments.state(player).endIFrames(now);
                     // Everyone watching this player, but not the player, whose client already plays it.
                     HitSpec spec = data.combo.hit();
-                    AnimNetwork.show(player, CombatClips.hit(e.hit()), spec.impactTick(), spec.durationTicks());
+                    AnimNetwork.show(player, CombatClips.of(e.move(), e.hit()), spec.impactTick(), spec.durationTicks());
                 }
                 case IMPACT -> {
                     if (!ServerConfig.newCore()) {
                         slash(player, e.hit(), data);
                     }
-                    land(player, data, e.hit(), tuning, now);
+                    if (!land(player, data, tuning, now).turnedBack()) {
+                        Trophies.swung(player, e.move().likeHit(e.hit()));
+                    }
                 }
+                case ACTIVE -> land(player, data, tuning, now);
                 case CANCELLED -> {
-                    AnimNetwork.stop(player, CombatClips.hit(e.hit()));
+                    AnimNetwork.stop(player, CombatClips.of(e.move(), e.hit()));
                     // Usually the client cut it too, and ignores this; a stun may only be known here.
                     reject(player, e.seq());
                 }
@@ -147,11 +181,15 @@ public final class ServerCombat {
                     }
                 }
                 case ENDED -> {
+                    if (ServerConfig.newCore() && SorceryAttachments.charge(player).spell() == Spell.BOLT) {
+                        // Still in the hand: the hit only covered its gesture.
+                        AnimNetwork.show(player, SpellClips.charge(Spell.BOLT), SpellClips.offHand(player));
+                    }
                 }
             }
         }
         if (CombatSounds.whistles(data.combo, now)) {
-            slash(player, data.combo.hitIndex(), data);
+            slash(player, data.combo.move().likeHit(data.combo.hitIndex()), data);
         }
         data.streak.tick(now, ServerGuard.critical(player));
         showStreak(player);
@@ -169,16 +207,14 @@ public final class ServerCombat {
         return true;
     }
 
-    private static void land(ServerPlayer player, CombatData data, int hit, ComboTuning tuning, long now) {
+    private static StrikeExecutor.Landed land(ServerPlayer player, CombatData data, ComboTuning tuning, long now) {
         CriticalTuning critical = ServerGuard.critical(player);
-        StrikeExecutor.Landed landed = StrikeExecutor.strike(player, hit, data.combo.hit(), tuning, critical);
+        boolean finisher = data.combo.hitIndex() == ComboState.CRITICAL;
+        StrikeExecutor.Landed landed = StrikeExecutor.strike(player, data.combo, tuning, critical);
         if (landed.hurt()) {
             Trophies.connected(player);
         }
-        if (!landed.turnedBack()) {
-            Trophies.swung(player, hit);
-        }
-        if (hit == ComboState.CRITICAL) {
+        if (finisher) {
             if (landed.hurt() && Abilities.has(player, Ability.DEEP_FINISH)) {
                 Stamina.restore(player, critical.deepStamina());
             }
@@ -186,6 +222,7 @@ public final class ServerCombat {
             data.streak.connect(now, critical);
             showStreak(player);
         }
+        return landed;
     }
 
     /** The player does not get it: their client already played it. */
@@ -195,6 +232,11 @@ public final class ServerCombat {
     }
 
     private static void applyCuts(ServerPlayer player, CombatData data) {
+        if (ServerConfig.newCore()) {
+            data.applyCuts(player.level().getGameTime(), SorceryAttachments.state(player).castCount(),
+                    CombatWeapons.kind(player.getMainHandItem()), CombatWeapons.moves(player).spellGrace());
+            return;
+        }
         data.applyCuts(MobilityAttachments.state(player).lastDashStart(),
                 SorceryAttachments.state(player).castCount(), SorceryAttachments.charge(player).count(),
                 CombatWeapons.kind(player.getMainHandItem()));
@@ -206,7 +248,7 @@ public final class ServerCombat {
             return true;
         }
         SorceryAttachments.ChargeMark mark = SorceryAttachments.charge(player);
-        if (mark.spell() == null) {
+        if (mark.spell() == null || ServerConfig.newCore() && mark.spell() == Spell.BOLT) {
             return false;
         }
         SorceryTuning tuning = ServerConfig.sorcery();

@@ -40,6 +40,16 @@ public final class MobilityGestures {
                 MobilityClips.dashDuration(push));
     }
 
+    static void roll(LocalPlayer player, Dir dir) {
+        PlayerAnimations.play(player.getId(), MobilityClips.roll(Heading.of(player.getYRot(), dir)), false);
+    }
+
+    static void rollRefused(LocalPlayer player) {
+        for (Heading heading : Heading.values()) {
+            PlayerAnimations.stop(player.getId(), MobilityClips.roll(heading));
+        }
+    }
+
     static void doubleJump(LocalPlayer player) {
         PlayerAnimations.play(player.getId(), MobilityClips.DOUBLE_JUMP, false);
     }

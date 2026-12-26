@@ -2,7 +2,9 @@ package dev.doomforge.combat;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.combat.core.ComboTuning;
+import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.WeaponKind;
+import dev.doomforge.config.GuardConfig;
 import dev.doomforge.config.ServerConfig;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -48,5 +50,11 @@ public final class CombatWeapons {
     /** The combo as this player's weapon plays it. The only way to read it for a hit, on both sides. */
     public static ComboTuning tuning(Player player) {
         return ServerConfig.combat(kind(player.getMainHandItem()));
+    }
+
+    /** With the new core, the strikes of this player's weapon. */
+    public static MoveTable moves(Player player) {
+        WeaponKind kind = kind(player.getMainHandItem());
+        return MoveTable.of(kind, ServerConfig.combat(kind), GuardConfig.critical(kind).hit());
     }
 }

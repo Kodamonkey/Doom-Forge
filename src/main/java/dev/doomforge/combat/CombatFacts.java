@@ -1,6 +1,8 @@
 package dev.doomforge.combat;
 
 import dev.doomforge.combat.core.ComboFlag;
+import dev.doomforge.combat.core.CutMatrix.Action;
+import dev.doomforge.combat.core.Footwork;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.mobility.MobilityAttachments;
@@ -13,8 +15,25 @@ public final class CombatFacts {
     private CombatFacts() {
     }
 
-    /** {@code holdingSpell} comes from outside because each side tracks the charges its own way. */
-    public static Set<ComboFlag> read(Player player, boolean holdingSpell) {
+    /** For the attack. {@code holdingSpell} comes from outside because each side tracks the charges its own way. */
+    public static Set<ComboFlag> read(Player player, boolean holdingSpell, long now) {
+        return read(player, holdingSpell, ServerConfig.newCore() ? feet(player).holds(Action.STRIKE, now) : dashes(player));
+    }
+
+    /** For the raised guard, which the feet let go of sooner or later than the attack with the new core. */
+    public static Set<ComboFlag> readForGuard(Player player, boolean holdingSpell, long now) {
+        return read(player, holdingSpell, ServerConfig.newCore() ? feet(player).holdsStance(now) : dashes(player));
+    }
+
+    private static Footwork feet(Player player) {
+        return CombatAttachments.data(player).feet;
+    }
+
+    private static boolean dashes(Player player) {
+        return MobilityAttachments.state(player).dashPushActive(player.level().getGameTime(), ServerConfig.tuning());
+    }
+
+    private static Set<ComboFlag> read(Player player, boolean holdingSpell, boolean dashing) {
         Set<ComboFlag> flags = EnumSet.noneOf(ComboFlag.class);
         if (!CombatWeapons.isComboWeapon(player.getMainHandItem())) {
             flags.add(ComboFlag.NO_WEAPON);
@@ -32,7 +51,7 @@ public final class CombatFacts {
         if (!player.level().isClientSide() && Stagger.active(player) || MobilityAttachments.state(player).plunging()) {
             flags.add(ComboFlag.LOCKED);
         }
-        if (MobilityAttachments.state(player).dashPushActive(player.level().getGameTime(), ServerConfig.tuning())) {
+        if (dashing) {
             flags.add(ComboFlag.DASHING);
         }
         return flags;
