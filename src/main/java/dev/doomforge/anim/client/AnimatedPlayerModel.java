@@ -11,6 +11,7 @@ import dev.doomforge.anim.core.Motion;
 import dev.doomforge.anim.core.Part;
 import dev.doomforge.anim.core.PartPose;
 import dev.doomforge.anim.core.Rot;
+import dev.doomforge.wawi.core.BladeReach;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import net.minecraft.client.model.HumanoidModel;
@@ -24,6 +25,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * Minecraft's player model with elbows and knees, that walks as {@link Gait} says and plays that player's clip. The parts of
@@ -46,6 +48,9 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
     private final Limb rightPantsLimb;
     private final Limb leftPantsLimb;
     private final List<ModelPart> solidParts;
+    /** How the clip turns what each hand holds, in radians. */
+    private final Vector3f rightGrip = new Vector3f();
+    private final Vector3f leftGrip = new Vector3f();
 
     /** The torso as Minecraft leaves it, before anything here moves it. */
     private Joint plainTorso = new Joint(0, 0, 0, Rot.ofDegrees(0, 0, 0));
@@ -73,6 +78,8 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
         leftArmLimb.bend(0, 0, 0);
         rightLegLimb.bend(0, 0, 0);
         leftLegLimb.bend(0, 0, 0);
+        rightGrip.zero();
+        leftGrip.zero();
         plainTorso = joint(body);
         boolean bareArm = ageInTicks == 0 && limbSwing == 0 && limbSwingAmount == 0 && netHeadYaw == 0 && headPitch == 0;
         if (!bareArm) { // else Minecraft is drawing the arm in first person
@@ -187,6 +194,8 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
         bend(leftArmLimb, pose.of(Part.LEFT_FOREARM));
         bend(rightLegLimb, pose.of(Part.RIGHT_SHIN));
         bend(leftLegLimb, pose.of(Part.LEFT_SHIN));
+        grip(rightGrip, pose.of(Part.RIGHT_ITEM));
+        grip(leftGrip, pose.of(Part.LEFT_ITEM));
 
         Sample lean = pose.of(Part.BODY);
         if (lean != null) {
@@ -243,12 +252,19 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
         }
     }
 
-    /** What is held hangs from the forearm. */
+    /** What is held hangs from the forearm and turns in the fist. */
     @Override
     public void translateToHand(HumanoidArm side, PoseStack poses) {
         super.translateToHand(side, poses);
         ModelPart forearm = (side == HumanoidArm.RIGHT ? rightArmLimb : leftArmLimb).lower;
         forearm.translateAndRotate(poses);
+        Vector3f grip = side == HumanoidArm.RIGHT ? rightGrip : leftGrip;
+        if (grip.lengthSquared() > 0) {
+            float fist = (float) BladeReach.FIST / 16.0F;
+            poses.translate(0, fist, 0);
+            poses.mulPose(new Quaternionf().rotationZYX(grip.z, grip.y, grip.x));
+            poses.translate(0, -fist, 0);
+        }
         poses.translate(-forearm.x / 16.0F, -forearm.y / 16.0F, -forearm.z / 16.0F);
     }
 
@@ -333,6 +349,12 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
         float w = s.weight() * Mth.DEG_TO_RAD;
         limb.bend(lower.xRot * keep + s.pose().rotX() * w, lower.yRot * keep + s.pose().rotY() * w,
                 lower.zRot * keep + s.pose().rotZ() * w);
+    }
+
+    private static void grip(Vector3f grip, Sample s) {
+        if (s != null) {
+            grip.set(s.pose().rotX(), s.pose().rotY(), s.pose().rotZ()).mul(s.weight() * Mth.DEG_TO_RAD);
+        }
     }
 
     private static Rot rot(Sample s) {

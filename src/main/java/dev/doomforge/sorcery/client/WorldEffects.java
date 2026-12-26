@@ -174,7 +174,7 @@ public final class WorldEffects {
     }
 
     /** Turns the pose so that its Z axis points along {@code way}. */
-    static void face(PoseStack poses, Vec3 way) {
+    public static void face(PoseStack poses, Vec3 way) {
         poses.mulPose(Axis.YP.rotation((float) Mth.atan2(way.x, way.z)));
         poses.mulPose(Axis.XP.rotation((float) -Mth.atan2(way.y, way.horizontalDistance())));
     }

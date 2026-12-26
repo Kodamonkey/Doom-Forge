@@ -31,6 +31,8 @@ public final class EnergyShapes {
     private static final int HALO_PIECES = 24;
     private static final int TAIL_PIECES = 8;
     private static final int CRESCENT_PIECES = 20;
+    /** Where the bright line of a ribbon is, from its inner edge to the outer one. */
+    private static final float RIBBON_LINE = 0.8F;
     /** Pieces of a lightning arc: a power of two, because it is bent by halves. */
     private static final int ARC_PIECES = 16;
 
@@ -309,6 +311,33 @@ public final class EnergyShapes {
             vertex(out, new Vector3f(from).fma(way, side), rgb, 0);
             vertex(out, new Vector3f(to).fma(way, side), rgb, 0);
             vertex(out, to, rgb, strength);
+        }
+    }
+
+    /**
+     * The surface that a line leaves as it moves, brightest a little inside its outer edge and gone at both.
+     *
+     * @param inner    one end of the line at each moment, already where it is seen from the camera
+     * @param outer    the other end
+     * @param strength how strong it is at each moment
+     */
+    public static void ribbon(MultiBufferSource buffers, RenderType type, int rgb, Vector3f[] inner, Vector3f[] outer,
+            float[] strength) {
+        VertexConsumer out = buffers.getBuffer(type);
+        for (int i = 0; i + 1 < inner.length; i++) {
+            if (strength[i] <= 0 && strength[i + 1] <= 0) {
+                continue;
+            }
+            Vector3f from = new Vector3f(inner[i]).lerp(outer[i], RIBBON_LINE);
+            Vector3f to = new Vector3f(inner[i + 1]).lerp(outer[i + 1], RIBBON_LINE);
+            vertex(out, from, rgb, strength[i]);
+            vertex(out, inner[i], rgb, 0);
+            vertex(out, inner[i + 1], rgb, 0);
+            vertex(out, to, rgb, strength[i + 1]);
+            vertex(out, from, rgb, strength[i]);
+            vertex(out, outer[i], rgb, 0);
+            vertex(out, outer[i + 1], rgb, 0);
+            vertex(out, to, rgb, strength[i + 1]);
         }
     }
 

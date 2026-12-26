@@ -239,6 +239,7 @@ final class Playtest {
         all.addAll(new ArenaMoveScenes(this).all());
         all.addAll(new ArenaDefenceScenes(this).all());
         all.addAll(new ArenaRoomScenes(this).all());
+        all.addAll(new WawiBodyScenes(this).all());
         String seed = System.getProperty("doomforge.playtest.terrain", "");
         terrain = !seed.isBlank();
         for (Scene s : all) {
