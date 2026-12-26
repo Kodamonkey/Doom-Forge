@@ -7,6 +7,7 @@ import dev.doomforge.combat.core.wawi.CounterStep;
 import dev.doomforge.combat.core.wawi.Form;
 import dev.doomforge.combat.core.wawi.FormChoice;
 import dev.doomforge.combat.core.wawi.FormRules;
+import dev.doomforge.combat.core.wawi.FormRun;
 import dev.doomforge.combat.core.wawi.FormSpec;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.LowBody;
@@ -17,6 +18,7 @@ import dev.doomforge.wawi.WawiClips;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.DoubleStream;
 import javax.annotation.Nullable;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -49,6 +51,11 @@ public final class Forms {
         return FormRules.stops(flags, ServerConfig.combatEnabled());
     }
 
+    /** {@link FormRules#landsFirst}. */
+    public static boolean landsFirst(FormRun form, Set<ComboFlag> flags, long now) {
+        return FormRules.landsFirst(form, flags, ServerConfig.combatEnabled(), now);
+    }
+
     /** Empty for whoever has learnt none, and then nothing here is ever asked again. */
     public static Set<Form> known(Player player) {
         return Form.known(ability -> Abilities.has(player, ability));
@@ -58,26 +65,40 @@ public final class Forms {
      * A photo of the player for {@link FormChoice}.
      *
      * @param covered the guard button is down and nothing keeps the guard from answering
-     * @param slack   blocks more that an enemy may be away and still be seen
+     * @param foeAt   {@link #firstAt} for whoever plays, {@link #nearestAt} for whoever judges it
      */
     public static FormChoice.Facts facts(Player player, CombatData data, Set<Form> known, boolean covered, boolean streakFull,
-            float stamina, double slack, Predicate<LivingEntity> rival, long now) {
+            float stamina, double foeAt, long now) {
         FormChoice.Facts facts = new FormChoice.Facts();
         facts.light = CombatWeapons.kind(player.getMainHandItem()) == WeaponKind.LIGHT;
         facts.covered = covered;
         facts.known = known;
         facts.streakFull = streakFull;
         facts.stamina = stamina;
-        LivingEntity first = first(player, LOOKS + slack, rival);
-        if (first != null) {
-            facts.foeAt = away(player, first);
-        }
+        facts.foeAt = foeAt;
         facts.sinceDefence = (int) Math.clamp(now - data.defendedAt, 0, FormChoice.NEVER);
         LivingEntity by = living(player.level(), data.defendedBy);
         if (by != null && StrikeTargets.canStrike(player, by) && player.hasLineOfSight(by)) {
             facts.defendedAt = away(player, by);
         }
         return facts;
+    }
+
+    /** How far the enemy that a strike would reach first is, or infinity. */
+    public static double firstAt(Player player, Predicate<LivingEntity> rival) {
+        LivingEntity first = first(player, LOOKS, rival);
+        return first == null ? Double.POSITIVE_INFINITY : away(player, first);
+    }
+
+    /**
+     * The same for the server, which does not know whom the player saw first: somebody just out of their reach may be
+     * within this one and closer to the crosshair. The nearest of all those it may have been.
+     *
+     * @param slack blocks more that an enemy may be away and still be seen
+     */
+    public static double nearestAt(Player player, double slack, Predicate<LivingEntity> rival) {
+        return DoubleStream.of(LOOKS, LOOKS + slack).flatMap(reach -> StrikeTargets.find(player, reach, WIDTH, rival).stream()
+                .mapToDouble(e -> away(player, e))).min().orElse(Double.POSITIVE_INFINITY);
     }
 
     /**

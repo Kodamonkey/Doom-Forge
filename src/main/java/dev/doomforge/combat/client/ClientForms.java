@@ -129,7 +129,8 @@ public final class ClientForms {
             return null;
         }
         boolean full = ClientCombat.streakFull(player, data, now);
-        return Forms.facts(player, data, known, true, full, Stamina.state(player).amount(), 0, ClientCombat::isRival, now);
+        return Forms.facts(player, data, known, true, full, Stamina.state(player).amount(),
+                Forms.firstAt(player, ClientCombat::isRival), now);
     }
 
     private static void start(LocalPlayer player, CombatData data, Form form, long now) {

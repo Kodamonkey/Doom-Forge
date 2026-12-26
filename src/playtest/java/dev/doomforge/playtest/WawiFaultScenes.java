@@ -3,6 +3,7 @@ package dev.doomforge.playtest;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.combat.Forms;
 import dev.doomforge.combat.client.ClientCombat;
 import dev.doomforge.combat.core.wawi.Form;
 import dev.doomforge.combat.core.wawi.FormSpec;
@@ -19,14 +20,17 @@ import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.client.SorceryKeys;
 import dev.doomforge.sorcery.core.Spell;
 import dev.doomforge.sorcery.core.Vec;
+import dev.doomforge.sorcery.net.SorceryAction;
+import dev.doomforge.sorcery.net.SorceryRequestPayload;
 import dev.doomforge.sorcery.server.ServerSorcery;
 import dev.doomforge.stamina.Stamina;
 import dev.doomforge.wawi.WindCut;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.client.Options;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
@@ -39,6 +43,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 
 /** What the review of the wawi branch found broken: each scene failed before its fix. */
@@ -68,7 +73,13 @@ final class WawiFaultScenes {
                     stopsInCrossing("swap", core, () -> t.player().getInventory().selected = 3),
                     stopsInCrossing("refused", core, () -> ClientCombat.onRejected(new ComboRejectedPayload(forms.mine().form.seq()))),
                     formAndHit(core), combatOff(core), stormWithKnockback(core), chainWithKnockback(core), busyGolem(core)));
+            all.addAll(List.of(heldInCrossing(core), earlyCharge(core, Spell.CONVERGENCE), oneBehind("husk", core, EntityType.HUSK),
+                    oneBehind("golem", core, EntityType.IRON_GOLEM)));
         }
+        all.add(earlyCharge(false, Spell.BOLT)); // With the new core it does not take the hands.
+        all.add(screenInCrossing());
+        all.add(villagerBefore());
+        all.add(friendBefore());
         all.add(breaks("offhand", false, 5, () -> t.tap(keys.keySwapOffhand)));
         all.add(breaks("empty", false, 5, () -> t.player().getInventory().selected = 2));
         all.add(breaks("held", false, 5, () -> { }));
@@ -116,9 +127,9 @@ final class WawiFaultScenes {
 
     /** Parries somebody four blocks away and goes through them. */
     private Scene crossing(String name, boolean core) {
-        Ability[] known = Arrays.copyOf(WawiScenes.ALL, WawiScenes.ALL.length + 1);
-        known[known.length - 1] = Ability.REPULSION;
-        return forms.scene("crossing-" + name, core, known).at(-10, () -> foe = forms.husk(4, 0)).at(-9, () ->
+        List<Ability> known = new ArrayList<>(List.of(WawiScenes.ALL));
+        known.addAll(List.of(Ability.REPULSION, Ability.BOLT, Ability.CONVERGENCE));
+        return forms.scene("crossing-" + name, core, known.toArray(Ability[]::new)).at(-10, () -> foe = forms.husk(4, 0)).at(-9, () ->
                 t.film(new Vec3(t.x + 7, t.y + 3, t.z + 3), new Vec3(t.x, t.y + 1, t.z + 3))).at(-2, () -> t.press(keys.keyUse))
                 .at(0, () -> forms.on(p -> {
                     p.invulnerableTime = 0;
@@ -128,6 +139,24 @@ final class WawiFaultScenes {
                     t.tap(keys.keyAttack);
                 }).at(7, () -> t.check("the counter begins", forms.form() == Form.COUNTER_EDGE && forms.serverActive(), forms.form()))
                 .shots(t, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18);
+    }
+
+    /** A screen that opens while the player crosses gives up the bolt that they were holding, as it does at any time. */
+    private Scene screenInCrossing() {
+        float[] essence = new float[1];
+        return crossing("screen", true).at(2, () -> t.press(SorceryKeys.BOLT)).at(7, () -> {
+            t.check("the bolt is held", t.server(p -> SorceryAttachments.charge(p).spell()) == Spell.BOLT, "");
+            essence[0] = t.essence();
+            t.mc.setScreen(new InventoryScreen(t.player()));
+        }).at(8, () -> {
+            t.release(SorceryKeys.BOLT);
+            t.mc.setScreen(null);
+        }).at(20, () -> {
+            t.check("no bolt goes out by itself", t.server(p -> SorceryAttachments.state(p).castCount()) == 0 && t.essence() >= essence[0],
+                    essence[0] + " and then " + t.essence());
+            t.check("the cut lands", t.server(p -> foe.getHealth() < foe.getMaxHealth()), "");
+            t.release(keys.keyUse);
+        });
     }
 
     /** A spell asked for while the player crosses waits for the blow, and then goes out. */
@@ -157,6 +186,35 @@ final class WawiFaultScenes {
         })).at(9, () -> t.check("the spell ends it there", !forms.serverActive(), "")).at(20, () -> {
             forms.lost("but the cut has landed", foe, 1.8F + t.server(p -> ServerConfig.sorcery().repulsionDamage()
                     / (float) p.getAttributeValue(Attributes.ATTACK_DAMAGE)));
+            t.release(keys.keyUse);
+        });
+    }
+
+    /** One that is held begins after the blow. */
+    private Scene heldInCrossing(boolean core) {
+        return crossing("held", core).at(7, () -> t.press(SorceryKeys.CONVERGENCE)).at(8, () -> t.check("the crossing goes on",
+                forms.form() == Form.COUNTER_EDGE && charging() == null, charging())).at(16, () -> {
+                    forms.lost("the cut lands", foe, 1.8F);
+                    t.check("on the other side", t.player().getZ() > foe.getZ() + 0.8, t.player().position());
+                    t.check("the spell is in the hand", charging() == Spell.CONVERGENCE, charging());
+                    t.check("and the form is over", forms.form() == null && !forms.serverActive(), forms.form());
+                    t.release(SorceryKeys.CONVERGENCE);
+                    t.release(keys.keyUse);
+                });
+    }
+
+    private Spell charging() {
+        return t.server(p -> SorceryAttachments.charge(p).spell());
+    }
+
+    /** The same a little early: a spell held takes the hands without having gone out. */
+    private Scene earlyCharge(boolean core, Spell spell) {
+        return crossing("early-" + spell.name().toLowerCase(Locale.ROOT), core).at(7, () -> forms.on(p -> {
+            t.check("the server is still crossing", CombatAttachments.data(p).form.crosses(p.level().getGameTime()), "");
+            ServerSorcery.onRequest(p, new SorceryRequestPayload(SorceryAction.START_CHARGE, spell, 0, 0, 0, 0));
+        })).at(9, () -> t.check("the spell ends it there", !forms.serverActive() && charging() == spell, charging())).at(20, () -> {
+            forms.lost("but the cut has landed", foe, 1.8F);
+            forms.on(p -> ServerSorcery.onRequest(p, new SorceryRequestPayload(SorceryAction.CANCEL_CHARGE, spell, 0, 0, 0, 0)));
             t.release(keys.keyUse);
         });
     }
@@ -276,5 +334,65 @@ final class WawiFaultScenes {
                     t.check("paid once", t.stamina() < t.server(p -> Stamina.tuning(p).max()), t.stamina());
                     t.release(keys.keyUse);
                 });
+    }
+
+    /** The cross, with somebody else just out of the reach of the look of the player, and within that of the server. */
+    private Scene crossBefore(String name, boolean core, Runnable around) {
+        return forms.scene("cross-before-" + name, core, WawiScenes.ALL).at(-10, around).at(-9, () -> t.orbit(150, 25, 6))
+                .at(0, () -> t.press(keys.keyUse)).at(4, () -> t.tap(keys.keyAttack)).shots(t, 6, 8, 10, 12)
+                .at(7, () -> t.check("the cross comes out on both sides", forms.form() == Form.STEEL_CROSS && forms.serverActive(),
+                        forms.form() + " " + forms.serverActive()))
+                .at(24, () -> {
+                    t.check("paid for", t.stamina() < t.server(p -> Stamina.tuning(p).max()), t.stamina());
+                    t.release(keys.keyUse);
+                });
+    }
+
+    private Mob far(EntityType<? extends Mob> type, double ahead, double left) {
+        Mob mob = t.spawn(type, ahead, left, false);
+        forms.on(p -> {
+            WawiScenes.stout(mob);
+            mob.setAggressive(true);
+            double away = Forms.away(p, mob);
+            t.check("the far one is between both reaches", away > 4 && away < 4.5, away);
+        });
+        return mob;
+    }
+
+    private Scene oneBehind(String name, boolean core, EntityType<? extends Mob> type) {
+        Mob[] behind = new Mob[1];
+        return crossBefore(name, core, () -> {
+            foe = forms.husk(2.9, 1.05);
+            behind[0] = far(type, 4.2 + type.getWidth() / 2, 0);
+        }).at(22, () -> {
+            forms.lost("it cuts the near one", foe, 1.6F);
+            forms.lost("and not the far one", behind[0], 0);
+        });
+    }
+
+    /** Whoever is aimed at counts while nobody else does: the server sees one more who does. */
+    private Scene villagerBefore() {
+        return crossBefore("villager", false, () -> {
+            t.spawn(EntityType.VILLAGER, 3.1, 0.45, false);
+            far(EntityType.HUSK, 4.5, -1.1);
+        });
+    }
+
+    /** Only the server knows that this one may not be harmed. */
+    private Scene friendBefore() {
+        FakePlayer[] friend = new FakePlayer[1];
+        boolean[] before = new boolean[1];
+        return crossBefore("friend", false, () -> {
+            forms.on(p -> {
+                before[0] = p.server.isPvpAllowed();
+                p.server.setPvpAllowed(false);
+                friend[0] = forms.joins(p, 2.4);
+            });
+            foe = far(EntityType.HUSK, 4.5, 0);
+        }).at(26, () -> forms.on(p -> {
+            t.check("and does not touch the friend", friend[0].getHealth() == friend[0].getMaxHealth(), friend[0].getHealth());
+            WawiScenes.leaves(p, friend[0]);
+            p.server.setPvpAllowed(before[0]);
+        }));
     }
 }

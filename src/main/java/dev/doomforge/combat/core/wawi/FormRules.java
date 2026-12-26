@@ -22,6 +22,17 @@ public final class FormRules {
     }
 
     /**
+     * For the server, about a form that {@link #stops}: whether its blow lands all the same. The player's own side lets no
+     * spell begin before the blow of a crossing, so one held that is heard of during it came after that.
+     */
+    public static boolean landsFirst(FormRun form, Set<ComboFlag> flags, boolean combat, long now) {
+        if (!flags.contains(ComboFlag.HOLDING_SPELL) || !form.crosses(now)) return false;
+        Set<ComboFlag> others = EnumSet.copyOf(flags);
+        others.remove(ComboFlag.HOLDING_SPELL);
+        return !stops(others, combat);
+    }
+
+    /**
      * The hands or the feet are still busy with something else: a form asked for now has to wait for it. So it does for
      * what the combo only keeps, or both would come out on the same tick.
      */

@@ -615,6 +615,31 @@ final class WawiScenes {
         }
     }
 
+    /** Another player, this far ahead, who can be harmed if the server lets players fight. */
+    FakePlayer joins(ServerPlayer p, double ahead) {
+        FakePlayer friend = new FakePlayer(p.serverLevel(), new GameProfile(UUID.randomUUID(), "friend")) {
+            @Override
+            public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+                return false;
+            }
+
+            @Override
+            public boolean canHarmPlayer(Player other) {
+                return p.server.isPvpAllowed(); // What a real one answers.
+            }
+        };
+        friend.moveTo(t.x, t.y, t.z + ahead, 180, 0);
+        arrived(friend);
+        p.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(friend)));
+        p.serverLevel().addNewPlayer(friend);
+        return friend;
+    }
+
+    static void leaves(ServerPlayer p, FakePlayer friend) {
+        friend.discard();
+        p.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(friend.getUUID())));
+    }
+
     /** Another player in the way: with no fights between players nobody is cut by any of them. */
     private Scene players(boolean fight) {
         FakePlayer[] friend = new FakePlayer[1];
@@ -622,21 +647,7 @@ final class WawiScenes {
         return scene(fight ? "pvp" : "no-pvp", false, ALL).at(-10, () -> on(p -> {
             before[0] = p.server.isPvpAllowed();
             p.server.setPvpAllowed(fight);
-            friend[0] = new FakePlayer(p.serverLevel(), new GameProfile(UUID.randomUUID(), "friend")) {
-                @Override
-                public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
-                    return false;
-                }
-
-                @Override
-                public boolean canHarmPlayer(Player other) {
-                    return p.server.isPvpAllowed(); // What a real one answers.
-                }
-            };
-            friend[0].moveTo(t.x, t.y, t.z + 2, 180, 0);
-            arrived(friend[0]);
-            p.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(friend[0])));
-            p.serverLevel().addNewPlayer(friend[0]);
+            friend[0] = joins(p, 2);
         })).at(0, () -> t.press(keys.keyUse)).at(3, () -> t.tap(keys.keyAttack)).at(6, () ->
                 t.check("the form comes out all the same", form() == Form.STEEL_CROSS && serverActive(), form())).at(20, () -> {
                     float health = t.server(p -> friend[0].getHealth());
@@ -651,8 +662,7 @@ final class WawiScenes {
                     float health = t.server(p -> friend[0].getHealth());
                     t.check(fight ? "that cuts too" : "that goes by", fight == health < 20, health);
                     on(p -> {
-                        friend[0].discard();
-                        p.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(friend[0].getUUID())));
+                        leaves(p, friend[0]);
                         p.server.setPvpAllowed(before[0]);
                     });
                     letGo();
