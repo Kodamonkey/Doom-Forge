@@ -11,6 +11,7 @@ import dev.doomforge.combat.core.ImpactKind;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.client.StruckPause;
+import dev.doomforge.gear.GearItems;
 import dev.doomforge.mobility.MobilityClips;
 import dev.doomforge.mobility.core.Heading;
 import java.util.ArrayList;
@@ -22,6 +23,7 @@ import net.minecraft.client.Options;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -46,6 +48,8 @@ final class ImpactScenes {
         all.addAll(gesture("roll-hit", CombatClips.ROLL_HIT, 10));
         all.add(armoured("roll", MobilityClips.ROLL_FORWARD));
         all.add(armoured("dash-hit", CombatClips.DASH_HIT));
+        all.add(rollHolding("daggers", GearItems.VESPERITE_DAGGERS.get()));
+        all.add(rollHolding("greatsword", GearItems.VESPERITE_GREATSWORD.get()));
         all.add(cutRoll());
         all.add(moving("roll", MobilityClips.ROLL_FORWARD));
         all.add(moving("dash-hit", CombatClips.DASH_HIT));
@@ -93,6 +97,12 @@ final class ImpactScenes {
                 return null;
             });
         }).at(0, () -> play(clip)).shots(t, IntStream.rangeClosed(1, 11).toArray()).at(14, () -> ArenaSettings.newCore(false));
+    }
+
+    /** The weapon stays in the hand whatever its size, and so does the second blade. */
+    private Scene rollHolding(String name, Item weapon) {
+        return scene("roll-" + name + "-eyes").at(-9, () -> t.give(0, new ItemStack(weapon))).at(0, () -> play(MobilityClips.ROLL_FORWARD))
+                .shots(t, IntStream.rangeClosed(1, 12).toArray()).at(14, () -> ArenaSettings.newCore(false));
     }
 
     /** Cut in its third tick, the body goes on over instead of turning back. */

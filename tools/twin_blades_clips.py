@@ -14,7 +14,7 @@ import math
 import sys
 
 from arms_clips import SHOULDER, UPPER, FORE, add, angles, arm, cross, dot, times, turned_back, unit
-from player_clips import INWARD, IN_OUT, OUTWARD, apply, matrix, sample, undo, write
+from player_clips import FIST, GRIP, INWARD, IN_OUT, OUTWARD, PIXEL, apply, matrix, sample, undo, write
 
 CLIPS = {}
 STEP = 0.5
@@ -22,13 +22,8 @@ STEP = 0.5
 STRAY = 3
 REACH = UPPER + FORE - 0.1
 
-# First person, as FirstPersonCombat draws it with no clip, in blocks from the eyes: the point that the arm turns about, the
-# arm of ItemInHandRenderer.renderPlayerArm, a weapon held as minecraft:item/handheld, and the grip of that weapon. The fist is
-# the place on the arm where the grip belongs; without a clip the weapon is held halfway up the forearm.
+# First person, in blocks from the eyes: the point that the arm turns about. GRIP and FIST are measured from it.
 HAND = (0.56, -0.52, -0.72)
-PIXEL = 1 / 16
-GRIP = (0.07, -0.14, -0.055)
-FIST = (0.16, -0.01, -0.315)
 # How far the wrist bends, seen from outside, and how much the front of the forearm keeps to the outside whatever the blade
 # does: without that it would roll halfway round in the moment in which the blade passes along the arm.
 WRIST = 62

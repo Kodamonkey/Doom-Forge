@@ -24,6 +24,8 @@ public final class SorceryParticles {
     public static final DustParticleOptions ARCANE_DUST = new DustParticleOptions(ARCANE_GREEN, 1.5F);
     /** The bolt's trail and the charge circle in the hand. */
     public static final DustParticleOptions ARCANE_DUST_SMALL = new DustParticleOptions(ARCANE_GREEN, 0.6F);
+    /** What the aegis stops, right in front of the eyes: small and soon gone. */
+    public static final DustParticleOptions ARCANE_SPARK = new DustParticleOptions(ARCANE_GREEN, 0.35F);
 
     /** Torn off by Convergence. */
     public static final DustParticleOptions VIOLET_DUST =

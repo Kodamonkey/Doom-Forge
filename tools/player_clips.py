@@ -177,6 +177,27 @@ def write(name, clip):
 
 OUTWARD, INWARD, IN_OUT = "ease_out", "ease_in", "ease_in_out"
 
+# First person, as FirstPersonCombat draws it with no clip, in blocks from the point that the arm and the weapon turn about: the
+# arm of ItemInHandRenderer.renderPlayerArm, a weapon held as minecraft:item/handheld, and the grip of that weapon. The fist is
+# the place on the arm where the grip belongs; without a clip the weapon is held halfway up the forearm.
+PIXEL = 1 / 16
+GRIP = (0.07, -0.14, -0.055)
+FIST = (0.16, -0.01, -0.315)
+
+
+def gripped(turns, length):
+    """
+    The "item" track of a weapon that turns so far that its grip would leave the hand. The turns get the offset that keeps
+    the grip on the arm: in the fist by the second key, and back where it is held with no clip by the last one.
+    """
+    in_fist = [(turns[0][0], [0]), (turns[1][0], [1], OUTWARD), (turns[-2][0], [1]), (turns[-1][0], [0], IN_OUT)]
+    out = []
+    for t in (i / 4 for i in range(4 * length + 1)):
+        turn, share = sample(turns, t), sample(in_fist, t)[0]
+        grip = apply(matrix(*turn), GRIP)
+        out.append((t, turn + [(g + (f - g) * share - r) / PIXEL for g, f, r in zip(GRIP, FIST, grip)]))
+    return out
+
 # Feet: x, height over the ground, z.
 CLIPS = {}
 
@@ -522,7 +543,8 @@ def roll(heading):
         "eyes": {
             "right_arm": [(0, [0, 0, 0, 0, 0, 0]), (1.2, [16, 6, 58, -4, 1, -1], OUTWARD), (4.4, [8, 14, 70, -7, -1, -1]),
                           (6.6, [-4, 4, 10, -1, -3, 0], IN_OUT), (10, [0, 0, 0, 0, 0, 0], IN_OUT)],
-            "item": [(0, [0, 0, 0]), (1.2, [0, 0, -125], OUTWARD), (4.4, [0, 0, -140]), (6.6, [-6, 0, -30], IN_OUT), (10, [0, 0, 0], IN_OUT)],
+            "item": gripped([(0, [0, 0, 0]), (1.2, [0, 0, -125], OUTWARD), (4.4, [0, 0, -140]), (6.6, [-6, 0, -30], IN_OUT),
+                             (10, [0, 0, 0], IN_OUT)], 10),
         },
     })
 
