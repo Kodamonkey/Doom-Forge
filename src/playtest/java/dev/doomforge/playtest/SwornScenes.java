@@ -1105,7 +1105,8 @@ final class SwornScenes {
         boolean tower = kind == RuinKind.VEILED_TOWER;
         Seal seal = tower ? Seal.YSRA : Seal.OREN;
         double inside = tower ? 8.5 : 10;
-        Scene scene = new Scene(name);
+        boolean[] news = new boolean[1];
+        Scene scene = new Scene(name).during(801, 880, () -> news[0] |= t.news() && t.mc.level.getEntity(foe.getId()) != null);
         if (land) {
             scene.inTerrain();
         }
@@ -1164,7 +1165,10 @@ final class SwornScenes {
                         foe.invulnerableTime = 0;
                         foe.hurt(p.damageSources().playerAttack(p), 500);
                     }
-                })).at(803, () -> lookAt(shown())).at(815, () -> t.shot("h-falls")).at(840, () -> t.shot("i-falls")).at(935, () -> {
+                })).at(803, () -> lookAt(shown())).at(815, () -> t.shot("h-falls")).at(840, () -> t.shot("i-falls")).at(920, () -> t.shot("i-news")).at(930, () -> {
+                    t.check("no news before its fall", !news[0], "");
+                    t.check("and after it, the embers", t.news(), "");
+                }).at(935, () -> {
                     t.check("defeated", t.server(p -> !foe.isAlive()), "");
                     t.check("its seal", t.server(p -> Progress.hasSeal(p, seal)), "");
                     float now = t.server(p -> ProgressAttachments.of(p).state().earned());

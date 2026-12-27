@@ -1,18 +1,24 @@
 package dev.doomforge.progress.client;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.deep.FloorMark;
+import dev.doomforge.deep.Hall;
+import dev.doomforge.deep.client.DeepMoments;
 import dev.doomforge.grave.client.MapHud;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.core.Seal;
 import dev.doomforge.progress.net.NoticePayload;
+import dev.doomforge.rival.Rival;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -29,11 +35,13 @@ final class Notices {
     private static final int HINT_WIDTH = 230;
     /** Between the words and the end of the band, at least. */
     private static final int AIR = 4;
+    /** The age of what nobody has seen yet: it is not drawn until a tick has let it begin. */
+    private static final int UNSEEN = -1;
     private static final Deque<NoticePayload> WAITING = new ArrayDeque<>();
     private static final Deque<NoticePayload> HINTS = new ArrayDeque<>();
     private static final Ui HUD = new Ui();
-    private static int age;
-    private static int hintAge;
+    private static int age = UNSEEN;
+    private static int hintAge = UNSEEN;
 
     private Notices() {
     }
@@ -51,15 +59,32 @@ final class Notices {
     /** They wait while something else covers the view. The forge's screen shows the news, but not the advice. */
     static void tick(boolean clear, boolean atForge) {
         if ((clear || atForge) && !WAITING.isEmpty()) {
-            hintAge = 0; // Whatever was being read begins again after this.
-            if (++age >= LIFE_TICKS) {
+            hintAge = UNSEEN; // Whatever was being read begins again after this.
+            if (clear && bossFalls(Minecraft.getInstance().level)) {
+                age = UNSEEN;
+            } else if (++age >= LIFE_TICKS) {
                 WAITING.remove();
-                age = 0;
+                age = UNSEEN;
             }
         } else if (clear && !HINTS.isEmpty() && ++hintAge >= HINT_TICKS) {
             HINTS.remove();
-            hintAge = 0;
+            hintAge = UNSEEN;
         }
+    }
+
+    /**
+     * What was won is told once the fall is over: the band would cover whoever falls. That of the last smith ends when the way
+     * back is open and the last words have been said.
+     */
+    private static boolean bossFalls(ClientLevel level) {
+        boolean shut = Hall.is(level);
+        for (Entity entity : level.entitiesForRendering()) {
+            if (entity instanceof Rival rival && rival.isDeadOrDying()) {
+                return true;
+            }
+            shut &= !(entity instanceof FloorMark mark && mark.kind() == FloorMark.Kind.LIGHT);
+        }
+        return shut || DeepMoments.saying();
     }
 
     /** For the forge's own screen, which already is the place they talk about. */
@@ -67,15 +92,15 @@ final class Notices {
         NoticePayload first = WAITING.peek();
         WAITING.removeIf(notice -> notice.kind() == NoticePayload.Kind.FORGE || notice.kind() == NoticePayload.Kind.PATH);
         if (first != WAITING.peek()) {
-            age = 0;
+            age = UNSEEN;
         }
     }
 
     static void clear() {
         WAITING.clear();
         HINTS.clear();
-        age = 0;
-        hintAge = 0;
+        age = UNSEEN;
+        hintAge = UNSEEN;
     }
 
     private static void renderHud(GuiGraphics graphics, DeltaTracker delta) {

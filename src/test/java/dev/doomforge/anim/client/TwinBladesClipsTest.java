@@ -9,9 +9,11 @@ import dev.doomforge.anim.core.FpPart;
 import dev.doomforge.anim.core.Layer;
 import dev.doomforge.anim.core.Part;
 import dev.doomforge.anim.core.PartPose;
+import dev.doomforge.anim.core.Rot;
 import dev.doomforge.twinblades.TwinBladesClips;
 import dev.doomforge.twinblades.core.BladeReach;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -92,5 +94,48 @@ class TwinBladesClipsTest {
             PartPose end = ClipSampler.sample(clip.parts().get(part), clip.lengthTicks());
             assertTrue(Math.abs(end.rotX()) < 130 && Math.abs(end.rotY()) < 100 && Math.abs(end.rotZ()) < 100, id + " " + part + " " + end);
         }
+    }
+
+    /** Two arms that cross before the chest: neither goes through the other one, nor through the dagger that it holds. */
+    @Test void theArmsOfTheStormKeepClearOfEachOther() throws Exception {
+        Clip clip = SwordClipsTest.clip(TwinBladesClips.BLADE_STORM);
+        for (float t = 0; t <= clip.lengthTicks(); t += 0.25f) {
+            List<double[]> right = arm(clip, t, false);
+            List<double[]> left = arm(clip, t, true);
+            assertTrue(apart(left, right) > 4, "one forearm in the other at " + t + ": " + apart(left, right));
+            assertTrue(apart(blade(clip, t, true), right) > 3, "the left dagger in the right arm at " + t);
+            assertTrue(apart(blade(clip, t, false), left) > 3, "the right dagger in the left arm at " + t);
+        }
+    }
+
+    private static List<double[]> blade(Clip clip, float tick, boolean left) {
+        return IntStream.rangeClosed(4, 18).mapToObj(i -> BladeReach.pose(clip, left, tick, i / 20.0)).toList();
+    }
+
+    /** The middle of an arm, from the shoulder to the fist, where {@link BladeReach} has the blade. */
+    private static List<double[]> arm(Clip clip, float tick, boolean left) {
+        int side = left ? 1 : -1;
+        return IntStream.rangeClosed(0, 19).mapToObj(i -> {
+            double[] v = {side, i / 2.0, 0};
+            if (v[1] > 4) {
+                v = turned(clip, left ? Part.LEFT_FOREARM : Part.RIGHT_FOREARM, tick, v, side, 4);
+            }
+            v = turned(clip, left ? Part.LEFT_ARM : Part.RIGHT_ARM, tick, v, 0, 0);
+            v = turned(clip, Part.BODY, tick, new double[] {v[0] + 5 * side, v[1] + 2, v[2]}, 0, 12);
+            v = turned(clip, Part.ROOT, tick, v, 0, 12);
+            PartPose hips = ClipSampler.sample(clip.parts().get(Part.ROOT), tick);
+            return new double[] {v[0] + hips.offX(), v[1] + hips.offY(), v[2] + hips.offZ()};
+        }).toList();
+    }
+
+    private static double[] turned(Clip clip, Part part, float tick, double[] v, double x, double y) {
+        PartPose pose = ClipSampler.sample(clip.parts().get(part), tick);
+        double[] out = Rot.ofDegrees(pose.rotX(), pose.rotY(), pose.rotZ()).apply(v[0] - x, v[1] - y, v[2]);
+        return new double[] {out[0] + x, out[1] + y, out[2]};
+    }
+
+    private static double apart(List<double[]> some, List<double[]> others) {
+        return some.stream().flatMapToDouble(a -> others.stream().mapToDouble(b ->
+                Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2)))).min().orElseThrow();
     }
 }

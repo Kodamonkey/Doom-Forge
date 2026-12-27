@@ -306,9 +306,13 @@ def storm():
     root += [(30.4, [4, 0, 0, 0, 4.6, 0.6], IN_OUT), (32, [14, 0, 0, 0, 5.4, -4], INWARD), (33.6, [10, 0, 0, 0, 6.2, -4.8], OUTWARD), (36, [9, 0, 0, 0, 5.6, -4.4], IN_OUT),
              (40, [3, 0, 0, 0, 1.6, -0.6], IN_OUT)]
     body += [(30.6, [30, 0, 0], IN_OUT), (32, [14, 0, 0], INWARD), (33.6, [-4, 0, 0], OUTWARD), (36, [0, 0, 0], IN_OUT), (40, [5, 0, 0], IN_OUT)]
+    # Wound up for the last one, the right arm goes across under the left, which has room for half of that: until then the torso
+    # is turned away from it, and the left hand waits on its own side, bent, or its blade would come out through the right shoulder.
+    wound = {-1: [(29.2, [-50, -24, 1], IN_OUT), (30.4, [-46, -20, 0.94], IN_OUT), (30.9, [-48, -20, 0.94])],
+             1: [(28.2, [0, -8, 0.74], IN_OUT), (29.2, [-18, 0, 0.74], IN_OUT), (30.4, [22, 12, 0.8], IN_OUT), (30.9, [24, 12, 0.8])]}
     for side in (-1, 1):
         way, over = -side, -12 if side < 0 else 6
-        hands[side] += [(29.2, [-50 * way, over - 12, 1], IN_OUT), (30.4, [-46 * way, over - 8, 0.94], IN_OUT), (30.9, [-48 * way, over - 8, 0.94]), (32, [2 * way, over * 0.4, 1], INWARD),
+        hands[side] += wound[side] + [(32, [2 * way, over * 0.4, 1], INWARD),
                         (33.2, [98 * way, -4, 1], OUTWARD), (36, [106 * way, -12, 0.98], IN_OUT), (40, [-12 * way, -38, 0.74], IN_OUT)]
         blades[side] += [(29.2, [2 * way, 18 + over], IN_OUT), (30.4, [4 * way, 22 + over], IN_OUT), (30.9, [0, 22 + over]), (32, [-42 * way, 8], INWARD), (33.2, [22 * way, 6], OUTWARD), (36, [22 * way, 14]),
                          (40, [8 * way, 74], IN_OUT)]
@@ -317,7 +321,8 @@ def storm():
     return {
         "length": 40, "contact": 4, "layer": "full", "blend": 1.5, "root": root, "body": body,
         "right_hand": hands[-1], "right_blade": blades[-1], "left_hand": hands[1], "left_blade": blades[1],
-        "right_elbow": [(26, [1, 0.5, 0.5]), (28, [0.5, 1, 0.3], IN_OUT)], "left_elbow": [(26, [1, 0.5, 0.5]), (28, [0.5, 1, 0.3], IN_OUT)],
+        "right_elbow": [(26, [1, 0.5, 0.5]), (28, [0.5, 1, 0.3], IN_OUT)],
+        "left_elbow": [(26, [1, 0.5, 0.5]), (28, [1, 0.6, 0.2], IN_OUT), (29.4, [1, 0.8, 0.2]), (30.4, [0.5, 1, 0.3], IN_OUT)],
         "right_front": [(29.4, [1]), (30.6, [-1], IN_OUT)], "left_front": [(29.4, [1]), (30.6, [-1], IN_OUT)],
         # In with the right foot, the left one passes it, and in again: a foot is always down.
         "right_foot": [(0, [-2.8, 0, 3.4]), (2.2, [-2.8, 0, 3.4]), (3, [-3, 1.4, -2]), (3.9, [-3.2, 0, -7.2], INWARD), (12.4, [-3.2, 0, -7.2]), (13.4, [-3.2, 1, 0]),

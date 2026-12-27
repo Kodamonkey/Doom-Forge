@@ -650,7 +650,9 @@ final class DeepScenes {
     // ---- The end
 
     private Scene win() {
-        return bladed("deep-win").at(226, () -> {
+        boolean[] news = new boolean[1];
+        return bladed("deep-win").during(241, 598, () -> news[0] |= t.news()).at(226, () -> {
+            news[0] = false;
             t.view(CameraType.FIRST_PERSON);
             stand(9, 0);
             move(3);
@@ -676,13 +678,14 @@ final class DeepScenes {
                     t.check("the Murk is golden", t.server(p -> Murk.golden(p.server.overworld())), "");
                     t.view(CameraType.FIRST_PERSON);
                     server(p -> p.connection.teleport(MIDDLE.x, MIDDLE.y, MIDDLE.z + 23.6, 180, 0));
-                }).at(552, () -> film(4, 3, 12, 0, 3, 24)).at(556, () -> t.shot("light")).at(600, () -> {
+                }).at(552, () -> film(4, 3, 12, 0, 3, 24)).at(556, () -> t.shot("light")).at(558, () -> t.view(CameraType.FIRST_PERSON)).at(600, () -> {
                     t.check("back in the world", t.server(p -> p.level().dimension() == Level.OVERWORLD), "");
+                    t.check("no news before his fall and the last words", !news[0], "");
                     t.server(p -> {
                         MurkWorld.reset(p.server);
                         return null;
                     });
-                });
+                }).until(602, "the news of the embers after them", 600, t::news).at(620, () -> t.shot("news"));
     }
 
     /** He falls to one blow, at 240. */

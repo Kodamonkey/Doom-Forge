@@ -1044,7 +1044,9 @@ final class GuardianScenes {
     }
 
     private Scene wins() {
-        return hall("gorm-wins").at(0, () -> stand(in(-8, 0), in(0, 0), 0)).during(1, 85, () -> {
+        boolean[] news = new boolean[1];
+        return hall("gorm-wins").during(87, 164, () -> news[0] |= t.news() && t.mc.level.getEntity(gorm.getId()) != null)
+                .at(0, () -> stand(in(-8, 0), in(0, 0), 0)).during(1, 85, () -> {
             tough();
             gorm = gorm == null ? he() : gorm;
         }).at(86, () -> {
@@ -1057,6 +1059,8 @@ final class GuardianScenes {
             });
             t.check("he falls", t.server(p -> gorm.isDeadOrDying()), t.health(gorm));
         }).shots(t, 90, 104, 116, 130, 150, 165).at(170, () -> {
+            t.check("no news before his fall", !news[0], "");
+            t.check("and after it, the embers", t.news(), "");
             t.check("his seal", t.server(p -> Progress.hasSeal(p, Seal.GORM)), "");
             t.check("his embers", t.server(p -> p.getInventory().countItem(BuiltInRegistries.ITEM.get(id("ember")))) >= 1
                     || t.server(p -> RivalRecord.victories(p, EmberSource.GORM)) == 1, "");

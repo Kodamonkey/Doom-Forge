@@ -26,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -452,6 +453,20 @@ final class Playtest {
 
     void forgetSounds() {
         heard.clear();
+    }
+
+    /** A piece of news is on the screen, over whoever is in front. */
+    boolean news() {
+        try {
+            var notices = Class.forName("dev.doomforge.progress.client.Notices");
+            var waiting = notices.getDeclaredField("WAITING");
+            var age = notices.getDeclaredField("age");
+            waiting.setAccessible(true);
+            age.setAccessible(true);
+            return !((Collection<?>) waiting.get(null)).isEmpty() && age.getInt(null) > 0;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Same place, same state, nothing left over from the scene before. */
