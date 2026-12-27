@@ -45,7 +45,7 @@ public final class Hints {
             case SWORD -> new Object[] {key("key.attack"), key("key.use")};
             case DASH -> new Object[] {key("key.doomforge.dash")};
             case CRITICAL -> new Object[] {key("key.attack")};
-            case ROAD -> new Object[] {key("key.doomforge.tree")};
+            case ROAD, GUIDE -> new Object[] {key("key.doomforge.tree")};
             case FLASK -> new Object[] {key("key.use")};
             case MURK -> new Object[0];
         };
@@ -61,6 +61,7 @@ public final class Hints {
                 || PlayerPath.of(player).told().size() == Hint.values().length) {
             return;
         }
+        give(player, Hint.GUIDE);
         ItemStack held = player.getMainHandItem();
         if (ServerConfig.combat().enabled() && CombatWeapons.isComboWeapon(held)) {
             give(player, Hint.SWORD);

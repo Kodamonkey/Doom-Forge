@@ -20,7 +20,9 @@ public enum Hint {
     /** The first forge is behind them. */
     ROAD,
     /** The first form of the twin blades branch they learn. */
-    FORMS;
+    FORMS,
+    /** From the start, and to those who were already playing when there was none: there is a guide. */
+    GUIDE;
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
 

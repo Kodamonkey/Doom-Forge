@@ -1,5 +1,6 @@
 package dev.doomforge.progress.client;
 
+import dev.doomforge.guide.core.Chapter;
 import dev.doomforge.progress.ForgeBlock;
 import dev.doomforge.progress.Forges;
 import dev.doomforge.progress.PlayerProgress;
@@ -25,7 +26,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The forge seen from inside: the tree, tempering, travelling and the way down. Opened at a lit forge, everything
+ * The forge seen from inside: the tree, tempering, travelling, the way down and the quick guide. Opened at a lit forge, everything
  * works; opened with its key anywhere else, everything can be looked at.
  *
  * <p>It is drawn on whole pixels at its own zoom, so that on a large screen with a small interface it does not end
@@ -40,7 +41,7 @@ public final class ForgeScreen extends Screen {
     private static final int EMBERS = 110;
 
     private enum Page {
-        TREE, TEMPER, TRAVEL, DESCEND
+        TREE, TEMPER, TRAVEL, DESCEND, GUIDE
     }
 
     private final Ui ui = new Ui();
@@ -48,6 +49,7 @@ public final class ForgeScreen extends Screen {
     @Nullable
     private BlockPos forge;
     private final TreeTab tree;
+    private final GuideTab guide;
     private final List<ForgeTab> tabs;
     private Page page = Page.TREE;
     private int ticks;
@@ -60,7 +62,8 @@ public final class ForgeScreen extends Screen {
         this.forge = forge;
         // After the forge: they ask for it as they are made.
         tree = new TreeTab(this);
-        tabs = List.of(tree, new TemperTab(this), new TravelTab(this), new DescendTab(this));
+        guide = new GuideTab(this);
+        tabs = List.of(tree, new TemperTab(this), new TravelTab(this), new DescendTab(this), guide);
         Notices.dropPlaces();
     }
 
@@ -76,6 +79,10 @@ public final class ForgeScreen extends Screen {
 
     Ui ui() {
         return ui;
+    }
+
+    GuideTab guide() {
+        return guide;
     }
 
     @Override
@@ -130,6 +137,42 @@ public final class ForgeScreen extends Screen {
     /** Where a node of the tree is on the window, in the units of Minecraft's interface. For the playtest. */
     public int[] place(Ability ability) {
         return tree.place(ability);
+    }
+
+    // The guide, for the playtest too.
+
+    /** The chapter in sight, or null on another page. */
+    @Nullable
+    public Chapter guideChapter() {
+        return page == Page.GUIDE ? guide.chapter() : null;
+    }
+
+    public String guideText() {
+        return guide.written();
+    }
+
+    /** What is cut or does not fit, on the guide or in the names of the pages. */
+    public List<String> guideFaults() {
+        List<String> faults = guide.tooWide(ui);
+        int x = 4;
+        for (Page p : Page.values()) {
+            x += tabWidth(p);
+        }
+        if (x > ui.width - 30 - font.width(Integer.toString(progress().state().embers()))) {
+            faults.add("the names of the pages");
+        }
+        return faults;
+    }
+
+    /** Pixels of the page still below the window. */
+    public int guideBelow() {
+        return guide.below();
+    }
+
+    /** Where a chapter is on the list, in the units of Minecraft's interface. */
+    public int[] guidePlace(Chapter chapter) {
+        int[] at = guide.place(chapter);
+        return new int[] {at[0] * ui.zoom, at[1] * ui.zoom};
     }
 
     // ---- Drawing
@@ -329,7 +372,7 @@ public final class ForgeScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         // Before the arrows, which Minecraft would use to go from button to button.
-        if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_4) {
+        if (key >= GLFW.GLFW_KEY_1 && key < GLFW.GLFW_KEY_1 + Page.values().length) {
             turnTo(Page.values()[key - GLFW.GLFW_KEY_1]);
             return true;
         }

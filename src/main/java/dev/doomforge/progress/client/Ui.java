@@ -123,6 +123,31 @@ final class Ui {
         }
     }
 
+    static int keyWidth(Font font, Component key) {
+        return Math.max(13, font.width(key) + 8);
+    }
+
+    /** A key of the keyboard. Says how wide it is. */
+    int keycap(Component key, int x, int y, boolean bright) {
+        int w = keyWidth(font, key);
+        Quads q = Quads.begin(graphics);
+        q.rect(x, y, w, 13, 0xFF0B090D);
+        q.rect(x + 1, y + 1, w - 2, 11, bright ? 0xFF8A7B78 : 0xFF3A3236);
+        q.rect(x + 1, y + 1, w - 2, 9, bright ? 0xFFD8CBBE : 0xFF544A4E);
+        q.end();
+        graphics.drawString(font, key, x + (w - font.width(key) + 1) / 2, y + 2, bright ? 0xFF2A2027 : 0xFF9A8E92, false);
+        return w;
+    }
+
+    /** Part of a texture, from its row 0, in a room of another size and with a colour over it. */
+    void picture(ResourceLocation texture, int x, int y, int w, int h, int u, int uWidth, int vHeight, int sheetWidth,
+            int sheetHeight, int rgb) {
+        RenderSystem.enableBlend();
+        graphics.setColor((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F, 1);
+        graphics.blit(texture, x, y, w, h, u, 0, uWidth, vHeight, sheetWidth, sheetHeight);
+        graphics.setColor(1, 1, 1, 1);
+    }
+
     void ember(int x, int y, boolean lit) {
         blit(EMBER, x, y, lit ? 0 : 9, 0, 9, 9, 18, 9);
     }

@@ -3,6 +3,7 @@ package dev.doomforge.progress.client;
 import dev.doomforge.DoomForge;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.progress.EmberFlaskItem;
+import dev.doomforge.progress.net.NextStepPayload;
 import dev.doomforge.progress.net.NoticePayload;
 import dev.doomforge.progress.net.OpenForgePayload;
 import dev.doomforge.progress.net.SparkPayload;
@@ -62,6 +63,12 @@ public final class ClientProgress {
         }
     }
 
+    public static void onNextStep(NextStepPayload payload) {
+        if (payload.step() != null && Minecraft.getInstance().screen instanceof ForgeScreen screen) {
+            screen.guide().onAnswer(payload);
+        }
+    }
+
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
@@ -102,11 +109,12 @@ public final class ClientProgress {
         clear();
     }
 
-    /** Nothing waiting to be told, to open or to fly. */
+    /** Nothing waiting to be told, to open or to fly, and the guide on its first page. */
     public static void clear() {
         opening = null;
         Notices.clear();
         GuideSpark.clear();
+        GuideTab.forget();
     }
 
     /** From 0, full, to 1, empty. */

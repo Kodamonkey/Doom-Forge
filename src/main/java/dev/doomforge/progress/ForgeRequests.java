@@ -11,6 +11,7 @@ import dev.doomforge.progress.core.Ability;
 import dev.doomforge.progress.core.Purchase;
 import dev.doomforge.progress.core.Tempering;
 import dev.doomforge.progress.net.ForgeRequestPayload;
+import dev.doomforge.progress.net.NextStepPayload;
 import dev.doomforge.progress.net.NoticePayload;
 import java.util.List;
 import java.util.Optional;
@@ -26,8 +27,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** What the forge's screen asks for. The server decides everything again with its own data. */
 public final class ForgeRequests {
@@ -44,6 +47,8 @@ public final class ForgeRequests {
         switch (payload.action()) {
             case LEARN_ALL -> setAll(player, List.of(Ability.values()));
             case FORGET_ALL -> setAll(player, List.of());
+            case WHAT_NEXT -> PacketDistributor.sendToPlayer(player, new NextStepPayload(Progress.guide().step(player),
+                    player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)));
             default -> {
                 if (atForge(player, payload.forge())) {
                     atForge(player, payload);
@@ -65,7 +70,7 @@ public final class ForgeRequests {
             case TEMPER -> temper(player, payload.arg());
             case TRAVEL -> payload.target().ifPresent(target -> travel(player, payload.forge(), target));
             case DESCEND -> descend(player);
-            case LEARN_ALL, FORGET_ALL -> throw new IllegalStateException("Not tied to a forge: " + payload.action());
+            case LEARN_ALL, FORGET_ALL, WHAT_NEXT -> throw new IllegalStateException("Not tied to a forge: " + payload.action());
         }
     }
 

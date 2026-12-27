@@ -399,7 +399,7 @@ final class TreeTab extends ForgeTab {
                         line += 15;
                     }
                 }
-                at += keycap(ui, keys.get(i), at, line) + 4;
+                at += ui.keycap(keys.get(i), at, line, true) + 4;
             }
         }
         line += 15;
@@ -423,23 +423,7 @@ final class TreeTab extends ForgeTab {
 
     /** In one row, with what joins them. */
     private static int keysWidth(Ui ui, List<Component> keys) {
-        return keys.stream().mapToInt(key -> keyWidth(ui, key) + 4 + PLUS).sum() - 4 - PLUS;
-    }
-
-    private static int keyWidth(Ui ui, Component key) {
-        return Math.max(13, ui.font.width(key) + 8);
-    }
-
-    /** A key of the keyboard. Says how wide it is. */
-    private static int keycap(Ui ui, Component key, int x, int y) {
-        int w = keyWidth(ui, key);
-        Quads q = Quads.begin(ui.graphics);
-        q.rect(x, y, w, 13, 0xFF0B090D);
-        q.rect(x + 1, y + 1, w - 2, 11, 0xFF8A7B78);
-        q.rect(x + 1, y + 1, w - 2, 9, 0xFFD8CBBE);
-        q.end();
-        ui.graphics.drawString(ui.font, key, x + (w - ui.font.width(key) + 1) / 2, y + 2, 0xFF2A2027, false);
-        return w;
+        return keys.stream().mapToInt(key -> Ui.keyWidth(ui.font, key) + 4 + PLUS).sum() - 4 - PLUS;
     }
 
     private Component verdict(Ability ability, Purchase check) {
