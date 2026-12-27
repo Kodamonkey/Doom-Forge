@@ -17,6 +17,35 @@ Plantilla:
 
 ---
 
+## 2026-12-27 · Arena A, Hojas gemelas y la guía, listas para el dueño
+
+**Quién:** Claude Code, con agentes constructores y revisores
+**Qué se hizo:**
+- Unidas en `saga` las piezas de la Arena A, la rama Hojas gemelas (antes «wawi»; el dueño pidió otro nombre) y la guía rápida que pidió el dueño. Reglas: D-070 a D-072.
+- Parry con retraso de red: pantalla y servidor muestran los mismos golpes. Corregidos 21 de los 23 hallazgos de la revisión final.
+- Defectos que solo se veían en las láminas: el arma fuera del puño al rodar en primera persona, las runas de la Égida delante de los ojos, los brazos cruzados en la Tormenta de filos y el aviso de ascuas encima del jefe que cae (ahora espera; con Vhal, hasta las últimas palabras).
+- El robot: lee los avisos del servidor en cada tick, no recibe el teclado ni el ratón de quien usa el computador, y cinco escenas muestran lo que decían.
+
+**Comprobado** (compilado o visto correr), con el código final del juego (0ef1f32):
+- 1784 pruebas unitarias, 0 fallos (4 no se ejecutan); reglas 1 a 4 limpias; `runServer` hasta `Done (3.972s)`.
+- Partida completa: 2954 comprobaciones, 0 fallos. Mundo normal, semilla 42: 131, 0 fallos. Las 721 láminas, miradas por seis agentes, con otros seis comprobando lo que señalaban.
+- Después cambiaron solo cuatro escenas del robot (no el mod): Gorm en los muros y Vhal en el borde tienen una foto por embestida, el Caballero de prueba lleva su espada y una foto del camino se tomaba tarde. Repetidas esas y todas las de la arena: 386 comprobaciones, 0 fallos; `path-road` en el mundo normal: 34, 0 fallos. La partida completa no se repitió por eso.
+
+**Falló o quedó raro:**
+- `gorm-duel` falló en una partida completa. Primero lo atribuí al robot y me equivoqué: cambiarlo lo empeoró y lo deshice. Repitiéndolo con trazas salieron fallos reales del juego, ya corregidos (D-073): Gorm se quedaba quieto junto a muros y esquinas, rozar un muro cortaba su embestida, y a Vhal le pasaba lo mismo en el borde de su sala; además podía embestir contra su propio yunque. El duelo exacto que falló (18 embestidas) no volvió a salir: no está probado que esto lo explique.
+- `rival-low-floor` falló una vez en arena de almas: medía a una hora fija y el arcanista tarda un tiempo al azar en fijarse en alguien. Ahora mide lo más lejos que llega.
+- El juego se colgó dos veces al salir del mundo desde el robot. Es de Minecraft (ver `tech-stack.md`); el robot espera ahora a que termine de cargar. Un jugador que salga justo al llegar a un sitio nuevo podría verlo, con o sin el mod.
+- `guard-yields` falló una vez (2:49 del 27) y no volvió en 61 repeticiones ni en la partida siguiente. Causa desconocida; se sospecha del teclado o el ratón del dueño, que entraban en la partida. Ahora la escena dice qué pantalla había.
+- `deep-hides-blade` pasó el límite por un tick. En 22 partidas Vhal pega de 10 a 13 veces, con pausas de 65 a 141 ticks: es azar. El límite subió de 140 a 160.
+- `path-all` midió una vez un tick de 119 ms (límite 100) con el computador ocupado; después, 45.
+- Defectos menores a la vista, sin corregir: humo de la bola de escoria y ascuas del parry de Oren justo delante de los ojos (serviría `NearEyes`), igual que las runas de los proyectiles arcanos que te dan de cerca (`ArcaneBolt.impact`); la cabeza entra en el muro en un dash, un salto de pared o al rodar contra él; alguna enredadera suelta en el aire en un Corazón de Bruma de la selva; las cabezas se tocan en un Contrafilo con muro detrás.
+
+- **El Arcanista errante se cura si la pelea se aleja 40 bloques de donde empezó** (`Rival.leash()`, `Moods`). La regla es para quien huye, pero él retrocede solo: en `rival-duel-arcanist` lo hizo dos veces, perdiendo, y recuperó toda la vida. La distancia se dedujo, no se midió. No es nuevo y no toca la arena. Sin corregir: falta que el dueño elija la regla.
+
+**Sigue:** que el dueño juegue `docs/context/pruebas-arena-a.md` y decida lo del Arcanista. Nada de la historia se construye antes.
+
+---
+
 ## 2026-12-25 · Pausa pedida por el dueño: Arena A uniéndose y wawi a medias
 
 **Quién:** Claude Code

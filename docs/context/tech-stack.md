@@ -158,4 +158,16 @@ Las filas desde "Daño entrante" las leyó un revisor en el código de NeoForge 
   - *Dibujo:* poner `deathTime` y `hurtTime` a cero mientras se dibuja quita la caída de lado y el tinte rojo de un jefe que muere.
   - *Pruebas:* `AdvancementsScreen`, `KeyBindsScreen` y `CreateWorldScreen` pausan el servidor de un solo jugador: la escena tiene que esperar dentro de `until(...)`.
 
+- **2026-12-27, Arena A, Hojas gemelas y guía** (**comprobado**, salvo lo que diga "(leído)").
+  - *Servidor:* `runServer` no pide el EULA en este entorno. Se detiene escribiendo `stop` en su entrada: `(sleep 60; echo stop) | ./gradlew runServer --offline`.
+  - *Cliente:* bajar la velocidad de un jugador acerca su cámara; `ComputeFovModifierEvent` lo evita. En creativo, C y X con un número guardan y cargan la barra.
+  - *Reaparición:* tocar una cama, aun de día, cambia el punto de regreso (leído en `ServerPlayer.startSleepInBed`; visto en `guide-come-back`).
+  - *Pruebas:* un parón del cliente deja al servidor correr solo: una escena no debe medir desde un lado un tick exacto del otro. El arnés espera si el servidor se adelanta más de un tick. El ciclo del clima va apagado: la lluvia cambia miles de puntos entre dos capturas. Las capturas pueden perderse si dos ticks caen en un mismo cuadro.
+  - *Pruebas:* tras un parón, Minecraft hace hasta diez ticks seguidos y solo lee los avisos del servidor antes del primero (leído en `Minecraft.runTick`); el arnés los lee ahora en cada tick. También quita los avisos de GLFW del teclado y el ratón: si la ventana estaba delante, lo que tecleaba el dueño entraba en la partida.
+  - *Partículas junto a los ojos:* un tamaño fijo tapa la vista a menos de un bloque, y alejarlas de uno las acerca al otro. Lo que sirve es limitar el tamaño que cada cámara ve: `getQuadSize` acotado por la distancia (`NearEyes`).
+  - *Primera persona:* la pista `item` de un gesto gira alrededor del ancla de la mano, no de la empuñadura; un giro grande sin `offset` saca el arma del puño. `gripped()` de `tools/player_clips.py` lo calcula y `FirstPersonGripTest` lo vigila.
+  - *Cerrar un mundo con chunks a medio cargar no termina nunca.* `MinecraftServer.stopServer` llama a `processUnloads(() -> true)`; un chunk con `getGenerationRefCount() != 0` se vuelve a poner en la cola una y otra vez, y ese bucle ocupa el hilo que la carga necesita. Visto con `jstack` y leído en `ChunkMap`; no hay código del mod en la traza. El arnés espera a que no quede ninguno (`Playtest.settle`).
+  - *Caminos de los mobs:* Minecraft busca sitio para `floor(ancho + 1)` bloques. Un cuerpo de 2 exactos pide tres libres y se queda quieto junto a un muro; con 1.95 pide dos. `createPath` reutiliza el camino viejo si el destino es el mismo: tras teletransportar un mob, `getNavigation().stop()`.
+  - *`horizontalCollision` es cierto con solo rozar un muro.* Para saber si algo frena de verdad hay que comparar lo avanzado con lo que se quería avanzar. En un muro escalonado tampoco basta, porque cada escalón frena por completo un instante: ahí cuenta la dirección.
+
 Cuando algo de este archivo se confirme compilando o ejecutando, anótalo aquí con la fecha.

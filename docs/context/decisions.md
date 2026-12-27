@@ -78,6 +78,9 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-068 | 2026-12-25 | Reglas que salieron de la revisión final de la primera versión | Asistente (delegado, D-064) | Vigente |
 | D-069 | 2026-12-25 | La saga: jugabilidad primero, seis capítulos, entregas que se juegan. Diseño y construcción delegados | Dueño (dirección); asistente (detalle) | Vigente; la Arena espera el juicio del dueño |
 | D-070 | 2026-12-25 | Rama nueva del árbol, «Hojas gemelas» (al principio «wawi»; el dueño pidió otro nombre el 2026-12-26): dos dagas, cinco habilidades, un gesto (cubrirse y pegar) | Dueño (rama, nombre y personaje que la inspira); asistente (detalle) | Vigente; números pendientes de ver por el dueño |
+| D-071 | 2026-12-27 | Arena A: lo que se decidió al construirla (crítico que se pide, trucos cerrados al Caballero, qué cuenta un parry con retraso) | Asistente (delegado, D-069) | Vigente; espera el juicio del dueño |
+| D-072 | 2026-12-27 | Guía rápida dentro del juego, en una pestaña de la pantalla de la tecla K | Dueño (la pidió); asistente (detalle) | Vigente; la claridad, pendiente de ver por el dueño |
+| D-073 | 2026-12-27 | Una embestida solo la corta lo que tiene delante, no lo que roza | Asistente | Vigente |
 
 ---
 
@@ -905,3 +908,37 @@ El dueño pidió una rama del árbol "enfocad[a] en las habilidades" de Soshiro 
 - **Sin teclas nuevas:** la forma sale al pegar mientras te cubres, y depende de la situación.
 - **Vhal da 9 ascuas:** el árbol cuesta 36 y hay 39, así siguen sobrando 3 y nadie tiene que encontrar cada fuente.
 - **El árbol sí crece.** Las partes de la saga decían que no cambiaba; eso vale para los dones de la historia, que siguen fuera de él.
+- **El Contrafilo sale antes que la Tormenta** cuando valen los dos. Al revés, con la racha llena el Contrafilo no se veía nunca y la rama ganaba a la espada por 12 a 30 %.
+- **Números:** Doble filo repite cada golpe con un 15 %. En la simulación contra el Caballero, quien aporrea con dagas gana el 19 % (la meta era 25 % o menos) y un buen jugador tarda lo mismo que con espada.
+
+## D-071 · Arena A: lo que se decidió al construirla
+
+Todo va tras `combat.newCore`, apagado de fábrica. Números finales: `docs/superpowers/specs/saga/nucleo.md`, secciones 7, 8 y 12.
+
+- **El crítico solo sale si lo pides.** Antes, un clic cualquiera cerca de un enemigo abierto lo gastaba.
+- **Se cerraron los trucos que ganaban al Caballero casi sin habilidad,** como caminar hacia atrás y pegar. Quedan dos a la vista, para que los juzgue el dueño: dash sin dejar de golpear (62 %) y mandoble tras la guardia (44 %).
+- **Lo que da un parry cuenta en los dos lados desde que el jugador se entera.** El servidor decide el parry y da racha, estamina y apertura en el acto; las manos libres y el contraataque valen desde que el cliente contesta (`UnheardParries`). Así pantalla y servidor muestran los mismos golpes con hasta 6 ticks de retraso por lado. El servidor cuenta los golpes por sí mismo: los números que manda el cliente no le dan ventaja.
+- **En creativo, C y X no lanzan hechizos** mientras coincidan con las teclas de Minecraft para guardar la barra. V y N sí.
+- **A Gorm y a Vhal no los abre un dash justo a tiempo.** Es a propósito; la guía lo dice.
+- **Quien recibe un parry ya no ve la cámara acercarse de golpe.** Era un efecto de frenar al jugador, también en el combate de hoy.
+
+**Límites conocidos:** con retraso, si un golpe te quita la racha y aún no lo sabes, un crítico o una Tormenta puede empezar en pantalla y cortarse (262 de 14.700 peleas simuladas con dagas). La esquiva justa cuenta en el servidor en el acto y quizá tenga el mismo desajuste que tenía el parry: no se simuló.
+
+## D-072 · La guía rápida
+
+El dueño preguntó si había una guía dentro del mod y contestó "Sí, agrégala". Diseño: `docs/superpowers/specs/2026-12-26-guia-rapida-design.md`.
+
+- **Está en la pantalla de la tecla K,** la última pestaña, para no mover las demás. Un consejo la presenta una vez, también en mundos viejos.
+- **Dice solo lo que vale en ese mundo y para ese jugador:** teclas reales, siguiente paso con la misma regla del Ascua guía, y lo que la configuración tenga encendido.
+- **No adelanta la historia:** no nombra a Vhal ni a los guardianes.
+- **Sin cubrir:** en modo extremo dice que vuelves a la fragua; en pacífico puede mandarte a un Corazón de Bruma, que ahí no se abre.
+
+## D-073 · Qué corta una embestida
+
+Antes, cualquier roce con un muro acababa la embestida de Gorm, de Vhal y de los mobs que embisten. Ponerse contra la pared era un refugio que nadie había diseñado.
+
+- **La corta lo que tiene delante** (`Lunge.stops`): si avanza menos del 85 % de lo que quería, unos 30 grados contra el muro.
+- **En muros escalonados cuenta la dirección** (`Lunge.headOn`): las esquinas de la sala de Gorm y el borde redondo de la de Vhal.
+- **Un pilar siempre abre a Gorm,** aunque solo lo roce: es la regla de esa pelea.
+- **Vhal no embiste, ni lanza la estocada ni da el paso, si su yunque está en medio.** Lo rodea.
+- **Gorm mide 1.95 de ancho y no 2,** para que Minecraft le encuentre camino junto a los muros.
