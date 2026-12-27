@@ -57,6 +57,14 @@ class MoodsTest {
         assertEquals(Mood.FIGHTING, pass(1, true, true, false, 1), "It still remembers them.");
     }
 
+    /** Where a path ends is up to two blocks from where it was asked for. */
+    @Test
+    void isHomeAsSoonAsAPathCanTakeIt() {
+        pass(40, true, true, false, 0);
+        assertEquals(Mood.RETURNING, pass(1, false, false, false, 10));
+        assertEquals(Mood.IDLE, pass(1, false, false, false, 2.1));
+    }
+
     @Test
     void farFromItsPlaceItFightsOnIfNobodyTookItThere() {
         pass(40, true, true, false, 10);

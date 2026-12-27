@@ -24,11 +24,11 @@ class TetherTest {
     }
 
     @Test
-    void goingAfterThemCounts() {
+    void goingAfterWhoeverRunsCounts() {
         go(0, 0, 5, 0);
         double strays = 0;
         for (int i = 0; i < 100; i++) {
-            strays = go(0.4, 0, x + 5, 0);
+            strays = go(0.4, 0, x + 5.4, 0);
         }
         assertEquals(40, strays, 1.0E-6);
     }
@@ -41,19 +41,47 @@ class TetherTest {
         }
     }
 
+    /** Somebody who shoots at it from afar without moving has not run. */
+    @Test
+    void walkingUpToWhoeverStandsStillDoesNotCount() {
+        go(0, 0, 35, 0);
+        for (int i = 0; i < 80; i++) {
+            assertEquals(0, go(0.4, 0, 35, 0), 1.0E-6);
+        }
+        double strays = 0;
+        for (int i = 0; i < 50; i++) {
+            strays = go(0.4, 0, x + 3.4, 0);
+        }
+        assertEquals(20, strays, 0.5, "Now they do.");
+    }
+
+    @Test
+    void whoeverRunsWithoutItBehindHasNotDrawnIt() {
+        go(0, 0, 5, 0);
+        assertEquals(0, go(0, 0, 40, 0));
+    }
+
     @Test
     void backingOffKeepsWhatItHadStrayed() {
-        go(0, 0, 20, 0);
-        assertEquals(10, go(10, 0, 20, 0), 1.0E-6);
-        assertEquals(10, go(3, 0, 5, 0), 1.0E-6, "They are behind it now, and it goes on away from them.");
-        assertEquals(10, go(0, 7, 13, -5), 1.0E-6);
+        go(0, 0, 5, 0);
+        assertEquals(10, go(10, 0, 15, 0), 1.0E-6);
+        assertEquals(10, go(-1, 0, 15, 0) + 1, 1.0E-6);
+        double was = go(0, 0, 15, 5);
+        assertTrue(go(3, -9, 15, 5) <= was + 1.0E-6, "It goes away from them.");
     }
 
     @Test
     void backingOffTowardsItsPlaceBringsItNearer() {
-        go(0, 0, 20, 0);
+        go(0, 0, 10, 0);
         go(10, 0, 20, 0);
         assertEquals(6, go(-4, 0, 20, 0), 1.0E-6);
+    }
+
+    @Test
+    void comingBackUndoesIt() {
+        go(0, 0, 5, 0);
+        go(15, 0, 20, 0);
+        assertEquals(0, go(0, 0, 4, 0), 1.0E-6);
     }
 
     /** Back and forth, as a duel goes: what it backs off must not come back as ground gained. */
@@ -75,11 +103,11 @@ class TetherTest {
 
     @Test
     void forgetsBetweenFights() {
-        go(0, 0, 20, 0);
-        go(10, 0, 20, 0);
+        go(0, 0, 5, 0);
+        go(10, 0, 15, 0);
         tether.untie();
-        assertEquals(0, go(5, 0, 40, 0));
-        assertEquals(2, go(2, 0, 40, 0), 1.0E-6);
+        assertEquals(0, go(5, 0, 20, 0));
+        assertEquals(2, go(2, 0, 22, 0), 1.0E-6);
     }
 
     @Test

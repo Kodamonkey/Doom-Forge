@@ -1,8 +1,8 @@
 package dev.doomforge.rival.core;
 
 /**
- * How far a rival has been drawn from where its fight began. Only the ground it gains going after its opponent counts:
- * whoever runs from it is let go, but one that backs off itself takes the fight with it. Asked once a tick.
+ * How far a rival has been drawn from where its fight began. Only what it goes after an opponent who runs counts: neither
+ * what it walks up to one who stands still, nor what it backs off itself. Asked once a tick.
  */
 public final class Tether {
     private boolean tied;
@@ -11,6 +11,8 @@ public final class Tether {
     /** Where it was the last time. */
     private double wasX;
     private double wasZ;
+    /** The nearest that its opponent has been to where it is tied. Whatever they are beyond that, they have run. */
+    private double near;
 
     /** The next fight begins where it is by then. */
     public void untie() { tied = false; }
@@ -32,18 +34,23 @@ public final class Tether {
             tied = true;
             x = nowX;
             z = nowZ;
+            near = Math.hypot(foeX - x, foeZ - z);
         } else {
             double before = Math.hypot(wasX - x, wasZ - z);
             double after = Math.hypot(nowX - x, nowZ - z);
             boolean leaves = (nowX - wasX) * (wasX - foeX) + (nowZ - wasZ) * (wasZ - foeZ) > 0;
             if (leaves && after > before) {
                 double pulled = 1 - before / after;
+                double away = Math.hypot(foeX - x, foeZ - z);
                 x += (nowX - x) * pulled;
                 z += (nowZ - z) * pulled;
+                near += Math.hypot(foeX - x, foeZ - z) - away; // It is the tie that has moved, not they.
             }
         }
         wasX = nowX;
         wasZ = nowZ;
-        return Math.hypot(nowX - x, nowZ - z);
+        double away = Math.hypot(foeX - x, foeZ - z);
+        near = Math.min(near, away);
+        return Math.min(Math.hypot(nowX - x, nowZ - z), away - near);
     }
 }

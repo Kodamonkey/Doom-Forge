@@ -109,6 +109,11 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     private static final int REMEMBERS = 300;
     private static final int PATH_EVERY = 15;
     private static final int HIDE_EVERY = 25;
+    /** Ticks it is given to walk home, and at least for each block of the way: half as many again as the slowest needs. */
+    private static final int WALKS_HOME = 300;
+    private static final double WALKS_BLOCK = 7.5;
+    /** Nearer than this a blow is no farewell. */
+    private static final double STRIKES_FROM = 6;
     private static final double FAR_OFF = 18;
     private static final float HEALS_HIDDEN = 0.1f;
     private static final float HEALS_LEAVING = 1;
@@ -131,6 +136,10 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     private Vec3 home;
     /** What its opponent has drawn it away since the fight began. */
     private final Tether tether = new Tether();
+    /** Who draws it. With another one it begins again. */
+    @Nullable
+    private LivingEntity drawer;
+    private int homeWithin = WALKS_HOME;
     /** What it looks at while it waits for its revenge; null if it does not. */
     @Nullable
     private Vec3 watches;
@@ -521,6 +530,10 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         if (home != null && this instanceof Guardian) {
             return Math.hypot(getX() - home.x, getZ() - home.z); // It has a hall to keep, whoever leaves.
         }
+        if (target != drawer) {
+            drawer = target;
+            tether.untie();
+        }
         double strayed = tether.strays(getX(), getZ(), target.getX(), target.getZ());
         if (home != null && !keepsHome() && (home.x != tether.x() || home.z != tether.z())) {
             home = new Vec3(tether.x(), ground.y > NOWHERE.y ? ground.y : getY(), tether.z());
@@ -531,6 +544,9 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     private void onMood(Mood before, Mood mood, @Nullable LivingEntity target) {
         if (mood == Mood.RETURNING || mood == Mood.IDLE) {
             tether.untie();
+            drawer = null;
+            homeWithin = home == null ? WALKS_HOME
+                    : (int) Math.max(WALKS_HOME, WALKS_BLOCK * Math.hypot(getX() - home.x, getZ() - home.z));
         }
         if (mood == Mood.STARING) {
             reaches = true;
@@ -689,7 +705,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         feet.go(home, pace().rush());
         heal(HEALS_LEAVING); // Following it home hitting its back is not a way to win.
         // Whatever stands in the way, it does not stay out for ever.
-        if (moods.age(now) > 300) {
+        if (moods.age(now) > homeWithin) {
             if (keepsHome()) {
                 moveTo(home.x, home.y, home.z);
             } else {
@@ -774,6 +790,9 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         Answer answer = decide(new Hit(kind, weapon, hit, eyes.inFront(from), age(attacker, kind), toll(attacker, kind)), attacker);
         if (kind == BlowKind.CRITICAL) {
             eyes.struckByCritical(attacker);
+        }
+        if (attacker == drawer && !kind.thrown() && distance(this, attacker) < STRIKES_FROM) {
+            tether.untie(); // Whoever comes back to strike it is not running.
         }
         asked = answer.result() == BlowResult.LANDS ? attacker : null;
         dodged = answer.dodges();
@@ -953,7 +972,9 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     final void await(ServerPlayer dead) {
         Strikes.of(this).cut();
         feet.stopDodging();
-        Vec3 place = waiting() && home != null ? home : ground.y > NOWHERE.y ? ground : position();
+        // It keeps its post, unless backing off has taken the fight away from it: it waits by their tombstone.
+        boolean near = waiting() && home != null && Math.hypot(dead.getX() - home.x, dead.getZ() - home.z) <= leash();
+        Vec3 place = near ? home : ground.y > NOWHERE.y ? ground : position();
         home = place;
         watches = dead.position();
         stopRiding();

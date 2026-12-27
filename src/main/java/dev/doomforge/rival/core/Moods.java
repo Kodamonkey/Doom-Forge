@@ -3,8 +3,8 @@ package dev.doomforge.rival.core;
 /** When a rival fights and when it does not. Asked once a tick; what it answers is what its body does. */
 public final class Moods {
     private static final long NEVER = Long.MIN_VALUE / 2;
-    /** Back in its place, near enough. */
-    private static final double HOME = 1.5;
+    /** Back in its place, near enough: a path can end this far from where it was asked for, and no other brings it nearer. */
+    private static final double HOME = 2.25;
     /** Whoever comes back within this time needs no other look. */
     private static final int REMEMBERS_TICKS = 200;
 

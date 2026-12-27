@@ -46,6 +46,13 @@ final class WaitingRivals extends SavedData {
         waiting.put(rival.getUUID(), new Entry(rival.level().dimension(), at, players));
         setDirty();
         tell(dead);
+        if (old != null && !old.at.equals(at)) {
+            tell(dead.server, old.players); // It has moved.
+        }
+    }
+
+    private void tell(MinecraftServer server, Set<UUID> players) {
+        server.getPlayerList().getPlayers().stream().filter(p -> players.contains(p.getUUID())).forEach(this::tell);
     }
 
     /** Whether this rival killed them and was waiting for them. */
@@ -59,7 +66,7 @@ final class WaitingRivals extends SavedData {
         Entry gone = waiting.remove(rival);
         if (gone != null) {
             setDirty();
-            server.getPlayerList().getPlayers().stream().filter(p -> gone.players.contains(p.getUUID())).forEach(this::tell);
+            tell(server, gone.players);
         }
     }
 
