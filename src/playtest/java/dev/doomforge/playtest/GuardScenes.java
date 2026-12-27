@@ -473,7 +473,7 @@ final class GuardScenes {
                 return null;
             });
         }).at(44, () -> t.press(keys.keyUse)).at(48, () -> {
-            t.check("a plain wall does not get in the way", mine().guard.stance(), playing());
+            t.check("a plain wall does not get in the way", mine().guard.stance(), playing() + ", screen " + t.mc.screen);
             t.release(keys.keyUse);
             t.server(p -> {
                 p.level().setBlockAndUpdate(ahead(2, 1), Blocks.AIR.defaultBlockState());
@@ -481,7 +481,7 @@ final class GuardScenes {
             });
             foe = t.spawn(EntityType.HUSK, 2, 0, false);
         }).at(52, () -> t.press(keys.keyUse)).at(56, () -> {
-            t.check("nor a monster", mine().guard.stance(), playing());
+            t.check("nor a monster", mine().guard.stance(), playing() + ", screen " + t.mc.screen);
             t.release(keys.keyUse);
         });
     }

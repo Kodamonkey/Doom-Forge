@@ -447,7 +447,7 @@ final class RivalScenes {
                 nearest = Math.min(nearest, apart);
                 furthest = Math.max(furthest, apart);
             }
-        }).at(170, () -> t.orbit(60, 14, 7)).at(331, () -> {
+        }).at(170, () -> t.film(new Vec3(t.x + 13, t.y + 4, t.z + 2), new Vec3(t.x, t.y + 1, t.z + 6))).at(331, () -> {
             List<String> bolts = hits.stream().filter(h -> h.by() == foe).map(h -> h.what() + " " + h.amount()).toList();
             t.check("its bolts reach whoever stands still", bolts.size() >= 3, bolts);
             t.check("with the damage of its numbers", hits.stream().filter(h -> h.by() == foe).allMatch(h ->

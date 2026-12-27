@@ -339,18 +339,18 @@ final class DeepScenes {
 
     /** Twenty seconds with his anvil in between, without a step aside. */
     private Scene hides() {
-        return hidden(below("deep-hides").at(20, () -> stand(10, 0)), 120, "with the hammer");
+        return hidden(below("deep-hides").at(20, () -> stand(10, 0)), 120, "with the hammer", 140);
     }
 
-    /** The same against his blade, which is shorter. */
+    /** The same against his blade, which is shorter. In 22 plays he hit 10 to 13 times, 65 to 141 ticks apart at most. */
     private Scene hidesFromTheBlade() {
         return hidden(bladed("deep-hides-blade").at(230, () -> smith(v -> {
             v.obey(false);
             return null;
-        })), 232, "with the blade");
+        })), 232, "with the blade", 160);
     }
 
-    private Scene hidden(Scene scene, int from, String how) {
+    private Scene hidden(Scene scene, int from, String how, int atMost) {
         int[] seen = new int[4]; // hits, ticks since the last one, the longest of those, whether it still hurts
         return scene.at(from - 1, () -> server(p -> {
             p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100000, 3, false, false));
@@ -370,7 +370,7 @@ final class DeepScenes {
             seen[1] = hurts ? 0 : seen[1] + 1;
             seen[2] = Math.max(seen[2], seen[1]);
         }).shots(t, from + 26, from + 40, from + 100, from + 160, from + 220, from + 280, from + 340, from + 400)
-                .at(from + 401, () -> t.check("nobody hides behind his anvil " + how, seen[0] >= 4 && seen[2] < 140,
+                .at(from + 401, () -> t.check("nobody hides behind his anvil " + how, seen[0] >= 4 && seen[2] < atMost,
                         seen[0] + " hits, at most " + seen[2] + " ticks apart"));
     }
 

@@ -126,6 +126,7 @@ final class DungeonScenes {
             RoomBuilder.buildAll(p.serverLevel(), rooms, origin, dressing);
             return null;
         });
+        t.player().setNoGravity(true);
     }
 
     /** The first place that way where the world has no fog. */
@@ -160,8 +161,10 @@ final class DungeonScenes {
         t.server(p -> {
             p.setNoGravity(false);
             p.teleportTo(p.serverLevel(), to.x, to.y, to.z, yaw, pitch);
+            p.resetFallDistance();
             return null;
         });
+        t.player().setNoGravity(false);
     }
 
     static float yaw(Side side) {
@@ -270,6 +273,7 @@ final class DungeonScenes {
                 RoomBuilder.buildAll(p.serverLevel(), drawn, aside, NOBODY);
                 return null;
             });
+            t.player().setNoGravity(true); // Or they fall on their side until all of it is built, and it counts.
         });
         int tick = 60;
         for (Room room : drawn) {

@@ -31,6 +31,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -73,6 +74,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.system.Callback;
 import org.slf4j.Logger;
 
 /**
@@ -211,11 +214,24 @@ final class Playtest {
         }
     }
 
+    /**
+     * Whoever uses the computer meanwhile does not play: when the window of the game is in front, what they type and
+     * click would reach it too. The scenes press the keys of the game, not those of the keyboard.
+     */
+    private void ignorePeople() {
+        long window = mc.getWindow().getWindow();
+        Stream.of(GLFW.glfwSetKeyCallback(window, null), GLFW.glfwSetCharModsCallback(window, null),
+                GLFW.glfwSetCursorPosCallback(window, null), GLFW.glfwSetMouseButtonCallback(window, null),
+                GLFW.glfwSetScrollCallback(window, null), GLFW.glfwSetDropCallback(window, null))
+                .filter(Objects::nonNull).forEach(Callback::free);
+    }
+
     private void start() throws IOException {
         if (mc.getOverlay() != null || mc.screen == null) {
             return;
         }
         started = true;
+        ignorePeople();
         mc.options.onboardAccessibility = false;
         mc.options.pauseOnLostFocus = false;
         mc.options.tutorialStep = TutorialSteps.NONE;
@@ -371,6 +387,10 @@ final class Playtest {
         // Under a screen that stops the world it will not catch up until the scene closes it.
         if (current >= 0 && !mc.isPaused() && played - (server - serverStart) > MAY_LEAD) {
             return;
+        }
+        // After standing still, Minecraft plays up to ten ticks in a row and listens to the server only before the first.
+        while (mc.pollTask()) {
+            // What the server has said is heard before each of them.
         }
         tapped.forEach(k -> KeyMapping.set(k.getKey(), false));
         tapped.clear();

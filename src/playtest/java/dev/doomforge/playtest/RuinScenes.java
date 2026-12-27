@@ -404,7 +404,22 @@ final class RuinScenes {
 
     /** The eye and what it looks at are given as if the way in were to the south. */
     private void look(BlockPos middle, double[] eye, double[] at) {
-        t.watch(middle(middle).add(turned(eye)), middle(middle).add(turned(at)));
+        t.watch(clear(middle(middle).add(turned(eye)), eye[1]), middle(middle).add(turned(at)));
+    }
+
+    /** Above the trees, if the camera would stand among their leaves. The views from the ground stay on it. */
+    private Vec3 clear(Vec3 eye, double height) {
+        if (height < 5) {
+            return eye;
+        }
+        return t.server(p -> {
+            Vec3 at = eye;
+            for (int i = 0; i < 12 && BlockPos.betweenClosedStream(AABB.ofSize(at, 5, 5, 5))
+                    .anyMatch(b -> !p.serverLevel().getBlockState(b).isAir()); i++) {
+                at = at.add(0, 2, 0);
+            }
+            return at;
+        });
     }
 
     private Vec3 turned(double[] v) {

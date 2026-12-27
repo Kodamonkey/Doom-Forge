@@ -888,7 +888,7 @@ final class GuardianScenes {
             }).at(at + 14, () -> {
                 before = t.health(gorm);
                 t.tap(keys.keyAttack);
-            }).at(at + 18, () -> t.shot(how)).at(at + 26, () -> lost.put(how, before - t.health(gorm)));
+            }).at(at + 20, () -> t.shot(how)).at(at + 26, () -> lost.put(how, before - t.health(gorm)));
             at += 40;
         }
         return scene.at(at, () -> {
