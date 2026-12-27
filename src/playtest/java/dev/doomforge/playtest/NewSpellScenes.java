@@ -202,7 +202,8 @@ final class NewSpellScenes {
             nearest = Math.min(nearest, FarnessField.gap(pet, p));
             return null;
         })).shots(t, 8, 16, 30).at(41, () -> {
-            t.check("the own wolf walks through", nearest < 0.6, nearest);
+            // It stops by itself, not always as near; whoever the field holds stays beyond 1.3.
+            t.check("the own wolf walks through", nearest < 1.1, nearest);
             double pig = t.server(p -> FarnessField.gap(a, p));
             t.check("a pig does not", pig > 0.95, pig);
             t.release(SorceryKeys.FARNESS);

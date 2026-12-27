@@ -621,7 +621,8 @@ final class RivalScenes {
                 foe.setHealth(50);
                 return null;
             });
-        }).during(56, 92, () -> {
+        }).until(56, "it ends the blow it had begun and steps out", 120, () -> t.server(p -> !Strikes.of(foe).busy()
+                && foe.distanceTo(p) > FarnessField.radius() + 0.5)).during(56, 92, () -> {
             boolean up = t.server(p -> FarnessField.isUp(p));
             if (up) {
                 seen++;

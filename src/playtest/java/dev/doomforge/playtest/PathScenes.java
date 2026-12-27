@@ -504,6 +504,7 @@ final class PathScenes {
     private int askedAt;
     private double worstTick;
     private int settled;
+    private boolean thrown;
 
     /** The ember as a player uses it. How long it takes and what it costs the server is measured on the way. */
     private void throwEmber() {
@@ -519,6 +520,7 @@ final class PathScenes {
         t.mc.setScreen(null);
         worstTick = 0;
         settled = 0;
+        thrown = false;
         asked = System.nanoTime();
         t.tap(t.mc.options.keyUse);
     }
@@ -529,6 +531,7 @@ final class PathScenes {
             for (int tick = Math.max(askedAt, p.server.getTickCount() - 5); tick < p.server.getTickCount(); tick++) {
                 worstTick = Math.max(worstTick, times[Math.floorMod(tick, times.length)] / 1.0E6);
             }
+            thrown |= p.getCooldowns().isOnCooldown(ProgressRegistry.GUIDE_EMBER.get());
             Optional<GlobalPos> last = ProgressAttachments.of(p).lastSpark();
             settled = last.isPresent() ? settled + 1 : 0;
             spark = last.map(GlobalPos::pos).orElse(null);
@@ -544,12 +547,14 @@ final class PathScenes {
             t.player().setYRot(t.player().getYRot() + 180);
             t.player().setXRot(-35);
             server(p -> p.getInventory().setItem(0, new ItemStack(ProgressRegistry.GUIDE_EMBER.get()))); // It takes a tick to arrive.
-        }).at(from, this::throwEmber).until(from + 2, "the ember answers", 1200, this::answered).at(from + 2, () -> {
+        }).until(from - 1, "the ember is in the hand", 100, () -> t.player().getMainHandItem().is(ProgressRegistry.GUIDE_EMBER.get()))
+                .at(from, this::throwEmber).until(from + 2, "the ember answers", 1200, this::answered).at(from + 2, () -> {
             double took = (System.nanoTime() - asked) / 1.0E6;
             GuideTargets.Answer again = t.server(p -> Progress.guide().next(p));
             goal = words(again.text()).replace("guide.doomforge.", "");
             place = PlaceKind.byId(goal).orElse(null);
             if (spark == null) {
+                t.check("the ember was thrown", thrown, t.mc.screen + ", looking at " + t.mc.hitResult.getType());
                 spark = t.server(p -> p.blockPosition());
             }
             t.check("it points to what comes next", expected.contains(goal), goal + " at " + spark.toShortString() + ", "
