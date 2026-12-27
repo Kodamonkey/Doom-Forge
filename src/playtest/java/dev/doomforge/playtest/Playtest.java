@@ -57,6 +57,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -133,6 +135,8 @@ final class Playtest {
     private final List<KeyMapping> tapped = new ArrayList<>();
     private boolean started;
     private volatile boolean finished;
+    /** Waiting for the world, before leaving it. */
+    private volatile boolean settling;
     private int warmUp;
     private int opening;
     private int total;
@@ -364,7 +368,7 @@ final class Playtest {
     /** Not while they leave the world: their game waits for the server then, until it has seen them go. */
     private boolean playerCounts() {
         ClientPacketListener connection = mc.getConnection();
-        return !finished && mc.level != null && !mc.isPaused() && connection != null && connection.getConnection().isConnected();
+        return !finished && !settling && mc.level != null && !mc.isPaused() && connection != null && connection.getConnection().isConnected();
     }
 
     /** Or it would hurry until it had made up for all of it, and the player's game does not. */
@@ -584,9 +588,51 @@ final class Playtest {
 
     /** Out to the title, saving, and into the same world again. The scene goes on with its next tick once inside. */
     void leaveAndComeBack() {
+        settle();
         mc.level.disconnect();
         mc.disconnect(new GenericMessageScreen(Component.literal("playtest")));
         mc.createWorldOpenFlows().openWorld("playtest", () -> check("the world opens again", false, "refused"));
+    }
+
+    /**
+     * Until no part of the world is half loaded: Minecraft 1.21.1 never finishes closing a world with one. Its
+     * {@code ChunkMap.processUnloads} tries again and again without letting go of the thread that the load waits for.
+     */
+    private void settle() {
+        settling = true; // The server must not wait for this game meanwhile: it would load nothing.
+        String busy = "";
+        try {
+            for (int tries = 0; tries < 600; tries++) {
+                busy = server(p -> halfLoaded(p.server));
+                if (busy.isEmpty()) return;
+                Thread.sleep(50);
+            }
+            check("nothing is half loaded when they leave", false, busy);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            settling = false;
+        }
+    }
+
+    private static String halfLoaded(MinecraftServer server) {
+        try {
+            var field = ChunkMap.class.getDeclaredField("visibleChunkMap");
+            field.setAccessible(true);
+            List<String> busy = new ArrayList<>();
+            for (ServerLevel level : server.getAllLevels()) {
+                for (Object each : ((Map<?, ?>) field.get(level.getChunkSource().chunkMap)).values()) {
+                    ChunkHolder holder = (ChunkHolder) each;
+                    if (holder.getGenerationRefCount() != 0) {
+                        busy.add(level.dimension().location() + " " + holder.getPos() + " " + holder.getPersistedStatus()
+                                + " level " + holder.getTicketLevel());
+                    }
+                }
+            }
+            return busy.isEmpty() ? "" : busy.size() + ": " + busy.subList(0, Math.min(12, busy.size()));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     LocalPlayer player() {

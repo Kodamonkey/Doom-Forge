@@ -668,7 +668,7 @@ final class RivalScenes {
         });
         for (int i = 0; i < FLOORS.size(); i++) {
             String name = FLOORS.get(i);
-            int at = i * 110;
+            int at = i * 150; // It may take two seconds to notice them, and it stares and casts before it moves.
             scene.at(at, () -> {
                 t.server(p -> {
                     BlockPos feet = BlockPos.containing(t.x, t.y, t.z);
@@ -681,14 +681,18 @@ final class RivalScenes {
                     return null;
                 });
                 foe = rival(RivalEntities.RENEGADE_ARCANIST.get(), 4, 0);
-            }).during(at + 1, at + 104, this::tough).at(at + 88, () -> {
+                furthest = 0;
+            }).during(at + 1, at + 144, () -> {
+                tough();
+                // Once there is room enough it goes round, and may come back a little.
+                furthest = Math.max(furthest, t.server(p -> foe.getZ() - t.z - 4));
+            }).at(at + 128, () -> {
                 // From the side, with both of them in it: it does not stay straight ahead.
                 Vec3 it = shown().position();
                 Vec3 middle = new Vec3((t.x + it.x) / 2, t.y, (t.z + it.z) / 2);
                 t.film(middle.add(-6, 2.5, 0), middle.add(0, 1, 0));
-            }).at(at + 90, () -> t.shot(name.replace(' ', '-'))).at(at + 105, () -> {
-                double went = t.server(p -> foe.getZ() - t.z - 4);
-                t.check("it makes room on " + name, went > (name.equals("shallow water") ? 1.5 : 2.5), went);
+            }).at(at + 130, () -> t.shot(name.replace(' ', '-'))).at(at + 145, () -> {
+                t.check("it makes room on " + name, furthest > (name.equals("shallow water") ? 1.5 : 2.5), furthest);
                 t.server(p -> {
                     p.serverLevel().getEntitiesOfClass(ArcaneBolt.class, p.getBoundingBox().inflate(40)).forEach(Entity::discard);
                     foe.discard();
@@ -696,7 +700,7 @@ final class RivalScenes {
                 });
             });
         }
-        return scene.at(FLOORS.size() * 110, () -> t.server(p -> {
+        return scene.at(FLOORS.size() * 150, () -> t.server(p -> {
             old.forEach((b, state) -> p.serverLevel().setBlock(b, state, 2));
             return null;
         }));
