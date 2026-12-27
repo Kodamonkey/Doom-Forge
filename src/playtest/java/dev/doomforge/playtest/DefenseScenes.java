@@ -13,9 +13,6 @@ import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.Vec;
 import dev.doomforge.sorcery.server.SpellEffects;
 import java.util.List;
-import net.minecraft.client.particle.DustParticle;
-import net.minecraft.client.particle.FlyTowardsPositionParticle;
-import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -29,16 +26,15 @@ final class DefenseScenes {
     private Mob front;
     private Mob back;
     private boolean hurt;
-    private double widest;
-    private double widestSpark;
-    private int sparksLeft;
+    private final AegisSpecks specks;
 
     DefenseScenes(Playtest t) {
         this.t = t;
+        this.specks = new AegisSpecks(t);
     }
 
     List<Scene> all() {
-        return List.of(order(), aegisBlow(), aegisView());
+        return List.of(order(), aegisBlow(false), aegisBlow(true), aegisView());
     }
 
     private Scene order() {
@@ -90,19 +86,29 @@ final class DefenseScenes {
     }
 
     /** A blow, not an arrow: arrows are turned away before they do damage and show the signal by another way. */
-    private Scene aegisBlow() {
-        return new Scene("aegis-blow").at(-10, () -> {
-            t.orbit(70, 10, 4);
+    private Scene aegisBlow(boolean eyes) {
+        return new Scene(eyes ? "aegis-blow-eyes" : "aegis-blow").at(-10, () -> {
+            specks.forget();
+            if (!eyes) {
+                t.orbit(70, 10, 4);
+            }
             front = t.spawn(EntityType.HUSK, 2, 0, false);
         }).at(0, () -> t.tap(SorceryKeys.AEGIS)).at(4, () -> hurt = t.server(p -> front.doHurtTarget(p)))
-                .shots(t, 3, 5, 6, 7, 9).at(10, () -> t.check("a blow from the front does nothing",
+                .shots(t, 3, 5, 6, 7, 9).during(5, 9, specks::measure).at(10, () -> t.check("a blow from the front does nothing",
                         !hurt && t.health(t.server(p -> p)) == 20, hurt + " " + t.server(p -> p.getHealth())))
-                .at(10, () -> t.check("and the shield is heard to stop it", t.heard(SorcerySounds.AEGIS_BLOCK), ""));
+                .at(10, () -> t.check("and the shield is heard to stop it", t.heard(SorcerySounds.AEGIS_BLOCK), ""))
+                .at(10, () -> {
+                    if (eyes) {
+                        specks.checkClear();
+                    } else {
+                        t.check("and seen from outside", specks.largestSpark > 0.11, specks.largestSpark);
+                    }
+                });
     }
 
     /** Many at once, because where each speck goes is up to chance: none may cover the view of whoever holds the aegis. */
     private Scene aegisView() {
-        Scene s = new Scene("aegis-view").at(-10, () -> widest = widestSpark = sparksLeft = 0).at(0, () -> t.server(p -> {
+        Scene s = new Scene("aegis-view").at(-10, () -> specks.forget()).at(0, () -> t.server(p -> {
             Vec3 look = p.getLookAngle();
             for (int i = 0; i < 40; i++) {
                 SpellEffects.aegisArc(p.serverLevel(), p, new Vec(look.x, look.y, look.z), ServerConfig.sorcery().aegisConeDegrees());
@@ -114,31 +120,8 @@ final class DefenseScenes {
             }
             return null;
         }));
-        for (int tick = 1; tick <= 70; tick++) {
-            s.at(tick, this::measureSpecks);
-        }
-        return s.shots(t, 2, 8, 20, 42, 45, 50, 58).at(71, () -> {
-            t.check("no glyph covers the view", widest > 0 && widest < 0.1, widest);
-            t.check("nor does a spark of what it stops", widestSpark > 0 && widestSpark < 0.08, widestSpark);
-            t.check("and they are gone soon", sparksLeft == 0, sparksLeft);
-        });
-    }
-
-    /** How wide they look: half their size over how far they are from the eyes. */
-    private void measureSpecks() {
-        Vec3 eyes = t.mc.gameRenderer.getMainCamera().getPosition();
-        sparksLeft = 0;
-        t.mc.particleEngine.iterateParticles(particle -> {
-            if (!(particle instanceof SingleQuadParticle quad)) {
-                return;
-            }
-            double wide = quad.getQuadSize(1) / particle.getPos().distanceTo(eyes);
-            if (particle instanceof FlyTowardsPositionParticle) {
-                widest = Math.max(widest, wide);
-            } else if (particle.getClass() == DustParticle.class) {
-                widestSpark = Math.max(widestSpark, wide);
-                sparksLeft++;
-            }
-        });
+        return s.during(1, 70, specks::measure).shots(t, 2, 8, 20, 42, 45, 50, 58)
+                .at(58, () -> t.check("the sparks are gone soon", specks.sparks == 0, specks.sparks))
+                .at(71, specks::checkClear);
     }
 }

@@ -35,6 +35,10 @@ final class AegisMote extends DustParticle {
     public static void onRegisterParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(SorceryParticles.AEGIS_MOTE.get(), sprites ->
                 (type, level, x, y, z, dx, dy, dz) -> new AegisMote(level, x, y, z, sprites));
+        event.registerSpriteSet(SorceryParticles.AEGIS_GLYPH.get(), sprites ->
+                (type, level, x, y, z, dx, dy, dz) -> new AegisGlyph(level, x, y, z, dx, dy, dz, sprites));
+        event.registerSpriteSet(SorceryParticles.AEGIS_SPARK.get(), sprites ->
+                (type, level, x, y, z, dx, dy, dz) -> new AegisSpark(level, x, y, z, sprites));
     }
 
     @Override

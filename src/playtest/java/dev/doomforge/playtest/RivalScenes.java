@@ -114,7 +114,7 @@ final class RivalScenes {
 
     List<Scene> all() {
         return List.of(knightPoses(), knightEyes(), arcanistPoses(), meets(), knightStrikes(), whiteGuard(), arcanistCasts(),
-                arcanistFar(), ownBolt(), undoes(), punishes(), farness(), lowFloor(), unreachable(), leash(), revenge(), fall(),
+                arcanistFar(), ownBolt(), undoes(), aegisNear(2.1), aegisNear(2.5), punishes(), farness(), lowFloor(), unreachable(), leash(), revenge(), fall(),
                 peaceful(), saved(), comes(), bar(), sharedBar(), items(), config(), duel("rival-duel-knight", false), duel("rival-duel-arcanist", true));
     }
 
@@ -551,6 +551,32 @@ final class RivalScenes {
             t.check("the sphere is undone against its shield", spheres == 0
                     && hits.stream().noneMatch(h -> h.target() == foe), spheres + " " + hits.size());
             t.check("and does not come back", hits.isEmpty(), hits);
+        });
+    }
+
+    /** Whoever strikes it from this near has its glyphs and sparks right in front of their own eyes. */
+    private Scene aegisNear(double away) {
+        AegisSpecks specks = new AegisSpecks(t);
+        Scene s = new Scene("rival-aegis-near-" + Math.round(away * 10)).at(-10, () -> {
+            begin();
+            specks.forget();
+        }).at(0, () -> foe = rival(RivalEntities.RENEGADE_ARCANIST.get(), away, 0)).during(2, 122, () -> {
+            t.server(p -> {
+                p.setHealth(20);
+                p.teleportTo(p.serverLevel(), t.x, t.y, t.z, 0, 0);
+                Strikes.of(foe).cut();
+                foe.moveTo(t.x, t.y, t.z + away, 180, 0);
+                take(foe, Stance.AEGIS, 20);
+                return null;
+            });
+            specks.measure();
+        });
+        for (int blow = 30; blow <= 110; blow += 20) {
+            s.at(blow, () -> t.server(p -> foe.hurt(p.damageSources().playerAttack(p), 4)));
+        }
+        return s.shots(t, 20, 32, 35, 40, 52, 60, 72, 80, 92, 100, 112, 120).at(124, () -> {
+            t.check("its shield stops every blow", hits.stream().noneMatch(h -> h.target() == foe), hits);
+            specks.checkClear();
         });
     }
 

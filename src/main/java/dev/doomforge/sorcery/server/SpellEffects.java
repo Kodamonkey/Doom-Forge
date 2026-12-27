@@ -47,10 +47,6 @@ public final class SpellEffects {
     private static final int ARC_COLUMNS = 7;
     private static final double[] ARC_ROWS = {-0.6, -0.2, 0.2};
     private static final double ARC_RADIUS = 1.0;
-    /** From the eyes of whoever holds the aegis: any nearer, a single glyph that strays covers a quarter of the view. */
-    private static final double GLYPHS_AWAY = 1.8;
-    /** The same for what it stops, still on this side of an enemy that strikes from up close. */
-    private static final double SPARKS_AWAY = 1.3;
 
     private SpellEffects() {
     }
@@ -235,7 +231,7 @@ public final class SpellEffects {
     }
 
     /**
-     * An arc of green dust one block in front of the caster's eyes, with a few enchanting glyphs behind it,
+     * An arc of green dust and a few enchanting glyphs one block in front of the caster's eyes,
      * spanning {@code coneDegrees} around {@code facing}. A zero facing falls back to the caster's look.
      */
     public static void aegisArc(ServerLevel level, LivingEntity caster, Vec facing, double coneDegrees) {
@@ -264,8 +260,8 @@ public final class SpellEffects {
                 level.sendParticles(SorceryParticles.AEGIS_MOTE.get(), point.x, point.y, point.z, 1, 0, 0, 0, 0);
             }
         }
-        Vec3 center = eye.add(forward.scale(GLYPHS_AWAY));
-        level.sendParticles(ParticleTypes.ENCHANT, center.x, center.y, center.z, 2, 0.25, 0.25, 0.25, 0.15);
+        Vec3 center = eye.add(forward.scale(ARC_RADIUS));
+        level.sendParticles(SorceryParticles.AEGIS_GLYPH.get(), center.x, center.y, center.z, 2, 0.4, 0.4, 0.4, 0.3);
     }
 
     /** Server only: the aegis stopped something at {@code at}. A sharp shield clang and green sparks. */
@@ -273,10 +269,8 @@ public final class SpellEffects {
         if (!(defender.level() instanceof ServerLevel level)) {
             return;
         }
-        Vec3 eye = defender.getEyePosition();
-        Vec3 seen = at.distanceTo(eye) < SPARKS_AWAY ? eye.add(at.subtract(eye).normalize().scale(SPARKS_AWAY)) : at;
-        level.sendParticles(SorceryParticles.ARCANE_SPARK, seen.x, seen.y, seen.z, 16, 0.2, 0.2, 0.2, 0);
-        level.sendParticles(ParticleTypes.ENCHANT, seen.x, seen.y, seen.z, 6, 0.1, 0.1, 0.1, 0.15);
+        level.sendParticles(SorceryParticles.AEGIS_SPARK.get(), at.x, at.y, at.z, 10, 0.15, 0.15, 0.15, 0);
+        level.sendParticles(SorceryParticles.AEGIS_GLYPH.get(), at.x, at.y, at.z, 6, 0.1, 0.1, 0.1, 0.6);
         level.playSound(null, at.x, at.y, at.z, SorcerySounds.AEGIS_BLOCK, defender.getSoundSource(),
                 SorcerySounds.AEGIS_BLOCK_VOLUME, SorcerySounds.AEGIS_BLOCK_PITCH);
     }
