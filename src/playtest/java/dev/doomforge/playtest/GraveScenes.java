@@ -12,7 +12,9 @@ import dev.doomforge.grave.client.MapMarks;
 import dev.doomforge.grave.core.Experience;
 import dev.doomforge.grave.core.MapCorner;
 import dev.doomforge.grave.core.MapMode;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.client.CameraType;
@@ -48,6 +50,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -60,6 +63,8 @@ final class GraveScenes {
     private final Playtest t;
     private Vec3 fell;
     private ServerBossEvent bar;
+    /** The ground as it was before the landscape. */
+    private final Map<BlockPos, BlockState> ground = new HashMap<>();
 
     GraveScenes(Playtest t) {
         this.t = t;
@@ -503,6 +508,8 @@ final class GraveScenes {
         t.server(p -> {
             ServerLevel level = p.serverLevel();
             BlockPos o = BlockPos.containing(t.x, t.y - 1, t.z);
+            BlockPos.betweenClosed(o.offset(-56, -3, -56), o.offset(56, 13, 56))
+                    .forEach(b -> ground.put(b.immutable(), level.getBlockState(b)));
             for (int x = -56; x <= 56; x++) {
                 for (int z = -56; z <= 56; z++) {
                     double hill = 9 - Math.hypot(x + 26, z + 22) * 0.55 + Math.sin(x * 0.5) + Math.cos(z * 0.4);
@@ -529,6 +536,21 @@ final class GraveScenes {
                     }
                 }
             }
+            return null;
+        });
+    }
+
+    /** The scenes that come next fight on this ground: whoever fought in the lake lost. */
+    private void flatAgain() {
+        t.server(p -> {
+            ServerLevel level = p.serverLevel();
+            ground.forEach((b, was) -> {
+                if (level.getBlockState(b) != was) {
+                    level.setBlock(b, was, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            });
+            t.check("the ground is as it was", ground.entrySet().stream().allMatch(e -> level.getBlockState(e.getKey()) == e.getValue()), ground.size());
+            ground.clear();
             return null;
         });
     }
@@ -616,6 +638,7 @@ final class GraveScenes {
             marks(false);
             fill(room[0].above(), room[1], Blocks.AIR);
             t.view(CameraType.FIRST_PERSON);
+            flatAgain();
         });
     }
 }
