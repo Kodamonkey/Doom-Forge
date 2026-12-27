@@ -313,13 +313,13 @@ def storm():
     body += [(30.6, [30, 0, 0], IN_OUT), (32, [14, 0, 0], INWARD), (33.6, [-4, 0, 0], OUTWARD), (36, [0, 0, 0], IN_OUT), (40, [5, 0, 0], IN_OUT)]
     # Wound up for the last one, the right arm goes across under the left, which has room for half of that: until then the torso
     # is turned away from it, and the left hand waits on its own side, bent, or its blade would come out through the right shoulder.
-    wound = {-1: [(29.2, [-50, -24, 1], IN_OUT), (30.4, [-46, -20, 0.94], IN_OUT), (30.9, [-48, -20, 0.94])],
+    wound = {-1: [(30.4, [-46, -20, 0.94], IN_OUT), (30.9, [-48, -20, 0.94])],
              1: [(28.2, [0, -8, 0.74], IN_OUT), (29.2, [-18, 0, 0.74], IN_OUT), (30.4, [22, 12, 0.8], IN_OUT), (30.9, [24, 12, 0.8])]}
     for side in (-1, 1):
         way, over = -side, -12 if side < 0 else 6
         hands[side] += wound[side] + [(32, [2 * way, over * 0.4, 1], INWARD),
                         (33.2, [98 * way, -4, 1], OUTWARD), (36, [106 * way, -12, 0.98], IN_OUT), (40, [-12 * way, -38, 0.74], IN_OUT)]
-        blades[side] += [(29.2, [2 * way, 18 + over], IN_OUT), (30.4, [4 * way, 22 + over], IN_OUT), (30.9, [0, 22 + over]), (32, [-42 * way, 8], INWARD), (33.2, [22 * way, 6], OUTWARD), (36, [22 * way, 14]),
+        blades[side] += ([(29.2, [2 * way, 18 + over], IN_OUT)] if side > 0 else []) + [(30.4, [4 * way, 22 + over], IN_OUT), (30.9, [0, 22 + over]), (32, [-42 * way, 8], INWARD), (33.2, [22 * way, 6], OUTWARD), (36, [22 * way, 14]),
                          (40, [8 * way, 74], IN_OUT)]
         eyes[side] += [(30.6, [-0.02, -0.46 + 0.01 * over, -0.84, -46, 56, 0], IN_OUT), (30.9, [-0.04, -0.46 + 0.01 * over, -0.84, -48, 56, 0]),
                        (32, [0.36, -0.34, -1, 12, 44, 0], INWARD), (33.2, [0.98, -0.36, -0.7, 58, 36, 0], OUTWARD), (36, [1, -0.46, -0.7, 58, 42, 0]), (40, None, IN_OUT)]

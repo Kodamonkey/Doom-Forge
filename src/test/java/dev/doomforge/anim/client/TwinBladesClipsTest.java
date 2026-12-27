@@ -124,6 +124,19 @@ class TwinBladesClipsTest {
         assertEquals(List.of(), snaps);
     }
 
+    /** Between the ninth cut and the last one both arms gather, slowly: neither point may jump on the way. */
+    @Test void theStormWindsUpItsLastCutWithoutAJerk() throws Exception {
+        Clip clip = SwordClipsTest.clip(TwinBladesClips.BLADE_STORM);
+        for (boolean left : new boolean[] {false, true}) {
+            for (float t = 29.25f; t <= 30.75f; t += 0.25f) {
+                double[] from = BladeReach.pose(clip, left, t - 0.25f, 1);
+                double[] to = BladeReach.pose(clip, left, t, 1);
+                double way = Math.sqrt(Math.pow(to[0] - from[0], 2) + Math.pow(to[1] - from[1], 2) + Math.pow(to[2] - from[2], 2));
+                assertTrue(way < 6, (left ? "left" : "right") + " point at " + t + ": " + way);
+            }
+        }
+    }
+
     private static Rot turn(Clip clip, Part part, float tick) {
         PartPose pose = ClipSampler.sample(clip.parts().get(part), tick);
         return Rot.ofDegrees(pose.rotX(), pose.rotY(), pose.rotZ());
