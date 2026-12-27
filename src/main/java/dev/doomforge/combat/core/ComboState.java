@@ -80,6 +80,7 @@ public final class ComboState {
     private boolean criticalHurries;
     private int criticalSeq;
     private int stops;
+    private int begun;
 
     public ComboState() {}
 
@@ -428,6 +429,9 @@ public final class ComboState {
     /** How many times something else than the player has made the hands wait: {@link #interrupt}. */
     int stops() { return stops; }
 
+    /** How many strikes have begun on this side. Unlike the numbers of the presses, nobody else chooses it. */
+    public int begun() { return begun; }
+
     private void stopAt(long end, long link, int extraTicks) {
         stops++;
         long until = recoverUntil;
@@ -527,6 +531,7 @@ public final class ComboState {
         struck.clear();
         hitStart = now;
         activeSeq = seq;
+        begun++;
         active = true;
         impactDone = false;
         emit(ComboEvent.Type.STARTED);

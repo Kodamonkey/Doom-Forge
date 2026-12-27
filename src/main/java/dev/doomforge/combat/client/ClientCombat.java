@@ -188,6 +188,7 @@ public final class ClientCombat {
         for (ComboEvent e : events) {
             switch (e.type()) {
                 case STARTED -> {
+                    data.strikesBegun.begins(e.seq());
                     if (!ComboEvent.cancelled(events, e.seq())) {
                         MobilityAttachments.state(player).endIFrames(player.level().getGameTime());
                     }
@@ -377,6 +378,7 @@ public final class ClientCombat {
             data.combo.cancelSeq(payload.seq());
             data.askedOpenings.refused(payload.seq());
             data.spentStreak.refused(payload.seq());
+            data.strikesBegun.refused(payload.seq());
             ClientForms.refused(player, data, payload.seq());
         }
     }

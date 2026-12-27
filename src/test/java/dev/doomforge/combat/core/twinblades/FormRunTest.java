@@ -177,6 +177,31 @@ class FormRunTest {
         assertEquals(List.of(0), run.cutShort(T + 2, 1).stream().map(Step::contact).toList(), "nobody cuts the crossing before its blow");
     }
 
+    /** One of those may be thrown back, and it is this form that was, with what was left of it when it was cut. */
+    @Test
+    void whatLandsWhenItIsCutIsStillOfIt() {
+        run.startBehind(T, Form.COUNTER_EDGE, 8);
+        run.cutShort(T + 4, 1);
+        assertFalse(run.active());
+        assertTrue(run.lands() && run.bounces());
+        assertEquals(8, run.seq());
+        assertEquals(6, run.left(T + 4));
+        run.stop();
+        assertFalse(run.lands());
+        assertEquals(0, run.left(T + 4));
+        run.cutShort(T + 5, 1);
+        assertFalse(run.lands(), "there was none");
+    }
+
+    @Test
+    void countsThoseThatHaveBegun() {
+        assertEquals(0, run.begun());
+        run.start(T, Form.STEEL_CROSS, 7);
+        run.startBehind(T + 20, Form.COUNTER_EDGE, 7);
+        run.stop();
+        assertEquals(2, run.begun(), "whatever their numbers");
+    }
+
     /** A raised guard throws back a whole blow, not each of the small cuts of a storm. */
     @Test
     void onlyItsLastCutBounces() {

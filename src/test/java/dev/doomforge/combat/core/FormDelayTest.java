@@ -198,6 +198,50 @@ class FormDelayTest {
             }
         }
     }
+    /**
+     * The counter was thrown back, and the server only finds out when it hears that the player has covered themselves
+     * again, which cuts it. It is still that form that was thrown back, with what was left of it.
+     */
+    @Test void afterACounterThatBouncedAndTheGuardCutBothWaitTheSame() {
+        for (int ticks : new int[] {6, 8}) {
+            for (int up = 0; up <= FARTHEST; up++) {
+                for (int down = 0; down <= FARTHEST; down++) {
+                    for (int again : new int[] {19, 20, 21, LAST}) {
+                        TwoSides game = new TwoSides(up, down).daggers(ALL).guards(-2, 16).parries(0, 1, 60).click(14)
+                                .guards(again, LAST).turnsBack(14, ticks);
+                        game.play(LAST);
+                        String at = up + " there and " + down + " back, covered at " + again + ": shown " + game.shown + ", played " + game.played;
+                        assertEquals(List.of("COUNTER_EDGE at 14"), game.played, at);
+                        assertEquals(24 + ticks, game.serverFree, at);
+                        assertEquals(Math.max(24 + ticks, 19 + up + Math.max(1, down)), game.clientFree, at + ", or as soon as they know");
+                    }
+                }
+            }
+        }
+    }
+    /**
+     * A blow has taken the streak and the player does not know: they see a storm that never begins on the server. Once
+     * they know, they cover themselves and parry. That storm is not something that the hands have begun since.
+     */
+    @Test void aCounterAfterAFormThatWasRefused() {
+        int all = 0;
+        for (int up = 0; up <= FARTHEST; up++) {
+            for (int down = 0; down <= FARTHEST; down++) {
+                int trip = up + Math.max(1, down); // It moves before the server in each tick.
+                if (up + down < 2 || trip > 7) continue; // It knows by then, or the click is not kept for so long.
+                TwoSides game = new TwoSides(up, down).daggers(ALL).streak(-20).parries(-1, 1, 60).guards(0, 1)
+                        .guards(trip + 1, LAST).parries(trip + 2, 1, 60).click(0, trip + 3);
+                game.play(LAST);
+                String at = up + " there and " + down + " back, refused " + game.refused;
+                int knows = Math.max(trip + 3, 2 * trip + 2);
+                assertEquals(List.of("EDGE_STORM at 0", "COUNTER_EDGE at " + knows), game.shown, at);
+                assertEquals(List.of("COUNTER_EDGE at " + knows), game.played, at);
+                assertEquals(game.clientStamina, game.serverStamina, at);
+                all++;
+            }
+        }
+        assertTrue(all > 20, "only " + all);
+    }
     /** Somebody else has the critical first; the opening of another one is theirs, with a form in between. */
     @Test void aRefusedCriticalWhoseNewsComesDuringAForm() {
         for (int up = 0; up <= FARTHEST; up++) {

@@ -3,11 +3,17 @@ package dev.doomforge.playtest;
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatData;
+import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Move;
+import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.twinblades.Form;
+import dev.doomforge.combat.core.twinblades.FormSpec;
 import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.combat.server.ServerCombat;
+import dev.doomforge.combat.server.ServerForms;
+import dev.doomforge.config.GuardConfig;
 import dev.doomforge.foe.Stagger;
+import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.MobilityKeys;
 import dev.doomforge.progress.core.Ability;
@@ -51,6 +57,7 @@ final class TwinBladesArenaScenes {
         for (int late : new int[] {0, 2, 6}) {
             all.addAll(List.of(formThenCritical(late), oneStorm(late), parryCounterCritical(late)));
         }
+        all.addAll(List.of(counterAfterRefused(), bouncedAsItIsCut()));
         return all;
     }
 
@@ -203,6 +210,102 @@ final class TwinBladesArenaScenes {
             }
         }).shots(t, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 34).at(69, () ->
                 played(Form.COUNTER_EDGE.name(), Move.CRITICAL.name()));
+    }
+
+    /**
+     * The streak is gone and the player does not know yet, so they see a storm that never begins on the server. Once it is
+     * taken back they cover themselves, parry, and click before they hear of the parry: the counter comes out.
+     */
+    private Scene counterAfterRefused() {
+        int[] step = new int[1];
+        boolean[] struck = new boolean[1];
+        boolean[] lowered = new boolean[1];
+        return late("counter-after-refused", 2, 50).at(-10, () -> {
+            step[0] = 0;
+            struck[0] = lowered[0] = false;
+        }).at(-9, forms::charge).at(-5, () -> t.press(keys.keyUse)).at(0, () -> {
+            forms.on(p -> CombatAttachments.data(p).streak.lose());
+            t.tap(keys.keyAttack);
+        }).at(2, () -> t.release(keys.keyUse)).during(1, 40, () -> {
+            if (step[0] == 0 && forms.form() == Form.EDGE_STORM) {
+                step[0] = 1;
+            } else if (step[0] == 1 && forms.form() == null) {
+                step[0] = 2;
+                t.holdLook = false; // The counter turns to the enemy by itself.
+                t.press(keys.keyUse);
+            } else if (step[0] == 2) {
+                step[0] = 3;
+                t.tap(keys.keyAttack);
+            }
+            forms.on(p -> {
+                boolean held = CombatAttachments.data(p).guard.held();
+                lowered[0] |= !held;
+                if (lowered[0] && held && !struck[0]) { // The new press, and not the one of the storm.
+                    struck[0] = true;
+                    p.invulnerableTime = 0;
+                    foe.doHurtTarget(p);
+                }
+            });
+        }).shots(t, 1, 3, 5, 7, 9, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 26).at(49, () -> {
+            t.check("a storm that only the player saw, and the counter", mine.equals(List.of(Form.EDGE_STORM.name(), Form.COUNTER_EDGE.name())), mine);
+            t.check("the blow was parried", t.server(p -> CombatAttachments.data(p).guard.lastParry()) != Parry.NONE, "");
+            t.check("which is all that the server plays", served.equals(List.of(Form.COUNTER_EDGE.name())), served);
+            t.release(keys.keyUse);
+        });
+    }
+
+    /**
+     * The server hears that the player has cut the form a moment before its own blow, as when the connection falters: the
+     * blow lands at once, on a guard. Both sides wait for the end of that form and for what the guard adds.
+     */
+    private Scene bouncedAsItIsCut() {
+        long[] began = new long[2];
+        long[] free = new long[2];
+        Sparring[] guarded = new Sparring[1];
+        return forms.scene("join-bounced-as-it-is-cut", true, TwinBladesScenes.ALL).at(-10, () -> {
+            Arrays.fill(began, -1);
+            Arrays.fill(free, -1);
+            guarded[0] = t.server(p -> {
+                Sparring mob = new Sparring(p.serverLevel());
+                mob.setNoAi(true);
+                mob.setPersistenceRequired();
+                mob.answer = BlowResult.BLOCKED;
+                mob.moveTo(t.x, t.y, t.z + 2, 180, 0);
+                mob.setYHeadRot(180);
+                p.serverLevel().addFreshEntity(mob);
+                return mob;
+            });
+        }).at(-9, () -> t.orbit(130, 12, 5)).at(0, () -> t.press(keys.keyUse)).at(4, () -> t.tap(keys.keyAttack)).during(4, 30, () -> {
+            CombatData data = CombatAttachments.data(t.player());
+            if (data.form.active()) {
+                began[0] = data.form.startedAt();
+            } else if (began[0] >= 0 && free[0] < 0) {
+                free[0] = freeFrom(data.combo, AnimClock.ticks()) - began[0];
+            }
+            forms.on(p -> {
+                CombatData there = CombatAttachments.data(p);
+                long now = p.level().getGameTime();
+                if (began[1] < 0 && there.form.active() && now - there.form.startedAt() == FormSpec.of(Form.STEEL_CROSS).contacts().getFirst().tick() - 1) {
+                    began[1] = there.form.startedAt();
+                    ServerForms.cutShort(p);
+                    free[1] = freeFrom(there.combo, now) - began[1];
+                }
+            });
+        }).shots(t, 5, 7, 8, 9, 10, 11, 12, 14, 16, 20).at(31, () -> {
+            int waits = FormSpec.of(Form.STEEL_CROSS).duration() + GuardConfig.guard().bounceTicks();
+            t.check("the guard was asked once", guarded[0].asked.equals(List.of("FORM LIGHT 0")), guarded[0].asked);
+            t.check("the server waits for the form and the guard", free[1] == waits, free[1] + " of " + waits);
+            t.check("and the player the same", free[0] == waits, free[0] + " of " + waits);
+            t.release(keys.keyUse);
+        });
+    }
+
+    private static long freeFrom(ComboState combo, long now) {
+        long at = now;
+        while (combo.owes(at)) {
+            at++;
+        }
+        return at;
     }
 
     /** A dash cuts the storm that took the streak. Until the server says so it still looks full, and it is not. */

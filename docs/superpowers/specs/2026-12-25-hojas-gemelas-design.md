@@ -50,7 +50,7 @@ La rama cuesta 9 y el árbol pasa de 27 a 36. Hoy hay 30 ascuas. **Vhal da 9 al 
 
 ## Equilibrio
 
-Medido con `PlayerSim` el 2026-12-26: 2000 duelos por caso contra el Caballero de Runas, con armadura de hierro. «Hoy» es el juego con `combat.newCore` quitado y «nuevo», con él puesto. Las pruebas están en `WawiDuelTest`.
+Medido con `PlayerSim` el 2026-12-26: 2000 duelos por caso contra el Caballero de Runas, con armadura de hierro. «Hoy» es el juego con `combat.newCore` quitado y «nuevo», con él puesto. Las pruebas están en `TwinBladesDuelTest`.
 
 | Meta | Hoy | Nuevo |
 |---|---|---|
@@ -74,7 +74,7 @@ Medido con `PlayerSim` el 2026-12-26: 2000 duelos por caso contra el Caballero d
 ## Se prueba
 
 - En `core`: la elección de forma, cada línea de la lista; tiempos y daños; árbol, costes y ascuas; mundo viejo con Vhal vencido.
-- Con el robot, `WawiScenes`: cada forma con su daño, su distancia y su gesto de lado, de frente y en primera persona; Contrafilo contra una pared, al borde de un hueco y con el enemigo en movimiento; sin estamina; con espada no sale; el árbol en tres tamaños de ventana; las nueve ascuas de Vhal.
-- Con el robot, `WawiFoeScenes` y `DeepScenes`: las cuatro formas contra cada rival, cada guardián y Vhal, y un duelo de verdad contra el Caballero de Runas (parar, Contrafilo, Tormenta), con los dos núcleos. El escudo del Centinela para de frente las formas, como para la cadena; Contrafilo lo pasa y corta por la espalda.
+- Con el robot, `TwinBladesScenes`: cada forma con su daño, su distancia y su gesto de lado, de frente y en primera persona; Contrafilo contra una pared, al borde de un hueco y con el enemigo en movimiento; sin estamina; con espada no sale; el árbol en tres tamaños de ventana; las nueve ascuas de Vhal.
+- Con el robot, `TwinBladesFoeScenes` y `DeepScenes`: las cuatro formas contra cada rival, cada guardián y Vhal, y un duelo de verdad contra el Caballero de Runas (parar, Contrafilo, Tormenta), con los dos núcleos. El escudo del Centinela para de frente las formas, como para la cadena; Contrafilo lo pasa y corta por la espalda.
 - Partida completa (D-049).
 - **Juzga el dueño:** si se siente rápido, si el gesto de cubrirse y pegar es cómodo, y el sonido.

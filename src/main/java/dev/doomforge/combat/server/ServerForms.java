@@ -223,7 +223,7 @@ public final class ServerForms {
         long now = player.level().getGameTime();
         int debt = data.formDebt(now);
         AnimNetwork.stop(player, Forms.clip(data.form.form()));
-        land(player, data, data.form.cutShort(now, EARLY));
+        landLast(player, data, now);
         data.combo.interrupt(now, debt);
     }
 
@@ -236,8 +236,17 @@ public final class ServerForms {
         if (!nearlyOver(player, data)) {
             return false;
         }
-        land(player, data, data.form.cutShort(player.level().getGameTime(), EARLY));
+        landLast(player, data, player.level().getGameTime());
         return true;
+    }
+
+    /** What the player saw land before they cut it lands. Whoever throws one of those back throws this form back. */
+    private static void landLast(ServerPlayer player, CombatData data, long now) {
+        try {
+            land(player, data, data.form.cutShort(now, EARLY));
+        } finally {
+            data.form.stop();
+        }
     }
 
     /** Whether it {@link #over can be}, without ending it: what is refused does not take its last ticks away. */

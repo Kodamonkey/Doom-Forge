@@ -145,6 +145,7 @@ public final class ClientForms {
             data.spentStreak.spend(now, seq);
         }
         data.form.start(now, form, seq);
+        data.strikesBegun.begins(seq);
         data.formFoe = -1;
         if (spec.crossing() > 0 || spec.follow() > 0) {
             ClientMobility.halt();

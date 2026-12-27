@@ -8,6 +8,10 @@ import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.StrikeOrder;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.CriticalPayload;
+import dev.doomforge.combat.net.GuardPayload;
+import dev.doomforge.combat.net.ParryHeardPayload;
+import dev.doomforge.combat.server.ServerCombat;
+import dev.doomforge.combat.server.ServerGuard;
 import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.core.BlowResult;
@@ -91,7 +95,7 @@ final class ArenaDelayScenes {
             all.add(heldAcrossParry(late));
         }
         all.addAll(List.of(boltThenAnother(0), boltThenAnother(2), brokenThenRoll(), falseEdge(), unpaidEdge(), edgeThenCritical(),
-                impatient(false), impatient(true), taken(5), bounced(5)));
+                impatient(false), impatient(true), keptParries(), taken(5), bounced(5)));
         return all;
     }
 
@@ -400,6 +404,40 @@ final class ArenaDelayScenes {
                 waits &= landings.get(i) - landings.get(i - 1) >= 7;
             }
             t.check("no blow before the last strike is over", waits, ahead.asked + " " + landings + ", strikes at " + served.gaps());
+        });
+    }
+
+    /**
+     * A client that never said that it had heard of its parries, and says it one by one: after each contact it covers
+     * itself, tells of a parry and strikes again, with numbers below those of before.
+     */
+    private Scene keptParries() {
+        int[] kept = new int[5];
+        Scene scene = scene("kept-parries", 0, 60).at(-9, () -> ahead = sparring(0, 2)).at(-2, () -> t.server(p -> {
+            for (int i = 0; i < kept.length; i++) {
+                kept[i] = CombatAttachments.data(p).parried(p.level().getGameTime(), ahead.getId()).number();
+            }
+            return null;
+        }));
+        for (int i = 0; i <= kept.length; i++) {
+            int turn = i;
+            scene.at(4 * i, () -> t.server(p -> {
+                if (turn > 0) {
+                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.PRESS));
+                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.RELEASE));
+                    ServerCombat.onParryHeard(p, new ParryHeardPayload(kept[turn - 1]));
+                }
+                ServerCombat.onPress(p, new ComboPressPayload(turn - 1000, new StrikeOrder(Move.CHAIN, 0, false), 1, 0));
+                return null;
+            }));
+        }
+        return scene.at(58, () -> {
+            List<Long> starts = served.gaps();
+            boolean waits = starts.size() > 2;
+            for (int i = 1; i < starts.size(); i++) {
+                waits &= starts.get(i) - starts.get(i - 1) >= 7;
+            }
+            t.check("each strike waits for the end of the one before", waits, starts);
         });
     }
 

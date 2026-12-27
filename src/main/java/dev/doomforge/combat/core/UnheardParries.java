@@ -23,13 +23,14 @@ public final class UnheardParries {
      * @param number  what the player's own side answers with
      * @param at      when the blow was parried
      * @param by      whoever gave it
-     * @param started the last strike or form that had begun here by then
+     * @param started the number of the last strike or form that had begun here by then, for the player's own side
+     * @param begun   how many had begun here by then: the numbers are chosen by the player's own side, and it may lie
      */
-    public record One(int number, long at, int by, int started, int stops) {}
+    public record One(int number, long at, int by, int started, int begun, int stops) {}
 
     /** A blow of {@code by} is parried now. */
-    public One add(long now, int by, int started, ComboState combo) {
-        One one = new One(++last, now, by, started, combo.stops());
+    public One add(long now, int by, int started, int begun, ComboState combo) {
+        One one = new One(++last, now, by, started, begun, combo.stops());
         waiting.add(one);
         if (waiting.size() > MOST) waiting.remove();
         return one;
@@ -39,22 +40,23 @@ public final class UnheardParries {
      * The player's own side says that it has heard of that one. The hands are only forgiven what they owed when the blow
      * was parried: whoever keeps the answer for later is forgiven nothing newer.
      *
+     * @param begun how many strikes and forms have begun here by now
      * @return that parry, or empty if there is no such one to hear of
      */
-    public Optional<One> heard(int number, long now, int started, ComboState combo) {
+    public Optional<One> heard(int number, long now, int begun, ComboState combo) {
         One one = null;
         while (!waiting.isEmpty() && waiting.peek().number <= number) one = waiting.remove();
         if (one == null || one.number != number) return Optional.empty();
-        if (combo.stops() == one.stops) frees(now, one.started, started, combo);
+        if (begun == one.begun && combo.stops() == one.stops) combo.parried(now);
         return Optional.of(one);
     }
 
     /**
-     * On both sides: the next strike may come at once, unless the hands have begun something else since the parry. What
-     * that one owes is its own.
+     * On the player's own side: the next strike may come at once, unless the hands have begun something else since the
+     * parry. What that one owes is its own.
      *
      * @param known   {@link One#started}
-     * @param started the last strike or form that has begun on this side by now
+     * @param started {@link StrikesBegun#last} by now
      */
     public static void frees(long now, int known, int started, ComboState combo) {
         if (started <= known) combo.parried(now);

@@ -159,7 +159,7 @@ public final class ServerGuard {
                     new GuardOutcomePayload(Outcome.PARRIED, 0, ComboState.NO_PRESS, attacker.getId()));
         } else {
             // The free hands and the counter wait for the player to know, or a click they still hold would come out only here.
-            UnheardParries.One news = data.unheard.add(now, attacker.getId(), data.lastBegun(), data.combo);
+            UnheardParries.One news = data.parried(now, attacker.getId());
             PacketDistributor.sendToPlayer(player,
                     new GuardOutcomePayload(Outcome.PARRIED, 0, news.started(), attacker.getId(), news.number()));
         }

@@ -69,7 +69,10 @@ public final class ClientGuard {
     /** A parried hit keeps the player in place until then. */
     private static long heldUntil;
     /** With the new core: parries that the server has told of since the last tick. */
-    private static final List<GuardOutcomePayload> parries = new ArrayList<>();
+    private static final List<News> parries = new ArrayList<>();
+
+    /** @param begun the last strike or form that had begun here when the news came: what is refused later in that tick was one */
+    private record News(GuardOutcomePayload parry, int begun) {}
 
     private ClientGuard() {
     }
@@ -221,9 +224,9 @@ public final class ClientGuard {
      * before what they do with it. Told as soon as the news comes, the answer could get there a tick before the strike.
      */
     static void hearParries(CombatData data, long now) {
-        for (GuardOutcomePayload news : parries) {
-            UnheardParries.frees(now, news.seq(), data.lastBegun(), data.combo);
-            PacketDistributor.sendToServer(new ParryHeardPayload(news.parry()));
+        for (News news : parries) {
+            UnheardParries.frees(now, news.parry.seq(), news.begun, data.combo);
+            PacketDistributor.sendToServer(new ParryHeardPayload(news.parry.parry()));
         }
         parries.clear();
     }
@@ -247,7 +250,7 @@ public final class ClientGuard {
                 data.guard.markParried();
                 data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, screen);
                 if (ServerConfig.newCore()) {
-                    parries.add(payload);
+                    parries.add(new News(payload, data.strikesBegun.last()));
                     Impact.landed(ImpactKind.PARRY, player.level().getEntity(payload.by()));
                 }
             }

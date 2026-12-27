@@ -9,6 +9,7 @@ import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.SpentStreak;
 import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.combat.core.StrikeChoice;
+import dev.doomforge.combat.core.StrikesBegun;
 import dev.doomforge.combat.core.Toll;
 import dev.doomforge.combat.core.UnheardParries;
 import dev.doomforge.combat.core.WeaponKind;
@@ -61,6 +62,8 @@ public final class CombatData {
     public final AskedOpenings askedOpenings = new AskedOpenings();
     /** On the player's own side: whether the streak they see is still theirs to spend. */
     public final SpentStreak spentStreak = new SpentStreak();
+    /** On the player's own side. */
+    public final StrikesBegun strikesBegun = new StrikesBegun();
     /** Kind of weapon last seen in the main hand. */
     public WeaponKind seenKind = WeaponKind.NORMAL;
     /** The clip of the last strike of the combo, for whoever has to stop it. */
@@ -108,14 +111,18 @@ public final class CombatData {
         defendedBy = by;
     }
 
-    /** The number of the last strike or form that has begun on this side. */
-    public int lastBegun() {
-        return Math.max(combo.activeSeq(), form.seq());
+    /** Server only, with the new core: a blow of {@code by} is parried now. */
+    public UnheardParries.One parried(long now, int by) {
+        return unheard.add(now, by, Math.max(combo.activeSeq(), form.seq()), begun(), combo);
+    }
+
+    private int begun() {
+        return combo.begun() + form.begun();
     }
 
     /** Server only, with the new core: see {@link UnheardParries#heard}. The counter still counts from the blow. */
     public void heardOfParry(int number, long now) {
-        unheard.heard(number, now, lastBegun(), combo).filter(parry -> parry.at() >= defendedAt)
+        unheard.heard(number, now, begun(), combo).filter(parry -> parry.at() >= defendedAt)
                 .ifPresent(parry -> defended(parry.at(), parry.by()));
     }
 

@@ -358,6 +358,32 @@ class DelayTest {
             assertEquals(List.of("CHAIN 0 at 4", "CHAIN 0 at 12"), game.landed, "told at " + told);
         }
     }
+    /** The numbers are the client's to choose: one that falls, or comes again, is a later strike all the same. */
+    @Test void norDoesOneWithNumbersThatDoNotGrow() {
+        for (int[] numbers : new int[][] {{-10, -9}, {-10, -20}, {0, 0}, {10, 10}, {10, 5}, {Integer.MIN_VALUE, Integer.MAX_VALUE}}) {
+            TwoSides game = new TwoSides(0, 0).silent().guard(-1).parries(0, 1, 60);
+            game.claimsPress(1, numbers[0]).claimsGuard(5).claimsHeard(5, 1).claimsPress(5, numbers[1]).play(LAST);
+            assertEquals(1, game.parried);
+            assertEquals(List.of("CHAIN 0 at 4", "CHAIN 0 at 12"), game.landed, "numbers " + numbers[0] + " and " + numbers[1]);
+        }
+    }
+    /** Nor do several, one for each strike. */
+    @Test void norDoAPocketfulOfThem() {
+        for (int step : new int[] {1, 0, -1}) {
+            TwoSides game = new TwoSides(0, 0).silent();
+            for (int i = 0; i < 4; i++) game.guard(4 * i - 13).parries(4 * i - 12, 1, 60);
+            for (int i = 0; i < 5; i++) {
+                int t = 1 + 4 * i;
+                game.claimsPress(t, step * (i + 1)).claimsGuard(t + 4).claimsHeard(t + 4, i + 1);
+            }
+            game.play(LAST);
+            assertEquals(4, game.parried);
+            for (int i = 1; i < game.landed.size(); i++) {
+                assertTrue(tick(game.landed.get(i)) - tick(game.landed.get(i - 1)) >= 8, "steps of " + step + ": " + game.landed);
+            }
+        }
+    }
+
     /** Nor is one that never was, or that has been heard of. */
     @Test void norDoesAParryThatNobodyMade() {
         TwoSides game = new TwoSides(0, 0).guard(-1).parries(0, 1, 60);

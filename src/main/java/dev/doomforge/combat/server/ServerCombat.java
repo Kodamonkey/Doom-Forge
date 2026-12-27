@@ -138,12 +138,14 @@ public final class ServerCombat {
     static void recoil(ServerPlayer player, int ticks, boolean parried) {
         long now = player.level().getGameTime();
         CombatData data = CombatAttachments.data(player);
-        if (!parried && data.form.active() && !data.form.bounces()) {
+        // With the new core also one that has just been cut short and whose last cuts are landing.
+        boolean ofForm = ServerConfig.newCore() ? data.form.lands() : data.form.active();
+        if (!parried && ofForm && !data.form.bounces()) {
             return; // The small cuts of a storm go on over a guard.
         }
         int seq = data.combo.active() ? data.combo.activeSeq()
-                : ServerConfig.newCore() && data.form.active() ? data.form.seq() : ComboState.NO_PRESS;
-        int debt = data.formDebt(now);
+                : ServerConfig.newCore() && ofForm ? data.form.seq() : ComboState.NO_PRESS;
+        int debt = ofForm ? data.formDebt(now) : 0;
         data.turnedBack = true;
         data.form.stop();
         data.second.cancel();

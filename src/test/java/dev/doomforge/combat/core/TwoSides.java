@@ -93,6 +93,7 @@ final class TwoSides {
     private final SpentStreak spentStreak = new SpentStreak();
     private final StreakState streak = new StreakState();
     private final UnheardParries unheard = new UnheardParries();
+    private final StrikesBegun strikesBegun = new StrikesBegun();
     private int streakShown, sent, seq, openFoe, offset, airTicks, serverAirTicks;
     private long now, lastEnd = -100, openSince;
     private boolean clicked, down_, held, aloft, serverAloft;
@@ -206,14 +207,14 @@ final class TwoSides {
     private void parry(int id, int ticks, Parry how) {
         parried++;
         serverGuard.markParried(how);
-        UnheardParries.One one = unheard.add(now, id, started(server, serverForm), server);
+        UnheardParries.One one = unheard.add(now, id, Math.max(server.activeSeq(), serverForm.seq()), begun(), server);
         float stamina = DefenseAward.of(how).stamina();
         serverStamina += stamina;
         streak.charge(now, CRITICAL);
         showStreak();
         answer(() -> {
             clientStamina += stamina;
-            UnheardParries.frees(now, one.started(), started(client, clientForm), client);
+            UnheardParries.frees(now, one.started(), strikesBegun.last(), client);
             if (client.owes(now)) heldAfterParry++;
             defendedAt = now;
             if (!silent) tell(() -> heard(one.number()));
@@ -221,7 +222,7 @@ final class TwoSides {
         open(id, ticks);
     }
     private void heard(int parry) {
-        unheard.heard(parry, now, started(server, serverForm), server).ifPresent(p -> serverDefendedAt = p.at());
+        unheard.heard(parry, now, begun(), server).ifPresent(p -> serverDefendedAt = p.at());
     }
 
     /** A client that is not ours does not say that it has heard of a parry, or says it when it likes. */
@@ -231,7 +232,7 @@ final class TwoSides {
     }
     TwoSides claimsHeard(int t, int parry) { return key(t, () -> tell(() -> heard(parry))); }
 
-    private static int started(ComboState combo, FormRun form) { return Math.max(combo.activeSeq(), form.seq()); }
+    private int begun() { return server.begun() + serverForm.begun(); }
 
     private void updateGuard() {
         serverGuard.opensKept(now, GUARD, true);
@@ -379,6 +380,7 @@ final class TwoSides {
             switch (e.type()) {
                 case STARTED -> {
                     shown.add(e.move() + " " + e.hit() + " at " + now);
+                    strikesBegun.begins(e.seq());
                     clientFeet.struck(e.move());
                     if (e.critical()) {
                         clientStamina -= CRITICAL_COST;
@@ -436,6 +438,7 @@ final class TwoSides {
         if (form == Form.COUNTER_EDGE) defendedAt = NEVER;
         if (FormSpec.of(form).spendsStreak()) spentStreak.spend(now, number);
         clientForm.start(now, form, number);
+        strikesBegun.begins(number);
         shown.add(form + " at " + now);
         tell(() -> formAsked(form, number));
     }
@@ -508,7 +511,7 @@ final class TwoSides {
     }
 
     private void turnBack() {
-        int number = server.active() ? server.activeSeq() : serverForm.active() ? serverForm.seq() : ComboState.NO_PRESS, ticks = turnedFor;
+        int number = server.active() ? server.activeSeq() : serverForm.lands() ? serverForm.seq() : ComboState.NO_PRESS, ticks = turnedFor;
         turnedFrom = Integer.MAX_VALUE;
         int debt = Math.min(serverForm.left(now), 10);
         serverForm.stop();
@@ -588,6 +591,7 @@ final class TwoSides {
         if (!serverForm.active()) return;
         int debt = Math.min(serverForm.left(now), 10);
         landForm(serverForm.cutShort(now, 1));
+        serverForm.stop();
         server.interrupt(now, debt);
     }
 
@@ -601,6 +605,7 @@ final class TwoSides {
     private boolean formOver() {
         if (!serverForm.nearlyOver(now, T.serverSlackTicks() + 1)) return false;
         landForm(serverForm.cutShort(now, 1));
+        serverForm.stop();
         return true;
     }
 
@@ -679,6 +684,7 @@ final class TwoSides {
             refused.add(number);
             asked.refused(number);
             spentStreak.refused(number);
+            strikesBegun.refused(number);
             client.cancelSeq(number);
             if (clientForm.active() && clientForm.seq() == number) cutForm(clientForm, client);
         });

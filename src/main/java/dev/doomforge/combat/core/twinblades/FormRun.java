@@ -20,6 +20,10 @@ public final class FormRun {
     /** The form before that one, and when it was over or would have been. */
     private int previousSeq;
     private long previousEnd;
+    private int begun;
+    /** It was {@link #cutShort}, with this much left of it, and its last cuts are landing. */
+    private boolean landing;
+    private int leftWhenCut;
 
     /** One of its cuts, from 0, or {@link #END}. */
     public record Step(int contact) {
@@ -36,6 +40,8 @@ public final class FormRun {
         behind = 0;
         next = 0;
         active = true;
+        landing = false;
+        begun++;
     }
 
     /**
@@ -55,6 +61,12 @@ public final class FormRun {
     public long startedAt() { return start; }
 
     public int seq() { return seq; }
+
+    /** How many have begun on this side. Unlike the numbers of the presses, nobody else chooses it. */
+    public int begun() { return begun; }
+
+    /** A cut that lands now is of this form: it is in progress, or it was {@link #cutShort} and nobody has called {@link #stop} yet. */
+    public boolean lands() { return active || landing; }
 
     /** Advances to {@code now}. Returns, in order, everything that happened since the previous call. */
     public List<Step> tick(long now) {
@@ -98,19 +110,22 @@ public final class FormRun {
 
     /**
      * For the server, which hears of it a little late: the player has cut it already. Whatever they saw land by then
-     * lands, and nobody cuts the crossing before its blow.
+     * lands, and nobody cuts the crossing before its blow. Until {@link #stop} it is still what is thrown back if one of
+     * them is, and {@link #left} says what was left of it.
      *
      * @param early ticks that the news may come before its time
      */
     public List<Step> cutShort(long now, int early) {
         if (!active) return List.of();
+        leftWhenCut = left(now);
+        landing = true;
         List<Step> steps = tick(Math.max(now + early, start + FormSpec.of(form).crossing()));
         active = false;
         return steps.stream().filter(step -> !step.ended()).toList();
     }
 
     /** Ticks until its end, by the count of the player's own side; 0 if there is none. */
-    public int left(long now) { return active ? (int) Math.max(0, end() - now) : 0; }
+    public int left(long now) { return active ? (int) Math.max(0, end() - now) : landing ? leftWhenCut : 0; }
 
     /** The form that {@code seq} asked for is this one or the one before, so {@link #endOf} knows it. */
     public boolean knows(int seq) { return seq != ComboState.NO_PRESS && (seq == this.seq || seq == previousSeq); }
@@ -134,5 +149,8 @@ public final class FormRun {
     }
 
     /** Whatever the tick: the player was parried, stunned or killed, or changed weapon. */
-    public void stop() { active = false; }
+    public void stop() {
+        active = false;
+        landing = false;
+    }
 }
