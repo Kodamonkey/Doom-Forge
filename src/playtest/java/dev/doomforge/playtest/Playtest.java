@@ -1,6 +1,8 @@
 package dev.doomforge.playtest;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
+import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.deep.DeepAttachments;
@@ -30,6 +32,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
@@ -42,11 +48,13 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -81,6 +89,11 @@ final class Playtest {
     private static final int SETTLE = 12;
     /** Ticks a scene may be ahead of the server before it waits for it. */
     private static final int MAY_LEAD = 3;
+    /** Ticks the server may be ahead of the player's game before it waits for it. */
+    private static final int MAY_LAG = 1;
+    /** What Minecraft makes up for after the player's game has stood still. It forgets the rest. */
+    private static final long MADE_UP_NANOS = 10 * 50_000_000L;
+    private static final long WAIT_AT_MOST_NANOS = 20_000_000_000L;
     private static final int MAX_CRASHES = 5;
     private static final int WARM_UP = 60;
     private static final int USUAL_SCALE = 2;
@@ -104,10 +117,18 @@ final class Playtest {
     private final Map<String, List<Path>> shots = new LinkedHashMap<>();
     /** Taken with {@link #orbit}: the sheet shows only their middle, where the player is. */
     private final Set<Path> closeUps = new HashSet<>();
+    /** On which tick of {@link AnimClock} each picture was taken. */
+    private final Map<Path, Long> taken = new LinkedHashMap<>();
+    /** Writing one takes as long as a whole tick: here it holds up nobody. */
+    private final ExecutorService darkroom = Executors.newSingleThreadExecutor(job -> {
+        Thread thread = new Thread(job, "playtest-pictures");
+        thread.setDaemon(true);
+        return thread;
+    });
     private final Set<String> heard = new HashSet<>();
     private final List<KeyMapping> tapped = new ArrayList<>();
     private boolean started;
-    private boolean finished;
+    private volatile boolean finished;
     private int warmUp;
     private int opening;
     private int total;
@@ -119,6 +140,8 @@ final class Playtest {
     /** What the server had counted when this scene started, and how many ticks the scene has played since. */
     private int serverStart;
     private int played;
+    /** Ticks of the server since this scene started, less those of the player's game. */
+    private final AtomicInteger ahead = new AtomicInteger();
     /** Playing in a normal world. */
     private boolean terrain;
     private int failures;
@@ -139,6 +162,9 @@ final class Playtest {
     boolean holdLook = true;
 
     void tick() {
+        if (mc.level != null && !mc.isPaused()) {
+            ahead.decrementAndGet();
+        }
         if (finished) {
             if (closing > 0 && --closing == 0) {
                 close();
@@ -295,6 +321,46 @@ final class Playtest {
         }
     }
 
+    /**
+     * On the server, before each tick. When the player's game stands still for a moment (the first blow of all, a disk
+     * that is slow to answer) the server would go on without it: what is a tick after another for the scene would come
+     * seconds later there, and a combo would have been forgotten.
+     */
+    void waitForPlayer(MinecraftServer server) {
+        if (current < 0 || !playerCounts() || ahead.incrementAndGet() <= MAY_LAG) {
+            return;
+        }
+        long from = System.nanoTime();
+        // What the player's game asks of the server meanwhile is answered.
+        server.managedBlock(() -> ahead.get() <= MAY_LAG || !playerCounts() || !server.isRunning()
+                || System.nanoTime() - from > WAIT_AT_MOST_NANOS);
+        long waited = System.nanoTime() - from;
+        if (waited > WAIT_AT_MOST_NANOS) {
+            LOGGER.warn("The server waited {} s for nothing", waited / 1_000_000_000);
+            ahead.set(0);
+        }
+        if (waited > MADE_UP_NANOS) {
+            postpone(server, waited - MADE_UP_NANOS);
+        }
+    }
+
+    /** Not while they leave the world: their game waits for the server then, until it has seen them go. */
+    private boolean playerCounts() {
+        ClientPacketListener connection = mc.getConnection();
+        return !finished && mc.level != null && !mc.isPaused() && connection != null && connection.getConnection().isConnected();
+    }
+
+    /** Or it would hurry until it had made up for all of it, and the player's game does not. */
+    private static void postpone(MinecraftServer server, long nanos) {
+        try {
+            var next = MinecraftServer.class.getDeclaredField("nextTickTimeNanos");
+            next.setAccessible(true);
+            next.setLong(server, next.getLong(server) + nanos);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private void step() {
         // A server that has fallen behind would find the scene already over.
         int server = mc.getSingleplayerServer().getTickCount();
@@ -323,6 +389,7 @@ final class Playtest {
             waited = 0;
             played = 0;
             serverStart = mc.getSingleplayerServer().getTickCount();
+            ahead.set(0);
             forgetSounds();
             if (!scenes.get(current).asLoaded) {
                 reset();
@@ -443,17 +510,36 @@ final class Playtest {
             return;
         }
         String scene = scenes.get(current).name;
-        Path file = out.resolve("shots").resolve(scene + "-" + wantedShot + ".png");
+        Path file = picture(wantedShot);
         wantedShot = null;
-        try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
-            image.writeToFile(file);
-            shots.computeIfAbsent(scene, s -> new ArrayList<>()).add(file);
-            if (orbiting) {
-                closeUps.add(file);
+        NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget());
+        darkroom.execute(() -> {
+            try (image) {
+                image.writeToFile(file);
+            } catch (IOException e) {
+                LOGGER.error("Could not save {}", file, e);
             }
-        } catch (IOException e) {
-            LOGGER.error("Could not save {}", file, e);
+        });
+        taken.put(file, AnimClock.ticks());
+        shots.computeIfAbsent(scene, s -> new ArrayList<>()).add(file);
+        if (orbiting) {
+            closeUps.add(file);
         }
+    }
+
+    /** On which tick of {@link AnimClock} this picture of the scene was taken; -1 if no frame was drawn in time for it. */
+    long takenAt(String name) {
+        return taken.getOrDefault(picture(name), -1L);
+    }
+
+    /** Where this picture of the scene is, once it is written. */
+    Path picture(String name) {
+        return out.resolve("shots").resolve(scenes.get(current).name + "-" + name + ".png");
+    }
+
+    /** Waits until every picture taken so far is on the disk. */
+    void develop() {
+        CompletableFuture.runAsync(() -> { }, darkroom).join();
     }
 
     // What scenes can do.
@@ -678,8 +764,9 @@ final class Playtest {
         mc.screen.mouseMoved(guiX, guiY);
     }
 
+    /** On the server, also for the player: their own game hears of it later. */
     float health(LivingEntity e) {
-        return server(p -> e.getHealth());
+        return server(p -> (e == mc.player ? p : e).getHealth());
     }
 
     float essence() {
@@ -716,6 +803,7 @@ final class Playtest {
 
     private void finish() {
         finished = true;
+        develop();
         shots.forEach((scene, files) -> {
             try {
                 sheet(scene, files);

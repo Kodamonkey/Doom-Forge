@@ -585,9 +585,9 @@ final class MoveScenes {
         return t.mc.gameRenderer.getMainCamera();
     }
 
-    /** Blocks the camera is to the right of the player's back. */
+    /** Blocks the camera is to the right of the player's back, in the last frame: that is where it was put for, between two ticks. */
     private double aside() {
-        return t.player().getX() - camera().getPosition().x;
+        return t.player().getPosition(camera().getPartialTickTime()).x - camera().getPosition().x;
     }
 
     private Scene shoulder() {
@@ -611,7 +611,7 @@ final class MoveScenes {
                     t.release(keys.keyRight);
                     t.check("centred with the wall on that side", Math.abs(aside()) < 0.05, f(aside()));
                 }).shots(t, 4, 6, 8, 20).at(22, () -> t.press(keys.keyLeft)).at(40, () -> t.check("and back",
-                        Math.abs(aside() - 0.75) < 0.05, f(aside()))).shots(t, 40);
+                        Math.abs(aside() - 0.75) < 0.01, f(aside()))).shots(t, 40);
     }
 
     private Scene shoulderFront() {

@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
@@ -37,6 +38,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -51,6 +53,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 /** The sunken foundry. The test world is flat and low, so a whole one hangs in the air, away from the other scenes. */
 final class DungeonScenes {
@@ -73,6 +77,11 @@ final class DungeonScenes {
 
     DungeonScenes(Playtest t) {
         this.t = t;
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
+            if (t.playing("foundry-jets") && e.getEntity() instanceof ServerPlayer) {
+                burns.add(e.getSource().getMsgId() + " " + e.getNewDamage());
+            }
+        });
     }
 
     List<Scene> all() {
@@ -285,7 +294,8 @@ final class DungeonScenes {
         }
     };
     private BlockPos aside;
-    private float health;
+    /** Everything that has hurt the player since the fire began to warn. The server writes it. */
+    private final List<String> burns = new CopyOnWriteArrayList<>();
     private int count;
 
     private BlockState state(BlockPos pos) {
@@ -392,23 +402,16 @@ final class DungeonScenes {
     }
 
     private Scene jets() {
-        Scene scene = onWarning(scene("foundry-jets").at(0, () -> {
-            onFire(0);
-            health = t.player().getHealth();
-        }), 2, () -> {
-            t.server(p -> {
-                p.setHealth(20);
-                return null;
-            });
-            health = 20;
-        });
+        Scene scene = onWarning(scene("foundry-jets").at(0, () -> onFire(0)), 2, () -> t.server(p -> {
+            p.setHealth(20); // The bursts before this one have burnt too.
+            burns.clear();
+            return null;
+        }));
         for (int tick = READY + 2; tick <= READY + 1 + 2 * JetCycle.PERIOD; tick++) {
             scene.at(tick, () -> {
                 if (waited == 0) {
                     return;
                 }
-                // A full stomach heals a little in between.
-                health = Math.min(health, t.health(t.player()));
                 if (waited == 10) {
                     t.shot("warning");
                 }
@@ -419,8 +422,8 @@ final class DungeonScenes {
                     t.shot("burst");
                 }
                 if (waited == JetCycle.WARNING + JetCycle.BURST + 2) {
-                    float lost = 20 - health;
-                    t.check("one burst hurts once", Math.abs(lost - FoundryConfig.jetDamage()) < 0.01, lost);
+                    List<String> once = List.of("doomforge.fire_jet " + FoundryConfig.jetDamage());
+                    t.check("one burst hurts once", burns.equals(once), burns);
                     t.check("and leaves nobody burning", !t.server(p -> p.isOnFire()), "");
                 }
             });

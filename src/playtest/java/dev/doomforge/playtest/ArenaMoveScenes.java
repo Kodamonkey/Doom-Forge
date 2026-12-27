@@ -19,7 +19,6 @@ import dev.doomforge.mobility.client.MobilityKeys;
 import dev.doomforge.sorcery.client.SorceryKeys;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -251,22 +250,57 @@ final class ArenaMoveScenes {
 
     // The scenes.
 
-    /** One frame after the click the body is already doing something else. */
+    /**
+     * One frame after the click the body is already doing something else. When a frame takes longer than a tick there is
+     * no such frame to look at, and it is tried again.
+     */
     private Scene pose() {
-        return scene("pose", 9).at(-9, () -> t.orbit(130, 8, 3.4)).at(-3, () -> t.shot("before2")).at(-1, () -> t.shot("before"))
-                .at(0, click()).shots(t, 0, 1, 2, 3).at(8, () -> {
-                    int still = changed("before2", "before");
-                    int moved = changed("before", "t01");
-                    t.check("67 ms after the click the pose is another", moved > 1000 && moved > 4 * still, moved + " points, " + still + " standing");
+        int tries = 5;
+        int each = 30;
+        boolean[] seen = new boolean[1];
+        long[] clicked = new long[1];
+        Scene scene = scene("pose", tries * each).at(-9, () -> {
+            seen[0] = false;
+            t.orbit(130, 8, 3.4);
+        });
+        for (int i = 0; i < tries; i++) {
+            int from = i * each;
+            String of = i == 0 ? "" : "-again" + i;
+            String[] shots = {"before2" + of, "before" + of, "t00" + of, "t01" + of, "t02" + of, "t03" + of};
+            int[] when = {-3, -1, 0, 1, 2, 3};
+            for (int s = 0; s < shots.length; s++) {
+                String shot = shots[s];
+                scene.at(from + when[s], () -> {
+                    if (!seen[0]) {
+                        t.shot(shot);
+                    }
                 });
+            }
+            scene.at(from, () -> {
+                if (!seen[0]) {
+                    clicked[0] = AnimClock.ticks();
+                    click().run();
+                }
+            }).at(from + 8, () -> {
+                if (seen[0] || t.takenAt(shots[0]) < 0 || t.takenAt(shots[1]) < 0 || t.takenAt(shots[3]) != clicked[0] + 1) {
+                    return;
+                }
+                seen[0] = true;
+                t.develop();
+                int still = changed(shots[0], shots[1]);
+                int moved = changed(shots[1], shots[3]);
+                t.check("67 ms after the click the pose is another", moved > 1000 && moved > 4 * still, moved + " points, " + still + " standing");
+                t.endScene();
+            });
+        }
+        return scene.at(tries * each, () -> t.check("there was a frame to look at", false, "none in " + tries + " tries"));
     }
 
     /** How many points of the middle of two pictures of this scene are different. */
     private int changed(String one, String other) {
         try {
-            Path shots = t.mc.gameDirectory.toPath().resolve("shots");
-            BufferedImage a = ImageIO.read(shots.resolve("arena-pose-" + one + ".png").toFile());
-            BufferedImage b = ImageIO.read(shots.resolve("arena-pose-" + other + ".png").toFile());
+            BufferedImage a = ImageIO.read(t.picture(one).toFile());
+            BufferedImage b = ImageIO.read(t.picture(other).toFile());
             int count = 0;
             for (int x = a.getWidth() / 4; x < a.getWidth() * 3 / 4; x++) {
                 for (int y = a.getHeight() / 4; y < a.getHeight() * 3 / 4; y++) {

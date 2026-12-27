@@ -7,6 +7,7 @@ import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.twinblades.Form;
+import dev.doomforge.combat.core.twinblades.FormRun;
 import dev.doomforge.combat.core.twinblades.FormSpec;
 import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.combat.server.ServerCombat;
@@ -20,6 +21,7 @@ import dev.doomforge.progress.core.Ability;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,6 +30,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** The forms of the twin blades branch together with the new core: what neither shows alone. */
 final class TwinBladesArenaScenes {
@@ -42,11 +47,27 @@ final class TwinBladesArenaScenes {
     private long mineAt;
     private long servedAt;
     private Mob foe;
+    /** What the server does at the end of each of its ticks: the scene sees some of them two at a time. */
+    private volatile Consumer<ServerPlayer> eachTick;
+    /** How far into its form the player was when they last saw it go on: any news after that is of this tick. */
+    private long heard;
 
     TwinBladesArenaScenes(Playtest t) {
         this.t = t;
         keys = t.mc.options;
         forms = new TwinBladesScenes(t);
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            Consumer<ServerPlayer> job = eachTick;
+            if (job != null && !e.getServer().getPlayerList().getPlayers().isEmpty()) {
+                job.accept(e.getServer().getPlayerList().getPlayers().getFirst());
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
+            FormRun mine = eachTick == null || t.player() == null ? null : CombatAttachments.data(t.player()).form;
+            if (mine != null && mine.active()) {
+                heard = AnimClock.ticks() - mine.startedAt();
+            }
+        });
     }
 
     List<Scene> all() {
@@ -256,12 +277,14 @@ final class TwinBladesArenaScenes {
 
     /**
      * The server hears that the player has cut the form a moment before its own blow, as when the connection falters: the
-     * blow lands at once, on a guard. Both sides wait for the end of that form and for what the guard adds.
+     * blow lands at once, on a guard. Both sides wait for the end of that form and for what the guard adds. The player
+     * owes no more than {@link CombatData#FORM_DEBT_TICKS} of a form from when they hear of it.
      */
     private Scene bouncedAsItIsCut() {
         long[] began = new long[2];
         long[] free = new long[2];
         Sparring[] guarded = new Sparring[1];
+        int contact = FormSpec.of(Form.STEEL_CROSS).contacts().getFirst().tick();
         return forms.scene("join-bounced-as-it-is-cut", true, TwinBladesScenes.ALL).at(-10, () -> {
             Arrays.fill(began, -1);
             Arrays.fill(free, -1);
@@ -275,6 +298,17 @@ final class TwinBladesArenaScenes {
                 p.serverLevel().addFreshEntity(mob);
                 return mob;
             });
+            heard = -1;
+            int before = contact - 1;
+            eachTick = p -> {
+                CombatData there = CombatAttachments.data(p);
+                long now = p.level().getGameTime();
+                if (began[1] < 0 && there.form.active() && now - there.form.startedAt() == before) {
+                    began[1] = there.form.startedAt();
+                    ServerForms.cutShort(p);
+                    free[1] = freeFrom(there.combo, now) - began[1];
+                }
+            };
         }).at(-9, () -> t.orbit(130, 12, 5)).at(0, () -> t.press(keys.keyUse)).at(4, () -> t.tap(keys.keyAttack)).during(4, 30, () -> {
             CombatData data = CombatAttachments.data(t.player());
             if (data.form.active()) {
@@ -282,20 +316,14 @@ final class TwinBladesArenaScenes {
             } else if (began[0] >= 0 && free[0] < 0) {
                 free[0] = freeFrom(data.combo, AnimClock.ticks()) - began[0];
             }
-            forms.on(p -> {
-                CombatData there = CombatAttachments.data(p);
-                long now = p.level().getGameTime();
-                if (began[1] < 0 && there.form.active() && now - there.form.startedAt() == FormSpec.of(Form.STEEL_CROSS).contacts().getFirst().tick() - 1) {
-                    began[1] = there.form.startedAt();
-                    ServerForms.cutShort(p);
-                    free[1] = freeFrom(there.combo, now) - began[1];
-                }
-            });
         }).shots(t, 5, 7, 8, 9, 10, 11, 12, 14, 16, 20).at(31, () -> {
-            int waits = FormSpec.of(Form.STEEL_CROSS).duration() + GuardConfig.guard().bounceTicks();
+            forms.on(p -> eachTick = null);
+            int form = FormSpec.of(Form.STEEL_CROSS).duration();
+            int waits = form + GuardConfig.guard().bounceTicks();
+            long mine = Math.min(form, heard + CombatData.FORM_DEBT_TICKS) + GuardConfig.guard().bounceTicks();
             t.check("the guard was asked once", guarded[0].asked.equals(List.of("FORM LIGHT 0")), guarded[0].asked);
             t.check("the server waits for the form and the guard", free[1] == waits, free[1] + " of " + waits);
-            t.check("and the player the same", free[0] == waits, free[0] + " of " + waits);
+            t.check("and the player the same, since they heard", heard >= contact - 2 && free[0] == mine, free[0] + " of " + mine + ", heard on " + heard);
             t.release(keys.keyUse);
         });
     }

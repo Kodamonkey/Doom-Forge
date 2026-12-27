@@ -637,17 +637,11 @@ final class GuardianScenes {
         Scene scene = hall("gorm-blows").at(0, () -> bring(false));
         int at = 30;
         at = one(scene, at, "stomp", b.stomp(false), 2.5, 0, 60, (n) -> { });
-        at = one(scene, at, "stomp-jumped", b.stomp(false), 2.5, 0, 60, n -> {
-            if (n == 22) {
-                t.tap(keys.keyJump);
-            }
-        });
+        // It lands on 24 and its ring is under them until 29: the feet are high enough from the 2nd tick of a jump to the 9th.
+        at = one(scene, at, "stomp-jumped", b.stomp(false), 2.5, 0, 60, jumpAt(21));
         at = one(scene, at, "wave", b.stomp(false), 7, 0, 60, n -> { });
-        at = one(scene, at, "wave-jumped", b.stomp(false), 7, 0, 60, n -> {
-            if (n == 24 + 9) {
-                t.tap(keys.keyJump);
-            }
-        });
+        // The ring gets this far on 36 and 37.
+        at = one(scene, at, "wave-jumped", b.stomp(false), 7, 0, 60, jumpAt(31));
         at = one(scene, at, "sweep", b.sweep(false), 3, 0, 50, n -> { });
         at = one(scene, at, "sweep-behind", b.sweep(false), -2.4, 0, 50, n -> { });
         at = one(scene, at, "rain", b.rain(), 8, 0, 130, n -> { });
@@ -705,6 +699,20 @@ final class GuardianScenes {
 
     private interface Turn {
         void tick(int n);
+    }
+
+    /** A jump that far into the blow, by his own clock: the scene and he do not count together for so long. */
+    private Turn jumpAt(int elapsed) {
+        boolean[] jumped = new boolean[1];
+        return n -> {
+            if (n == 1) {
+                jumped[0] = false;
+            }
+            if (!jumped[0] && t.server(p -> Strikes.of(gorm).busy() && Strikes.of(gorm).elapsed() >= elapsed)) {
+                jumped[0] = true;
+                t.tap(keys.keyJump);
+            }
+        };
     }
 
     /** @return the tick at which the next one can begin */

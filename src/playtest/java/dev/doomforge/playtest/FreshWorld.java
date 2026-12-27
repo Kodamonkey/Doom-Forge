@@ -24,11 +24,12 @@ final class FreshWorld {
     private FreshWorld() {
     }
 
-    /** Nobody appears by themselves, the sun stands still and nothing is announced. */
+    /** Nobody appears by themselves, the sun stands still, it never rains by itself and nothing is announced. */
     static GameRules quietRules() {
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
         rules.getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false, null);
         return rules;
     }
