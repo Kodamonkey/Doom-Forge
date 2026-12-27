@@ -3,8 +3,8 @@ package dev.doomforge.rival.core;
 /** When a rival fights and when it does not. Asked once a tick; what it answers is what its body does. */
 public final class Moods {
     private static final long NEVER = Long.MIN_VALUE / 2;
-    /** Back in its place, near enough: a path can end this far from where it was asked for, and no other brings it nearer. */
-    private static final double HOME = 2.25;
+    /** A path can end this far from where it was asked for, and no other brings it nearer. */
+    private static final double PATHS_END = 2.25;
     /** Whoever comes back within this time needs no other look. */
     private static final int REMEMBERS_TICKS = 200;
 
@@ -12,8 +12,11 @@ public final class Moods {
      * @param stare       ticks it looks at whoever it meets before it fights
      * @param unreachable ticks without a way to its opponent until it gives up on them for now
      * @param leash       blocks it goes after them before it lets them go
+     * @param home        blocks from its place at which it is back
      */
-    public record Tuning(int stare, int unreachable, double leash) {
+    public record Tuning(int stare, int unreachable, double leash, double home) {
+        public Tuning(int stare, int unreachable, double leash) { this(stare, unreachable, leash, PATHS_END); }
+
         public static Tuning defaults() { return new Tuning(30, 100, 24); }
     }
 
@@ -44,9 +47,9 @@ public final class Moods {
     }
 
     private Mood next(long now, Facts f, Tuning t) {
-        if (mood == Mood.RETURNING && f.fromHome() > HOME) return mood;
+        if (mood == Mood.RETURNING && f.fromHome() > t.home()) return mood;
         if (f.strayed() > t.leash()) return Mood.RETURNING;
-        if (!f.target()) return f.keeps() && f.fromHome() > HOME ? Mood.RETURNING : Mood.IDLE;
+        if (!f.target()) return f.keeps() && f.fromHome() > t.home() ? Mood.RETURNING : Mood.IDLE;
         if (mood == Mood.IDLE || mood == Mood.RETURNING) {
             reachedAt = now;
             return now - foughtAt <= REMEMBERS_TICKS ? Mood.FIGHTING : Mood.STARING;

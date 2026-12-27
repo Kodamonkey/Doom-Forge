@@ -66,6 +66,14 @@ class MoodsTest {
     }
 
     @Test
+    void oneWithAHallGoesToTheMiddleOfIt() {
+        Moods.Tuning hall = new Moods.Tuning(30, 100, 24, 1.5);
+        pass(40, true, true, false, 10);
+        assertEquals(Mood.RETURNING, moods.update(++now, new Moods.Facts(false, false, false, 2.1, 0, true), hall));
+        assertEquals(Mood.IDLE, moods.update(++now, new Moods.Facts(false, false, false, 1.4, 0, true), hall));
+    }
+
+    @Test
     void farFromItsPlaceItFightsOnIfNobodyTookItThere() {
         pass(40, true, true, false, 10);
         assertEquals(Mood.FIGHTING, pass(200, true, true, false, 90, 3));

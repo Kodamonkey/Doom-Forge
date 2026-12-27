@@ -114,6 +114,8 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     private static final double WALKS_BLOCK = 7.5;
     /** Nearer than this a blow is no farewell. */
     private static final double STRIKES_FROM = 6;
+    /** One that has a hall goes back to the middle of it. */
+    private static final double MIDDLE = 1.5;
     private static final double FAR_OFF = 18;
     private static final float HEALS_HIDDEN = 0.1f;
     private static final float HEALS_LEAVING = 1;
@@ -460,7 +462,8 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             home = ground.y > NOWHERE.y ? ground : position();
         }
         Mood before = moods.mood();
-        Mood mood = moods.update(now, facts(target), new Moods.Tuning(moods().stare(), moods().unreachable(), leash()));
+        Mood mood = moods.update(now, facts(target), new Moods.Tuning(moods().stare(), moods().unreachable(), leash(),
+                this instanceof Guardian ? MIDDLE : moods().home()));
         if (mood != before) {
             onMood(before, mood, target);
         }
@@ -973,7 +976,8 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         Strikes.of(this).cut();
         feet.stopDodging();
         // It keeps its post, unless backing off has taken the fight away from it: it waits by their tombstone.
-        boolean near = waiting() && home != null && Math.hypot(dead.getX() - home.x, dead.getZ() - home.z) <= leash();
+        boolean near = waiting() && home != null
+                && (moods.mood() == Mood.RETURNING || Math.hypot(dead.getX() - home.x, dead.getZ() - home.z) <= leash());
         Vec3 place = near ? home : ground.y > NOWHERE.y ? ground : position();
         home = place;
         watches = dead.position();
