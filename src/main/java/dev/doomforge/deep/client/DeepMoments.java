@@ -105,6 +105,11 @@ public final class DeepMoments {
                 DeepMoments::render);
     }
 
+    /** The sentence at the end of the last fight is on the screen. */
+    public static boolean saying() {
+        return shown == MomentPayload.Kind.WORDS;
+    }
+
     private static int length() {
         return shown == MomentPayload.Kind.WORDS ? WORDS_TICKS : NAME_TICKS;
     }
