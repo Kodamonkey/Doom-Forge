@@ -59,6 +59,23 @@ class GormBodyTest {
         }
     }
 
+    /** The cut corners are steps of whole blocks: the first ones outside are those whose two distances add up to 24. */
+    @Test
+    void heLeansOnACutCornerWhereverOneOfItsStepsStopsHim() {
+        double half = 0.975, step = GormBlows.RUN_SPEED;
+        for (int x = 9; x <= 15; x++) {
+            int z = 24 - x;
+            // Against the step along z, having gone on along x with the rest of his own.
+            for (double inside = 0; inside <= step; inside += 0.05) {
+                assertTrue(HALL.leansOnCorner(-(x - 0.5 - half - inside), z - 0.5 - half, half), x + " " + z + " " + inside);
+            }
+        }
+        assertFalse(HALL.leansOnCorner(14.5, 2, half), "a straight wall");
+        assertFalse(HALL.leansOnCorner(8, 8, half), "nowhere near");
+        assertEquals(0, GormGround.intoCorner(-13, 9, 0.7, 0.7), 0.01);
+        assertEquals(1, GormGround.intoCorner(-13, 9, -0.7071, 0.7071), 0.01);
+    }
+
     /** He is two blocks wide and has to go between any two of them, and between them and the wall. */
     @Test
     void thereIsRoomAroundEveryPillar() {

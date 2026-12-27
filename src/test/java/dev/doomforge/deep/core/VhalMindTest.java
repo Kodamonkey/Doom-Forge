@@ -1,6 +1,7 @@
 package dev.doomforge.deep.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class VhalMindTest {
     private final VhalMind mind = new VhalMind(new VhalBlows(1), new Random(3));
 
-    private static VhalMind.Sight at(double distance) { return new VhalMind.Sight(distance, false, false, true, true, -1, false); }
+    private static VhalMind.Sight at(double distance) { return new VhalMind.Sight(distance, false, false, true, true, -1, false, false); }
 
     private VhalMind.Order next(VhalPhase phase, VhalMind.Sight sight, int most) {
         for (int i = 0; i < most; i++) {
@@ -79,13 +80,13 @@ class VhalMindTest {
 
     @Test
     void whoeverDrinksInHisFaceIsShoved() {
-        VhalMind.Order order = next(VhalPhase.HAMMER, new VhalMind.Sight(3, false, true, true, true, -1, false), 5);
+        VhalMind.Order order = next(VhalPhase.HAMMER, new VhalMind.Sight(3, false, true, true, true, -1, false, false), 5);
         assertEquals(VhalMind.Move.SHOVE, order.move());
     }
 
     @Test
     void theJudgementComesAsSoonAsItIsDue() {
-        VhalMind.Order order = mind.think(VhalPhase.LAST_BLADE, new VhalMind.Sight(18, false, false, true, true, -1, true));
+        VhalMind.Order order = mind.think(VhalPhase.LAST_BLADE, new VhalMind.Sight(18, false, false, true, true, -1, true, false));
         assertEquals(VhalMind.Move.JUDGEMENT, order.move());
     }
 
@@ -95,7 +96,7 @@ class VhalMindTest {
         for (int i = 0; i < 20000; i++) {
             int fire = dice.nextInt(41);
             VhalMind.Order order = mind.think(VhalPhase.LIT_FORGE,
-                    new VhalMind.Sight(dice.nextDouble() * 14, false, false, true, true, fire, false));
+                    new VhalMind.Sight(dice.nextDouble() * 14, false, false, true, true, fire, false, false));
             if (order.attack() == null) continue;
             int first = order.attack().firstImpact(), last = order.attack().lastImpact();
             assertTrue(last + VhalMind.FIRE_CLEARANCE <= fire || first - VhalMind.FIRE_CLEARANCE >= fire);
@@ -106,7 +107,7 @@ class VhalMindTest {
     @Test
     void guardsSometimesAndAnswersAfterThreeStops() {
         boolean guarded = false;
-        VhalMind.Sight calm = at(3), swing = new VhalMind.Sight(3, true, false, true, true, -1, false);
+        VhalMind.Sight calm = at(3), swing = new VhalMind.Sight(3, true, false, true, true, -1, false, false);
         for (int i = 0; i < 4000 && !guarded; i++) {
             VhalMind.Order order = mind.think(VhalPhase.LAST_BLADE, i % 20 < 8 ? swing : calm);
             if (order.attack() != null) mind.onAttackOver(VhalPhase.LAST_BLADE, false);
@@ -119,8 +120,24 @@ class VhalMindTest {
     }
 
     @Test
+    void neverRunsIntoHisOwnAnvil() {
+        for (VhalPhase phase : VhalPhase.values()) {
+            Set<VhalMind.Move> seen = EnumSet.noneOf(VhalMind.Move.class);
+            Random dice = new Random(3);
+            for (int i = 0; i < 20000; i++) {
+                VhalMind.Order order = mind.think(phase, new VhalMind.Sight(1 + dice.nextDouble() * 12, false, false, true, true, -1, false, true));
+                if (order.attack() == null) continue;
+                assertTrue(order.attack().blows().stream().noneMatch(b -> b.lunge().charges()), order.move().toString());
+                seen.add(order.move());
+                mind.onAttackOver(phase, false);
+            }
+            assertFalse(seen.isEmpty(), "and he still fights in " + phase);
+        }
+    }
+
+    @Test
     void doesNothingWhileHeIsNotFree() {
-        VhalMind.Order order = mind.think(VhalPhase.HAMMER, new VhalMind.Sight(2, false, false, true, false, -1, false));
+        VhalMind.Order order = mind.think(VhalPhase.HAMMER, new VhalMind.Sight(2, false, false, true, false, -1, false, false));
         assertEquals(VhalMind.Walk.STAND, order.walk());
     }
 }

@@ -3,6 +3,7 @@ package dev.doomforge.deep;
 import dev.doomforge.DoomForge;
 import dev.doomforge.deep.core.HallPlan;
 import dev.doomforge.deep.core.HallPlan.Part;
+import dev.doomforge.foe.core.Lunge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -50,6 +51,18 @@ public final class Hall {
     /** There is floor under it. */
     static boolean bears(Vec3 at) {
         return HallPlan.bears(at.x - MIDDLE.x, at.z - MIDDLE.z);
+    }
+
+    /** Whether his anvil stops a straight run of somebody that wide, {@code half} to each side. */
+    static boolean anvilBars(Vec3 from, Vec3 to, double half) {
+        return HallPlan.anvilBars(from.x - MIDDLE.x, from.z - MIDDLE.z, to.x - MIDDLE.x, to.z - MIDDLE.z, half);
+    }
+
+    /** Whether the border is only beside somebody who runs that way, and not in front of him. */
+    static boolean scrapesRim(Vec3 at, Vec3 way) {
+        double x = at.x - MIDDLE.x;
+        double z = at.z - MIDDLE.z;
+        return HallPlan.leansOnRim(x, z) && !Lunge.headOn(HallPlan.intoRim(x, z, way.x, way.z));
     }
 
     static Vec3 backFrom(Vec3 at) {

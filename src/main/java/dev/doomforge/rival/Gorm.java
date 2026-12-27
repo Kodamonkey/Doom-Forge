@@ -13,6 +13,7 @@ import dev.doomforge.foe.Strikes;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.foe.core.Lunge;
 import dev.doomforge.foe.core.StrikePhase;
 import dev.doomforge.progress.ProgressRegistry;
 import dev.doomforge.progress.core.EmberSource;
@@ -362,15 +363,16 @@ public class Gorm extends Rival implements Guardian {
         }
         if (arena != null) {
             Vec3 centre = centre();
-            double[] in = ground.within(getX() - centre.x, getZ() - centre.z, getBbWidth() / 2);
+            double half = getBbWidth() / 2;
+            double[] in = ground.within(getX() - centre.x, getZ() - centre.z, half);
             double x = in[0] + centre.x;
             double z = in[1] + centre.z;
             if (Math.abs(x - getX()) + Math.abs(z - getZ()) > 1.0E-3) {
                 setPos(x, getY(), z);
                 horizontalCollision = true; // It stops him as a wall would.
             }
-            if (ran && horizontalCollision && !GormGround.stops(position().subtract(was).horizontalDistance(), meant)
-                    && pillars.touched((ServerLevel) level(), position(), getBbWidth() / 2) == null) {
+            if (ran && horizontalCollision && !runsInto(position().subtract(centre), half, position().subtract(was).horizontalDistance(), meant)
+                    && pillars.touched((ServerLevel) level(), position(), half) == null) {
                 horizontalCollision = false; // He scrapes along the wall and goes on.
             }
             sunk = getY() < centre.y - 0.9 ? sunk + 1 : 0;
@@ -379,6 +381,14 @@ public class Gorm extends Rival implements Guardian {
                 sunk = 0;
             }
         }
+    }
+
+    private boolean runsInto(Vec3 at, double half, double went, double meant) {
+        if (ground.leansOnCorner(at.x, at.z, half)) {
+            Vec3 way = Vec3.directionFromRotation(0, getYRot());
+            return Lunge.headOn(GormGround.intoCorner(at.x, at.z, way.x, way.z));
+        }
+        return Lunge.stops(went, meant);
     }
 
     /** Nobody buries him in his own hall: slag fills the pit under him, and lifts whoever is in it with him. */

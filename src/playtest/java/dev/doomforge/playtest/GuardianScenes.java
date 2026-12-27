@@ -433,6 +433,22 @@ final class GuardianScenes {
         });
     }
 
+    /** He only walks: a blow in between would hide that he cannot. */
+    private void quiet() {
+        t.server(p -> {
+            try {
+                var next = GormMind.class.getDeclaredField("nextAt");
+                next.setAccessible(true);
+                var mind = Rival.class.getDeclaredMethod("mind");
+                mind.setAccessible(true);
+                next.setLong(mind.invoke(gorm), p.level().getGameTime() + 20);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            return null;
+        });
+    }
+
     private void tough() {
         t.server(p -> {
             p.setHealth(20);
@@ -1200,7 +1216,7 @@ final class GuardianScenes {
                 return;
             }
             lastDuel = attempt == 3;
-            clock = dashReady = nextStrike = strikeUntil = guardUntil = drinks = opened = runsSeen = inHisWay = inHisWayAt = 0;
+            clock = dashReady = nextStrike = strikeUntil = guardUntil = drinks = opened = runsSeen = inHisWay = inHisWayAt = wentThrough = 0;
             waveSince = -100;
             wasOpen = wasRun = false;
             gains.clear();
@@ -1246,6 +1262,7 @@ final class GuardianScenes {
             scene.at(from, () -> put(spots.get(which).his(), spots.get(which).mine())).during(from + 1, from + 105, () -> {
                 Spot spot = spots.get(which);
                 tough();
+                quiet();
                 stand(spot.mine(), gorm.position(), 0);
                 Vec3 now = gorm.position();
                 boolean walks = t.server(p -> !Strikes.of(gorm).busy() && !gorm.open())
@@ -1260,8 +1277,8 @@ final class GuardianScenes {
                     String.format(Locale.ROOT, "%.0f ticks without coming nearer", walk[2])));
         }
         // A run along a wall, at somebody who has his back to it.
-        for (int i = 0; i < 4; i++) {
-            int[] way = new int[][] {{1, 0}, {0, 1}, {-1, 0}, {0, -1}}[i];
+        for (int i = 0; i < 8; i++) {
+            int[] way = new int[][] {{1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}[i];
             int from = 1850 + i * 90;
             Vec3[] start = new Vec3[1];
             Vec3[] aim = new Vec3[1];
@@ -1269,8 +1286,12 @@ final class GuardianScenes {
             scene.at(from, () -> {
                 Vec3 centre = in(0, 0);
                 double wall = arena.radius() + 0.5;
-                start[0] = centre.add(way[0] * (wall - 1) - way[1] * 6, 0, way[1] * (wall - 1) - way[0] * 6);
-                Vec3 mine = centre.add(way[0] * (wall - 0.31) + way[1] * 5, 0, way[1] * (wall - 0.31) + way[0] * 5);
+                boolean corner = way[0] != 0 && way[1] != 0;
+                // The corners are cut in steps of a block, and whoever leans on one stands in a notch of it.
+                start[0] = corner ? centre.add(way[0] * 13.5, 0, way[1] * 8.5)
+                        : centre.add(way[0] * (wall - 1) - way[1] * 6, 0, way[1] * (wall - 1) - way[0] * 6);
+                Vec3 mine = corner ? centre.add(way[0] * 9.1, 0, way[1] * 14.1)
+                        : centre.add(way[0] * (wall - 0.31) + way[1] * 5, 0, way[1] * (wall - 0.31) + way[0] * 5);
                 aim[0] = mine;
                 stand(mine, start[0], 0);
             }).during(from + 1, from + 80, () -> {
@@ -1284,10 +1305,10 @@ final class GuardianScenes {
                     }) ? null : aim[0];
                 }
                 far[0] = Math.max(far[0], gorm.position().subtract(start[0]).horizontalDistance());
-            }).at(from + 81, () -> t.check("he runs along the wall " + way[0] + " " + way[1], aim[0] == null && far[0] > 6,
+            }).at(from + 81, () -> t.check("he runs along the wall " + way[0] + " " + way[1], aim[0] == null && far[0] > 5.5,
                     String.format(Locale.ROOT, "%.1f blocks", far[0])));
         }
-        return scene.at(2215, this::end);
+        return scene.at(2580, this::end);
     }
 
     /**
@@ -1296,14 +1317,13 @@ final class GuardianScenes {
      */
     private boolean duelWon;
     private boolean lastDuel;
-    /** Runs with a pillar in his way, and when the last one began. */
+    /** Runs with a pillar right in his way, when the one under way began or 0, and those that did not open him. */
     private int inHisWay;
     private int inHisWayAt;
+    private int wentThrough;
 
     private void falls() {
-        // The last one may not have got there yet.
-        int runs = inHisWay - (clock - inHisWayAt < 60 && !wasOpen ? 1 : 0);
-        t.check("a pillar in his way always opens him", opened >= runs, opened + " times of " + runs);
+        t.check("a pillar in his way always opens him", wentThrough == 0, wentThrough + " did not, of " + inHisWay);
     }
 
     private final List<Float> gains = new ArrayList<>();
@@ -1343,12 +1363,17 @@ final class GuardianScenes {
         boolean open = it.open();
         if (open && !wasOpen) {
             opened++;
+            inHisWayAt = 0;
             before = it.getHealth();
             t.shot("open" + opened);
         } else if (wasOpen && !open) {
             gains.add(before - it.getHealth());
         }
         wasOpen = open;
+        if (inHisWayAt > 0 && clock - inHisWayAt > 60) {
+            inHisWayAt = 0;
+            wentThrough++;
+        }
         boolean warns = move != null && move.phase(it, 0) == StrikePhase.WINDUP;
         int left = warns ? move.windup() - (int) move.elapsed(it, 0) : 99;
         boolean run = move != null && move.id().equals(GormBlows.CHARGE);

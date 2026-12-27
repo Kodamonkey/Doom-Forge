@@ -9,6 +9,25 @@ import dev.doomforge.deep.core.HallPlan.Part;
 import org.junit.jupiter.api.Test;
 
 class HallPlanTest {
+    @Test
+    void theBorderIsBesideWhoeverRunsRoundIt() {
+        assertTrue(HallPlan.leansOnRim(19.6, -5) && HallPlan.leansOnRim(-13.9, 13.9));
+        assertFalse(HallPlan.leansOnRim(0, 3), "beside the anvil");
+        assertEquals(0, HallPlan.intoRim(0, 20, 1, 0), 0.01);
+        assertEquals(1, HallPlan.intoRim(-14, 14, -0.7071, 0.7071), 0.01);
+    }
+
+    @Test
+    void hisAnvilBarsTheWayOnlyToWhoeverIsBehindIt() {
+        assertTrue(HallPlan.anvilBars(-4.2, 0, 4.3, 0, 0.8), "from one end to the other");
+        assertTrue(HallPlan.anvilBars(0, -5, 0, 5, 0.8), "across it");
+        assertTrue(HallPlan.anvilBars(-6, 2, 6, 2, 0.8), "with one shoulder");
+        assertFalse(HallPlan.anvilBars(-6, 2.5, 6, 2.5, 0.8), "beside it");
+        assertFalse(HallPlan.anvilBars(-3.3, 0, -12, 0, 0.8), "from it, with his back to it");
+        assertFalse(HallPlan.anvilBars(-10, 0, -2.9, 0, 0.8), "to somebody who leans on it");
+        assertFalse(HallPlan.anvilBars(20, -5, 20.7, 3, 0.8), "far from it");
+    }
+
     private static final double RUN = 0.28;
 
     @Test

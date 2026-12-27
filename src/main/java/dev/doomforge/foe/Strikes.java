@@ -8,6 +8,7 @@ import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.BlowShape;
+import dev.doomforge.foe.core.Lunge;
 import dev.doomforge.foe.core.StrikeCycle;
 import dev.doomforge.foe.core.StrikePhase;
 import dev.doomforge.mobility.MobilityAttachments;
@@ -77,6 +78,8 @@ public final class Strikes {
     /** Its AI goes for the same target, so when the AI forgets it the blow has no sense. */
     private boolean aimedByAi;
     private float yaw;
+    /** Where the last push of a charge found it. */
+    private Vec3 ranFrom = Vec3.ZERO;
     private int freeAt;
 
     Strikes(Mob mob) {
@@ -302,7 +305,7 @@ public final class Strikes {
             return;
         }
         boolean landed = blow.lunge().leaps() && mob.onGround() && cycle.elapsed() > blow.windup() + 1;
-        if (landed || blow.lunge().charges() && mob.horizontalCollision) {
+        if (landed || blow.lunge().charges() && runsInto(blow)) {
             cycle.endActive();
             mob.setDeltaMovement(0, mob.getDeltaMovement().y, 0);
             tell(cycle.elapsed());
@@ -316,7 +319,14 @@ public final class Strikes {
             Vec3 speed = ahead().scale(blow.lunge().speed());
             mob.setDeltaMovement(speed.x, mob.getDeltaMovement().y, speed.z);
             mob.hasImpulse = true;
+            ranFrom = mob.position();
         }
+    }
+
+    /** It has run into something, and not only along it. */
+    private boolean runsInto(Blow blow) {
+        return mob.horizontalCollision
+                && Lunge.stops(mob.position().subtract(ranFrom).horizontalDistance(), blow.lunge().speed());
     }
 
     private boolean hit(Blow blow) {

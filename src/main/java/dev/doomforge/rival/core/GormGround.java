@@ -9,9 +9,6 @@ public record GormGround(double radius) {
     /** So close to a pillar while he runs, he has run into it. */
     private static final double GRAZES = 0.25;
 
-    /** With less than this part of a step left, what he touches is in front of him and not beside him: some thirty degrees. */
-    private static final double SCRAPES = 0.85;
-
     /** The six feet, for whoever has no hall to ask: the same that the foundry builds. */
     public static List<double[]> sixPillars() {
         return List.of(new double[] {5, 8}, new double[] {9, 0}, new double[] {5, -8}, new double[] {-5, -8}, new double[] {-9, 0},
@@ -38,8 +35,16 @@ public record GormGround(double radius) {
         return new double[] {a, c};
     }
 
-    /** Whether something has stopped his run, given how far he went in a tick and how far he meant to. */
-    public static boolean stops(double went, double meant) { return went < meant * SCRAPES; }
+    /** Whether the wall of a cut corner is what a body there leans on. It is made of steps of a block. */
+    public boolean leansOnCorner(double x, double z, double half) {
+        // Up to a block before it: he has already gone on along the other side of the step when it stops him.
+        return Math.abs(x) + Math.abs(z) > radius * 1.5 + 0.5 - half * 2 - 1;
+    }
+
+    /** How much of a way of length 1 goes against that wall: 1 is head on. */
+    public static double intoCorner(double x, double z, double wayX, double wayZ) {
+        return (wayX * Math.signum(x) + wayZ * Math.signum(z)) / Math.sqrt(2);
+    }
 
     /** Whether a body there touches a pillar whose foot is that far from its middle. */
     public static boolean touches(double x, double z, double half) {

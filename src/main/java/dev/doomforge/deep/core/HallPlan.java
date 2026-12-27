@@ -133,6 +133,27 @@ public final class HallPlan {
         return Math.max(2.4, 20.4 - down * 1.9);
     }
 
+    /**
+     * Whether his anvil stops somebody that wide, {@code half} to each side, on a straight run from one place to somebody
+     * at another. Who is against it but runs away from it is free.
+     */
+    public static boolean anvilBars(double x, double z, double toX, double toZ, double half) {
+        double length = Math.hypot(toX - x, toZ - z);
+        // Bodies touch before their middles meet; and whoever leans on it is not stopped by it.
+        double runs = Math.max(0, length - half - 0.3) / Math.max(1.0E-6, length);
+        double wide = half - 0.05;
+        double[] along = cut(x, (toX - x) * runs, -2.5 - wide, 3.5 + wide);
+        double[] across = cut(z, (toZ - z) * runs, -1.5 - wide, 1.5 + wide);
+        return Math.max(along[0], across[0]) < Math.min(along[1], across[1]);
+    }
+
+    /** Between which parts of the way, from 0 to 1, somebody who starts at {@code from} is inside of both limits. */
+    private static double[] cut(double from, double way, double low, double high) {
+        if (Math.abs(way) < 1.0E-9) return from > low && from < high ? new double[] {0, 1} : new double[] {1, 0};
+        double a = (low - from) / way, b = (high - from) / way;
+        return new double[] {Math.max(0, Math.min(a, b)), Math.min(1, Math.max(a, b))};
+    }
+
     /** Five blocks long from west to east, with a horn at the east end; two high. */
     private static Part anvil(int x, int up, int z) {
         if (up == 1) return Math.abs(x) <= 1 && z == 0 ? Part.ANVIL
@@ -236,6 +257,14 @@ public final class HallPlan {
     public static boolean holds(double x, double up, double z) {
         double r = Math.hypot(x, z);
         return up > -3 && up < 24 && (r < EDGE + 2.6 || Math.abs(x) < GATE_HALF + 2.5 && z > 0 && z < LANDING + 1);
+    }
+
+    /** Whether somebody as wide as the smith leans there on the round border of the floor, which is made of steps of a block. */
+    public static boolean leansOnRim(double x, double z) { return Math.hypot(x, z) > 18.8; }
+
+    /** How much of a way of length 1 goes against the border: 1 is head on. */
+    public static double intoRim(double x, double z, double wayX, double wayZ) {
+        return (wayX * x + wayZ * z) / Math.max(1.0E-6, Math.hypot(x, z));
     }
 
     /** Whether there is floor under somebody there. */

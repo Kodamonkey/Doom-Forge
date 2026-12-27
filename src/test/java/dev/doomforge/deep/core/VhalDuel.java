@@ -191,7 +191,7 @@ final class VhalDuel {
 
     private void decide() {
         VhalMind.Sight sight = new VhalMind.Sight(distance(), swing >= 0, drinkLeft > 0, true, now >= freeAt,
-                channels.untilFire(), stages.judgementDue(boss));
+                channels.untilFire(), stages.judgementDue(boss), false);
         VhalMind.Order order = mind.think(stages.phase(), sight);
         double speed = stages.phase() == VhalPhase.LAST_BLADE ? 0.27 : 0.21;
         double d = Math.max(0.01, distance());

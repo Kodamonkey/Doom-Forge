@@ -347,6 +347,9 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
         super.aiStep();
         if (atEdge && !level().isClientSide) {
             horizontalCollision = true; // The edge ends a charge like a wall.
+        } else if (horizontalCollision && !level().isClientSide && Hall.is(level()) && Strikes.of(this).phase() == StrikePhase.ACTIVE
+                && Hall.scrapesRim(position(), Vec3.directionFromRotation(0, getYRot()))) {
+            horizontalCollision = false; // The border beside him does not.
         }
     }
 
@@ -432,7 +435,8 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
         }
         VhalMind.Order order = mind.think(stages.phase(), new VhalMind.Sight(flat(target), swings(target), drinks(target),
                 inFront(target), strikes.ready(), channels.untilFire(),
-                stages.judgementDue(getHealth() / getMaxHealth())));
+                stages.judgementDue(getHealth() / getMaxHealth()),
+                Hall.anvilBars(position(), target.position(), getBbWidth() / 2)));
         if (order.attack() == null) {
             walk(order.walk(), target);
         } else if (strikes.start(across(target) ? VhalBlows.over(order.attack()) : order.attack(), target)) {

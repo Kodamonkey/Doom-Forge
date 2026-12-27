@@ -28,9 +28,10 @@ public final class VhalMind {
      * @param free      he may start an attack now
      * @param untilFire ticks until a third of the hall catches fire, or -1
      * @param judge     the time of the Judgement has come
+     * @param barred    his anvil is in the way of his feet
      */
     public record Sight(double distance, boolean swinging, boolean drinking, boolean inFront, boolean free,
-            int untilFire, boolean judge) {}
+            int untilFire, boolean judge, boolean barred) {}
 
     /** @param attack what to start now, or null */
     public record Order(Walk walk, Move move, Attack attack, boolean guard) {}
@@ -170,11 +171,14 @@ public final class VhalMind {
         return walk(sight);
     }
 
+    private static boolean runs(Move move) { return move == Move.CHARGE || move == Move.THRUST || move == Move.STEP; }
+
     private Order choose(VhalPhase phase, Sight sight, boolean waited) {
         List<Option> open = new ArrayList<>();
         double total = 0;
         for (Option o : OPTIONS.get(phase)) {
             boolean tired = last == o.move && repeated >= 2 && phase != VhalPhase.LAST_BLADE;
+            if (sight.barred() && runs(o.move)) continue;
             if (sight.distance() >= o.from && sight.distance() <= o.to && !tired && (isReady(o.move) || waited && o.move != last)) {
                 open.add(o);
                 total += o.weight;

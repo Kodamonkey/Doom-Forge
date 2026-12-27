@@ -11,6 +11,7 @@ import dev.doomforge.deep.LastBlade;
 import dev.doomforge.deep.Vhal;
 import dev.doomforge.deep.VhalShadow;
 import dev.doomforge.deep.core.HallPlan;
+import dev.doomforge.deep.core.VhalBlows;
 import dev.doomforge.deep.core.VhalPhase;
 import dev.doomforge.deep.core.VhalStages.Stage;
 import dev.doomforge.foe.FoeMove;
@@ -58,7 +59,7 @@ final class DeepScenes {
 
     List<Scene> all() {
         return List.of(hall(), enter(), wake(), hammer(), parry(), slag(), lit(), drawn(), chains(), judgement(), channels(), death(), fall(), rules(),
-                relog(), win(), echo(), brawl(), hides(), hidesFromTheBlade(), gate(), anvilParried(), lastParried(), echoSeen(), leavesEarly(), lingers(), forms(false), forms(true), stepped());
+                relog(), win(), echo(), brawl(), hides(), hidesFromTheBlade(), gate(), anvilParried(), lastParried(), echoSeen(), leavesEarly(), lingers(), forms(false), forms(true), stepped(), rim(), bars());
     }
 
     // ---- What the scenes share
@@ -785,6 +786,68 @@ final class DeepScenes {
             t.check("a blow takes half as much from him", lost > 0 && lost < 21, lost);
             t.check("and his hurt more", smith(v -> v.blows().fireDamage()) == 4.5F, smith(v -> v.blows().fireDamage()));
         });
+    }
+
+    /** Whoever has their back to the border of his floor is not safe from his runs. */
+    private Scene rim() {
+        Scene scene = awake("deep-rim", 10);
+        List<Function<Vhal, Attack>> runs = List.of(v -> v.blows().charge(), v -> v.blows().thrust());
+        // His place and that of the player: along the two straight stretches, and round the border.
+        double[][] places = {{19.5, -5, 20.18, 3}, {19.5, -5, 20.18, 3}, {-19.5, -5, -20.18, 3}, {-19.5, -5, -20.18, 3},
+                {13.3, 13.3, 7.2, 18.4}, {-13.3, 13.3, -7.2, 18.4}, {-13.3, -13.3, -18.4, -7.2}};
+        for (int i = 0; i < places.length; i++) {
+            int from = 70 + i * 90;
+            double[] at = places[i];
+            Function<Vhal, Attack> run = runs.get(i % 2);
+            double[] near = {99};
+            scene.at(from, () -> {
+                stand(at[3], at[2]);
+                smith(v -> {
+                    Strikes.of(v).cut();
+                    v.setDeltaMovement(Vec3.ZERO);
+                    v.moveTo(MIDDLE.x + at[0], MIDDLE.y, MIDDLE.z + at[1], 0, 0);
+                    return null;
+                });
+            }).at(from + 12, () -> {
+                near[0] = 99;
+                perform(run);
+            }).during(from + 13, from + 80, () -> near[0] = Math.min(near[0], t.server(p -> (double) DeepHall.smith().distanceTo(p))))
+                    .at(from + 36, () -> t.shot("run"))
+                    .at(from + 81, () -> t.check("his run reaches whoever leans on the border at " + at[2] + " " + at[3], near[0] < 1.9, near[0]));
+        }
+        return scene;
+    }
+
+    /** With his anvil in between he does not start a run: he would only hit it. */
+    private Scene bars() {
+        int[] seen = new int[3]; // runs, other attacks, whether one is under way
+        Scene scene = below("deep-anvil-bars").at(20, () -> stand(0.5, 6)).at(30, () -> server(p -> {
+            p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100000, 4, false, false));
+            p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100000, 9, false, false));
+            Vhal v = DeepHall.smith();
+            v.hurt(v.damageSources().playerAttack(p), 1);
+        })).until(31, "he fights", 300, () -> smith(Vhal::fighting));
+        for (int i = 0; i < 14; i++) {
+            scene.at(40 + i * 60, () -> {
+                stand(0.5, 4.3);
+                smith(v -> {
+                    Strikes.of(v).cut();
+                    v.getNavigation().stop();
+                    v.moveTo(MIDDLE.x - 4.2, MIDDLE.y, MIDDLE.z, -90, 0);
+                    return null;
+                });
+                seen[2] = 0;
+            });
+        }
+        return scene.during(41, 880, () -> {
+            // Only while the anvil is still in between: he walks round it, and then he may.
+            FoeMove move = smith(FoeMove::of);
+            boolean starts = move != null && seen[2] == 0;
+            seen[2] = move != null ? 1 : 0;
+            if (starts && smith(v -> Math.abs(v.getZ() - MIDDLE.z) < 1 && v.getX() < MIDDLE.x)) {
+                seen[move.id().equals(VhalBlows.CHARGE) ? 0 : 1]++;
+            }
+        }).at(881, () -> t.check("he never runs into his own anvil", seen[0] == 0, seen[0] + " runs and " + seen[1] + " other attacks"));
     }
 
     /** Forty seconds of the real fight, with somebody who does not fall. */
