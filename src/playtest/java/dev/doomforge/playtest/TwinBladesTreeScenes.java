@@ -32,6 +32,8 @@ final class TwinBladesTreeScenes {
     private static final int REACH = 17;
 
     private final Playtest t;
+    /** How high the bottom bar is. */
+    private static final int BAR = 22;
     private final ProgressScenes forge;
 
     TwinBladesTreeScenes(Playtest t) {
@@ -149,6 +151,15 @@ final class TwinBladesTreeScenes {
             forge.ask(ForgeRequestPayload.Action.LEARN, Ability.EDGE_STORM.ordinal());
         }).at(20, () -> t.check("nor by asking the server", !forge.knows(Ability.EDGE_STORM) && forge.embersLeft() == 9,
                 forge.embersLeft()));
+        // The answer to that one is read in the bar, and goes away with the next one that is pressed.
+        scene.at(18, () -> t.shot("refused")).at(21, () -> {
+            t.develop();
+            t.check("a refusal is said in the bottom bar", complaint("refused")[1] > 0, complaint("refused")[1]);
+            t.check("and covers nothing of the page", complaint("refused")[0] == 0, complaint("refused")[0]);
+        }).at(24, () -> t.shot("next")).at(34, () -> {
+            t.develop();
+            t.check("it is gone with the next press", complaint("next")[0] + complaint("next")[1] == 0, complaint("next")[0]);
+        });
         int[] left = {8, 7, 5, 3, 0};
         for (int i = 0; i < BRANCH.size(); i++) {
             Ability ability = BRANCH.get(i);
@@ -159,6 +170,26 @@ final class TwinBladesTreeScenes {
             });
         }
         return scene.shots(t, 28, 40, 88, 108, 126).at(130, forge::close);
+    }
+
+    /** Points of the edge of its box above the bottom bar, and in it. */
+    private int[] complaint(String name) {
+        try {
+            var image = javax.imageio.ImageIO.read(t.picture(name).toFile());
+            int bar = image.getHeight() - (int) (BAR * t.mc.getWindow().getGuiScale());
+            int[] found = new int[2];
+            for (int x = 0; x < image.getWidth(); x++) {
+                for (int y = 0; y < image.getHeight(); y++) {
+                    int c = image.getRGB(x, y);
+                    if (Math.abs((c >> 16 & 255) - 0xB2) < 4 && Math.abs((c >> 8 & 255) - 0x3A) < 4 && Math.abs((c & 255) - 0x1E) < 4) {
+                        found[y < bar ? 0 : 1]++;
+                    }
+                }
+            }
+            return found;
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** The same without a mouse, in a window where the end of the branch has to be brought into sight. */

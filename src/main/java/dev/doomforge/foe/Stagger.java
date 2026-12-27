@@ -3,6 +3,7 @@ package dev.doomforge.foe;
 import dev.doomforge.DoomForge;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.core.Opening;
+import java.util.OptionalDouble;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -12,6 +13,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -67,6 +70,21 @@ public final class Stagger {
     public static boolean active(LivingEntity target) {
         Long until = target.getExistingDataOrNull(FoeAttachments.STAGGERED);
         return until != null && target.level().getGameTime() < until;
+    }
+
+    /**
+     * The speed that somebody would have if nothing here held them in place, or empty if nothing does. Both sides: the
+     * game tells each client the modifiers of its player.
+     */
+    public static OptionalDouble speedIfFree(LivingEntity entity) {
+        AttributeInstance held = entity.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (held == null || !Root.in(held)) {
+            return OptionalDouble.empty();
+        }
+        AttributeInstance free = new AttributeInstance(Attributes.MOVEMENT_SPEED, changed -> {});
+        free.replaceFrom(held);
+        Root.lift(free);
+        return OptionalDouble.of(free.getValue());
     }
 
     /** The stagger under way leaves it open to one critical, and everybody sees it. Nothing without the new core. */

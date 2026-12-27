@@ -205,8 +205,8 @@ final class PathScenes {
             });
             Set<Deed> expected = EnumSet.of(Deed.FORGE, Deed.HEART, Deed.RUNE_KNIGHT, Deed.ABILITY, Deed.OREN, Deed.FULL_TEMPER);
             t.check("joining gives them what they had done", done().equals(expected), done());
-            t.check("and no advice for beginners, only that there is a guide", t.server(p -> PlayerPath.of(p).told()
-                    .equals(EnumSet.complementOf(EnumSet.of(Hint.GUIDE)))), "");
+            t.check("and no advice for beginners, only that there is a guide, and how the forms come out once they learn one",
+                    t.server(p -> PlayerPath.of(p).told().equals(EnumSet.complementOf(EnumSet.of(Hint.GUIDE, Hint.FORMS)))), "");
         }).at(4, () -> {
             forgetDeeds();
             server(p -> {
@@ -271,7 +271,7 @@ final class PathScenes {
                 ClearedPlaces.spent(p.serverLevel(), "doomforge:gorm", at.offset(-10, 0, -30));
                 ClearedPlaces.spent(p.serverLevel(), "doomforge:oren", at.offset(-600, 0, -30));
             });
-            server(p -> p.setData(PlayerPath.DATA, PlayerPath.veteran().with(Hint.GUIDE).with(new KnownPlaces(List.of(
+            server(p -> p.setData(PlayerPath.DATA, PlayerPath.veteran().with(Hint.GUIDE).with(Hint.FORMS).with(new KnownPlaces(List.of(
                     new Known(PlaceKind.TOWER, at.getX() + 30, at.getY(), at.getZ() + 20, false),
                     new Known(PlaceKind.FOUNDRY, at.getX() - 10, at.getY(), at.getZ() - 30, true),
                     new Known(PlaceKind.BASTION, at.getX() - 600, at.getY(), at.getZ() - 30, true),
@@ -283,7 +283,7 @@ final class PathScenes {
                     BlockPos trap = BlockPos.containing(t.x + 700, t.y, t.z);
                     server(p -> {
                         ClearedPlaces.spent(p.serverLevel(), "doomforge:ysra", trap);
-                        p.setData(PlayerPath.DATA, PlayerPath.veteran().with(Hint.GUIDE).with(new KnownPlaces(List.of(
+                        p.setData(PlayerPath.DATA, PlayerPath.veteran().with(Hint.GUIDE).with(Hint.FORMS).with(new KnownPlaces(List.of(
                                 new Known(PlaceKind.TOWER, trap.getX() + 30, trap.getY(), trap.getZ() - 40, false),
                                 new Known(PlaceKind.BASTION, trap.getX() + 30, trap.getY(), trap.getZ() - 40, false)))));
                     });

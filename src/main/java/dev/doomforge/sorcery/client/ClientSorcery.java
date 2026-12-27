@@ -490,7 +490,14 @@ public final class ClientSorcery {
         }
 
         private boolean isDown() {
-            return key.isDown() || quick != null && quick.isDown() && ServerConfig.newCore();
+            return key.isDown() || quick != null && quick.isDown() && quickCasts();
+        }
+
+        /** In creative it does not while it is one of the keys that keep and bring back toolbars: Minecraft comes first. */
+        private boolean quickCasts() {
+            Minecraft mc = Minecraft.getInstance();
+            return ServerConfig.newCore() && !(mc.player != null && mc.player.isCreative()
+                    && (quick.same(mc.options.keySaveHotbarActivator) || quick.same(mc.options.keyLoadHotbarActivator)));
         }
 
         /** Call once per tick: it empties the queue of clicks. */
@@ -500,7 +507,7 @@ public final class ClientSorcery {
                 clicked = true;
             }
             while (quick != null && quick.consumeClick()) {
-                clicked |= ServerConfig.newCore();
+                clicked |= quickCasts();
             }
             boolean edge = clicked && !wasDown;
             wasDown = isDown();

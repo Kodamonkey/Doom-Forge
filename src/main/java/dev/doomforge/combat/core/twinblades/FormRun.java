@@ -24,6 +24,8 @@ public final class FormRun {
     /** It was {@link #cutShort}, with this much left of it, and its last cuts are landing. */
     private boolean landing;
     private int leftWhenCut;
+    /** It was {@link #cutShort} long before the blow of its crossing, which still lands in its own time. */
+    private boolean owes;
 
     /** One of its cuts, from 0, or {@link #END}. */
     public record Step(int contact) {
@@ -41,6 +43,7 @@ public final class FormRun {
         next = 0;
         active = true;
         landing = false;
+        owes = false;
         begun++;
     }
 
@@ -113,15 +116,35 @@ public final class FormRun {
      * lands, and nobody cuts the crossing before its blow. Until {@link #stop} it is still what is thrown back if one of
      * them is, and {@link #left} says what was left of it.
      *
+     * <p>If more than {@code slack} is missing until that blow, it waits for its tick: {@link #owed} gives it. Our own
+     * client never cuts a crossing, so this is one that lies, or news that all came at once.
+     *
      * @param early ticks that the news may come before its time
      */
-    public List<Step> cutShort(long now, int early) {
+    public List<Step> cutShort(long now, int early, int slack) {
         if (!active) return List.of();
         leftWhenCut = left(now);
+        if (now + slack < start + FormSpec.of(form).crossing()) {
+            owes = true;
+            active = false;
+            return List.of();
+        }
         landing = true;
         List<Step> steps = tick(Math.max(now + early, start + FormSpec.of(form).crossing()));
         active = false;
         return steps.stream().filter(step -> !step.ended()).toList();
+    }
+
+    /** There is a blow to come of a form that is over, unless {@link #stop} forgives it. */
+    public boolean owes() { return owes; }
+
+    /** That blow, on its tick. Until {@link #stop} it is of this form, as those of {@link #cutShort}. */
+    public List<Step> owed(long now) {
+        if (!owes || now - start < FormSpec.of(form).crossing()) return List.of();
+        owes = false;
+        landing = true;
+        leftWhenCut = (int) Math.max(0, end() - now);
+        return List.of(new Step(next++));
     }
 
     /** Ticks until its end, by the count of the player's own side; 0 if there is none. */
@@ -152,5 +175,6 @@ public final class FormRun {
     public void stop() {
         active = false;
         landing = false;
+        owes = false;
     }
 }

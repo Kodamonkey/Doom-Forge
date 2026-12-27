@@ -477,12 +477,9 @@ final class TreeTab extends ForgeTab {
     }
 
     @Override
-    boolean footerIsFree() {
-        return false;
-    }
-
-    @Override
-    void renderFooter(Ui ui, int left, int right, int y) {
+    Room renderButtons(Ui ui, Room room, int y) {
+        int left = room.left();
+        int right = room.right();
         boolean creative = player().isCreative();
         takeAll.setEnabled(creative);
         dropAll.setEnabled(creative);
@@ -500,6 +497,11 @@ final class TreeTab extends ForgeTab {
             takeAll.render(ui, right - w, y, w);
             right -= w + 6;
         }
+        return new Room(left, right);
+    }
+
+    @Override
+    void renderFooter(Ui ui, int left, int right, int y) {
         note(ui, left, right, y, screen.atForge() ? tr("how_to") : tr("only_looking"));
     }
 
@@ -585,6 +587,7 @@ final class TreeTab extends ForgeTab {
 
     /** Starts to learn the chosen one, or says at once why it cannot be. */
     private void press() {
+        screen.hush();
         Purchase check = check(chosen);
         if (check == Purchase.OK && screen.atForge()) {
             learning.press();

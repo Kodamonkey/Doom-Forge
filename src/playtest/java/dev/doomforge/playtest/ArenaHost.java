@@ -53,7 +53,6 @@ final class ArenaHost {
             throw new UncheckedIOException(e);
         }
         GameRules rules = FreshWorld.quietRules();
-        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
         rules.getRule(GameRules.RULE_KEEPINVENTORY).set(true, null);
         rules.getRule(GameRules.RULE_DOMOBLOOT).set(false, null);
         FreshWorld.flat(mc, WORLD, rules);

@@ -458,6 +458,7 @@ final class Playtest {
                 z = spawn.getZ() + 0.5;
             }
             level.setDayTime(6000);
+            level.setWeatherParameters(6000, 0, false, false); // A world that is copied brings its own.
             // Around the player and around the place: whoever comes back from the Nether is not where the scene was.
             for (BlockPos around : List.of(p.blockPosition(), BlockPos.containing(x, y, z))) {
                 level.getEntities((Entity) null, new AABB(around).inflate(80), e -> !(e instanceof Player))
@@ -492,11 +493,13 @@ final class Playtest {
         p.removeData(CombatAttachments.DATA);
         p.setData(CombatAttachments.STREAK, 0);
         p.setRemainingFireTicks(0);
+        p.setArrowCount(0);
+        p.setStingerCount(0);
         p.setData(SorceryAttachments.STATE, SorceryState.full(ServerConfig.sorcery()));
         p.syncData(SorceryAttachments.STATE);
         p.removeData(Graves.DATA);
         p.removeData(DeepAttachments.DEEDS);
-        p.setData(PlayerPath.DATA, PlayerPath.veteran().with(Hint.GUIDE)); // No advice over the pictures, and no place on the map.
+        p.setData(PlayerPath.DATA, PlayerPath.veteran().with(Hint.GUIDE).with(Hint.FORMS)); // No advice over the pictures, and no place on the map.
     }
 
     /** The same on the client, for what only it knows. */

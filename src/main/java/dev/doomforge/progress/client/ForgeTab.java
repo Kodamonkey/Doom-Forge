@@ -23,16 +23,27 @@ abstract class ForgeTab {
 
     abstract void render(Ui ui, int top, int bottom);
 
-    /** In the bar below. {@code left} and {@code right} are the room there is. */
+    /** The room that is left in the bar below, from one side to the other. */
+    record Room(int left, int right) {
+        int width() {
+            return right - left;
+        }
+
+        int middle() {
+            return (left + right) / 2;
+        }
+    }
+
+    /** Its buttons in the bar below, which are always there. Returns the room they leave. */
+    Room renderButtons(Ui ui, Room room, int y) {
+        return room;
+    }
+
+    /** What the bar says between them, while no refusal takes its place. */
     void renderFooter(Ui ui, int left, int right, int y) {
         if (!screen.atForge()) {
             note(ui, left, right, y, tr("only_looking"));
         }
-    }
-
-    /** Whether the reason of a refusal goes in the bar below. Over it, it could cover the button just pressed. */
-    boolean footerIsFree() {
-        return true;
     }
 
     /** A quiet line in the middle of the bar below, if there is room for it. */

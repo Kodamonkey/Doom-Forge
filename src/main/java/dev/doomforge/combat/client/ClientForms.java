@@ -26,6 +26,7 @@ import dev.doomforge.twinblades.TwinBladesSounds;
 import dev.doomforge.twinblades.client.TwinBladesBody;
 import java.util.Optional;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
@@ -190,10 +191,18 @@ public final class ClientForms {
         if (data.form.active()) {
             if (data.form.crosses(now)) {
                 brake(player); // Or they would slide on at the speed of the crossing.
+                if (before(player, Forms.living(player.level(), data.formFoe))) {
+                    TwinBladesBody.giveUpTurn(); // It was to look at the enemy from the other side.
+                }
             }
             PlayerAnimations.stop(player.getId(), Forms.clip(data.form.form()));
             data.cutForm(now);
         }
+    }
+
+    /** Whether the player is not past whoever they were going through. */
+    private static boolean before(LocalPlayer player, @Nullable LivingEntity foe) {
+        return foe == null || foe.position().subtract(player.position()).dot(foe.position().subtract(from)) > 0;
     }
 
     private static void brake(LocalPlayer player) {

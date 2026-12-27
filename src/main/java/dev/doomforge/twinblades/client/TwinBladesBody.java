@@ -77,6 +77,17 @@ public final class TwinBladesBody {
         }
     }
 
+    /** Something stops the player before they are past the enemy: the view goes back to where it was, and turns no further. */
+    public static void giveUpTurn() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (turnStart < 0 || player == null) {
+            return;
+        }
+        player.setYRot(player.getYRot() - turned);
+        player.yRotO -= turned;
+        turnStart = -1;
+    }
+
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         turnStart = -1;

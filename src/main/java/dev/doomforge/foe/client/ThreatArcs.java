@@ -27,7 +27,7 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
- * An arc near the edge of the screen, with the silhouette of whoever is about to strike this player from where they
+ * An arc to one side of the screen, or just under the crosshair for somebody right behind, with the silhouette of whoever is about to strike this player from where they
  * are not looking.
  */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)

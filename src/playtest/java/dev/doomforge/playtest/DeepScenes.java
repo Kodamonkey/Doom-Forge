@@ -1,6 +1,8 @@
 package dev.doomforge.playtest;
 
 import com.mojang.authlib.GameProfile;
+import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.server.DefenseRewards;
 import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.deep.DeepHall;
 import dev.doomforge.deep.FloorMark;
@@ -11,9 +13,13 @@ import dev.doomforge.deep.VhalShadow;
 import dev.doomforge.deep.core.HallPlan;
 import dev.doomforge.deep.core.VhalPhase;
 import dev.doomforge.deep.core.VhalStages.Stage;
+import dev.doomforge.foe.FoeMove;
+import dev.doomforge.foe.Stagger;
+import dev.doomforge.foe.Strikes;
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.gear.GearItems;
 import dev.doomforge.grave.Graves;
+import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.murk.Murk;
 import dev.doomforge.murk.MurkWorld;
 import dev.doomforge.progress.Progress;
@@ -52,7 +58,7 @@ final class DeepScenes {
 
     List<Scene> all() {
         return List.of(hall(), enter(), wake(), hammer(), parry(), slag(), lit(), drawn(), chains(), judgement(), channels(), death(), fall(), rules(),
-                relog(), win(), echo(), brawl(), hides(), hidesFromTheBlade(), gate(), anvilParried(), lastParried(), echoSeen(), leavesEarly(), lingers(), forms(false), forms(true));
+                relog(), win(), echo(), brawl(), hides(), hidesFromTheBlade(), gate(), anvilParried(), lastParried(), echoSeen(), leavesEarly(), lingers(), forms(false), forms(true), stepped());
     }
 
     // ---- What the scenes share
@@ -173,6 +179,25 @@ final class DeepScenes {
             }), 0);
         }, 80, false);
         return scene;
+    }
+
+    /** As with Gorm: what the guide says of some of the great ones. It costs him posture, and that is all. */
+    private Scene stepped() {
+        float[] posture = new float[1];
+        return awake("deep-stepped", 20).at(72, this::side).at(74, () -> ArenaSettings.newCore(true)).at(76, () -> {
+            stand(12, 0);
+            posture[0] = smith(Vhal::posture);
+            perform(v -> v.blows().judgement());
+        }).at(82, () -> smith(v -> {
+            CombatAttachments.data(player(v)).dashed(player(v).position(), new Dir(1, 0));
+            DefenseRewards.stepped(player(v), v, v.blows().judgement().blows().getFirst());
+            return null;
+        })).shots(t, 84).at(86, () -> {
+            t.check("the streak is full", CombatAttachments.streak(t.player()) == 3, CombatAttachments.streak(t.player()));
+            t.check("it shakes him", smith(Vhal::posture) < posture[0], posture[0] + " and then " + smith(Vhal::posture));
+            t.check("he goes on with his blow", smith(v -> Strikes.of(v).busy() && !Stagger.active(v)), "");
+            t.check("and nobody sees him open", smith(v -> FoeMove.of(v) == null || !FoeMove.of(v).open()), "");
+        });
     }
 
     private Scene hammer() {

@@ -76,14 +76,21 @@ public class WindCut extends PiercingShot {
                 || CutMath.crosses(body, from, to, CutMath.side(forward, -RIGHT_TILT), HALF_WIDTH);
     }
 
-    /** Like any strike: whoever fights the player, or the last one they went for; never who may not be harmed. */
+    /**
+     * Like any strike: whoever fights the player, or the last one they went for; never who may not be harmed. Turned back,
+     * it is of whoever did it. Of nobody, because they have gone, nothing says whom it may hurt: it hurts nobody.
+     */
     @Override
     protected boolean canHitEntity(Entity target) {
         Entity body = target instanceof PartEntity<?> part ? part.getParent() : target;
         if (!super.canHitEntity(target) || !(body instanceof LivingEntity living)) {
             return false;
         }
-        return !(getOwner() instanceof ServerPlayer player) || (Blows.isRival(player, living) || player.getLastHurtMob() == living)
+        Entity owner = getOwner();
+        if (owner == null) {
+            return false;
+        }
+        return !(owner instanceof ServerPlayer player) || (Blows.isRival(player, living) || player.getLastHurtMob() == living)
                 && (target != body || StrikeTargets.canStrike(player, living)) && !StrikeTargets.isFriend(player, living);
     }
 

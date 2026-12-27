@@ -265,6 +265,10 @@ BODY = [
     ]),
 ]
 
+# Drawn this much smaller on every side, with the same texture: the forearm would share its faces with the upper arm,
+# and both would flicker at the elbow. By part and number of box.
+INSET = {("fore_left", 0): 0.2}
+
 
 def body():
     boxes = [(part, *box) for part in BODY for box in part[3]]
@@ -305,10 +309,11 @@ def write_shape(at):
     for name, parent, pivot, boxes in BODY:
         var = f"PartDefinition {name} = " if name in parents else ""
         lines.append(f'        {var}{parent or "root"}.addOrReplaceChild("{name}", CubeListBuilder.create()')
-        for corner, size, _ in boxes:
+        for k, (corner, size, _) in enumerate(boxes):
             u, v = at[i]
             i += 1
-            lines.append(f"                .texOffs({u}, {v}).addBox({', '.join(n(c) for c in corner)}, {', '.join(n(s) for s in size)})")
+            inset = f", new CubeDeformation({n(-INSET[name, k])})" if (name, k) in INSET else ""
+            lines.append(f"                .texOffs({u}, {v}).addBox({', '.join(n(c) for c in corner)}, {', '.join(n(s) for s in size)}{inset})")
         lines[-1] += f", PartPose.offset({', '.join(n(p) for p in pivot)}));"
     text = "\n".join(lines)
     for name in parents - {None}:
@@ -317,6 +322,7 @@ def write_shape(at):
     SHAPE.write_text("""package dev.doomforge.rival.client;
 
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;

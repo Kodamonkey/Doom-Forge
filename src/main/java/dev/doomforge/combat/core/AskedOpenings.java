@@ -1,6 +1,6 @@
 package dev.doomforge.combat.core;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -8,7 +8,11 @@ import java.util.Map;
  * closed they still look open, and each one is worth one critical.
  */
 public final class AskedOpenings {
-    private final Map<Integer, Long> asked = new HashMap<>();
+    /** More than anybody fights at once. Those of the dead would stay otherwise: nobody comes back with their number. */
+    static final int MOST = 32;
+
+    /** The oldest first. */
+    private final Map<Integer, Long> asked = new LinkedHashMap<>();
     private int lastSeq;
     private int lastFoe;
 
@@ -18,7 +22,9 @@ public final class AskedOpenings {
      * @param seq    the number of the critical
      */
     public void ask(int foe, long toldAt, int seq) {
+        asked.remove(foe);
         asked.put(foe, toldAt);
+        if (asked.size() > MOST) asked.remove(asked.keySet().iterator().next());
         lastSeq = seq;
         lastFoe = foe;
     }

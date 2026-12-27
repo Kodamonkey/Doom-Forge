@@ -1,6 +1,7 @@
 package dev.doomforge.rival.client;
 
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -54,7 +55,7 @@ final class GormShape {
                 .texOffs(0, 35).addBox(-2F, -6F, -7F, 12F, 8F, 14F)
                 .texOffs(450, 57).addBox(8F, -8F, -5F, 3F, 7F, 10F), PartPose.offset(17F, -11F, 0F));
         armLeft.addOrReplaceChild("fore_left", CubeListBuilder.create()
-                .texOffs(434, 35).addBox(-5F, 0F, -5F, 10F, 9F, 10F)
+                .texOffs(434, 35).addBox(-5F, 0F, -5F, 10F, 9F, 10F, new CubeDeformation(-0.2F))
                 .texOffs(276, 57).addBox(-6F, 6F, -7F, 12F, 4F, 14F)
                 .texOffs(94, 76).addBox(-4F, 9F, -5F, 8F, 5F, 10F)
                 .texOffs(162, 0).addBox(-6.5F, 13F, -11F, 13F, 9F, 20F)

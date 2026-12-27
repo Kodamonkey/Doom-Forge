@@ -30,6 +30,23 @@ enum Root {
         }
     }
 
+    /** Whether any of these holds this one, which may be of a client. */
+    static boolean in(AttributeInstance value) {
+        for (Root root : values()) {
+            if (value.hasModifier(root.id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Takes all of them out of it. */
+    static void lift(AttributeInstance value) {
+        for (Root root : values()) {
+            value.removeModifier(root.id);
+        }
+    }
+
     void release(LivingEntity entity) {
         release(entity, Attributes.MOVEMENT_SPEED);
         release(entity, Attributes.FLYING_SPEED);

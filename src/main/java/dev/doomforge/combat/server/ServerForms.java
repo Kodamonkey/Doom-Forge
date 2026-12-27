@@ -15,6 +15,7 @@ import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.StrikeMath;
 import dev.doomforge.combat.core.Toll;
+import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.combat.core.twinblades.Form;
 import dev.doomforge.combat.core.twinblades.FormChoice;
 import dev.doomforge.combat.core.twinblades.FormRules;
@@ -176,6 +177,9 @@ public final class ServerForms {
     /** Every tick, before the combo moves on. */
     static void tick(ServerPlayer player, CombatData data, Set<ComboFlag> flags, long now) {
         FormRun run = data.form;
+        if (run.owes()) {
+            landOwed(player, data, flags, now);
+        }
         if (run.active() && Forms.stops(flags)) {
             if (Forms.landsFirst(run, flags, now)) {
                 cutShort(player);
@@ -214,9 +218,17 @@ public final class ServerForms {
         }
     }
 
-    /** The player has begun a dash, a roll or a guard, which on their side has cut the form already. */
+    /**
+     * The player has begun a dash, a roll or a guard, which on their side has cut the form already: also one that has
+     * not begun here yet, and then it never does.
+     */
     public static void cutShort(ServerPlayer player) {
         CombatData data = CombatAttachments.data(player);
+        if (data.asked != null) {
+            ServerCombat.reject(player, data.asked.seq());
+            data.asked = null;
+            Stamina.sync(player); // It was never paid for here.
+        }
         if (!data.form.active()) {
             return;
         }
@@ -243,9 +255,30 @@ public final class ServerForms {
     /** What the player saw land before they cut it lands. Whoever throws one of those back throws this form back. */
     private static void landLast(ServerPlayer player, CombatData data, long now) {
         try {
-            land(player, data, data.form.cutShort(now, EARLY));
+            land(player, data, data.form.cutShort(now, EARLY, CombatWeapons.tuning(player).serverSlackTicks()));
         } finally {
+            if (!data.form.owes()) {
+                data.form.stop();
+            }
+        }
+    }
+
+    /**
+     * The blow of a crossing that was cut long before it. Without the daggers, or for somebody who may not strike now,
+     * there is none. A spell takes nothing from it: see {@link Forms#landsFirst}.
+     */
+    private static void landOwed(ServerPlayer player, CombatData data, Set<ComboFlag> flags, long now) {
+        if (data.seenKind != WeaponKind.LIGHT || Forms.stops(flags) && !flags.contains(ComboFlag.HOLDING_SPELL)) {
             data.form.stop();
+            return;
+        }
+        List<FormRun.Step> blow = data.form.owed(now);
+        if (!blow.isEmpty()) {
+            try {
+                land(player, data, blow);
+            } finally {
+                data.form.stop();
+            }
         }
     }
 

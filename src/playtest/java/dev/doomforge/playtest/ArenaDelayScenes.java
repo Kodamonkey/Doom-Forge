@@ -201,6 +201,7 @@ final class ArenaDelayScenes {
     /** The one they look at is closed, and the one beside is open. */
     private Scene atTheClosedOne(int late) {
         return scene("closed-one", late, 45).at(-9, () -> {
+            t.orbit(90, 10, 5);
             ahead = sparring(0, 2);
             beside = sparring(1.4, 2);
         }).at(0, () -> opens(beside)).at(8, click()).shots(t, 7, 10, 12, 14).at(28, () -> {

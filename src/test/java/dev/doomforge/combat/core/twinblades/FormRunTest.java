@@ -169,19 +169,41 @@ class FormRunTest {
     void whatThePlayerCutEndsHereWithWhatWasDue() {
         run.start(T, Form.EDGE_STORM, 7);
         run.tick(T + 6);
-        assertEquals(List.of(1), run.cutShort(T + 6, 1).stream().map(Step::contact).toList());
+        assertEquals(List.of(1), run.cutShort(T + 6, 1, 2).stream().map(Step::contact).toList());
         assertFalse(run.active());
-        assertEquals(List.of(), run.cutShort(T + 10, 1), "only once");
+        assertEquals(List.of(), run.cutShort(T + 10, 1, 2), "only once");
         run.start(T, Form.COUNTER_EDGE, 8);
         run.tick(T + 2);
-        assertEquals(List.of(0), run.cutShort(T + 2, 1).stream().map(Step::contact).toList(), "nobody cuts the crossing before its blow");
+        assertEquals(List.of(0), run.cutShort(T + 2, 1, 2).stream().map(Step::contact).toList(), "nobody cuts the crossing before its blow");
+    }
+
+    /** Of a client that lies, or of news that came all at once: the blow of a crossing is not brought forward. */
+    @Test
+    void whatIsCutLongBeforeTheBlowOfItsCrossingLandsInItsTime() {
+        run.start(T, Form.COUNTER_EDGE, 8);
+        run.tick(T + 1);
+        assertEquals(List.of(), run.cutShort(T + 1, 1, 2));
+        assertFalse(run.active() || run.lands() || run.untouchable(T + 1), "the player is no longer in it");
+        assertTrue(run.owes());
+        assertEquals(List.of(), run.owed(T + 3));
+        assertEquals(List.of(new Step(0)), run.owed(T + 4));
+        assertTrue(run.lands() && run.bounces(), "it may be thrown back");
+        assertEquals(6, run.left(T + 4));
+        run.stop();
+        assertEquals(List.of(), run.owed(T + 5), "only once");
+
+        run.start(T + 20, Form.COUNTER_EDGE, 9);
+        run.cutShort(T + 20, 1, 2);
+        run.stop();
+        assertFalse(run.owes(), "whoever is stopped then does not land it");
+        assertEquals(List.of(), run.owed(T + 24));
     }
 
     /** One of those may be thrown back, and it is this form that was, with what was left of it when it was cut. */
     @Test
     void whatLandsWhenItIsCutIsStillOfIt() {
         run.startBehind(T, Form.COUNTER_EDGE, 8);
-        run.cutShort(T + 4, 1);
+        run.cutShort(T + 4, 1, 2);
         assertFalse(run.active());
         assertTrue(run.lands() && run.bounces());
         assertEquals(8, run.seq());
@@ -189,7 +211,7 @@ class FormRunTest {
         run.stop();
         assertFalse(run.lands());
         assertEquals(0, run.left(T + 4));
-        run.cutShort(T + 5, 1);
+        run.cutShort(T + 5, 1, 2);
         assertFalse(run.lands(), "there was none");
     }
 

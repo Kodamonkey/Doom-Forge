@@ -269,6 +269,12 @@ final class TwoSides {
     TwoSides steps(int t, int foe, double distance) { return key(t, () -> tell(() -> rivals.get(foe).distance = distance)); }
     TwoSides claimsPress(int t, int number) { return key(t, () -> tell(() -> pressed(number, new StrikeOrder(Move.CHAIN, 0, false)))); }
     TwoSides claimsForm(int t, int number, Form form) { return key(t, () -> tell(() -> formAsked(form, number))); }
+    TwoSides claimsDash(int t) {
+        return key(t, () -> tell(() -> {
+            cutShort();
+            serverFeet.moves(MobilityMove.DASH, now, DASH_TICKS, 2, server);
+        }));
+    }
     TwoSides claimsGuard(int t) { return key(t, () -> tell(() -> server.cutByGuard(now))); }
     /** The first contact from this tick on is thrown back by a guard. */
     TwoSides turnsBack(int from, int ticks) {
@@ -475,6 +481,11 @@ final class TwoSides {
         world.getOrDefault((int) now, List.of()).forEach(Runnable::run);
         serverAirTicks = serverAloft ? serverAirTicks + 1 : 0;
         if (!serverAloft) serverFeet.landed();
+        if (serverForm.owes()) {
+            List<FormRun.Step> blow = serverForm.owed(now);
+            landForm(blow);
+            if (!blow.isEmpty()) serverForm.stop();
+        }
         if (serverForm.active()) landForm(serverForm.tick(now));
         if (formAsked != null) answerForm();
         serverFeet.keepPlace(now, server);
@@ -588,10 +599,16 @@ final class TwoSides {
 
     /** They have cut it on their own side already. */
     private void cutShort() {
+        if (formAsked != null) {
+            float cost = FormSpec.of(formAsked.form).stamina();
+            refuse(formAsked.number);
+            formAsked = null;
+            answer(() -> clientStamina += cost);
+        }
         if (!serverForm.active()) return;
         int debt = Math.min(serverForm.left(now), 10);
-        landForm(serverForm.cutShort(now, 1));
-        serverForm.stop();
+        landForm(serverForm.cutShort(now, 1, T.serverSlackTicks()));
+        if (!serverForm.owes()) serverForm.stop();
         server.interrupt(now, debt);
     }
 
@@ -604,8 +621,8 @@ final class TwoSides {
 
     private boolean formOver() {
         if (!serverForm.nearlyOver(now, T.serverSlackTicks() + 1)) return false;
-        landForm(serverForm.cutShort(now, 1));
-        serverForm.stop();
+        landForm(serverForm.cutShort(now, 1, T.serverSlackTicks()));
+        if (!serverForm.owes()) serverForm.stop();
         return true;
     }
 

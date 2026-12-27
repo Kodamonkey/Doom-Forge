@@ -17,6 +17,8 @@ import dev.doomforge.foe.core.WaveRing;
 import dev.doomforge.gear.GearItems;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.MobilityKeys;
+import dev.doomforge.sorcery.ArcaneBolt;
+import dev.doomforge.sorcery.core.Vec;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.client.SorceryKeys;
 import dev.doomforge.stamina.Stamina;
@@ -25,6 +27,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -36,6 +39,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -77,7 +81,7 @@ final class FightScenes {
         return List.of(boltAfterHit(), guardAfterClick(), guardAfterClickInDash(), turnedBack("fight-parried-third", true),
                 turnedBack("fight-blocked-third", false), wave("fight-wave-guarded", false), wave("fight-wave-parried", true),
                 refusedCritical(), plungeInWeb(), sentinelTurns(), plungeThroughWraith(), plungeThrough(), waveAndWall(),
-                messages());
+                messages(), boltInTheFace());
     }
 
     // Helpers.
@@ -231,6 +235,7 @@ final class FightScenes {
 
     /** Whoever stops the third hit has stopped the cut that it throws. */
     private Scene turnedBack(String name, boolean parry) {
+        float[] view = {9, 0};
         return new Scene(name).at(-10, () -> {
             arm(GearItems.LAST_BLADE);
             t.orbit(70, 14, 5);
@@ -247,7 +252,12 @@ final class FightScenes {
                 ServerGuard.onButton(other, new GuardPayload(parry ? GuardPayload.Change.PRESS : GuardPayload.Change.HOLD));
             }
             return null;
-        })).shots(t, 16, 18, 19, 20, 21, 22, 23, 24, 26, 28).at(46, () -> {
+        })).during(1, 45, () -> {
+            float now = t.player().getFieldOfViewModifier();
+            view[0] = Math.min(view[0], now);
+            view[1] = Math.max(view[1], now);
+        }).shots(t, 16, 18, 19, 20, 21, 22, 23, 24, 26, 28).at(46, () -> {
+            t.check("the view neither closes nor opens", view[0] > 0.9 && view[1] < 1.1, view[0] + " to " + view[1]);
             float hp = t.server(p -> other.getHealth());
             t.check("it was stopped, and with it the cut", seen && hp == 20, hp);
             if (parry) {
@@ -256,6 +266,52 @@ final class FightScenes {
             }
             opponentLeaves();
         });
+    }
+
+    /** Against the sky, so that all the green there is comes from it. */
+    private Scene boltInTheFace() {
+        return new Scene("fight-bolt-face").at(-10, () -> {
+            count = 0;
+            t.view(CameraType.FIRST_PERSON);
+            t.pitch = -50;
+        }).at(0, () -> t.server(p -> {
+            Vec3 look = p.getLookAngle();
+            Vec3 from = p.getEyePosition().add(look.scale(6));
+            Mob thrower = EntityType.HUSK.create(p.serverLevel());
+            thrower.setNoAi(true);
+            thrower.moveTo(t.x + 6, t.y, t.z, 0, 0);
+            p.serverLevel().addFreshEntity(thrower);
+            p.serverLevel().addFreshEntity(ArcaneBolt.create(p.serverLevel(), thrower, new Vec(from.x, from.y, from.z),
+                    new Vec(-look.x, -look.y, -look.z), 2, 20));
+            return null;
+        })).during(5, 14, () -> t.shot(String.format("t%02d", ++count))).at(20, () -> {
+            t.develop();
+            double most = 0;
+            for (int i = 1; i <= count; i++) {
+                most = Math.max(most, green(String.format("t%02d", i)));
+            }
+            t.check("it struck", t.player().getHealth() < 20, t.player().getHealth());
+            t.check("whoever it strikes in the face still sees", most > 0 && most < 0.08, most);
+        });
+    }
+
+    /** How much of a picture is of the green of the arcane. */
+    private double green(String name) {
+        try {
+            var image = javax.imageio.ImageIO.read(t.picture(name).toFile());
+            int found = 0;
+            for (int x = 0; x < image.getWidth(); x++) {
+                for (int y = 0; y < image.getHeight(); y++) {
+                    int c = image.getRGB(x, y);
+                    if ((c >> 8 & 255) > (c >> 16 & 255) + 40 && (c >> 8 & 255) > (c & 255) + 15) {
+                        found++;
+                    }
+                }
+            }
+            return (double) found / image.getWidth() / image.getHeight();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** The wave of the Anvilbreaker arrives from afar: a guard stops it, a parry does not, and no hand is thrown back. */

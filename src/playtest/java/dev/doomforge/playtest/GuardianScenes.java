@@ -1,6 +1,7 @@
 package dev.doomforge.playtest;
 
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.server.DefenseRewards;
 import dev.doomforge.config.GormConfig;
 import dev.doomforge.deep.FloorMark;
 import dev.doomforge.foe.FoeMove;
@@ -11,6 +12,7 @@ import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.StrikePhase;
 import dev.doomforge.grave.Graves;
 import dev.doomforge.mobility.client.MobilityKeys;
+import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.progress.Progress;
 import dev.doomforge.progress.core.EmberSource;
 import dev.doomforge.progress.core.Seal;
@@ -114,7 +116,7 @@ final class GuardianScenes {
 
     List<Scene> all() {
         List<Scene> all = new ArrayList<>(List.of(poses(), death(), items(), door(), blows(), runs(), hurts(), loses(), leaves(), saved(), pit(),
-                wins(), duel()));
+                wins(), duel(), stepped()));
         for (RoomKind kind : List.of(RoomKind.GALLERY, RoomKind.BARRACKS, RoomKind.CRUCIBLE, RoomKind.TREASURE, RoomKind.JETS, RoomKind.PIT)) {
             all.add(company(kind));
         }
@@ -232,6 +234,27 @@ final class GuardianScenes {
         blow(scene, 520, "rain", b.rain());
         blow(scene, 590, "charge", b.charge());
         return scene.at(640, () -> t.check("the doll is he", gorm.getType() == GormEntities.GORM.get(), gorm));
+    }
+
+    /** What the guide says of some of the great ones: a dash in time out of his red blow fills the streak, and does not open him. */
+    private Scene stepped() {
+        return new Scene("gorm-stepped").at(-10, () -> {
+            begin();
+            doll();
+            ArenaSettings.newCore(true);
+        }).at(2, () -> t.orbit(155, 8, 7)).at(4, () -> t.server(p -> {
+            act(Gorm.Act.UP, Stance.FREE, false);
+            Strikes.of(gorm).start(new GormBlows(1).charge(), p);
+            return null;
+        })).at(10, () -> t.server(p -> {
+            CombatAttachments.data(p).dashed(p.position(), new Dir(1, 0));
+            DefenseRewards.stepped(p, gorm, new GormBlows(1).charge().blows().getFirst());
+            return null;
+        })).shots(t, 12).at(14, () -> {
+            t.check("the streak is full", CombatAttachments.streak(t.player()) == 3, CombatAttachments.streak(t.player()));
+            t.check("he goes on with his blow", t.server(p -> Strikes.of(gorm).busy() && !Stagger.active(gorm)), "");
+            t.check("and nobody sees him open", FoeMove.of(gorm) == null || !FoeMove.of(gorm).open(), FoeMove.of(gorm));
+        });
     }
 
     private Scene death() {
@@ -1091,7 +1114,7 @@ final class GuardianScenes {
             Vec3 from = inside(room, 0, -8);
             stand(from, inside(room, 0, 8), 5);
             t.check("somebody waits in it", !near.isEmpty() || kind == RoomKind.PIT, near.size());
-        }).at(24, () -> t.shot("in")).during(1, 260, () -> {
+        }).until(18, "the room is drawn", 200, t::loaded).at(24, () -> t.shot("in")).during(1, 260, () -> {
             tough();
             t.server(p -> {
                 Rooms.Box b = Rooms.box(find(kind));

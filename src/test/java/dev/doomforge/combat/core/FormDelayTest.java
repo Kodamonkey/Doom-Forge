@@ -14,6 +14,9 @@ import org.junit.jupiter.api.Test;
 class FormDelayTest {
     private static final int FARTHEST = 6, LAST = 70;
     private static final Form[] ALL = Form.values();
+    /** How long the first hit of a light weapon lasts. */
+    private static final int LIGHT = MoveTable.of(WeaponKind.LIGHT, WeaponProfile.defaults(WeaponKind.LIGHT).apply(ComboTuning.defaults()),
+            CriticalTuning.defaults().hit()).spec(Move.CHAIN, 0).hit().durationTicks();
 
     private static void everywhere(Consumer<TwoSides> script, Consumer<TwoSides> judge) {
         for (int up = 0; up <= FARTHEST; up++) {
@@ -168,8 +171,7 @@ class FormDelayTest {
     }
     /** The other way round: a slash was thrown back, and the player has cut it with the guard and begun a form since. */
     @Test void afterASlashThatBouncedAFormBegunSinceAddsNothing() {
-        int late = 0, light = MoveTable.of(WeaponKind.LIGHT, WeaponProfile.defaults(WeaponKind.LIGHT).apply(ComboTuning.defaults()),
-                CriticalTuning.defaults().hit()).spec(Move.CHAIN, 0).hit().durationTicks();
+        int late = 0, light = LIGHT;
         for (int up = 0; up <= FARTHEST; up++) {
             for (int down = 0; down <= FARTHEST; down++) {
                 TwoSides game = new TwoSides(up, down).daggers(Form.STEEL_CROSS).turnsBack(0, 6).click(0).guards(4, LAST).click(light);
@@ -299,6 +301,39 @@ class FormDelayTest {
                 assertEquals(List.of(form + " at 0", form + " at " + lasts), early < 4 ? game.played : List.of(form + " at 0", form + " at " + lasts),
                         early + " before its end: " + game.landed);
             }
+        }
+    }
+
+    /**
+     * A dash that a client of ours never asks for before the blow of the crossing: it does not bring that blow forward,
+     * and whoever was only late still sees it land.
+     */
+    @Test void aDashClaimedDuringTheCrossingDoesNotHurryItsBlow() {
+        for (int at = 0; at <= 5; at++) {
+            TwoSides game = new TwoSides(0, 0).daggers(ALL).guards(-2, LAST).parries(0, 1, 60);
+            game.claimsForm(2, 10, Form.COUNTER_EDGE).claimsDash(2 + at).play(LAST);
+            // Its time is 5 ticks after it was asked for. The last ones are the usual slack.
+            int lands = at < 5 - ComboTuning.defaults().serverSlackTicks() ? 5 : at;
+            assertEquals(List.of("COUNTER_EDGE 0 at " + (2 + lands)), game.landed, "a dash " + at + " after it began");
+        }
+    }
+
+    // What reaches the server all at once.
+
+    /**
+     * A form asked for when the hit before it was not over there yet, and right behind it the guard that has cut it on
+     * the player's side: it does not come out later under the guard, nor take the parry away.
+     */
+    @Test void aFormCutBeforeItBeganOnTheServerNeverBegins() {
+        for (int left = 1; left <= 2; left++) {
+            int at = LIGHT - left;
+            TwoSides game = new TwoSides(0, 0).daggers(ALL).claimsPress(0, 10).claimsForm(at, 11, Form.STEEL_CROSS)
+                    .guards(-10, at).guards(at, LAST).parries(at + 2, 1, 20);
+            game.play(LAST);
+            String said = left + " before the end: played " + game.played + ", refused " + game.refused;
+            assertEquals(List.of("CHAIN 0 at 0"), game.played, said);
+            assertTrue(game.refused.contains(11), said);
+            assertEquals(1, game.parried, said);
         }
     }
 

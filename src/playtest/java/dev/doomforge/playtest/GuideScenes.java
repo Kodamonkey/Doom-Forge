@@ -23,6 +23,7 @@ import dev.doomforge.progress.core.EmberSource;
 import dev.doomforge.progress.core.Seal;
 import dev.doomforge.sorcery.SorceryDamage;
 import dev.doomforge.sorcery.client.SorceryKeys;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -423,7 +424,8 @@ final class GuideScenes {
         }).shots(t, 9).at(11, () -> forge.stroke(GLFW.GLFW_KEY_END)).shots(t, 14).at(16, () -> turnTo(Chapter.FIGHT)).at(19, () -> {
             says("the beat", "new.fight.beat");
             forge.stroke(GLFW.GLFW_KEY_PAGE_DOWN);
-        }).shots(t, 22).at(24, () -> {
+        }).shots(t, 22).at(24, () -> forge.stroke(GLFW.GLFW_KEY_PAGE_DOWN)).shots(t, 26)
+                .at(28, () -> forge.stroke(GLFW.GLFW_KEY_END)).shots(t, 30).at(32, () -> {
             ArenaSettings.newCore(false);
             forge.close();
         });
@@ -507,8 +509,8 @@ final class GuideScenes {
         return open("guide-critical").at(-10, () -> t.knowOnly()).at(5, () -> turnTo(Chapter.FIGHT)).at(8, () -> {
             t.check("twice", text().contains(criticalOf("2")), "");
             t.knowOnly(Ability.DEEP_FINISH);
-        }).until(9, "three times with the deep finish", 60, () -> text().contains(criticalOf("3"))).shots(t, 10)
-                .at(12, forge::close);
+        }).until(9, "three times with the deep finish", 60, () -> text().contains(criticalOf("3")))
+                .at(9, () -> forge.stroke(GLFW.GLFW_KEY_PAGE_DOWN)).shots(t, 12).at(14, forge::close);
     }
 
     private String criticalOf(String times) {
@@ -643,8 +645,8 @@ final class GuideScenes {
                 PathModule.onLogin(new PlayerEvent.PlayerLoggedInEvent(p));
                 return null;
             });
-        }).until(1, "they are told too", 100, this::told).shots(t, 20).at(22, () -> t.check("and nothing else is left to tell",
-                t.server(p -> PlayerPath.of(p).told().size() == Hint.values().length), ""));
+        }).until(1, "they are told too", 100, this::told).shots(t, 20).at(22, () -> t.check("and nothing else is left to tell, but how the forms come out",
+                t.server(p -> PlayerPath.of(p).told().equals(EnumSet.complementOf(EnumSet.of(Hint.FORMS)))), ""));
     }
 
     // ---- The same rule as the ember
@@ -696,8 +698,7 @@ final class GuideScenes {
             says("nobody is sent to look for what is not there", "next.no_ruins");
             agree(NextStep.NO_RUINS, List.of("no_structures"));
             t.shot("no-ruins");
-            forge.close();
-        });
+        }).at(16, () -> forge.close());
     }
 
     /** The door, and what is left after it. The last scene: the Murk stays golden. */

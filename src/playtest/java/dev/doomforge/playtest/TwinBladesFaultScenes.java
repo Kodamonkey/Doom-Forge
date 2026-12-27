@@ -11,10 +11,16 @@ import dev.doomforge.combat.core.twinblades.SecondEdge;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.combat.net.FormPayload;
+import dev.doomforge.combat.net.GuardPayload;
 import dev.doomforge.combat.server.ServerCombat;
 import dev.doomforge.combat.server.ServerForms;
+import dev.doomforge.combat.server.ServerGuard;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.gear.GearItems;
+import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.mobility.core.Dir;
+import dev.doomforge.mobility.core.MobilityMove;
+import dev.doomforge.mobility.server.ServerMobility;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.client.SorceryKeys;
@@ -32,6 +38,7 @@ import java.util.function.Consumer;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -80,6 +87,9 @@ final class TwinBladesFaultScenes {
         all.add(screenInCrossing());
         all.add(villagerBefore());
         all.add(friendBefore());
+        all.add(throwerGone());
+        all.add(formLetGo());
+        all.add(dashClaimed());
         all.add(breaks("offhand", false, 5, () -> t.tap(keys.keySwapOffhand)));
         all.add(breaks("empty", false, 5, () -> t.player().getInventory().selected = 2));
         all.add(breaks("held", false, 5, () -> { }));
@@ -222,7 +232,8 @@ final class TwinBladesFaultScenes {
     /** Something ends it half way: the player stays there, and does not slide on at the speed of the crossing. */
     private Scene stopsInCrossing(String name, boolean core, Runnable happens) {
         Vec3[] stopped = new Vec3[1];
-        return crossing(name, core).at(7, happens).during(8, 24, () -> {
+        float[] looked = new float[1];
+        return crossing(name, core).at(4, () -> looked[0] = t.player().getYRot()).at(7, happens).during(8, 24, () -> {
             if (stopped[0] == null && forms.form() == null) {
                 stopped[0] = t.player().position();
             }
@@ -230,8 +241,75 @@ final class TwinBladesFaultScenes {
             t.check("it ends", stopped[0] != null, forms.form());
             double slid = stopped[0] == null ? -1 : t.player().position().subtract(stopped[0]).horizontalDistance();
             t.check("and the player stays there", slid >= 0 && slid < 0.2, slid);
+            t.check("before the enemy", t.player().getZ() < foe.getZ(), t.player().getZ());
+            float away = Mth.wrapDegrees(t.player().getYRot() - looked[0]);
+            t.check("whom they still look at", Math.abs(away) < 1, away);
             t.release(keys.keyUse);
         });
+    }
+
+    /** Whoever threw it leaves the world while it flies: it goes on, and hurts nobody. */
+    private Scene throwerGone() {
+        Mob[] villager = new Mob[1];
+        return forms.scene("wind-orphan", true, TwinBladesScenes.ALL).at(-10, () -> {
+            t.orbit(90, 15, 9);
+            villager[0] = t.spawn(EntityType.VILLAGER, 6, 0, false);
+        }).at(0, () -> forms.on(p -> {
+            FakePlayer thrower = forms.joins(p, 1.5);
+            thrower.moveTo(t.x, t.y, t.z + 1.5, 0, 0);
+            thrower.setYHeadRot(0);
+            WindCut.launch(thrower, new ServerForms.Edge(new ItemStack(GearItems.VESPERITE_DAGGERS.get()), 6, 0, 0, p.level().getGameTime()));
+            TwinBladesScenes.leaves(p, thrower);
+        })).at(1, () -> t.check("it is on its way", flying(), "")).shots(t, 1, 3, 5, 7).at(14, () -> {
+            float health = t.server(p -> villager[0].getHealth());
+            t.check("it hurts nobody that its thrower could not", health == villager[0].getMaxHealth(), health);
+            t.check("and it is over", !flying(), "");
+        });
+    }
+
+    /** All in one tick of the server, with a hit in progress: a form, and the guard that cut it on the player's side. */
+    private Scene formLetGo() {
+        boolean[] began = new boolean[1];
+        return forms.scene("let-go", true, TwinBladesScenes.ALL).at(-10, () -> foe = forms.husk(2, 0)).at(0, () -> t.tap(keys.keyAttack))
+                .until(1, "a hit near its end", 20, () -> t.server(p -> {
+                    CombatData data = CombatAttachments.data(p);
+                    if (!data.combo.active() || p.level().getGameTime() - data.combo.hitStart() != data.combo.hit().durationTicks() - 1) {
+                        return false;
+                    }
+                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.HOLD));
+                    ServerForms.onPress(p, new FormPayload(FORGED, Form.STEEL_CROSS));
+                    t.check("it waits for the hit", data.asked != null, "");
+                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.RELEASE));
+                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.PRESS));
+                    return true;
+                })).during(1, 20, () -> began[0] |= forms.serverActive())
+                .at(21, () -> t.check("it never comes out under that guard", !began[0], began[0]));
+    }
+
+    /** What only a client that lies can send: a dash right behind the counter, to have its blow before its time. */
+    private Scene dashClaimed() {
+        long[] at = {-1, -1};
+        float[] had = new float[1];
+        return forms.scene("dash-claimed", true, TwinBladesScenes.ALL).at(-10, () -> foe = forms.husk(2, 0)).at(-2, () -> t.press(keys.keyUse))
+                .at(0, () -> forms.on(p -> {
+                    p.invulnerableTime = 0;
+                    foe.doHurtTarget(p);
+                })).at(3, () -> forms.on(p -> {
+                    had[0] = foe.getHealth();
+                    at[0] = p.level().getGameTime();
+                    ServerForms.onPress(p, new FormPayload(FORGED, Form.COUNTER_EDGE));
+                    t.check("the counter begins", CombatAttachments.data(p).form.active(), "");
+                    ServerMobility.request(p, MobilityMove.DASH, new Dir(0, -1), MobilityAttachments.state(p).flight());
+                    t.check("the dash takes its place", !CombatAttachments.data(p).form.active(), "");
+                    t.check("and does not bring its blow forward", foe.getHealth() == had[0], had[0] - foe.getHealth());
+                })).during(4, 16, () -> forms.on(p -> {
+                    if (at[1] < 0 && foe.getHealth() < had[0]) {
+                        at[1] = p.level().getGameTime();
+                    }
+                })).at(17, () -> {
+                    t.check("it lands in its own time", at[1] - at[0] >= 4 && at[1] - at[0] <= 7, at[1] - at[0]);
+                    t.release(keys.keyUse);
+                });
     }
 
     /** What only a client that lies can send: a hit and a form, asked for while something keeps both waiting. */

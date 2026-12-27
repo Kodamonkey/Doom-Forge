@@ -51,6 +51,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -74,7 +75,7 @@ final class ArenaDefenceScenes {
         return List.of(highSweep(), rollsUnder(), knightSteps(), knightFollows(true), knightFollows(false), knightTurns(),
                 knightChases(), parryWindow(), parrySeen(), parryInDash(), parryInDashOnce(),
                 criticalSeen(), criticalSteps(), criticalTired(), criticalOnce(), criticalDash(), criticalRoll(), dashCritical(),
-                criticalBreaks(), stepWindow(), stepSeen(), stepStrikes(), useOrder(), cast(), castOnTheEdge(), castGivenUp(),
+                criticalBreaks(), stepWindow(), stepSeen(), stepStrikes(), useOrder(), cast(), castOnTheEdge(), castGivenUp(), quickInCreative(),
                 cutHit(), cutCritical(), cutParry(), cutDeflected(), off());
     }
 
@@ -680,7 +681,7 @@ final class ArenaDefenceScenes {
     /** A dash towards somebody open and a click: it stops before them, not beyond. */
     private Scene dashCritical() {
         double[] nearest = {9};
-        return ends(onOpen("dash-critical", 5).at(2, () -> t.press(keys.keyUp)).at(3, () -> t.tap(MobilityKeys.DASH))
+        return ends(onOpen("dash-critical", 5).at(-8, () -> t.orbit(90, 10, 5)).at(2, () -> t.press(keys.keyUp)).at(3, () -> t.tap(MobilityKeys.DASH))
                 .at(5, this::click).during(4, 20, () -> nearest[0] = Math.min(nearest[0], gap())).at(6, () -> t.release(keys.keyUp))
                 .shots(t, 4, 6, 8, 10, 12, 13, 14, 16).at(22, () -> {
                     t.check("the critical has struck", rival.asked.equals(List.of("CRITICAL NORMAL 0")), rival.asked);
@@ -928,6 +929,21 @@ final class ArenaDefenceScenes {
 
     private int charged() {
         return t.server(p -> (int) (p.level().getGameTime() - SorceryAttachments.charge(p).startOf(Spell.BOLT)));
+    }
+
+    /** There C and X keep and bring back toolbars: Minecraft comes first. The own keys of the spells still cast. */
+    private Scene quickInCreative() {
+        return ends(scene("quick-creative").at(-9, () -> t.server(p -> p.setGameMode(GameType.CREATIVE)))
+                .at(0, () -> t.press(SorceryKeys.QUICK_1)).at(3, () -> t.check("X charges nothing in creative",
+                        t.server(p -> SorceryAttachments.charge(p).spell() == null), "")).at(12, () -> t.release(SorceryKeys.QUICK_1))
+                .at(14, () -> t.tap(SorceryKeys.QUICK_2)).at(18, () -> t.check("nor does C cast", casts() == 0, casts()))
+                .at(20, () -> t.tap(SorceryKeys.REPULSION)).at(24, () -> t.check("the key of the spell does", casts() == 1, casts()))
+                .at(26, () -> t.server(p -> p.setGameMode(GameType.SURVIVAL))).at(148, () -> t.check("nothing was kept for later", casts() == 1, casts()))
+                .at(150, () -> t.tap(SorceryKeys.QUICK_2)).at(154, () -> t.check("once it has cooled, C casts in survival", casts() == 2, casts())), 156);
+    }
+
+    private int casts() {
+        return t.server(p -> SorceryAttachments.state(p).castCount());
     }
 
     private Scene castOnTheEdge() {

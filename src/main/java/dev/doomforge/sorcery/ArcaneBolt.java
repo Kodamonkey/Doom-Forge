@@ -5,6 +5,7 @@ import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.Vec;
+import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -172,7 +173,7 @@ public class ArcaneBolt extends Projectile {
         // From inside the box (a point-blank strike) clipping finds nothing: use where the hit was found.
         Vec3 at = target.getBoundingBox().inflate(0.3).clip(from, from.add(getDeltaMovement()))
                 .orElse(result.getLocation());
-        impact(at);
+        impact(at, target);
     }
 
     /** Vanilla block reactions still run (targets, bells); a bolt may not break blocks. */
@@ -180,14 +181,21 @@ public class ArcaneBolt extends Projectile {
     protected void onHitBlock(BlockHitResult result) {
         super.onHitBlock(result);
         if (!level().isClientSide) {
-            impact(result.getLocation());
+            impact(result.getLocation(), null);
         }
     }
 
-    /** Server only: a green burst and a sound where the bolt struck, then it is gone. */
-    private void impact(Vec3 at) {
+    /**
+     * Server only: a green burst and a sound where the bolt struck, then it is gone.
+     *
+     * @param struck whoever it struck, who may have it right before the eyes: theirs is smaller, and does not hide the rest
+     */
+    private void impact(Vec3 at, @Nullable Entity struck) {
         if (level() instanceof ServerLevel server) {
-            server.sendParticles(SorceryParticles.ARCANE_DUST, at.x, at.y, at.z, 12, 0.2, 0.2, 0.2, 0);
+            for (ServerPlayer player : server.players()) {
+                server.sendParticles(player, player == struck ? SorceryParticles.ARCANE_DUST_SMALL : SorceryParticles.ARCANE_DUST,
+                        false, at.x, at.y, at.z, 12, 0.2, 0.2, 0.2, 0);
+            }
             server.sendParticles(ParticleTypes.ENCHANT, at.x, at.y, at.z, 10, 0.1, 0.1, 0.1, 0.6);
             server.playSound(null, at.x, at.y, at.z, SorcerySounds.BOLT_IMPACT, getSoundSource(),
                     SorcerySounds.BOLT_IMPACT_VOLUME, SorcerySounds.BOLT_IMPACT_PITCH);
