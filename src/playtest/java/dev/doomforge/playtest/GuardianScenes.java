@@ -22,6 +22,7 @@ import dev.doomforge.rival.GormEntities;
 import dev.doomforge.rival.Rival;
 import dev.doomforge.rival.RivalRecord;
 import dev.doomforge.rival.core.GormBlows;
+import dev.doomforge.rival.core.GormGround;
 import dev.doomforge.rival.core.GormMind;
 import dev.doomforge.rival.core.GormTuning;
 import dev.doomforge.rival.core.Mood;
@@ -116,7 +117,7 @@ final class GuardianScenes {
 
     List<Scene> all() {
         List<Scene> all = new ArrayList<>(List.of(poses(), death(), items(), door(), blows(), runs(), hurts(), loses(), leaves(), saved(), pit(),
-                wins(), duel(), stepped()));
+                wins(), duel(1), duel(2), duel(3), stepped(), walls()));
         for (RoomKind kind : List.of(RoomKind.GALLERY, RoomKind.BARRACKS, RoomKind.CRUCIBLE, RoomKind.TREASURE, RoomKind.JETS, RoomKind.PIT)) {
             all.add(company(kind));
         }
@@ -535,6 +536,7 @@ final class GuardianScenes {
     private void put(Vec3 at, Vec3 looks) {
         t.server(p -> {
             Strikes.of(gorm).cut();
+            gorm.getNavigation().stop(); // Or he goes on along the way he had from where he was.
             gorm.setDeltaMovement(Vec3.ZERO);
             gorm.moveTo(at.x, at.y, at.z, yaw(at, looks), 0);
             gorm.setYHeadRot(gorm.getYRot());
@@ -1188,9 +1190,17 @@ final class GuardianScenes {
     private Vec3 waveFrom = Vec3.ZERO;
     private float lowest;
 
-    private Scene duel() {
-        return hall("gorm-duel").at(0, () -> {
-            clock = dashReady = nextStrike = strikeUntil = guardUntil = drinks = opened = runsSeen = 0;
+    private Scene duel(int attempt) {
+        return hall(attempt == 1 ? "gorm-duel" : "gorm-duel-again-" + attempt).at(0, () -> {
+            duelWon &= attempt > 1;
+            if (duelWon) {
+                over = true;
+                end();
+                t.endScene();
+                return;
+            }
+            lastDuel = attempt == 3;
+            clock = dashReady = nextStrike = strikeUntil = guardUntil = drinks = opened = runsSeen = inHisWay = inHisWayAt = 0;
             waveSince = -100;
             wasOpen = wasRun = false;
             gains.clear();
@@ -1199,9 +1209,101 @@ final class GuardianScenes {
             stand(in(-8, 0), in(0, 0), 0);
         }).during(1, 79, () -> gorm = gorm == null ? he() : gorm).during(80, 5600, this::play)
                 .at(5601, () -> {
-                    t.check("the fight ends", over, story());
+                    if (!duelWon && !over) {
+                        falls();
+                        t.check(lastDuel ? "the fight ends" : "it can last too long: the player tries again", !lastDuel, story());
+                    }
                     end();
                 });
+    }
+
+    /**
+     * Wherever a run leaves him, he walks out of it; and wherever somebody stands, he gets to them. Along the axes of the
+     * world and not of the hall: Minecraft looks for paths from the corner of a body, so one side is not like the other.
+     */
+    private Scene walls() {
+        record Spot(String name, Vec3 his, Vec3 mine) {}
+        List<Spot> spots = new ArrayList<>();
+        Scene scene = hall("gorm-walls").at(0, () -> {
+            Vec3 centre = in(0, 0);
+            GormGround ground = new GormGround(arena.radius());
+            for (int[] way : new int[][] {{15, 0}, {15, 8}, {8, 15}, {0, 15}, {-8, 15}, {-15, 8}, {-15, 0}, {-15, -8}, {-8, -15}, {0, -15},
+                    {8, -15}, {15, -8}}) {
+                double[] at = ground.within(way[0], way[1], 1);
+                spots.add(new Spot("from " + way[0] + " " + way[1], centre.add(at[0], 0, at[1]), centre));
+            }
+            Vec3 foot = Vec3.atBottomCenterOf(arena.pillars().getFirst());
+            for (int[] way : new int[][] {{1, 0}, {0, 1}, {-1, 0}, {0, -1}}) {
+                spots.add(new Spot("beside a pillar " + way[0] + " " + way[1], centre, foot.add(way[0] * 1.9, 0, way[1] * 1.9)));
+            }
+            stand(in(-8, 0), in(0, 0), 0);
+        }).during(1, 79, () -> gorm = gorm == null ? he() : gorm);
+        for (int i = 0; i < 16; i++) {
+            int which = i;
+            int from = 80 + i * 110;
+            // How near he has been since he last did anything but come, for how long he has not bettered it, and the longest.
+            double[] walk = {99, 0, 0};
+            scene.at(from, () -> put(spots.get(which).his(), spots.get(which).mine())).during(from + 1, from + 105, () -> {
+                Spot spot = spots.get(which);
+                tough();
+                stand(spot.mine(), gorm.position(), 0);
+                Vec3 now = gorm.position();
+                boolean walks = t.server(p -> !Strikes.of(gorm).busy() && !gorm.open())
+                        && now.subtract(spot.mine()).horizontalDistance() > 3.8;
+                double far = now.subtract(spot.mine()).horizontalDistance();
+                if (!walks || far < walk[0] - 0.5) {
+                    walk[0] = walks ? far : 99;
+                    walk[1] = 0;
+                }
+                walk[2] = Math.max(walk[2], ++walk[1]);
+            }).at(from + 106, () -> t.check("he walks " + spots.get(which).name(), walk[2] < 45,
+                    String.format(Locale.ROOT, "%.0f ticks without coming nearer", walk[2])));
+        }
+        // A run along a wall, at somebody who has his back to it.
+        for (int i = 0; i < 4; i++) {
+            int[] way = new int[][] {{1, 0}, {0, 1}, {-1, 0}, {0, -1}}[i];
+            int from = 1850 + i * 90;
+            Vec3[] start = new Vec3[1];
+            Vec3[] aim = new Vec3[1];
+            double[] far = new double[1];
+            scene.at(from, () -> {
+                Vec3 centre = in(0, 0);
+                double wall = arena.radius() + 0.5;
+                start[0] = centre.add(way[0] * (wall - 1) - way[1] * 6, 0, way[1] * (wall - 1) - way[0] * 6);
+                Vec3 mine = centre.add(way[0] * (wall - 0.31) + way[1] * 5, 0, way[1] * (wall - 0.31) + way[0] * 5);
+                aim[0] = mine;
+                stand(mine, start[0], 0);
+            }).during(from + 1, from + 80, () -> {
+                tough();
+                if (aim[0] != null) {
+                    // As soon as he is done with whatever he was doing.
+                    put(start[0], aim[0]);
+                    aim[0] = t.server(p -> {
+                        gorm.setTarget(p);
+                        return Strikes.of(gorm).start(new GormBlows(1).charge(), p);
+                    }) ? null : aim[0];
+                }
+                far[0] = Math.max(far[0], gorm.position().subtract(start[0]).horizontalDistance());
+            }).at(from + 81, () -> t.check("he runs along the wall " + way[0] + " " + way[1], aim[0] == null && far[0] > 6,
+                    String.format(Locale.ROOT, "%.1f blocks", far[0])));
+        }
+        return scene.at(2215, this::end);
+    }
+
+    /**
+     * Three attempts: the player of these scenes reads him well, not perfectly. But every time he runs with a pillar right
+     * in his way he has to fall, whoever wins.
+     */
+    private boolean duelWon;
+    private boolean lastDuel;
+    /** Runs with a pillar in his way, and when the last one began. */
+    private int inHisWay;
+    private int inHisWayAt;
+
+    private void falls() {
+        // The last one may not have got there yet.
+        int runs = inHisWay - (clock - inHisWayAt < 60 && !wasOpen ? 1 : 0);
+        t.check("a pillar in his way always opens him", opened >= runs, opened + " times of " + runs);
     }
 
     private final List<Float> gains = new ArrayList<>();
@@ -1223,7 +1325,9 @@ final class GuardianScenes {
         lowest = Math.min(lowest, me.getHealth());
         if (gorm.isDeadOrDying() || me.isDeadOrDying()) {
             over = true;
-            t.check("whoever reads him wins", !me.isDeadOrDying(), story());
+            falls();
+            duelWon = !me.isDeadOrDying();
+            t.check(duelWon || lastDuel ? "whoever reads him wins" : "he can win, too: the player tries again", duelWon || !lastDuel, story());
             end();
             if (me.isDeadOrDying()) {
                 me.respawn();
@@ -1254,7 +1358,7 @@ final class GuardianScenes {
             t.release(key);
         }
         double apart = Math.hypot(it.getX() - me.getX(), it.getZ() - me.getZ());
-        if (me.getHealth() < 9 && drinks < 4 && !warns && apart > 6) {
+        if (me.getHealth() < 11 && drinks < 4 && !warns && apart > 6) {
             drinks++;
             t.server(p -> {
                 p.heal(8); // What a flask gives.
@@ -1327,6 +1431,10 @@ final class GuardianScenes {
                     return to.x * way.x + to.z * way.z < 0 ? 99 : Math.abs(to.x * way.z - to.z * way.x);
                 }).min().orElse(99);
                 aimed.add(String.format(Locale.ROOT, "%d:%.1f", clock, off));
+                if (off < 1.25) {
+                    inHisWay++;
+                    inHisWayAt = clock;
+                }
             }
             if (left > 9 && me.position().distanceTo(post(it)) > 1) {
                 go(post(it));

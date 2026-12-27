@@ -20,7 +20,7 @@ public final class GormEntities {
     private static final DeferredRegister<EntityType<?>> REGISTRY = DeferredRegister.create(Registries.ENTITY_TYPE, DoomForge.MOD_ID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<Gorm>> GORM = REGISTRY.register("gorm",
-            () -> EntityType.Builder.<Gorm>of(Gorm::new, MobCategory.MONSTER).sized(2, 3.4F).eyeHeight(2.7F).fireImmune()
+            () -> EntityType.Builder.<Gorm>of(Gorm::new, MobCategory.MONSTER).sized(1.95F, 3.4F).eyeHeight(2.7F).fireImmune()
                     .clientTrackingRange(8).updateInterval(1).build("gorm"));
     public static final DeferredItem<DeferredSpawnEggItem> EGG = GearItems.REGISTRY.register("gorm_spawn_egg",
             () -> new DeferredSpawnEggItem(GORM, 0x2D2528, 0xFF8A2E, new Item.Properties()));

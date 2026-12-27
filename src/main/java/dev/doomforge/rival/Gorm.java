@@ -350,6 +350,8 @@ public class Gorm extends Rival implements Guardian {
     @Override
     public void tick() {
         float yaw = getYRot();
+        Vec3 was = position();
+        double meant = getDeltaMovement().horizontalDistance();
         super.tick();
         if (level().isClientSide || !isAlive() || isNoAi()) {
             return;
@@ -366,6 +368,10 @@ public class Gorm extends Rival implements Guardian {
             if (Math.abs(x - getX()) + Math.abs(z - getZ()) > 1.0E-3) {
                 setPos(x, getY(), z);
                 horizontalCollision = true; // It stops him as a wall would.
+            }
+            if (ran && horizontalCollision && !GormGround.stops(position().subtract(was).horizontalDistance(), meant)
+                    && pillars.touched((ServerLevel) level(), position(), getBbWidth() / 2) == null) {
+                horizontalCollision = false; // He scrapes along the wall and goes on.
             }
             sunk = getY() < centre.y - 0.9 ? sunk + 1 : 0;
             if (sunk > CLIMBS_AFTER && level() instanceof ServerLevel level) {
