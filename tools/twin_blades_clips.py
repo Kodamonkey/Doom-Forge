@@ -5,7 +5,8 @@
 Same units as player_clips.py, which writes the files and plants the feet. A cut is an arc about the shoulder, so the keys
 say where each hand is as seen from its own shoulder: degrees to the right of straight ahead, degrees up, and how
 stretched the arm is, up to 1. The blades are given as how far they point from there, in the same degrees; the forearm turns
-and the wrist bends to get as near as they can. In a cut towards the outside the blade lags the other way: "front" at -1. An elbow keeps to
+and the wrist bends to get as near as they can. In a cut towards the outside the blade lags the other way: "front" at -1, and
+after it how much it keeps upwards, if not 0.5. An elbow keeps to
 the side given in "elbow", out, down and back: it has to be another one where the hand goes right across the chest. In first person ("eyes") the keys say where the hand is
 on the way from the eyes (x right, y up, z towards the player, in blocks) and where the blade points; the forearm comes from
 an elbow out of view. The arms of both views are worked out from there every half tick, and every quarter where they are quick.
@@ -58,9 +59,9 @@ def body_arm(clip, side, tick, near):
     elbow = apply(torso, [elbow[0] * side, elbow[1], elbow[2]])
     aside, over = sample(clip[name + "_blade"], tick)
     blade = ahead(right + aside, up + over)
-    aside = sample(clip.get(name + "_front", [(0, [1])]), tick)[0]
+    aside, *lift = sample(clip.get(name + "_front", [(0, [1])]), tick)
     out = [c * aside for c in ahead(right - 90 * side, 0)]
-    out[1] -= 0.5
+    out[1] -= lift[0] if lift else 0.5
     upper, fore = arm(root, body, hand, add(blade, out, OUTSIDE), side, elbow, near, True)
     way = unit(undo(times(times(torso, matrix(*upper)), matrix(*fore)), blade))
     return upper, fore, angles(bent(HELD_REST, way), near[2])
@@ -293,11 +294,15 @@ def storm():
         # The hips lead, the torso follows and the hand comes last.
         root += [(t - 0.2, [6 + lean * 0.2, -4 * way, 0, 0.3 * side, drop, -2.6], INWARD), (t + 1, [6 + lean * 0.2, -22 * way, 0, 0.4 * side, drop + 0.4, -2.8], OUTWARD)]
         body += [(t, [lean, -2 * way, -3 * way], INWARD), (t + 1.2, [lean + 3, -30 * way, -7 * way], OUTWARD)]
-        hands[side] += [(t - 1.5, [102 * way, start, 0.84], IN_OUT), (t, [6 * way, meet, 1], INWARD), (t + 1.1, [-66 * way, end, 0.98], OUTWARD),
-                        (t + 2, [-66 * way, end * 0.9, 0.98])]
-        blades[side] += [(t - 1.5, [26 * way, 26], IN_OUT), (t, [40 * way, 8], INWARD), (t + 1.1, [-24 * way, 6], OUTWARD), (t + 2, [-24 * way, 12])]
+        hands[side] += [(t - 1.5, [102 * way, start, 0.84], IN_OUT), (t, [6 * way, meet, 1], INWARD), (t + 1.1, [-66 * way, end, 0.98], OUTWARD)]
+        blades[side] += [(t - 1.5, [26 * way, 26], IN_OUT), (t, [40 * way, 8], INWARD), (t + 1.1, [-24 * way, 6], OUTWARD)]
         eyes[side] += [(t - 1.5, [0.86, seen(start), -0.62, 44, 40 + start * 0.4, 0], IN_OUT), (t, [0.12, seen(meet), -1.02, 6, 38 + meet * 0.3, 0], INWARD),
                        (t + 1.1, [-0.46, seen(end * 0.6), -0.84, -56, 32 + end * 0.3, 0], OUTWARD), (t + 2, [-0.5, seen(end * 0.6) - 0.14, -0.8, -56, 40, 0])]
+        if i < 8:
+            # From high up the way back is a long one, and begins sooner.
+            still = t + (1.6 if end > 40 else 2)
+            hands[side].append((still, [-66 * way, end * 0.9, 0.98]))
+            blades[side].append((still, [-24 * way, 12]))
         if i < 7:
             # Back to its side past the hip, with the elbow in, under the other arm.
             hands[side].append((t + 3.2, [30 * way, -34, 0.62], IN_OUT))
@@ -318,12 +323,14 @@ def storm():
                          (40, [8 * way, 74], IN_OUT)]
         eyes[side] += [(30.6, [-0.02, -0.46 + 0.01 * over, -0.84, -46, 56, 0], IN_OUT), (30.9, [-0.04, -0.46 + 0.01 * over, -0.84, -48, 56, 0]),
                        (32, [0.36, -0.34, -1, 12, 44, 0], INWARD), (33.2, [0.98, -0.36, -0.7, 58, 36, 0], OUTWARD), (36, [1, -0.46, -0.7, 58, 42, 0]), (40, None, IN_OUT)]
+    # The forearms roll over for it, with the front well up half way: with nothing to look to there, they would do it all at once.
+    front = [(28.8, [1, 0.5]), (30, [0, 2.5], INWARD), (31.2, [-1, 0.5], OUTWARD)]
     return {
         "length": 40, "contact": 4, "layer": "full", "blend": 1.5, "root": root, "body": body,
         "right_hand": hands[-1], "right_blade": blades[-1], "left_hand": hands[1], "left_blade": blades[1],
         "right_elbow": [(26, [1, 0.5, 0.5]), (28, [0.5, 1, 0.3], IN_OUT)],
         "left_elbow": [(26, [1, 0.5, 0.5]), (28, [1, 0.6, 0.2], IN_OUT), (29.4, [1, 0.8, 0.2]), (30.4, [0.5, 1, 0.3], IN_OUT)],
-        "right_front": [(29.4, [1]), (30.6, [-1], IN_OUT)], "left_front": [(29.4, [1]), (30.6, [-1], IN_OUT)],
+        "right_front": front, "left_front": front,
         # In with the right foot, the left one passes it, and in again: a foot is always down.
         "right_foot": [(0, [-2.8, 0, 3.4]), (2.2, [-2.8, 0, 3.4]), (3, [-3, 1.4, -2]), (3.9, [-3.2, 0, -7.2], INWARD), (12.4, [-3.2, 0, -7.2]), (13.4, [-3.2, 1, 0]),
                        (14.4, [-3.2, 0, 6], INWARD), (21, [-3.2, 0, 6]), (22, [-3.2, 1.4, -1]), (22.9, [-3.2, 0, -7.2], INWARD), (30.2, [-3.2, 0, -7.2]),
