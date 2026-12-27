@@ -17,6 +17,25 @@ Plantilla:
 
 ---
 
+## 2026-12-27 · Un rival solo se va si huyes tú
+
+**Quién:** Claude Code, con agentes revisores
+**Qué se hizo:** la regla que eligió el dueño (D-074). Pieza nueva: `rival/core/Tether`. La revisión halló dos fallos más, corregidos: el que espera la revancha se curaba si le disparabas quieto desde lejos (ya pasaba antes), y si te mataba lejos de su puesto volvía a él y dejaba sola tu lápida (lo causó el primer arreglo).
+**Comprobado** (compilado o visto correr):
+- Antes del arreglo, en el juego: abandonaba a 40,3 bloques el errante y a 24,2 el que espera. Después, pelean a 50 y a 34 sin curarse, y ambos sueltan a quien huye. Escenas `rival-backs-away`, `rival-backs-away-waiting`, `rival-runs-from`, `rival-shot-from-afar` y `rival-kills-far-off`.
+- `./gradlew build` en verde: 1798 pruebas unitarias, 0 fallos, 4 omitidas. Servidor dedicado hasta `Done (8.953s)`. Las cuatro comprobaciones de las reglas, limpias.
+- Partida completa sobre `df562ff`: 1944 y 1026 comprobaciones en dos juegos, y 131 en el mundo normal jugado solo. Un fallo, `farness-wolf`, que era del límite de la escena (abajo). Las 725 láminas, miradas por agentes: nada nuevo roto por estos cambios.
+- Después solo cambiaron tres escenas, y se jugaron otra vez: `path-*` (39 comprobaciones, sin fallos), `farness*` (68; los 2 fallos eran de `rival-farness`, abajo) y, ya corregida, `rival-farness` doce veces (36, sin fallos).
+**Falló o quedó raro:** en la misma revisión salió que un rival podía quedarse quieto hasta 15 s al volver a su sitio, porque el camino acaba a más de 1,5 bloques. Ahora basta con 2,25; los guardianes siguen volviendo al centro de su sala.
+- El primer golpe a un rival que espera se borraba a veces (1 de 8 en `rival-first-blow`): aún quieto, creía que la herida era de una pelea acabada y se curaba. Es antiguo. Corregido.
+- `path-road` falló una vez con otro juego abierto: el Ascua guía no llegó a lanzarse. No se repitió, ni con otro juego al lado. Causa desconocida; la escena ahora espera a tener el Ascua en la mano y dice si salió. `path-all` pasó por 1 ms su límite de 100 en esa misma partida. El mundo normal se juega ahora solo, al final.
+- `farness-wolf` pedía que el lobo llegara a 0,6 bloques; a veces se para solo a 0,9. La Lejanía frena a los demás a unos 1,4: el límite es ahora 1,1.
+- `rival-farness` falló una vez: el caballero ya había empezado un golpe al levantarse la Lejanía. Provocado diez veces: lo termina, no hiere y no empieza otro. La escena ahora espera a que acabe.
+- Visto en las láminas y sin corregir: en `roadmap.md`, "Pendientes menores".
+**Sigue:** lo mismo que la entrada de abajo: el juicio del dueño.
+
+---
+
 ## 2026-12-27 · Arena A, Hojas gemelas y la guía, listas para el dueño
 
 **Quién:** Claude Code, con agentes constructores y revisores
@@ -40,9 +59,9 @@ Plantilla:
 - `path-all` midió una vez un tick de 119 ms (límite 100) con el computador ocupado; después, 45.
 - Defectos menores a la vista, sin corregir: humo de la bola de escoria y ascuas del parry de Oren justo delante de los ojos (serviría `NearEyes`), igual que las runas de los proyectiles arcanos que te dan de cerca (`ArcaneBolt.impact`); la cabeza entra en el muro en un dash, un salto de pared o al rodar contra él; alguna enredadera suelta en el aire en un Corazón de Bruma de la selva; las cabezas se tocan en un Contrafilo con muro detrás.
 
-- **El Arcanista errante se cura si la pelea se aleja 40 bloques de donde empezó** (`Rival.leash()`, `Moods`). La regla es para quien huye, pero él retrocede solo: en `rival-duel-arcanist` lo hizo dos veces, perdiendo, y recuperó toda la vida. La distancia se dedujo, no se midió. No es nuevo y no toca la arena. Sin corregir: falta que el dueño elija la regla.
+- El Arcanista errante se curaba entero si la pelea se alejaba 40 bloques de donde empezó, aunque retrocediera él. Corregido después: entrada de arriba.
 
-**Sigue:** que el dueño juegue `docs/context/pruebas-arena-a.md` y decida lo del Arcanista. Nada de la historia se construye antes.
+**Sigue:** que el dueño juegue `docs/context/pruebas-arena-a.md`. Nada de la historia se construye antes.
 
 ---
 

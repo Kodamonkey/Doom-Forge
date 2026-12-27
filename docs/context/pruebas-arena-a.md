@@ -57,4 +57,3 @@ Tecla **K**, pestaña **Guía**.
 ## Decisiones que quedan
 
 - Un dash en el aire que acaba contra una pared mete la cabeza en los ladrillos dos ticks, visto en tercera persona. Al rodar contra un muro pasa algo parecido. ¿Se deja o se cambia la pose?
-- El Arcanista que vaga por el mundo retrocede mientras pelea. Si así se aleja 40 bloques de donde empezó, abandona y se cura entero, aunque tú no hayas huido. ¿Que se cure solo si huyes tú, o que no pueda alejarse tanto?

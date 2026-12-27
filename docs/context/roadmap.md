@@ -72,6 +72,9 @@ Pendientes menores, sin corregir:
 
 - **Antes de publicar:** nada avisa si Epic Fight sigue instalado junto al mod. Declararlo incompatible choca con la regla 1 de `AGENTS.md`: lo decide el dueño.
 - Con `staminaMax` menor que 3 el dash queda imposible sin aviso; falta decirlo en el comentario de la opción.
+- Al caer Oren, el caballero de la puerta puede fijarse en ti antes de que su cuerpo desaparezca: su barra y su nombre salen sobre la caída. `Rival.duels` deja de contar al guardián en cuanto muere (leído).
+- El polvo del salto de pared muestra a veces motas negras: parte nace dentro del bloque (leído).
+- La primera vista de la Fragua Honda puede salir sin el gran fuego hasta que carga el fondo; no se midió cuánto tarda.
 - Las llamas de una onda por el suelo se dibujan también detrás de las paredes; el golpe no las cruza.
 - Dos bastiones a siete chunks o menos podrían marcarse como vencidos a la vez. No se ha visto pasar.
 - Quien golpea a Ysra sin pensar, con espada de diamante, le gana una de cada ocho veces en la simulación.

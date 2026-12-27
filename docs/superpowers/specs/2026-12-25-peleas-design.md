@@ -239,7 +239,7 @@ El daño sube porque ahora el golpe se puede evitar (decisión del asistente). L
 - **Pegarle a su guardia rebota:** tu combo vuelve al primer golpe y tardas 6 ticks más en volver a pegar. El dash y la guardia siguen disponibles. Lo mismo contra la Égida del Arcanista. Es lo que hace que aporrear no sirva.
 - **Contra trucos:**
   - Si no puede alcanzarte durante 5 segundos (torre, foso), se cubre de los proyectiles, se va de tu vista y recupera 2 de vida por segundo. Lejanía no cuenta: mientras la tengas arriba se queda fuera de su borde, rodeándote, sin curarse y sin disparar, y puede atacar cuando caiga.
-  - Si sales de su zona, vuelve a su lugar y se cura.
+  - Si huyes y te persigue 40 bloques, te deja, vuelve y se cura. Lo que retrocede él no cuenta (D-074).
 - **Curarse en combate:** comer o beber a menos de 5 bloques le invita a un golpe rápido. Es posible, pero hay que ganarse el momento.
 - **Peleando con varios jugadores** funciona, sin equilibrar.
 
@@ -336,7 +336,7 @@ Hechicero de túnica oscura, capucha y ojos verdes. Usa la misma magia que tú.
   - solo un jugador puede hacerle daño: ni el sol, la lava, los gólems ni una caída te roban la revancha;
   - está de pie, mirando hacia tu lápida;
   - te ataca cuando te acercas a menos de 12 bloques y te ve.
-- **No te persigue lejos:** a más de 24 bloques de su lugar te deja, vuelve y se cura. Así siempre puedes retirarte a prepararte.
+- **No te persigue lejos:** si huyes, a los 24 bloques te deja, vuelve y se cura (D-074). Así siempre puedes retirarte a prepararte.
 - **Tu lápida queda cerca de él.** Llegar, esquivarlo, tocarla y pelear ya armado es parte de la revancha.
 - **Dos rivales distintos** pueden esperarte a la vez.
 - **Tus victorias quedan anotadas** por tipo de rival. Hoy no dan nada más; cuando llegue el árbol, lo que ya venciste cuenta (decisión del asistente).

@@ -942,3 +942,14 @@ Antes, cualquier roce con un muro acababa la embestida de Gorm, de Vhal y de los
 - **Un pilar siempre abre a Gorm,** aunque solo lo roce: es la regla de esa pelea.
 - **Vhal no embiste, ni lanza la estocada ni da el paso, si su yunque está en medio.** Lo rodea.
 - **Gorm mide 1.95 de ancho y no 2,** para que Minecraft le encuentre camino junto a los muros.
+
+## D-074 · Un rival solo se va y se cura si huyes tú
+
+El dueño eligió el 2026-12-27: "Curarse solo si huyo. Si es él quien retrocede, sigue peleando y no recupera vida". Antes la distancia se medía desde donde empezó la pelea, sin mirar quién la alejaba, y el Arcanista, que pelea retrocediendo, se curaba entero cuando iba perdiendo.
+
+- **Cuenta solo lo que huyes con él detrás** (`Tether`): ni lo que retrocede él, ni lo que camina hasta quien le dispara quieto desde lejos. Los límites no cambian: 40 bloques el errante, 24 el que espera la revancha.
+- **Volver a pegarle de cerca borra la cuenta:** quien se aparta de un golpe y regresa no está huyendo.
+- **Vale para el Caballero y el Arcanista, errantes o en espera.** Oren, Ysra y Gorm siguen atados a su sala.
+- **Si te mata a más de 24 bloques de su puesto, su puesto pasa a ser ese sitio.** Si no, quedaría lejos de tu lápida (D-059). Lo decidió el asistente.
+
+**Sin cambiar:** si no puede alcanzarte, sigue escondiéndose y curándose (diseño de peleas, 10.1). Con varios jugadores, si huye aquel a quien persigue, se va aunque otro siga pegándole.
