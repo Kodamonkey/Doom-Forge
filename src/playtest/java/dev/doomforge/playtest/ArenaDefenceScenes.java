@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.IntConsumer;
 import net.minecraft.client.Options;
+import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -90,6 +91,11 @@ final class ArenaDefenceScenes {
             super(RivalEntities.RUNE_KNIGHT.get(), level);
             try {
                 var moods = Rival.class.getDeclaredField("moods");
+                var drawn = Rival.class.getDeclaredField("DRAWN");
+                drawn.setAccessible(true); // It has no wits to draw by itself, and would strike with an empty hand.
+                @SuppressWarnings("unchecked")
+                var key = (EntityDataAccessor<Boolean>) drawn.get(null);
+                entityData.set(key, true);
                 moods.setAccessible(true); // In a fight already: otherwise it has no posture to lose.
                 ((Moods) moods.get(this)).update(level.getGameTime(), new Moods.Facts(true, true, false, 0, true), Moods.Tuning.defaults());
             } catch (ReflectiveOperationException e) {

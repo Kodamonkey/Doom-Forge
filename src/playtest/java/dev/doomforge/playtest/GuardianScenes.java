@@ -1294,6 +1294,8 @@ final class GuardianScenes {
                         : centre.add(way[0] * (wall - 0.31) + way[1] * 5, 0, way[1] * (wall - 0.31) + way[0] * 5);
                 aim[0] = mine;
                 stand(mine, start[0], 0);
+                Vec3 half = start[0].add(mine).scale(0.5);
+                t.film(half.add(centre.subtract(half).normalize().scale(corner ? 4.5 : 7)).add(0, corner ? 5.5 : 4.5, 0), half.add(0, 1, 0));
             }).during(from + 1, from + 80, () -> {
                 tough();
                 if (aim[0] != null) {
@@ -1304,7 +1306,13 @@ final class GuardianScenes {
                         return Strikes.of(gorm).start(new GormBlows(1).charge(), p);
                     }) ? null : aim[0];
                 }
+                double was = far[0];
                 far[0] = Math.max(far[0], gorm.position().subtract(start[0]).horizontalDistance());
+                for (int blocks : new int[] {1, 5}) {
+                    if (was < blocks && far[0] >= blocks) {
+                        t.shot("run " + way[0] + " " + way[1] + " after " + blocks);
+                    }
+                }
             }).at(from + 81, () -> t.check("he runs along the wall " + way[0] + " " + way[1], aim[0] == null && far[0] > 5.5,
                     String.format(Locale.ROOT, "%.1f blocks", far[0])));
         }

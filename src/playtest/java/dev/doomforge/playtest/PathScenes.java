@@ -746,7 +746,7 @@ final class PathScenes {
                 .until(from + 306, "the land is there", 2400, t::loaded).at(from + 310, () ->
                         t.check("the Murk is golden", t.server(p -> Murk.golden(p.level())), ""));
         return ask(scene, from + 350, Set.of("heart", "echo")).at(from + 356, () -> t.shot("what-is-left"))
-                .at(from + 360, () -> goTo(spark)).until(from + 362, "the land is there", 2400, t::loaded).at(from + 410, () -> {
+                .at(from + 370, () -> goTo(spark)).until(from + 372, "the land is there", 2400, t::loaded).at(from + 410, () -> {
                     t.shot("heart");
                     server(p -> MurkWorld.reset(p.server));
                     saved();

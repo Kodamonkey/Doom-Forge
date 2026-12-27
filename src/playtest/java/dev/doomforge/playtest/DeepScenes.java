@@ -797,6 +797,7 @@ final class DeepScenes {
                 {13.3, 13.3, 7.2, 18.4}, {-13.3, 13.3, -7.2, 18.4}, {-13.3, -13.3, -18.4, -7.2}};
         for (int i = 0; i < places.length; i++) {
             int from = 70 + i * 90;
+            int which = i;
             double[] at = places[i];
             Function<Vhal, Attack> run = runs.get(i % 2);
             double[] near = {99};
@@ -808,11 +809,14 @@ final class DeepScenes {
                     v.moveTo(MIDDLE.x + at[0], MIDDLE.y, MIDDLE.z + at[1], 0, 0);
                     return null;
                 });
+                double x = (at[0] + at[2]) / 2;
+                double z = (at[1] + at[3]) / 2;
+                film(x * 0.55, 6, z * 0.55, x, 1, z);
             }).at(from + 12, () -> {
                 near[0] = 99;
                 perform(run);
             }).during(from + 13, from + 80, () -> near[0] = Math.min(near[0], t.server(p -> (double) DeepHall.smith().distanceTo(p))))
-                    .at(from + 36, () -> t.shot("run"))
+                    .at(from + 28, () -> t.shot("warns" + which)).at(from + 36, () -> t.shot("run" + which)).at(from + 44, () -> t.shot("there" + which))
                     .at(from + 81, () -> t.check("his run reaches whoever leans on the border at " + at[2] + " " + at[3], near[0] < 1.9, near[0]));
         }
         return scene;
