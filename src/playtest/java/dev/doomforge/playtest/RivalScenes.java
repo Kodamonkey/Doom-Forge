@@ -114,7 +114,7 @@ final class RivalScenes {
 
     List<Scene> all() {
         return List.of(knightPoses(), knightEyes(), arcanistPoses(), meets(), knightStrikes(), whiteGuard(), arcanistCasts(),
-                arcanistFar(), ownBolt(), undoes(), aegisNear(2.1), aegisNear(2.5), punishes(), farness(), lowFloor(), unreachable(), leash(), backsAway(false), backsAway(true), leavesIt(), shotFromAfar(), killsFarOff(), revenge(), fall(),
+                arcanistFar(), ownBolt(), undoes(), aegisNear(2.1), aegisNear(2.5), punishes(), farness(), lowFloor(), unreachable(), leash(), backsAway(false), backsAway(true), leavesIt(), shotFromAfar(), firstBlow(), killsFarOff(), revenge(), fall(),
                 peaceful(), saved(), comes(), bar(), sharedBar(), items(), config(), duel("rival-duel-knight", false), duel("rival-duel-arcanist", true));
     }
 
@@ -801,14 +801,7 @@ final class RivalScenes {
             if (over) {
                 return;
             }
-            t.server(p -> {
-                // Always from the same side and near enough for it to give ground, as whoever presses it does.
-                Vec3 at = foe.position();
-                double z = Math.max(p.getZ(), at.z - 3.2);
-                p.teleportTo(p.serverLevel(), at.x, p.getY(), Math.min(z, p.getZ() + 0.28), 0, 0);
-                p.setHealth(20);
-                return null;
-            });
+            press();
             double before = furthest;
             furthest = Math.max(furthest, t.server(p -> foe.position()).subtract(from[0]).horizontalDistance());
             for (int blocks : new int[] {10, 30, (int) beyond - 2}) {
@@ -863,7 +856,9 @@ final class RivalScenes {
         float[] life = new float[1];
         String[] broke = new String[1];
         return new Scene("rival-shot-from-afar").at(-10, this::begin).at(0, () -> foe = rival(RivalEntities.RUNE_KNIGHT.get(), 3, 0))
-                .at(3, () -> kill(foe)).at(9, this::comeBack).at(15, () -> t.mc.setScreen(null)).at(16, () -> place(0, 0, -29)).at(40, () -> {
+                .at(3, () -> kill(foe)).at(9, this::comeBack).at(15, () -> t.mc.setScreen(null)).at(16, () -> place(0, 0, -29))
+                // It may have seen them come back by its side; and whoever is there and then here has run.
+                .at(30, this::waitsAgain).at(40, () -> {
                     t.server(p -> {
                         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 600, 9, false, false));
                         var arrow = new net.minecraft.world.entity.projectile.Arrow(p.level(), p, new ItemStack(Items.ARROW), null);
@@ -889,25 +884,75 @@ final class RivalScenes {
                 });
     }
 
-    /** One that waits has been taken far from its post, by backing off, and kills there: it waits by the new tombstone. */
+    /** As if it had just killed them again. */
+    private void waitsAgain() {
+        t.server(p -> {
+            try {
+                var waits = Rival.class.getDeclaredMethod("await", ServerPlayer.class);
+                waits.setAccessible(true);
+                waits.invoke(foe, p);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            foe.invulnerableTime = 0;
+            return null;
+        });
+    }
+
+    /** The first blow at one that waits is not undone, whichever tick it comes in: it is not yet in a fight by then. */
+    private Scene firstBlow() {
+        int[] undone = new int[1];
+        Scene scene = new Scene("rival-first-blow").at(-10, this::begin)
+                .at(0, () -> foe = rival(RivalEntities.RUNE_KNIGHT.get(), 3, 0)).at(3, () -> kill(foe)).at(9, this::comeBack)
+                .at(15, () -> t.mc.setScreen(null)).at(16, () -> place(0, 0, -25));
+        for (int i = 0; i < 8; i++) {
+            scene.at(30 + i * 13, this::waitsAgain).at(35 + i * 13, () -> t.server(p -> {
+                var arrow = new net.minecraft.world.entity.projectile.Arrow(p.level(), p, new ItemStack(Items.ARROW), null);
+                return foe.hurt(p.damageSources().arrow(arrow, p), 20);
+            })).at(40 + i * 13, () -> undone[0] += t.health(foe) < t.server(p -> foe.getMaxHealth()) ? 0 : 1);
+        }
+        return scene.at(136, () -> t.check("the first blow counts", undone[0] == 0, undone[0] + " of 8 were undone"));
+    }
+
+    /** One that waits is taken far from its post, by backing off, and kills there: it waits by the new tombstone. */
     private Scene killsFarOff() {
         Vec3[] post = new Vec3[1];
         return new Scene("rival-kills-far-off").at(-10, this::begin)
                 .at(0, () -> foe = rival(RivalEntities.RENEGADE_ARCANIST.get(), 4, 0)).at(3, () -> kill(foe)).at(9, this::comeBack)
-                .at(15, () -> t.mc.setScreen(null)).at(20, () -> t.server(p -> {
+                .at(15, () -> t.mc.setScreen(null)).at(16, () -> place(0, 0, -1)).at(20, () -> t.server(p -> {
                     post[0] = foe.home();
-                    foe.moveTo(t.x, t.y, t.z + 40, 180, 0);
-                    p.teleportTo(p.serverLevel(), t.x, t.y, t.z + 36, 0, 0);
+                    p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 600, 9, false, false));
                     foe.setTarget(p);
                     return null;
-                })).at(26, () -> kill(foe)).at(30, () -> {
+                })).until(21, "it fights", 200, () -> t.server(p -> foe.mood()) == Mood.FIGHTING)
+                .until(22, "it backs off far from its post", 2400, () -> {
+                    press();
+                    return t.server(p -> foe.position()).subtract(post[0]).horizontalDistance() > 32;
+                }).at(23, () -> {
+                    t.server(p -> p.removeAllEffects());
+                    kill(foe);
+                }).at(27, () -> {
                     waits("far from its post");
                     double moved = t.server(p -> foe.home().distanceTo(post[0]));
                     double grave = t.server(p -> foe.position().distanceTo(p.position()));
-                    t.check("it waits where it killed them now", moved > 30 && grave < 8, moved + " from its post, " + grave + " from them");
+                    t.check("it waits where it killed them now", moved > 26 && grave < 8, moved + " from its post, " + grave + " from them");
                     double marked = RivalRecord.marks(t.player()).getFirst().at().distanceTo(t.server(p -> foe.position()));
                     t.check("and the mark is there", marked < 1, marked);
-                }).at(34, this::comeBack).at(40, () -> t.mc.setScreen(null)).at(44, () -> place(4, 0, 33)).at(56, () -> t.shot("waits"));
+                }).at(31, this::comeBack).at(37, () -> t.mc.setScreen(null)).at(41, () -> t.server(p -> {
+                    p.teleportTo(p.serverLevel(), foe.getX() + 2, foe.getY(), foe.getZ() - 7, 0, 0);
+                    return null;
+                })).at(53, () -> t.shot("waits"));
+    }
+
+    /** Follows it, always from the same side and near enough for it to give ground, as whoever presses it does. */
+    private void press() {
+        t.server(p -> {
+            Vec3 at = foe.position();
+            double z = Math.max(p.getZ(), at.z - 3.2);
+            p.teleportTo(p.serverLevel(), at.x, p.getY(), Math.min(z, p.getZ() + 0.28), 0, 0);
+            p.setHealth(20);
+            return null;
+        });
     }
 
     // The revenge.

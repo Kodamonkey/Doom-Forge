@@ -583,7 +583,9 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         if (drawn() && moods.age(now) > SHEATHES_AFTER) {
             entityData.set(DRAWN, false);
         }
-        if (keepsHome() && getHealth() < getMaxHealth() && moods.age(now) > MENDS_AFTER) {
+        // Struck just now, it is about to find out by whom.
+        boolean struck = getLastHurtByMob() != null && tickCount - getLastHurtByMobTimestamp() <= MENDS_AFTER;
+        if (keepsHome() && getHealth() < getMaxHealth() && moods.age(now) > MENDS_AFTER && !struck) {
             recover(); // The fight in which it was wounded ended with the world.
         }
         if (watches != null) {
