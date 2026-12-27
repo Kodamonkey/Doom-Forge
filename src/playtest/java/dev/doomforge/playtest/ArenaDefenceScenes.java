@@ -97,7 +97,7 @@ final class ArenaDefenceScenes {
                 var key = (EntityDataAccessor<Boolean>) drawn.get(null);
                 entityData.set(key, true);
                 moods.setAccessible(true); // In a fight already: otherwise it has no posture to lose.
-                ((Moods) moods.get(this)).update(level.getGameTime(), new Moods.Facts(true, true, false, 0, true), Moods.Tuning.defaults());
+                ((Moods) moods.get(this)).update(level.getGameTime(), new Moods.Facts(true, true, false, 0, 0, true), Moods.Tuning.defaults());
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e);
             }

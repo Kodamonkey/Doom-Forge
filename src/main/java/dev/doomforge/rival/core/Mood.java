@@ -11,6 +11,6 @@ public enum Mood {
     HIDING,
     /** Its opponent holds Farness: it waits around it for it to fall. */
     BESIEGING,
-    /** Too far from its place, or with nobody left to fight: it goes back. */
+    /** Its opponent has drawn it too far, or with nobody left to fight: it goes back. */
     RETURNING
 }

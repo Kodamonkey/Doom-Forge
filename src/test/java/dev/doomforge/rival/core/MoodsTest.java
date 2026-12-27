@@ -10,8 +10,12 @@ class MoodsTest {
     private long now = 1000;
 
     private Mood pass(int ticks, boolean target, boolean reaches, boolean shielded, double fromHome) {
+        return pass(ticks, target, reaches, shielded, fromHome, fromHome);
+    }
+
+    private Mood pass(int ticks, boolean target, boolean reaches, boolean shielded, double fromHome, double strayed) {
         for (int i = 0; i < ticks; i++) {
-            moods.update(++now, new Moods.Facts(target, reaches, shielded, fromHome, true), T);
+            moods.update(++now, new Moods.Facts(target, reaches, shielded, fromHome, strayed, true), T);
         }
         return moods.mood();
     }
@@ -51,6 +55,14 @@ class MoodsTest {
         assertEquals(Mood.RETURNING, pass(1, true, true, false, 24.5));
         assertEquals(Mood.RETURNING, pass(50, true, true, false, 5));
         assertEquals(Mood.FIGHTING, pass(1, true, true, false, 1), "It still remembers them.");
+    }
+
+    @Test
+    void farFromItsPlaceItFightsOnIfNobodyTookItThere() {
+        pass(40, true, true, false, 10);
+        assertEquals(Mood.FIGHTING, pass(200, true, true, false, 90, 3));
+        assertEquals(Mood.RETURNING, pass(1, false, false, false, 90, 3), "With nobody left it still goes back.");
+        assertEquals(Mood.RETURNING, pass(50, false, false, false, 60, 0));
     }
 
     @Test

@@ -11,7 +11,7 @@ public final class Moods {
     /**
      * @param stare       ticks it looks at whoever it meets before it fights
      * @param unreachable ticks without a way to its opponent until it gives up on them for now
-     * @param leash       blocks from its place at which it lets them go
+     * @param leash       blocks it goes after them before it lets them go
      */
     public record Tuning(int stare, int unreachable, double leash) {
         public static Tuning defaults() { return new Tuning(30, 100, 24); }
@@ -22,9 +22,10 @@ public final class Moods {
      * @param reaches  it could hurt them: there is a way, or a line for its spells
      * @param shielded they hold Farness
      * @param fromHome blocks to its place, or 0 if it has none
+     * @param strayed  blocks its opponent has drawn it away; see {@link Tether}
      * @param keeps    with nobody to fight it goes back to its place
      */
-    public record Facts(boolean target, boolean reaches, boolean shielded, double fromHome, boolean keeps) {}
+    public record Facts(boolean target, boolean reaches, boolean shielded, double fromHome, double strayed, boolean keeps) {}
 
     private Mood mood = Mood.IDLE;
     private long since = NEVER;
@@ -44,7 +45,7 @@ public final class Moods {
 
     private Mood next(long now, Facts f, Tuning t) {
         if (mood == Mood.RETURNING && f.fromHome() > HOME) return mood;
-        if (f.fromHome() > t.leash()) return Mood.RETURNING;
+        if (f.strayed() > t.leash()) return Mood.RETURNING;
         if (!f.target()) return f.keeps() && f.fromHome() > HOME ? Mood.RETURNING : Mood.IDLE;
         if (mood == Mood.IDLE || mood == Mood.RETURNING) {
             reachedAt = now;

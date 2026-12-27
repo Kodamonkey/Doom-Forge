@@ -114,7 +114,7 @@ final class RivalScenes {
 
     List<Scene> all() {
         return List.of(knightPoses(), knightEyes(), arcanistPoses(), meets(), knightStrikes(), whiteGuard(), arcanistCasts(),
-                arcanistFar(), ownBolt(), undoes(), aegisNear(2.1), aegisNear(2.5), punishes(), farness(), lowFloor(), unreachable(), leash(), revenge(), fall(),
+                arcanistFar(), ownBolt(), undoes(), aegisNear(2.1), aegisNear(2.5), punishes(), farness(), lowFloor(), unreachable(), leash(), backsAway(false), backsAway(true), leavesIt(), revenge(), fall(),
                 peaceful(), saved(), comes(), bar(), sharedBar(), items(), config(), duel("rival-duel-knight", false), duel("rival-duel-arcanist", true));
     }
 
@@ -771,6 +771,89 @@ final class RivalScenes {
                     double away = t.server(p -> foe.position().distanceTo(foe.home()));
                     t.check("it lets go at the end of its leash", over && furthest > 20 && furthest < 27, furthest);
                     t.check("goes back to its place", away < 2.5, away);
+                    t.check("and is whole again", t.health(foe) == t.server(p -> foe.getMaxHealth()), t.health(foe));
+                });
+    }
+
+    /** Pressed by somebody who follows it, it is the arcanist who leaves: it fights on, far beyond its leash, and does not heal. */
+    private Scene backsAway(boolean waiting) {
+        Vec3[] from = new Vec3[1];
+        float[] life = new float[2];
+        String[] broke = new String[1];
+        double beyond = waiting ? 34 : 50; // Of 24 and of 40.
+        Scene scene = new Scene(waiting ? "rival-backs-away-waiting" : "rival-backs-away").at(-10, this::begin)
+                .at(0, () -> foe = rival(RivalEntities.RENEGADE_ARCANIST.get(), 4, 0));
+        if (waiting) {
+            scene.at(3, () -> kill(foe)).at(9, this::comeBack).at(15, () -> t.mc.setScreen(null)).at(16, () -> place(0, 0, -1));
+        }
+        return scene.at(20, () -> {
+            t.check(waiting ? "it waits" : "it wanders", t.server(p -> foe.waiting()) == waiting, "");
+            t.server(p -> {
+                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 600, 9, false, false));
+                foe.setTarget(p);
+                foe.setHealth(40);
+                return null;
+            });
+        }).until(21, "it fights", 200, () -> t.server(p -> foe.mood()) == Mood.FIGHTING).at(22, () -> {
+            from[0] = t.server(p -> foe.position());
+            life[0] = t.health(foe);
+        }).during(23, 2400, () -> {
+            if (over) {
+                return;
+            }
+            t.server(p -> {
+                // Always from the same side and near enough for it to give ground, as whoever presses it does.
+                Vec3 at = foe.position();
+                double z = Math.max(p.getZ(), at.z - 3.2);
+                p.teleportTo(p.serverLevel(), at.x, p.getY(), Math.min(z, p.getZ() + 0.28), 0, 0);
+                p.setHealth(20);
+                return null;
+            });
+            double before = furthest;
+            furthest = Math.max(furthest, t.server(p -> foe.position()).subtract(from[0]).horizontalDistance());
+            for (int blocks : new int[] {10, 30, (int) beyond - 2}) {
+                if (before < blocks && furthest >= blocks) {
+                    t.shot("after " + blocks);
+                }
+            }
+            Mood mood = t.server(p -> foe.mood());
+            if (mood != Mood.FIGHTING || t.health(foe) > life[0]) {
+                broke[0] = String.format(Locale.ROOT, "%s with %.0f of life after %.1f blocks", mood, t.health(foe), furthest);
+            }
+            over = broke[0] != null || furthest > beyond;
+            if (over) {
+                t.check("it fights on wherever it backs off to, and does not heal", broke[0] == null,
+                        broke[0] != null ? broke[0] : String.format(Locale.ROOT, "%.1f blocks", furthest));
+                t.endScene();
+            }
+        }).at(2401, () -> t.check("it was taken beyond its leash", over, furthest));
+    }
+
+    /** But whoever runs from a wandering one is let go, and finds it whole. */
+    private Scene leavesIt() {
+        Vec3[] from = new Vec3[1];
+        return new Scene("rival-runs-from").at(-10, this::begin).at(0, () -> foe = rival(RivalEntities.RUNE_KNIGHT.get(), 3, 0))
+                .at(10, () -> t.server(p -> {
+                    p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 600, 9, false, false));
+                    foe.setTarget(p);
+                    return null;
+                })).until(11, "it fights", 200, () -> t.server(p -> foe.mood()) == Mood.FIGHTING).at(12, () -> {
+                    from[0] = t.server(p -> foe.position());
+                }).during(13, 600, () -> {
+                    if (over) {
+                        nearest = Math.min(nearest, t.server(p -> foe.position()).subtract(from[0]).horizontalDistance());
+                        return;
+                    }
+                    t.server(p -> {
+                        foe.setHealth(60);
+                        p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ() - 0.16, 0, 0);
+                        return null;
+                    });
+                    furthest = Math.max(furthest, t.server(p -> foe.position()).subtract(from[0]).horizontalDistance());
+                    over = t.server(p -> foe.mood()) == Mood.RETURNING;
+                }).at(601, () -> {
+                    t.check("it lets go of whoever runs", over && furthest > 34 && furthest < 46, furthest);
+                    t.check("goes back to where it began", nearest < 8, nearest);
                     t.check("and is whole again", t.health(foe) == t.server(p -> foe.getMaxHealth()), t.health(foe));
                 });
     }

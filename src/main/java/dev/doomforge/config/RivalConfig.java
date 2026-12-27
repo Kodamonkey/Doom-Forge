@@ -46,7 +46,7 @@ public final class RivalConfig {
                 .defineInRange("stareTicks", M.stare(), 0, 200);
         unreachable = b.comment("Ticks without a way to its opponent after which it hides and heals.")
                 .defineInRange("unreachableTicks", M.unreachable(), 20, 6000);
-        leash = b.comment("Blocks from its place at which a rival that waits for its revenge lets you go.")
+        leash = b.comment("Blocks that a rival that waits for its revenge goes after you before it lets you go. Backing off itself does not count.")
                 .defineInRange("revengeLeash", M.leash(), 12, 64);
 
         b.push("knight");

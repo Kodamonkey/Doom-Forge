@@ -29,6 +29,7 @@ import dev.doomforge.rival.core.PoseTrack;
 import dev.doomforge.rival.core.RivalBody;
 import dev.doomforge.rival.core.Senses;
 import dev.doomforge.rival.core.Stance;
+import dev.doomforge.rival.core.Tether;
 import dev.doomforge.sorcery.ArcaneBolt;
 import dev.doomforge.sorcery.ConvergenceSphere;
 import dev.doomforge.sorcery.FarnessField;
@@ -128,6 +129,8 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     /** Where it goes back to; null until it has one. */
     @Nullable
     private Vec3 home;
+    /** What its opponent has drawn it away since the fight began. */
+    private final Tether tether = new Tether();
     /** What it looks at while it waits for its revenge; null if it does not. */
     @Nullable
     private Vec3 watches;
@@ -508,11 +511,27 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             reaches = canReach(target);
         }
         boolean shielded = target instanceof Player player && FarnessField.isUp(player);
+        double strayed = target == null ? 0 : strayed(target);
         double fromHome = home == null ? 0 : Math.hypot(getX() - home.x, getZ() - home.z);
-        return new Moods.Facts(target != null, reaches, shielded, fromHome, home != null);
+        return new Moods.Facts(target != null, reaches, shielded, fromHome, strayed, home != null);
+    }
+
+    /** Whoever runs from it is let go. But if it is the one that backs off, a wandering one takes its place with it. */
+    private double strayed(LivingEntity target) {
+        if (home != null && this instanceof Guardian) {
+            return Math.hypot(getX() - home.x, getZ() - home.z); // It has a hall to keep, whoever leaves.
+        }
+        double strayed = tether.strays(getX(), getZ(), target.getX(), target.getZ());
+        if (home != null && !keepsHome() && (home.x != tether.x() || home.z != tether.z())) {
+            home = new Vec3(tether.x(), ground.y > NOWHERE.y ? ground.y : getY(), tether.z());
+        }
+        return strayed;
     }
 
     private void onMood(Mood before, Mood mood, @Nullable LivingEntity target) {
+        if (mood == Mood.RETURNING || mood == Mood.IDLE) {
+            tether.untie();
+        }
         if (mood == Mood.STARING) {
             reaches = true;
             feet.stand();
@@ -646,10 +665,11 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     @Nullable
     private Vec3 cover(LivingEntity from) {
         Vec3 away = null;
+        Vec3 post = tether.tied() ? new Vec3(tether.x(), getY(), tether.z()) : home;
         for (int i = 0; i < 10; i++) {
             Vec3 place = i % 2 == 0 ? DefaultRandomPos.getPosAway(this, 14, 6, from.position())
                     : DefaultRandomPos.getPos(this, 14, 6);
-            if (place == null || home != null && place.distanceTo(home) > leash() - 2) {
+            if (place == null || post != null && place.distanceTo(post) > leash() - 2) {
                 continue;
             }
             HitResult between = level().clip(new ClipContext(from.getEyePosition(), place.add(0, 1.5, 0),
@@ -670,7 +690,11 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         heal(HEALS_LEAVING); // Following it home hitting its back is not a way to win.
         // Whatever stands in the way, it does not stay out for ever.
         if (moods.age(now) > 300) {
-            moveTo(home.x, home.y, home.z);
+            if (keepsHome()) {
+                moveTo(home.x, home.y, home.z);
+            } else {
+                home = position(); // Any place is as good as another for a wandering one.
+            }
             getNavigation().stop();
         }
     }
@@ -943,6 +967,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         setTarget(null);
         setLastHurtByMob(null);
         moods.forget();
+        tether.untie();
         recover();
         WaitingRivals.of(dead.server).add(dead, this, place);
     }
