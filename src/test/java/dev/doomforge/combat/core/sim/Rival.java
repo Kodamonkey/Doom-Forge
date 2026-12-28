@@ -1,28 +1,16 @@
 package dev.doomforge.combat.core.sim;
 
-import dev.doomforge.combat.core.Move;
-import dev.doomforge.combat.core.Parry;
-import dev.doomforge.combat.core.Toll;
-import dev.doomforge.combat.core.WeaponKind;
-import dev.doomforge.rival.core.Answer;
 import dev.doomforge.rival.core.Chance;
 import dev.doomforge.rival.core.Mind;
 import dev.doomforge.rival.core.RivalBody;
+import java.util.SplittableRandom;
+import java.util.random.RandomGenerator;
 
 /**
- * Who a {@link PlayerSim} fights: a mind, the blows it makes and the body they come with. One of these serves any
- * number of duels. The methods after {@link #away} are only asked with the new core.
+ * Who a {@link PlayerSim} fights: a mind, that brings its blows, and the body they come with. One of these serves any
+ * number of duels. Whoever does more than walk and strike says how in {@link #enter}.
  */
 public interface Rival {
-    /**
-     * A strike of the new core that reaches it.
-     *
-     * @param place in the combo, from 0
-     * @param front it comes from where a guard covers
-     * @param age   ticks since it began
-     */
-    record Strike(Move move, WeaponKind weapon, int place, boolean front, int age, Toll toll) {}
-
     Mind mind(Chance chance, long now);
 
     RivalBody body();
@@ -36,11 +24,15 @@ public interface Rival {
     /** Blocks between both when the duel begins. */
     double away();
 
-    Answer answer(Mind mind, Strike strike, long now);
+    /** Ticks after which nobody has won. */
+    default int longest() { return PlayerSim.LONGEST; }
 
-    /** One of its blows was parried. Returns the ticks it is helpless, or 0. */
-    default int parried(Mind mind, Parry how, long now) { return mind.parried(now, how); }
+    /** Not {@code java.util.Random}: its first numbers for neighbouring seeds are alike. */
+    default RandomGenerator dice(long seed) { return new SplittableRandom(seed); }
 
-    /** The player dashed out of one that nothing stops. Returns the ticks it is helpless, or 0. */
-    default int stepped(Mind mind, float posture, long now) { return mind.stepped(now, posture); }
+    /** What a critical of the body of straw is worth against it. */
+    default double strawCritical() { return 2; }
+
+    /** Its half of one duel. */
+    default Foe enter(PlayerSim p) { return new Duellist(p, this, mind(p::luck, p.now)); }
 }

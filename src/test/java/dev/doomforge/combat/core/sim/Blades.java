@@ -9,9 +9,7 @@ import dev.doomforge.combat.core.twinblades.FormSpec;
 import dev.doomforge.combat.core.twinblades.SecondEdge;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
-import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.rival.core.Answer;
-import dev.doomforge.rival.core.Hit;
 import java.util.Optional;
 
 /** The twin blades branch in the hands of a simulated player, as {@code ClientForms} and {@code ServerForms} play it. */
@@ -67,7 +65,7 @@ final class Blades {
         f.covered = true;
         f.known = sim.weapon.forms();
         f.streakFull = hands.streak.charged(sim.criticals);
-        f.foeAt = sim.faces(90) ? sim.distance() - BlowShape.PLAYER_HALF_WIDTH : Double.POSITIVE_INFINITY;
+        f.foeAt = sim.faces(90) ? sim.distance() - sim.foe.half() : Double.POSITIVE_INFINITY;
         f.sinceDefence = (int) Math.min(1000, sim.now - defendedAt);
         f.defendedAt = f.foeAt;
         f.stamina = hands.breath.amount();
@@ -149,14 +147,15 @@ final class Blades {
     void echo() {
         for (SecondEdge.Echo echo : second.due(sim.now)) {
             if (!reaches(PlayerSim.REACH + sim.combos.reachBonus(), sim.combos.arcDegrees())) continue;
-            Answer answer = hands.struck(new Hit(BlowKind.SECOND_EDGE, sim.weapon.kind(), echo.hit(), sim.front(),
-                    (int) (sim.now - hands.combo.hitStart())));
+            Answer answer = hands.struck(sim.hit(BlowKind.SECOND_EDGE, echo.hit(), (int) (sim.now - hands.combo.hitStart()), null));
             if (answer.result() == BlowResult.PARRIED) {
                 sim.tally.parriedBack++;
                 parriedBack();
                 return;
             }
-            if (answer.result() == BlowResult.LANDS && !answer.dodges()) sim.hurtFoe(sim.weapon.damage() * echo.spec().damageFraction());
+            if (answer.result() == BlowResult.LANDS && !answer.dodges()) {
+                sim.foe.hurt(sim.weapon.damage() * echo.spec().damageFraction(), BlowKind.SECOND_EDGE);
+            };
         }
     }
 
@@ -179,12 +178,11 @@ final class Blades {
     }
 
     private boolean reaches(double reach, double arc) {
-        return sim.distance() <= reach + BlowShape.PLAYER_HALF_WIDTH && sim.faces(arc);
+        return sim.distance() <= reach + sim.foe.half() && sim.faces(arc);
     }
 
     private void cut(FormSpec.Contact c, BlowKind kind, int index, boolean streak) {
-        Answer answer = hands.struck(new Hit(kind, sim.weapon.kind(), index, sim.front(), (int) (sim.now - run.startedAt()),
-                Toll.of(c.posture())));
+        Answer answer = hands.struck(sim.hit(kind, index, (int) (sim.now - run.startedAt()), Toll.of(c.posture())));
         if (answer.result() != BlowResult.LANDS) {
             sim.tally.blocked++;
             boolean parried = answer.result() == BlowResult.PARRIED;
@@ -195,8 +193,8 @@ final class Blades {
         }
         if (answer.dodges()) return;
         sim.tally.landed++;
-        sim.hurtFoe(sim.weapon.damage() * c.damage());
-        sim.pushFoe(c.knockback());
+        sim.foe.hurt(sim.weapon.damage() * c.damage(), kind);
+        sim.foe.push(c.knockback());
         if ((streak || kind == BlowKind.ARCANE_CUT) && !connected) hands.streak.connect(sim.now, sim.criticals);
         connected = true;
     }
@@ -215,7 +213,7 @@ final class Blades {
         }
         if (spec.follow() == 0 || sim.shoved.moving()) return false;
         double d = Math.max(1e-6, sim.distance());
-        double step = spec.advance(d - BlowShape.PLAYER_HALF_WIDTH);
+        double step = spec.advance(d - sim.foe.half());
         sim.move((sim.fx - sim.x) / d * step, (sim.fz - sim.z) / d * step, false);
         return true;
     }

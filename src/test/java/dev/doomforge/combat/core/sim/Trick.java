@@ -1,7 +1,6 @@
 package dev.doomforge.combat.core.sim;
 
 import dev.doomforge.foe.core.Blow;
-import dev.doomforge.rival.core.Stance;
 
 /**
  * Players who look for a way around the rules. The first ones never look at what the rival does: whatever they win is
@@ -192,7 +191,7 @@ public final class Trick {
                 p.turnsUpTo(turn);
                 boolean comes = left(p) >= 0;
                 p.walk(p.distance() > 1.3 ? 1 : 0.12, comes ? 1 : 0);
-                if (p.distance() < 3 && p.mind.stance() != Stance.GUARD) p.hands.attack(true);
+                if (p.distance() < 3 && !p.foe.guards()) p.hands.attack(true);
             }
         };
     }

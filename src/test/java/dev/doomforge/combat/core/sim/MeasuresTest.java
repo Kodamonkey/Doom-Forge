@@ -35,9 +35,6 @@ class MeasuresTest {
 
         @Override
         public double away() { return 2; }
-
-        @Override
-        public Answer answer(Mind mind, Strike strike, long now) { return Answer.LANDS; }
     }
 
     private static PlayerSim before(Weapon weapon, Rules rules) { return new PlayerSim(new Post(), weapon, 0, rules, 1); }

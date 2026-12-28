@@ -2,21 +2,19 @@ package dev.doomforge.combat.core.sim;
 
 import dev.doomforge.combat.core.ComboTuning;
 import dev.doomforge.combat.core.CriticalTuning;
+import dev.doomforge.combat.core.Defense;
 import dev.doomforge.combat.core.GuardTuning;
+import dev.doomforge.combat.core.Toll;
 import dev.doomforge.combat.core.WeaponProfile;
 import dev.doomforge.foe.core.Blow;
+import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.foe.core.StrikeCycle;
 import dev.doomforge.foe.core.StrikePhase;
 import dev.doomforge.mobility.core.Dir;
-import dev.doomforge.rival.core.Answer;
-import dev.doomforge.rival.core.Mind;
-import dev.doomforge.rival.core.Plan;
-import dev.doomforge.rival.core.RivalBody;
-import dev.doomforge.rival.core.Senses;
-import dev.doomforge.rival.core.Stance;
+import dev.doomforge.rival.core.Hit;
 import dev.doomforge.stamina.core.StaminaTuning;
-import java.util.SplittableRandom;
+import java.util.random.RandomGenerator;
 
 /**
  * A duel on a flat floor between a simulated player and a {@link Rival}, tick by tick, with the pure rules of the
@@ -27,34 +25,29 @@ public final class PlayerSim {
     public static final int LONGEST = 20 * 60 * 6;
     static final double REACH = 3;
     static final double TALL = 1.8;
-    static final double RIVAL_TALL = 1.95;
     private static final long START = 1000;
     private static final double RUN = 0.28;
     private static final double WALK = 0.216;
     private static final double BACKWARDS = 0.2;
     private static final double GUARDING = 0.3;
-    private static final double BODIES = 0.6;
     /** How much two bodies in the same place come apart on a tick. */
     private static final double APART = 0.2;
     private static final int HEAL_EVERY = 80;
     private static final int IMMUNE = 10;
-    /** Between two attacks of a rival, at least: {@code Strikes}. */
-    private static final int PAUSE = 10;
-    private static final int BROKEN = 60;
+    private static final int DRINK_TICKS = 24;
+    private static final float DRINK = 8;
     /** What a blow of a creature pushes. */
     private static final double PUSH = 0.4;
 
     public final Tally tally = new Tally();
     final Rules rules;
     final Weapon weapon;
-    /** Not {@code java.util.Random}: its first numbers for neighbouring seeds are alike. */
-    final SplittableRandom random;
+    final long seed;
+    final RandomGenerator random;
     final ComboTuning combos;
     final CriticalTuning criticals;
     final GuardTuning guards;
     final StaminaTuning stamina = StaminaTuning.defaults();
-    final Rival rival;
-    final Mind mind;
     final Hands hands;
     final Bolts bolts = new Bolts(this);
     long now = START;
@@ -63,61 +56,69 @@ public final class PlayerSim {
     /** What the direction keys ask for on this tick, in blocks. */
     double moveX;
     double moveZ;
+    /** Where the rival stands, and what it is doing. */
     double fx;
     double fz;
     final StrikeCycle cycle = new StrikeCycle();
     long staggeredUntil = -1;
+    final Foe foe;
     /** What a blow has made of the player's body. */
     final Shove shoved = new Shove();
-    private final Shove foeShoved = new Shove();
-    private final float armor;
-    private float health = 20;
-    private float foe;
+    /** What a push does to it with {@link Rules#DUEL}, that knows of no {@link Shove}. */
+    private double flungX;
+    private double flungZ;
+    private final Gear gear;
+    /** Drinks that are left, and ticks until the one in hand is down. */
+    int flask;
+    private int drinking;
+    private final int longest;
+    private double health = 20;
     private long hurtAt = -100;
     private float lastHurt;
-    private double facingX;
-    private double facingZ = -1;
-    private long freeAt;
-    private int dodging;
-    private double dodgeX;
-    private double dodgeZ;
-    private int side = 1;
     /** Most degrees that the look turns on a tick; {@link #turnsUpTo}. */
     private double turn = Double.POSITIVE_INFINITY;
     private double lookX;
     private double lookZ = 1;
 
+    /** With nothing to drink. */
     public PlayerSim(Rival rival, Weapon weapon, float armor, Rules rules, long seed) {
-        this.rival = rival;
-        this.weapon = weapon;
-        this.armor = armor;
+        this(rival, new Gear(weapon, armor, 0, 0), rules, seed);
+    }
+
+    public PlayerSim(Rival rival, Gear gear, Rules rules, long seed) {
+        this.gear = gear;
         this.rules = rules;
+        weapon = gear.weapon();
+        flask = gear.flask();
         guards = rules.newCore() ? GuardTuning.defaults().withNewCore() : GuardTuning.defaults();
-        random = new SplittableRandom(seed);
+        this.seed = seed;
+        longest = rival.longest();
+        random = rival.dice(seed);
         WeaponProfile profile = WeaponProfile.defaults(weapon.kind());
         combos = profile.apply(ComboTuning.defaults());
         CriticalTuning c = CriticalTuning.defaults();
         criticals = new CriticalTuning(c.streakHits(), c.streakTicks(), profile.apply(c.hit()), c.othersShare(), c.cost(),
                 c.staggerTicks(), c.deepDamage(), c.deepStamina());
-        mind = rival.mind(() -> (float) random.nextDouble(), now);
-        foe = (float) rival.body().health();
         fz = rival.away();
-        hands = rules.newCore() ? new NewHands(this) : new TodayHands(this);
+        foe = rival.enter(this);
+        hands = rules.straw() ? new StrawHands(this, rival.strawCritical()) : rules.newCore() ? new NewHands(this) : new TodayHands(this);
     }
+
+    float luck() { return (float) random.nextDouble(); }
 
     // What came of it.
 
-    public float health() { return health; }
+    public double health() { return health; }
 
-    public float foeHealth() { return foe; }
+    public double foeHealth() { return foe.health(); }
 
     public int ticks() { return (int) (now - START); }
 
-    public boolean won() { return foe <= 0 && health > 0; }
+    public boolean won() { return foe.health() <= 0 && health > 0; }
 
     /** Runs to the end. True if the player won. */
     public boolean run(Style style) {
-        while (ticks() < LONGEST && health > 0 && foe > 0) tick(style);
+        while (ticks() < longest && health > 0 && foe.health() > 0) tick(style);
         return won();
     }
 
@@ -179,6 +180,22 @@ public final class PlayerSim {
         return hands.roll(u[0], u[1]);
     }
 
+    boolean drinks() { return drinking > 0; }
+
+    /** From its flask, if it has the hands for it. Until it is down it does nothing else, and a blow takes it away. */
+    void drink() {
+        if (flask > 0 && drinking == 0 && !hands.striking() && !hands.guardHeld()) drinking = DRINK_TICKS;
+    }
+
+    /** One more tick of it. */
+    void sip() {
+        if (--drinking > 0) return;
+        health = Math.min(20, health + DRINK);
+        flask--;
+    }
+
+    void putDown() { drinking = 0; }
+
     private double[] towards(double ahead, double aside) {
         double length = Math.max(1e-6, Math.hypot(ahead, aside));
         return new double[] {(aheadX() * ahead + aheadZ() * aside) / length, (aheadZ() * ahead - aheadX() * aside) / length};
@@ -201,21 +218,32 @@ public final class PlayerSim {
 
     void tick(Style style) {
         now++;
+        if (rules.straw()) {
+            foe.tick();
+            style.act(this);
+            return;
+        }
         moveX = 0;
         moveZ = 0;
         look();
-        style.act(this);
+        if (drinking > 0) {
+            sip();
+            walk(-0.3, 0);
+        } else {
+            style.act(this);
+        }
         hands.tick();
+        settle();
         bolts.tick();
-        rival();
+        foe.tick();
         hands.strikes();
-        if (now % HEAL_EVERY == 0 && health > 0) health = Math.min(20, health + 1);
+        if (now % HEAL_EVERY == 0 && health > 0) health = Math.min(20, (float) (health + 1));
     }
 
     /** On their own feet, or as far as those reach after a blow. */
     void walkOn(double dx, double dz) {
         if (!shoved.moving()) {
-            move(dx, dz, false);
+            move(dx + flungX, dz + flungZ, false);
             return;
         }
         shoved.steer(dx, dz);
@@ -223,197 +251,107 @@ public final class PlayerSim {
         move(step.x(), step.z(), false);
     }
 
+    /** Thrown away from the rival by more than a blow. */
+    void fling(double strength) {
+        double d = Math.max(1e-6, distance());
+        double ux = (x - fx) / d;
+        double uz = (z - fz) / d;
+        if (rules.bodies()) {
+            shoved.by(strength, ux, uz);
+        } else {
+            flungX = ux * strength * 0.6;
+            flungZ = uz * strength * 0.6;
+        }
+    }
+
+    private void settle() {
+        flungX *= 0.85;
+        flungZ *= 0.85;
+        if (Math.hypot(flungX, flungZ) < 0.05) flungX = flungZ = 0;
+    }
+
     /** @param through a dash is not even slowed by a body in its way */
     void move(double dx, double dz, boolean through) {
-        x += dx;
-        z += dz;
+        foe.carry(dx, dz);
         double d = distance();
-        if (d >= BODIES || through || d < 1e-6) return;
+        double near = foe.touches();
+        if (d >= near || through || d < 1e-6) return;
+        double ux = (fx - x) / d;
+        double uz = (fz - z) / d;
         if (rules.bodies()) { // Minecraft lets one body into another, and pushes both out little by little.
-            double apart = Math.min(APART, BODIES - d) / 2;
-            double ux = (fx - x) / d;
-            double uz = (fz - z) / d;
+            double apart = Math.min(APART, near - d) / 2;
             x -= ux * apart;
             z -= uz * apart;
+            if (!foe.pushable()) return;
             fx += ux * apart;
             fz += uz * apart;
         } else {
-            x = fx - (fx - x) / d * BODIES;
-            z = fz - (fz - z) / d * BODIES;
+            x = fx - ux * near;
+            z = fz - uz * near;
         }
     }
 
-    /** The player is where the rival's guard covers. */
-    boolean front() {
-        double d = Math.max(1e-6, distance());
-        return (facingX * (x - fx) + facingZ * (z - fz)) / d >= 0.5 - 1e-9;
+    /** Something of the player's, as it reaches the rival. */
+    Hit hit(BlowKind kind, int index, int age, Toll toll) {
+        return new Hit(kind, weapon.kind(), index, foe.front(), age, toll);
     }
 
-    void apply(Answer answer) {
-        if (answer.stagger() > 0) {
-            stagger(answer.stagger());
-        } else if (answer.cuts() && cycle.busy()) {
-            end(true);
-        }
+    static float share(float damage, float armor, float toughness) {
+        return 1 - Math.clamp(armor - damage / (2 + toughness / 4), armor * 0.2f, 20) / 25;
     }
 
-    void stagger(int ticks) {
-        if (ticks <= 0) return;
-        if (cycle.busy()) end(true);
-        staggeredUntil = Math.max(staggeredUntil, now + ticks);
-        if (ticks >= BROKEN) tally.breaks++;
-    }
-
-    private void end(boolean cut) {
-        cycle.cut();
-        freeAt = now + PAUSE;
-        mind.ended(cut, now);
-    }
-
-    void hurtFoe(float damage) { foe -= damage * share(damage, (float) rival.body().armor()); }
-
-    /** A strike that hurt it. It keeps its place unless it is helpless: {@code FoeListeners#onKnockback}. */
-    void pushFoe(double strength) {
-        double d = distance();
-        if (!rules.bodies() || !staggered() || d < 1e-6) return;
-        foeShoved.by(strength * rival.pushed(), (fx - x) / d, (fz - z) / d);
-    }
-
-    private static float share(float damage, float armor) {
-        return 1 - Math.clamp(armor - damage / 2, armor * 0.2f, 20) / 25;
-    }
-
-    private Senses senses() {
-        boolean strikes = hands.combo.active();
-        boolean form = hands.blades.active();
-        return new Senses(distance(), true, front(),
-                form ? (int) hands.blades.startedAt() : strikes ? (int) hands.combo.hitStart() : 0,
-                form ? hands.blades.lands() : strikes ? hands.combo.hit().impactTick() : 0,
-                REACH + BlowShape.PLAYER_HALF_WIDTH + combos.reachBonus(),
-                false, bolts.incoming(), false, false, true);
-    }
-
-    private void rival() {
-        if (foeShoved.moving()) {
-            Dir step = foeShoved.tick();
-            fx += step.x();
-            fz += step.z();
-        }
-        if (staggered() || cycle.busy()) {
-            if (!staggered()) advance();
-            mind.endure(now, senses(), staggered());
-            return;
-        }
-        face(30);
-        Plan plan = mind.think(now, senses());
-        double d = Math.max(1e-6, distance());
-        if (plan.dodge() != Plan.Dodge.NONE) {
-            double ux = (fx - x) / d;
-            double uz = (fz - z) / d;
-            boolean back = plan.dodge() == Plan.Dodge.BACK;
-            dodging = back ? 9 : 5;
-            double speed = back ? 0.55 : 0.5;
-            side = -side;
-            dodgeX = (back ? ux : ux * 0.4 + uz * side * 0.9) * speed;
-            dodgeZ = (back ? uz : uz * 0.4 - ux * side * 0.9) * speed;
-        }
-        if (dodging > 0) {
-            dodging--;
-            fx += dodgeX;
-            fz += dodgeZ;
-            return;
-        }
-        if (plan.attack() != null && now >= freeAt) {
-            cycle.begin(plan.attack());
-            mind.began(plan.attack(), now);
-            return;
-        }
-        double ux = (x - fx) / d;
-        double uz = (z - fz) / d;
-        double pace = rival.body().speed() / 20;
-        double ahead = switch (plan.feet()) {
-            case STAND -> 0;
-            case CLOSE_IN -> d > 1.2 ? rival.body().rush() / 20 : 0;
-            case CHASE -> RivalBody.CHASE / 20;
-            case BACK_OFF -> -pace;
-            case CIRCLE -> d < plan.near() ? -pace : d > plan.far() ? pace : 0;
-        };
-        double around = plan.feet() == Plan.Feet.CIRCLE && ahead == 0 ? pace * 0.6 : 0;
-        if (mind.stance() == Stance.GUARD) {
-            ahead *= 0.6;
-            around *= 0.6;
-        }
-        fx += ux * ahead + uz * around;
-        fz += uz * ahead - ux * around;
-    }
-
-    private void face(double most) {
-        double wanted = Math.atan2(z - fz, x - fx);
-        double current = Math.atan2(facingZ, facingX);
-        double turn = Math.IEEEremainder(wanted - current, 2 * Math.PI);
-        current += Math.clamp(turn, -Math.toRadians(most), Math.toRadians(most));
-        facingX = Math.cos(current);
-        facingZ = Math.sin(current);
-    }
-
-    private void advance() {
-        StrikeCycle.Event event = cycle.tick();
-        if (event == StrikeCycle.Event.OVER) {
-            end(false);
-            return;
-        }
-        if (!cycle.locked()) face(30);
-        Blow blow = cycle.blow();
-        if (cycle.stepping()) {
-            double step = Math.min(blow.advance() / Blow.STEP_TICKS, Math.max(0, distance() - (rules.bodies() ? Math.max(BODIES, rival.stepsUpTo()) : BODIES)));
-            fx += facingX * step;
-            fz += facingZ * step;
-        }
-        if (event == StrikeCycle.Event.LANDS) land(blow);
-    }
-
-    /** Somewhere, seen from the rival. */
-    BlowShape.Spot spot(double atX, double atZ, double height) {
+    /** Somewhere, seen from whoever strikes looking that way. */
+    BlowShape.Spot spot(double atX, double atZ, double up, double height) {
         double dx = atX - fx;
         double dz = atZ - fz;
-        return new BlowShape.Spot(dx * facingX + dz * facingZ, dx * facingZ - dz * facingX, 0, height,
+        return new BlowShape.Spot(dx * foe.facingX + dz * foe.facingZ, dx * foe.facingZ - dz * foe.facingX, up, height,
                 BlowShape.PLAYER_HALF_WIDTH);
     }
 
-    private void land(Blow blow) {
-        double height = hands.height();
-        boolean caught = blow.shape().catches(spot(x, z, height), RIVAL_TALL);
-        if (hands.blades.untouchable()) return;
-        if (caught) {
-            switch (hands.defence(blow, faces(guards.coneDegrees()))) {
-                case PARRY -> hands.parried();
-                case GUARD -> hands.blocked(blow.damage());
-                case DASH -> {
-                    hands.blades.defended();
-                    hands.dodged(blow, now - hands.dashedAt());
-                }
-                default -> wound(blow);
-            }
-            return;
-        }
-        if (height < TALL && blow.shape().catches(spot(x, z, TALL), RIVAL_TALL)) {
-            tally.answer(Tally.Answered.ROLL);
-        }
+    /** One of the rival's blows is made, and reaches the player or not. True if it hurt. */
+    boolean land(Blow blow) { return land(blow, foe.reaches(blow, hands.up(), hands.height())); }
+
+    boolean land(Blow blow, boolean caught) {
+        if (hands.blades.untouchable()) return false;
+        if (caught) return harm(blow, true);
+        if (hands.height() < TALL && foe.reaches(blow, hands.up(), TALL)) tally.answer(Tally.Answered.ROLL);
         hands.dodged(blow, now - hands.dashedAt());
+        return false;
     }
 
-    private void wound(Blow blow) {
+    /** A bolt, a wave or a fire touches the player. True if it hurt. */
+    boolean harm(Blow blow) { return !hands.blades.untouchable() && harm(blow, false); }
+
+    private boolean harm(Blow blow, boolean byHand) {
+        Defense how = hands.defence(blow, faces(guards.coneDegrees()));
+        switch (how) {
+            case PARRY -> hands.parried(blow);
+            case GUARD -> hands.blocked(blow.damage());
+            case DASH -> {
+                hands.blades.defended();
+                if (byHand) hands.dodged(blow, now - hands.dashedAt());
+            }
+            default -> {
+                return wound(blow);
+            }
+        }
+        return false;
+    }
+
+    private boolean wound(Blow blow) {
         boolean shaken = now - hurtAt < IMMUNE;
-        if (shaken && blow.damage() <= lastHurt) return;
+        if (blow.damage() <= 0 || shaken && (rules.straw() || blow.damage() <= lastHurt)) return false;
         float taken = shaken ? blow.damage() - lastHurt : blow.damage();
         lastHurt = blow.damage();
         if (!shaken) hurtAt = now;
-        float lost = taken * share(taken, armor);
-        health -= lost;
-        tally.lost += lost;
-        hands.streak.lose();
+        double before = health;
+        health = rules.straw() ? health - taken * gear.lets(taken) : (float) (health - taken * share(taken, gear.armor(), gear.toughness()));
+        drinking = 0;
+        tally.lost += before - health;
+        hands.hurt();
         tally.hurtBy.merge(blow.id(), 1, Integer::sum);
         double d = distance();
         if (rules.bodies() && !shaken && d > 1e-6) shoved.by(PUSH, (x - fx) / d, (z - fz) / d);
+        return true;
     }
 }

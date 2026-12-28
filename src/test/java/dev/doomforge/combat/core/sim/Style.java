@@ -3,12 +3,14 @@ package dev.doomforge.combat.core.sim;
 import dev.doomforge.combat.core.twinblades.Form;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowPower;
-import dev.doomforge.rival.core.Stance;
 
 /** What a player does with their hands. Asked once a tick; one for each duel. */
 @FunctionalInterface
 public interface Style {
     void act(PlayerSim p);
+
+    /** The same one, who has met this kind before: does not turn round while something is on its way. */
+    default Style steady() { return this; }
 
     /** Runs at it with the attack button held down, pressing without a rest. */
     static Style masher() {
@@ -24,8 +26,11 @@ public interface Style {
      */
     static Style novice() { return new Watcher(new Nerves(9, 12, 2, 0, 0, 0, 9), false, true, Answers.HOLD); }
 
-    /** The one of {@code Styles.Reader}: watches and answers, and one time out of six does nothing. */
+    /** The one that the rivals were tuned with: watches and answers, and one time out of six does nothing. */
     static Style reader() { return new Watcher(Nerves.READER, false, false, Answers.PARRY); }
+
+    /** The same, that does nothing one time out of so many. */
+    static Style reader(int fails) { return new Watcher(Nerves.READER.failing(fails), false, false, Answers.PARRY); }
 
     /** Fails once in twenty, looks for the last moment, strikes on the beat and does not wait for an opening. */
     static Style master() { return new Watcher(Nerves.MASTER, true, true, Answers.PARRY); }
@@ -109,6 +114,8 @@ public interface Style {
      * @param opening    ticks to see that the rival is open
      */
     record Nerves(int from, int to, int fails, double parryEarly, double dashEarly, double shakes, int opening) {
+        Nerves failing(int one) { return new Nerves(from, to, one, parryEarly, dashEarly, shakes, opening); }
+
         static final Nerves READER = new Nerves(5, 7, 6, 1.5, 2, 1.3, 3);
         static final Nerves MASTER = new Nerves(5, 7, 20, 1, 1.5, 0.6, 1);
         static final Nerves DANCER = new Nerves(5, 7, 6, 1.5, 1.5, 1, 2);
@@ -120,6 +127,12 @@ public interface Style {
         private static final int GUARD_TICKS = 9;
         /** Striking would give up what is left of the dash. */
         private static final int CALM = 7;
+        /** With less than this it looks for the time to drink. */
+        private static final float THIRSTY = 10;
+        private static final double DRINKS_FROM = 6.5;
+        private static final int DRINKING = 26;
+        /** What flies arrives later than the blow that throws it. */
+        private static final double ONCE_THROWN = 3;
 
         private final Nerves nerves;
         private final boolean onBeat;
@@ -143,6 +156,11 @@ public interface Style {
         private final Forms forms;
         /** The guard is up only to ask for a form. */
         private boolean asks;
+        /** {@link Style#steady}. */
+        private boolean steady;
+        /** To which side it goes, from one while to the next. */
+        private int weave = 1;
+        private long weaveAt;
 
         Watcher(Nerves nerves, boolean onBeat, boolean presses, Answers answers) {
             this(nerves, onBeat, presses, answers, Forms.NEVER);
@@ -157,7 +175,20 @@ public interface Style {
         }
 
         @Override
+        public Style steady() {
+            steady = true;
+            return this;
+        }
+
+        @Override
         public void act(PlayerSim p) {
+            double out = p.foe.burstsWithin();
+            if (out > 0) { // Out of its reach, and back in while it still rests.
+                pressAt = NOT_YET;
+                p.hands.lowerGuard();
+                p.walk(p.distance() < out ? -1 : 0, 0);
+                return;
+            }
             watch(p);
             if (forms != Forms.NEVER && inForm(p)) return;
             if (p.now >= pressAt) {
@@ -175,22 +206,55 @@ public interface Style {
                 if (over || p.staggered()) p.hands.lowerGuard();
                 return;
             }
-            boolean open = p.staggered() && p.staggeredUntil - p.now > 3 || p.resting();
+            boolean coming = pressAt != NOT_YET;
+            boolean open = p.foe.open();
             if (!open) {
                 openAt = 0;
             } else if (openAt == 0) {
                 openAt = p.now + nerves.opening();
             }
-            if (open && p.now >= openAt && p.distance() < 3 && p.now >= calmUntil) {
+            if (p.flask > 0 && p.health() < THIRSTY && !coming && p.now >= calmUntil && drinks(p, open)) return;
+            boolean opening = open && p.now >= openAt || p.foe.exposed() && !coming;
+            if (opening && p.distance() < 3 && p.now >= calmUntil) {
                 p.walk(p.distance() > 2 ? 1 : 0, 0);
                 strike(p);
+            } else if (p.foe.casts()) {
+                chase(p, coming);
             } else if (open) {
                 p.walk(1, 0);
-            } else if (presses && (pressAt == NOT_YET || p.now < knowsAt) && p.now >= calmUntil) {
+            } else if (presses && (!coming || p.now < knowsAt) && p.now >= calmUntil) {
                 p.walk(p.distance() > 1.6 ? 1 : 0, 0);
                 if (p.distance() < 3) strike(p);
             } else {
                 p.walk(p.distance() > 3.6 ? 1 : p.distance() < 3 ? -1 : 0, 0.5);
+            }
+        }
+
+        /** From far away, or with it on its knees; if it only rests, that is the time to get away. True if it takes the tick. */
+        private boolean drinks(PlayerSim p, boolean open) {
+            boolean away = p.distance() > DRINKS_FROM && !p.cycle.busy() && !p.foe.arrivesWithin(20);
+            if (away || p.staggered() && p.staggeredUntil - p.now > DRINKING) {
+                p.drink();
+                return true;
+            }
+            return open && p.dash(-1, 0.2 * weave);
+        }
+
+        /** Straight at it while its hands are down, sideways while it casts; the dash makes up for its running away. */
+        private void chase(PlayerSim p, boolean coming) {
+            boolean casts = p.cycle.busy() || p.foe.flying() > 0;
+            boolean covered = p.foe.guards();
+            if (p.now >= weaveAt && !(steady && casts)) {
+                weave = -weave;
+                weaveAt = p.now + 14 + p.random.nextInt(10);
+            }
+            if (covered && p.distance() < 4) {
+                p.walk(-0.3, weave);
+            } else if (!casts && !coming && p.distance() > 3.5 && p.distance() < 9 && !covered) {
+                p.dash(1, 0.1 * weave);
+                p.walk(1, 0);
+            } else {
+                p.walk(casts && p.distance() > 4 ? 0.4 : 1, casts ? weave : 0);
             }
         }
 
@@ -229,29 +293,35 @@ public interface Style {
                 p.walk(0, 1);
             } else if (answers == Answers.DANCE && high && p.roll(0.6, 1)) {
                 calmUntil = p.now + 3;
-            } else if (p.dash(0.2, 1)) {
+            } else if (p.dash(0.2, weave)) {
                 calmUntil = p.now + CALM;
+            } else if (steady && (p.cycle.busy() || p.foe.flying() > 0)) {
+                pressAt = p.now + 1; // It has just dashed: as soon as it can.
+                p.walk(0.3, weave);
             }
         }
 
         /** A new warning: decides when to answer it, and how. */
         private void watch(PlayerSim p) {
             Blow blow = p.blow();
+            if (blow != null && !p.foe.harms(blow)) return;
             if (blow == null || !p.warned()) {
                 if (blow == null) seen = null;
                 return;
             }
             if (blow == seen && p.cycle.index() == seenIndex) return;
+            if (steady && blow.power() == BlowPower.MAGIC && p.distance() > 5) return; // Not yet: it may still get closer.
             seen = blow;
             seenIndex = p.cycle.index();
             if (p.random.nextInt(nerves.fails()) == 0) return;
             long lands = p.now + blow.windup() - p.cycle.elapsed() - 1; // The rival moves after the player.
             long reacts = p.now + nerves.from() + p.random.nextInt(nerves.to() - nerves.from() + 1);
+            if (p.distance() > p.foe.safeFrom(blow)) return;
             knowsAt = reacts;
             steel = blow.parryable();
             high = blow.shape().from() > 0;
             double early = (steel && answers != Answers.DASH && answers != Answers.DANCE ? nerves.parryEarly()
-                    : nerves.dashEarly()) + p.random.nextGaussian() * nerves.shakes();
+                    : p.foe.throwsWith(blow) ? nerves.dashEarly() - ONCE_THROWN : nerves.dashEarly()) + p.random.nextGaussian() * nerves.shakes();
             boolean atOnce = nerves.shakes() == 0 || !steel && answers == Answers.WAIT;
             pressAt = atOnce ? reacts : Math.max(reacts, Math.round(lands - early));
         }
@@ -297,8 +367,13 @@ public interface Style {
                 if (p.now >= lowerAt || p.staggered()) p.hands.lowerGuard();
                 return;
             }
+            double out = p.foe.burstsWithin();
+            if (out > 0) {
+                p.walk(p.distance() < out ? -1 : 0, 0);
+                return;
+            }
             Blow blow = p.blow();
-            boolean comes = blow != null && p.warned();
+            boolean comes = blow != null && p.foe.harms(blow) && p.warned();
             int left = comes ? blow.windup() - p.cycle.elapsed() : 0;
             if (comes && blow.parryable()) {
                 if (left <= 3) {
@@ -307,16 +382,19 @@ public interface Style {
                 }
                 return;
             }
-            if (comes && blow.power() == BlowPower.UNSTOPPABLE && left <= 4) {
+            boolean thrown = comes && p.foe.throwsWith(blow);
+            boolean flying = p.foe.arrivesWithin(3) || thrown && left <= 1 && p.distance() < 5;
+            if (flying || comes && blow.power() == BlowPower.UNSTOPPABLE && left <= 4
+                    || comes && blow.power() == BlowPower.MAGIC && !thrown && left <= 3) {
                 if (p.dash(0.6, way)) way = -way;
                 return;
             }
-            if (comes) {
+            if (comes || p.foe.arrivesWithin(12)) {
                 p.walk(1, way); // Its hands stay free, and the dash ready.
                 return;
             }
             p.walk(p.distance() > 1.5 ? 1 : 0, 0);
-            if (p.distance() < 2.3 && p.mind.stance() != Stance.GUARD) p.hands.attack(true);
+            if (p.distance() < 2.3 && !p.foe.guards()) p.hands.attack(true);
         }
     }
 }

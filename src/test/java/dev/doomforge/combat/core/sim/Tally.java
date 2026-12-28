@@ -28,6 +28,8 @@ public final class Tally {
     public int parriedBack;
     /** Times that the rival lost its posture. */
     public int breaks;
+    /** What only this rival does: an oath of Oren's, a step of Ysra's from pillar to pillar. */
+    public int special;
     /** Times that the guard could not be paid. */
     public int shattered;
     /** Strikes, guards, dashes and rolls asked for. A click while another one waits is answered by that one. */

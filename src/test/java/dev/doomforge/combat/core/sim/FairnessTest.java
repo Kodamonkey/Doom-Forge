@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
-import dev.doomforge.rival.core.Answer;
 import dev.doomforge.rival.core.Chance;
 import dev.doomforge.rival.core.KnightBlows;
 import dev.doomforge.rival.core.KnightMind;
@@ -62,9 +61,6 @@ class FairnessTest {
 
         @Override
         public RivalBody body() { return KNIGHT.body(); }
-
-        @Override
-        public Answer answer(Mind mind, Strike strike, long now) { return KnightRival.newCore().answer(mind, strike, now); }
     }
 
     private static List<Blow> blows() {

@@ -71,7 +71,7 @@ class DuelGoalsTest {
     }
 
     /**
-     * Both references. {@code Duel} brakes whoever strikes and the game does not: without the brake a masher stays in
+     * Both references. {@link Rules#DUEL} brakes whoever strikes and the game does not: without the brake a masher stays in
      * the way of the whole chain and falls sooner, but one with daggers wins a duel in four. The reader does not notice.
      */
     @Test

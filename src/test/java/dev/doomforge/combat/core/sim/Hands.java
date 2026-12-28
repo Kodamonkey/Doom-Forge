@@ -19,6 +19,9 @@ import java.util.Set;
 abstract class Hands {
     static final Set<ComboFlag> NONE = EnumSet.noneOf(ComboFlag.class);
 
+    /** Height of the feet on each tick since the jump. */
+    private static final double[] JUMP = {0, 0.42, 0.75, 1.0, 1.17, 1.25, 1.24, 1.16, 1.0, 0.75, 0.42, 0};
+
     final PlayerSim sim;
     final MobilityTuning mobility = MobilityTuning.defaults();
     final ComboState combo = new ComboState();
@@ -27,6 +30,8 @@ abstract class Hands {
     final Blades blades;
     StaminaState breath;
     int seq;
+    private long downUntil = -100;
+    private long jumped = -100;
     /** Where the player stood when the last dash began. */
     double dashFromX;
     double dashFromZ;
@@ -48,6 +53,9 @@ abstract class Hands {
     abstract boolean roll(double ux, double uz);
 
     abstract void raiseGuard();
+
+    /** Its guard has just given way. */
+    final boolean down() { return sim.now < downUntil; }
 
     boolean guardHeld() { return guard.held(); }
 
@@ -74,6 +82,18 @@ abstract class Hands {
     /** How tall the player is for a blow. */
     double height() { return PlayerSim.TALL; }
 
+    /** How high the feet are after a jump. */
+    final double up() {
+        long since = sim.now - jumped;
+        return since < JUMP.length ? JUMP[(int) since] : 0;
+    }
+
+    /** Nothing happens in the air. */
+    final void jump() { if (up() == 0) jumped = sim.now; }
+
+    /** A blow has got through. */
+    void hurt() { streak.lose(); }
+
     /** What stops this blow, which has just reached the player. {@code faced} if they look at whoever makes it. */
     final Defense defence(Blow blow, boolean faced) {
         guard.update(sim.now, heldBack(), striking(), sim.guards);
@@ -86,18 +106,19 @@ abstract class Hands {
     /** A blow of steel that lands now would be parried. */
     abstract boolean parries();
 
-    /** It was. */
-    abstract void parried();
+    /** This one was. */
+    abstract void parried(Blow blow);
 
     /** The guard has stopped a blow, and that costs. */
     final void blocked(float damage) {
         sim.tally.answer(Tally.Answered.GUARD);
-        if (breath.spend(GuardMath.cost(damage, 0, sim.guards), sim.stamina)) return;
+        if (breath.spend(GuardMath.cost(damage, 0, sim.guards) * sim.foe.guardTimes(), sim.stamina)) return;
         guard.shatterFor(sim.now, sim.guards.breakTicks());
+        downUntil = sim.now + sim.guards.breakTicks();
         sim.tally.shattered++;
     }
 
-    final boolean striking() { return combo.active() || blades.active(); }
+    boolean striking() { return combo.active() || blades.active(); }
 
     /**
      * A form of the twin blades branch has just begun.
@@ -108,10 +129,14 @@ abstract class Hands {
 
     /** The rival answers a cut of the twin blades branch. */
     Answer struck(Hit hit) {
-        Answer answer = sim.mind.answer(hit, sim.now);
-        sim.apply(answer);
-        return answer;
+        return sim.foe.answer(hit);
     }
+
+    /** A number that changes with each blow by hand; 0 while there is none. */
+    int swing() { return blades.active() ? (int) blades.startedAt() : combo.active() ? (int) combo.hitStart() : 0; }
+
+    /** Ticks from its start until it arrives. */
+    final int lands() { return blades.active() ? blades.lands() : combo.active() ? combo.hit().impactTick() : 0; }
 
     /** What keeps the guard down on this tick. */
     Set<ComboFlag> heldBack() { return NONE; }
@@ -121,6 +146,6 @@ abstract class Hands {
 
     /** It would have caught whoever stayed where the last dash began. */
     final boolean wouldHaveHit(Blow blow) {
-        return blow.shape().catches(sim.spot(dashFromX, dashFromZ, PlayerSim.TALL), PlayerSim.RIVAL_TALL);
+        return blow.shape().catches(sim.spot(dashFromX, dashFromZ, 0, PlayerSim.TALL), sim.foe.tall());
     }
 }
