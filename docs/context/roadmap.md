@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Última actualización: 2026-12-27.
+Última actualización: 2026-12-28.
 
 ## Estado general
 
@@ -48,7 +48,7 @@ Peleas estilo souls: mobs difíciles, rápidos e inteligentes que se superan por
 
 Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
 
-**Lo que sigue en la saga:** que el dueño juegue la Arena A y conteste las once preguntas (`docs/context/pruebas-arena-a.md`). Se sigue si 1, 2, 3 y 10 son sí. **Nada de la historia se construye antes de ese juicio.**
+**Lo que sigue en la saga:** construirla entera, en el orden de `docs/superpowers/plans/2026-12-25-saga-hoja-de-ruta.md`. Nada la bloquea: el dueño decidió el 2026-12-28 jugarla al final, con todo listo (D-075). La Arena A y lo que venga después siguen sin su juicio.
 
 **Lo que sigue en la primera versión:** que el dueño juegue `docs/context/pruebas-primera-version.md` y diga qué cambiar. Todas las ramas están juntas en `main` y subidas a GitHub desde el 2026-12-25; las ramas viejas se borraron.
 

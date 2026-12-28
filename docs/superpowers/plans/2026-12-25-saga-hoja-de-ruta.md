@@ -2,6 +2,8 @@
 
 Mandan `nucleo.md`, después `historia-y-entregas.md` y después las seis partes. Aquí solo se decide **el orden de construcción, quién espera a quién y cómo se comprueba**.
 
+> **Cambio del 2026-12-28 (D-075):** el dueño la jugará al final, con todo construido. Los **ALTO** y los «tú juzgas» de este plan ya no detienen la obra: lo que se iba a preguntar en cada uno pasa a la lista de pruebas de su entrega. La partida completa en cada cambio sigue igual. `saga` no pasa a `main` sin su sí.
+
 ## En corto
 
 - **Con las manos:** cada entrega te deja algo nuevo que hacer, y se juega entera aunque la siguiente nunca llegue.

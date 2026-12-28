@@ -953,3 +953,14 @@ El dueño eligió el 2026-12-27: "Curarse solo si huyo. Si es él quien retroced
 - **Si te mata a más de 24 bloques de su puesto, su puesto pasa a ser ese sitio.** Si no, quedaría lejos de tu lápida (D-059). Lo decidió el asistente.
 
 **Sin cambiar:** si no puede alcanzarte, sigue escondiéndose y curándose (diseño de peleas, 10.1). Con varios jugadores, si huye aquel a quien persigue, se va aunque otro siga pegándole.
+
+## D-075 · La saga se construye entera antes de que el dueño la juegue
+
+El dueño, el 2026-12-28: "sigue entonces hasta terminarlo, pq lo probare al final ya en el mundo y con el mod listo y todo listo, y ahi ya corregire si es necesario, pero deja listo el mod!".
+
+- **Cambia D-069 y la hoja de ruta de la saga:** los altos ("juegas tú") ya no detienen la obra. Tampoco la Arena A, que sigue sin juicio de nadie.
+- **Lo que juzgaba el dueño en cada alto queda anotado,** sin darlo por aprobado, en la lista de pruebas de esa entrega. Lo que se puede medir lo mide el robot.
+- **En la tabla "Lo que decides tú" de la hoja de ruta vale la columna "Elijo"** mientras el dueño no diga otra cosa. Son elecciones del asistente, no respuestas suyas.
+- **No cambia:** la partida completa en cada cambio (D-049), `main` sin tocar y nada subido a GitHub hasta que lo pida.
+
+**Riesgo que se acepta:** si el combate de la Arena no gusta, habrá que retocar también lo construido encima.
