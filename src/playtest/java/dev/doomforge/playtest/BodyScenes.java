@@ -54,7 +54,7 @@ final class BodyScenes {
     }
 
     List<Scene> all() {
-        return List.of(joints("joints", false), joints("joints-armor", true), idle(), walk(), sprint(), crouch(),
+        return Scene.tagged("cuerpo", "c0", List.of(joints("joints", false), joints("joints-armor", true), idle(), walk(), sprint(), crouch(),
                 walkBack(), strafe(), jump(), bow(), shieldAndCrossbow(), horse(), boat(),
                 dash("dash-forward", 90, null, MobilityClips.DASH_FORWARD),
                 dash("dash-back", 90, keys.keyDown, MobilityClips.DASH_BACK),
@@ -64,7 +64,7 @@ final class BodyScenes {
                 landing("land-damage", 7, true), landingInAHit(), landingWithWings(),
                 combo("body-combo-front", 150), combo("body-combo-side", 90), combo("body-combo-back", 20),
                 comboEyes(), comboWalking(), comboLeft(), landingCrouched(), hitInTheAir(), gestureOnAHorse(),
-                dashInAGesture(), dashRefused(), parrot(), others());
+                dashInAGesture(), dashRefused(), parrot(), others()));
     }
 
     private AnimatedPlayerModel model() {

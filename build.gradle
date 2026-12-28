@@ -89,6 +89,8 @@ neoForge {
             gameDirectory = file('build/playtest' + (share ? '-' + share.split('/')[0] : ''))
             systemProperty 'doomforge.playtest.share', share
             systemProperty 'doomforge.playtest.scenes', providers.gradleProperty('scenes').getOrElse('')
+            // -Ptags=altura,c1 plays only the scenes about that (core/SceneTags).
+            systemProperty 'doomforge.playtest.tags', providers.gradleProperty('tags').getOrElse('')
             // -Pterrain=7 plays the scenes for real landscapes (Scene.inTerrain) in a normal world with that seed.
             systemProperty 'doomforge.playtest.terrain', providers.gradleProperty('terrain').getOrElse('')
             def world = providers.gradleProperty('world').getOrElse('')
@@ -186,6 +188,8 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.junit.jupiter:junit-jupiter-params'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // The rules of the playtest that need no game.
+    testImplementation sourceSets.playtest.output
     // The version Minecraft 1.21.1 ships. Only to read the shipped clip files in a test.
     testImplementation 'com.google.code.gson:gson:2.10.1'
 

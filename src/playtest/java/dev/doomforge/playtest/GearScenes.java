@@ -81,16 +81,18 @@ final class GearScenes {
     }
 
     List<Scene> all() {
-        return List.of(data(), tab(), wall(), held("gear-held-1st", false), held("gear-held-3rd", true), armor(),
+        return Scene.tagged("poder", "c0", List.of(data(), tab(), wall(), held("gear-held-1st", false).tags("cuerpo"),
+                held("gear-held-3rd", true).tags("cuerpo"), armor(),
                 blocks(), mining(), essence(), respawn(),
-                combo("gear-greatsword", GearItems.VESPERITE_GREATSWORD, 12, 7.7625F),
-                combo("gear-daggers", GearItems.VESPERITE_DAGGERS, 5, 3.0375F),
-                combo("gear-sword", GearItems.VESPERITE_SWORD, 8, 4.875F),
-                swing("gear-greatsword-1st", GearItems.VESPERITE_GREATSWORD, false, 0, 2, 4, 5, 6, 8, 10, 14, 17, 20, 26, 30, 32, 36, 40),
-                swing("gear-greatsword-3rd", GearItems.VESPERITE_GREATSWORD, true, 0, 2, 4, 5, 6, 8, 10, 14, 17, 20, 26, 30, 32, 36, 40),
-                swing("gear-daggers-1st", GearItems.VESPERITE_DAGGERS, false, 0, 1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 16, 20),
-                swing("gear-daggers-3rd", GearItems.VESPERITE_DAGGERS, true, 0, 1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 16, 20),
-                leftHanded(), daggersAndSpell(), reach(), changeWeapon(), changeWhileClicking());
+                combo("gear-greatsword", GearItems.VESPERITE_GREATSWORD, 12, 7.7625F).tags("core"),
+                combo("gear-daggers", GearItems.VESPERITE_DAGGERS, 5, 3.0375F).tags("core"),
+                combo("gear-sword", GearItems.VESPERITE_SWORD, 8, 4.875F).tags("core"),
+                swing("gear-greatsword-1st", GearItems.VESPERITE_GREATSWORD, false, 0, 2, 4, 5, 6, 8, 10, 14, 17, 20, 26, 30, 32, 36, 40).tags("cuerpo"),
+                swing("gear-greatsword-3rd", GearItems.VESPERITE_GREATSWORD, true, 0, 2, 4, 5, 6, 8, 10, 14, 17, 20, 26, 30, 32, 36, 40).tags("cuerpo"),
+                swing("gear-daggers-1st", GearItems.VESPERITE_DAGGERS, false, 0, 1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 16, 20).tags("cuerpo"),
+                swing("gear-daggers-3rd", GearItems.VESPERITE_DAGGERS, true, 0, 1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 16, 20).tags("cuerpo"),
+                leftHanded().tags("cuerpo"), daggersAndSpell().tags("cuerpo"), reach().tags("core"),
+                changeWeapon().tags("core"), changeWhileClicking().tags("core")));
     }
 
     private static List<ItemStack> items() {

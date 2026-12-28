@@ -71,8 +71,8 @@ final class GraveScenes {
     }
 
     List<Scene> all() {
-        return List.of(gear(), craftingTable(), twice(), full(), lava(), voids(), air(), look(), beam(), nether(), keep(), rule(), missingMod(),
-                modes(), corners(), cave());
+        return Scene.tagged("mundo", "c0", List.of(gear(), craftingTable(), twice(), full(), lava(), voids(), air(), look(), beam(), nether(), keep(), rule(), missingMod(),
+                modes(), corners(), cave()));
     }
 
     // The tombstone.

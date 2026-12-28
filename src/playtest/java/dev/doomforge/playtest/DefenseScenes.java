@@ -34,7 +34,7 @@ final class DefenseScenes {
     }
 
     List<Scene> all() {
-        return List.of(order(), aegisBlow(false), aegisBlow(true), aegisView());
+        return Scene.tagged("core", "c0", List.of(order(), aegisBlow(false), aegisBlow(true), aegisView()));
     }
 
     private Scene order() {

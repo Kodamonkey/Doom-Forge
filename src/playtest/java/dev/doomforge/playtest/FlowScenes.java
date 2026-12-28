@@ -47,7 +47,7 @@ final class FlowScenes {
     }
 
     List<Scene> all() {
-        return List.of(aegisInABolt("flow-bolt-aegis", false), aegisInABolt("flow-bolt-aegis-body", true),
+        return Scene.tagged("core", "c0", List.of(aegisInABolt("flow-bolt-aegis", false), aegisInABolt("flow-bolt-aegis-body", true),
                 dashAndAegisInABolt(), repulsionInABolt(), spellCutsHit("flow-hit-spell", false, false), spellCutsHit("flow-hit-spell-body", true, false),
                 spellCutsHit("flow-landed-hit-spell", false, true), hitCutsSpell(),
                 chargeCutsHit("flow-hit-bolt", SorceryKeys.BOLT, CHARGING_BOLT),
@@ -57,7 +57,7 @@ final class FlowScenes {
                 releaseInADash("flow-bolt-dash-release", Items.AIR), releaseInADash("flow-bolt-dash-release-sword", Items.IRON_SWORD),
                 releaseInAJump(), boltAfterAegis(), dashInAGestureInABolt("flow-bolt-aegis-dash", Items.IRON_SWORD, SorceryKeys.AEGIS),
                 dashInAGestureInABolt("flow-bolt-repulsion-dash", Items.AIR, SorceryKeys.REPULSION), hitAfterCut(), dashAfterCut(),
-                tapCutsHit(), stopAndDashAtOnce(), otherLeftBehind());
+                tapCutsHit(), stopAndDashAtOnce(), otherLeftBehind()));
     }
 
     private String playing() {

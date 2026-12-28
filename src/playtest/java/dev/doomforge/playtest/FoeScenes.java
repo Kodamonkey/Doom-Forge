@@ -106,7 +106,7 @@ final class FoeScenes {
     }
 
     List<Scene> all() {
-        return List.of(
+        return Scene.tagged("enemigos", "c0", List.of(
                 gallery("foe-warnings-dead", new Foe(EntityType.ZOMBIE, null),
                         new Foe(EntityType.ZOMBIE, null, 2.1, 4.5f, true), new Foe(EntityType.HUSK, Items.IRON_SHOVEL),
                         new Foe(EntityType.ZOMBIE_VILLAGER, null), new Foe(EntityType.DROWNED, null),
@@ -125,7 +125,7 @@ final class FoeScenes {
                         new Foe(EntityType.BLAZE, null, 1.8, 5, false), new Foe(EntityType.BLAZE, null, 1.8, 5, false),
                         new Foe(EntityType.BLAZE, null, 1.8, 5, false), new Foe(EntityType.BLAZE, null, 1.8, 5, false)),
                 sequence(), spam(), dash(), stepBack(), stagger(), creeper(), group(), lowFloor(), pillar(), others(), leap(), bow(),
-                cues(), chain(), ownGroup(), defences(), arc(), off(), wave());
+                cues(), chain(), ownGroup(), defences(), arc(), off(), wave()));
     }
 
     // What every scene needs.

@@ -68,8 +68,10 @@ final class GuideScenes {
     }
 
     List<Scene> all() {
-        return List.of(start(), middle(), light(), keys(), sizes("en_us"), sizes("es_es"), pages(), wide(), mouse(), keyboard(), newCombat(),
-                combatOff(), guardOff(), dash(), critical(), keeps(), comeBack(), murkOff(), hint(), oldPlayer(), land(), noRuins(), ending());
+        return Scene.tagged("historia", "c0", List.of(start(), middle(), light(), keys(), sizes("en_us"), sizes("es_es"), pages(),
+                wide(), mouse(), keyboard(), newCombat().tags("c1"),
+                combatOff(), guardOff().tags("c1"), dash(), critical(), keeps(), comeBack(), murkOff(), hint(), oldPlayer(),
+                land(), noRuins(), ending()));
     }
 
     // ---- What the scenes share

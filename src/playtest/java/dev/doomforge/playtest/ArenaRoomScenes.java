@@ -66,7 +66,7 @@ final class ArenaRoomScenes {
     }
 
     List<Scene> all() {
-        return List.of(panel(), levers(), post(), postNow(), master(), falls());
+        return Scene.tagged("core", "c1", List.of(panel(), levers(), post(), postNow(), master(), falls()));
     }
 
     // Helpers.

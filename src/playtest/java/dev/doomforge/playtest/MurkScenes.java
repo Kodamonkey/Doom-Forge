@@ -55,8 +55,8 @@ final class MurkScenes {
     }
 
     List<Scene> all() {
-        return List.of(field(), edge(), inside(), night(), climb(), lantern(), breath(), death(), heart(),
-                heartLeftAlone(), heartNotWon(), heartSaves(), heartWither(), settings(), early(), dwellers(), golden());
+        return Scene.tagged("mundo", "c0", List.of(field(), edge(), inside(), night(), climb(), lantern(), breath(), death(), heart(),
+                heartLeftAlone(), heartNotWon(), heartSaves(), heartWither(), settings(), early(), dwellers().tags("enemigos"), golden()));
     }
 
     private Scene scene(String name) {

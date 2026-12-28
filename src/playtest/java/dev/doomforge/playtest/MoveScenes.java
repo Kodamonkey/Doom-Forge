@@ -55,7 +55,7 @@ final class MoveScenes {
     }
 
     List<Scene> all() {
-        return List.of(wall("wall-side", 90, 1, 0, null, MobilityClips.WALL_JUMP_RIGHT),
+        return Scene.tagged("altura", "c0", List.of(wall("wall-side", 90, 1, 0, null, MobilityClips.WALL_JUMP_RIGHT),
                 wall("wall-front", 90, 0, 1, keys -> t.press(keys.keyUp), MobilityClips.WALL_JUMP_BACK),
                 wall("wall-behind", 90, 0, -1, null, MobilityClips.WALL_JUMP_FORWARD),
                 sameWall(), shaft(), wallEarly(), ledge(), dashIntoWall(), notLearned(),
@@ -64,7 +64,8 @@ final class MoveScenes {
                 glideDash(), glideHit(), glideHurt(), glideLong(), glideStamina(), glideRefused(), glideOthers(), heldFromTheGround(),
                 dashJump(), dashJumpEarly(), dashJumpStanding(), chain("move-chain", 90, 8, 9), chain("move-chain-behind", 0, 14, 8),
                 elytra(), creative(), water(), ladder(),
-                shoulder(), shoulderWall(), shoulderFront(), aim("aim-near", 3), aim("aim-far", 14), aimBlock());
+                shoulder().tags("core"), shoulderWall().tags("core"), shoulderFront().tags("core"), aim("aim-near", 3).tags("core"),
+                aim("aim-far", 14).tags("core"), aimBlock().tags("core")));
     }
 
     // Help

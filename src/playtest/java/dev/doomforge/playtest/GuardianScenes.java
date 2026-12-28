@@ -117,11 +117,11 @@ final class GuardianScenes {
 
     List<Scene> all() {
         List<Scene> all = new ArrayList<>(List.of(poses(), death(), items(), door(), blows(), runs(), hurts(), loses(), leaves(), saved(), pit(),
-                wins(), duel(1), duel(2), duel(3), stepped(), walls()));
+                wins(), duel(1), duel(2), duel(3), stepped().tags("c1"), walls()));
         for (RoomKind kind : List.of(RoomKind.GALLERY, RoomKind.BARRACKS, RoomKind.CRUCIBLE, RoomKind.TREASURE, RoomKind.JETS, RoomKind.PIT)) {
             all.add(company(kind));
         }
-        return all;
+        return Scene.tagged("jefes", "c0", all);
     }
 
     private void begin() {

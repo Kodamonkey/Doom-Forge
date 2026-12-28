@@ -34,7 +34,7 @@ final class OldWorldScenes {
     }
 
     Scene open() {
-        return new Scene("old-world-open").asLoaded().at(0, () -> {
+        return new Scene("old-world-open").tags("mundo", "c0").asLoaded().at(0, () -> {
             ItemStack sword = item(0);
             int sharpness = t.server(p -> sword.getEnchantmentLevel(p.registryAccess()
                     .registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SHARPNESS)));

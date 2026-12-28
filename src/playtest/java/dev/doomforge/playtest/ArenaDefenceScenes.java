@@ -73,11 +73,12 @@ final class ArenaDefenceScenes {
     }
 
     List<Scene> all() {
-        return List.of(highSweep(), rollsUnder(), knightSteps(), knightFollows(true), knightFollows(false), knightTurns(),
-                knightChases(), parryWindow(), parrySeen(), parryInDash(), parryInDashOnce(),
+        return Scene.tagged("core", "c1", List.of(highSweep().tags("enemigos"), rollsUnder(), knightSteps().tags("enemigos"),
+                knightFollows(true).tags("enemigos"), knightFollows(false).tags("enemigos", "c0"), knightTurns().tags("enemigos"),
+                knightChases().tags("enemigos"), parryWindow(), parrySeen(), parryInDash(), parryInDashOnce(),
                 criticalSeen(), criticalSteps(), criticalTired(), criticalOnce(), criticalDash(), criticalRoll(), dashCritical(),
                 criticalBreaks(), stepWindow(), stepSeen(), stepStrikes(), useOrder(), cast(), castOnTheEdge(), castGivenUp(), quickInCreative(),
-                cutHit(), cutCritical(), cutParry(), cutDeflected(), off());
+                cutHit(), cutCritical(), cutParry(), cutDeflected(), off().tags("c0")));
     }
 
     /** A knight that does only what it is told, and tells what happens in each tick of its blows. */

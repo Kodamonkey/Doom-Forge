@@ -66,13 +66,13 @@ final class TwinBladesScenes {
         }
         all.addAll(List.of(windRange(), windWall(), counterWall(), counterLedge(), counterGap(), counterTwoPlayers(),
                 keptClick(), swapped(), died(), away(), elsewhere(), turnedBack(), players(false), players(true)));
-        return all;
+        return Scene.tagged("core", "c0", all);
     }
 
     // ---- Helpers
 
     Scene scene(String name, boolean core, Ability... known) {
-        return new Scene("twin-form-" + name + (core ? "-new" : "")).at(-11, () -> {
+        return new Scene("twin-form-" + name + (core ? "-new" : "")).tags(core ? "c1" : "c0").at(-11, () -> {
             ArenaSettings.newCore(core);
             t.knowOnly(known);
             t.give(0, new ItemStack(GearItems.VESPERITE_DAGGERS.get()));

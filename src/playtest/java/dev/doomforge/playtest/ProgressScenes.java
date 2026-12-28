@@ -73,9 +73,11 @@ final class ProgressScenes {
     }
 
     List<Scene> all() {
-        return List.of(start(), light(), smoke(), glow(), buy(), keys(), melt(), sizes(), spanish(), look(), creative(),
-                flask(), flaskCut(), flaskEmpty(), temper(), temperName(), travel(), travelTab(), chased(), descend(),
-                death(), destroyed(), spawns(), forgotten(), spells(), farnessTaken(), maximums(), guide(), guideNothing(), off());
+        return Scene.tagged("poder", "c0", List.of(start(), light(), smoke(), glow(), buy(), keys(), melt(), sizes(), spanish(), look(), creative(),
+                flask(), flaskCut(), flaskEmpty(), temper(), temperName(), travel().tags("mundo"), travelTab().tags("mundo"),
+                chased().tags("mundo"), descend().tags("mundo"),
+                death(), destroyed().tags("mundo"), spawns().tags("mundo"), forgotten().tags("mundo"), spells(), farnessTaken(),
+                maximums(), guide().tags("mundo"), guideNothing().tags("mundo"), off()));
     }
 
     // ---- What the scenes share

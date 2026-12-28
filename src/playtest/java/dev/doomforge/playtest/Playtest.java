@@ -9,6 +9,7 @@ import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.grave.Graves;
 import dev.doomforge.path.PlayerPath;
 import dev.doomforge.path.core.Hint;
+import dev.doomforge.playtest.core.SceneTags;
 import dev.doomforge.progress.PlayerProgress;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.client.ClientProgress;
@@ -39,6 +40,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Camera;
@@ -250,6 +252,10 @@ final class Playtest {
         String world = System.getProperty("doomforge.playtest.world", "");
         if (!world.isBlank()) {
             scenes.add(new OldWorldScenes(this).open());
+            if (!allTagged(scenes)) {
+                finish();
+                return;
+            }
             copyWorld(Path.of(world), out.resolve("saves").resolve("playtest"));
             mc.createWorldOpenFlows().openWorld("playtest", () -> {
                 check("the world opens", false, "refused");
@@ -294,14 +300,26 @@ final class Playtest {
         all.addAll(new ArenaRoomScenes(this).all());
         all.addAll(new TwinBladesBodyScenes(this).all());
         all.addAll(new GuideScenes(this).all()); // Last: its ending turns the Murk golden.
+        if (!allTagged(all)) {
+            finish();
+            return;
+        }
+        Set<String> tags = SceneTags.asked(System.getProperty("doomforge.playtest.tags", ""));
         String seed = System.getProperty("doomforge.playtest.terrain", "");
         terrain = !seed.isBlank();
         for (Scene s : all) {
-            if (s.terrain == terrain && (only.isBlank() || Stream.of(only.split(",")).anyMatch(s.name::contains))) {
+            if (s.terrain == terrain && s.tags.fit(tags) && (only.isBlank() || Stream.of(only.split(",")).anyMatch(s.name::contains))) {
                 scenes.add(s);
             }
         }
+        if (!tags.isEmpty() && scenes.isEmpty()) {
+            check("there is a scene with these tags", false, tags);
+            finish(); // Nothing played is not everything right.
+            return;
+        }
         keepShare(System.getProperty("doomforge.playtest.share", ""));
+        LOGGER.info("PLAYTEST plays {} of {} scenes: {}", scenes.size(), all.size(),
+                scenes.stream().map(s -> s.name + " [" + s.tags + "]").collect(Collectors.joining(", ")));
         giveUpAfter = SPARE_TICKS + scenes.stream().mapToLong(s -> 2L * (s.lastTick() + SETTLE)
                 + s.waits.values().stream().mapToLong(Scene.Wait::atMostTicks).sum()).sum();
         if (terrain) {
@@ -309,6 +327,16 @@ final class Playtest {
         } else {
             FreshWorld.flat(mc, "playtest", FreshWorld.quietRules());
         }
+    }
+
+    /** Nothing is played while a scene does not say what it is about: whoever asks for a system would miss it. */
+    private boolean allTagged(List<Scene> all) {
+        List<String> without = all.stream().filter(s -> !s.tags.missing().isEmpty())
+                .map(s -> s.name + " lacks " + String.join(" and ", s.tags.missing())).toList();
+        if (!without.isEmpty()) {
+            check("every scene has a system and a chapter", false, without);
+        }
+        return without.isEmpty();
     }
 
     /** "2/3" keeps the second third of the scenes, measured by how long they take. */

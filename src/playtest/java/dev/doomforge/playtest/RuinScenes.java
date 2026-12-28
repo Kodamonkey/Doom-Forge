@@ -87,7 +87,7 @@ final class RuinScenes {
         all.add(guided());
         all.add(neighbours());
         all.add(foundries());
-        return all;
+        return Scene.tagged("mundo", "c0", all);
     }
 
     /** Where the ground does not come up to a ruin, and what is there. */

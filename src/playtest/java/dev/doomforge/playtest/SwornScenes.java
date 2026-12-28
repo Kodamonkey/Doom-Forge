@@ -129,11 +129,11 @@ final class SwornScenes {
     }
 
     List<Scene> all() {
-        return List.of(orenPoses(), orenBlows(), ysraPoses(), ysraBlows(), dies(true), dies(false), salutes(), chain(), ceremony(),
+        return Scene.tagged("jefes", "c0", List.of(orenPoses(), orenBlows(), ysraPoses(), ysraBlows(), dies(true), dies(false), salutes(), chain(), ceremony(),
                 oathCosts(), courtesy(), alone(), fan(9), fan(1.8), without(), data(), saved(), duel(true), duel(false), towerBlinks(), towerDark(),
                 towerFall(), towerThrows(), story("sworn-story-bastion", RuinKind.FALLEN_BASTION, false),
                 story("sworn-story-tower", RuinKind.VEILED_TOWER, false),
-                story("sworn-land-bastion", RuinKind.FALLEN_BASTION, true), story("sworn-land-tower", RuinKind.VEILED_TOWER, true));
+                story("sworn-land-bastion", RuinKind.FALLEN_BASTION, true), story("sworn-land-tower", RuinKind.VEILED_TOWER, true)));
     }
 
     // What every scene needs.

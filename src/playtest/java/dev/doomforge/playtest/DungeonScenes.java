@@ -85,12 +85,12 @@ final class DungeonScenes {
     }
 
     List<Scene> all() {
-        return List.of(surface(), look("foundry-upper", RoomKind.ENTRANCE, RoomKind.GALLERY, RoomKind.BARRACKS, RoomKind.CRUCIBLE,
+        return Scene.tagged("mundo", "c0", List.of(surface(), look("foundry-upper", RoomKind.ENTRANCE, RoomKind.GALLERY, RoomKind.BARRACKS, RoomKind.CRUCIBLE,
                 RoomKind.TREASURE), look("foundry-way", RoomKind.JETS, RoomKind.PIT, RoomKind.STAIRS),
                 look("foundry-deep", RoomKind.CHAPEL, RoomKind.VESTIBULE, RoomKind.HALL), others("foundry-work-more", 0, 4,
                         RoomKind.GALLERY, RoomKind.BARRACKS, RoomKind.TREASURE), others("foundry-way-more", 4, 3,
-                        RoomKind.JETS, RoomKind.PIT, RoomKind.STAIRS), dwellers(), jets(), jetsDash(), pit(), shell(),
-                crucibles(), inside(), release(), loot());
+                        RoomKind.JETS, RoomKind.PIT, RoomKind.STAIRS), dwellers().tags("enemigos"), jets(), jetsDash(), pit(), shell(),
+                crucibles(), inside(), release(), loot()));
     }
 
     private final RoomBuilder.Dressing dressing = new RoomBuilder.Dressing() {

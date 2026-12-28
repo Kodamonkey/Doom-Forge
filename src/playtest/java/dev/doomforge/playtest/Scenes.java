@@ -46,11 +46,12 @@ final class Scenes {
     }
 
     List<Scene> all() {
-        return List.of(comboFirstPerson(), comboThirdPerson(), comboArmor(), comboLeftHanded(),
+        return Scene.tagged("core", "c0", List.of(comboFirstPerson(), comboThirdPerson(), comboArmor(), comboLeftHanded(),
                 comboCrouching(), comboStrafing(), comboStartsOver(), comboSparesFriends(), comboRightAfterDrawing(), swordOnBlocks(),
-                swordFromMining(), swordInCreative(), dashGround(), dashCutsHit(), doubleJump(), dashAir(), boltTap(),
+                swordFromMining(), swordInCreative(), dashGround(), dashCutsHit(), doubleJump().tags("altura"),
+                dashAir().tags("altura"), boltTap(),
                 boltCharged(), boltCancelledThenSword(), repulsion(), repulsionCutsHit(), aegis(), bars(),
-                deathResets(), combatOff());
+                deathResets(), combatOff()));
     }
 
     /** Sword in hand, a husk ahead if asked, and clicks for exactly one whole combo. */

@@ -91,8 +91,8 @@ final class BestiaryScenes {
     }
 
     List<Scene> all() {
-        return List.of(bodies(), gait(), cinderling(), chain(), pack(), stalker(), stare(), torn(), stagger(), sentinel(),
-                shield(), wave(), wraith(), orbs(), thread(), mixed(), roof(), stairs(), players(), dwellers(), switches());
+        return Scene.tagged("enemigos", "c0", List.of(bodies(), gait(), cinderling(), chain(), pack(), stalker(), stare(), torn(), stagger(), sentinel(),
+                shield(), wave(), wraith(), orbs(), thread(), mixed(), roof(), stairs(), players(), dwellers(), switches()));
     }
 
     // What every scene needs.
