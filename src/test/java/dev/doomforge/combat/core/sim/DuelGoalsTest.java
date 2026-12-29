@@ -158,6 +158,14 @@ class DuelGoalsTest {
         assertTrue(play(player).unanswered() <= 2, play(player).toString());
     }
 
+    /** The same with the rules of today, for whoever does not live off the dash. */
+    @ParameterizedTest
+    @EnumSource(value = Player.class, names = {"MASHER", "NOVICE", "READER", "MASTER", "ONLY_PARRY"})
+    void almostNoPressIsLostToday(Player player) {
+        DuelReport today = DuelReport.of(KnightRival.defaults(), Weapon.IRON, Rules.TODAY, 300, player.style);
+        assertTrue(today.unanswered() <= 2, today.toString());
+    }
+
     @Test
     @Disabled("3.8 %. A dash is kept for 6 ticks and the wait between two is of 15: asking for the second one as the next "
             + "slash begins to warn is too soon for that")
