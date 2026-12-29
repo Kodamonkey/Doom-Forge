@@ -34,7 +34,7 @@ final class LayeredBody {
     private final HalfMix mix = new HalfMix();
     private Playing feet;
     private Playing hands;
-    /** A loop of the hands, like a spell being held, that a short clip of theirs cut into: it goes on after it. */
+    /** A loop of the hands, like a spell being held, that a short clip of theirs or a plunge cut into: it goes on after it. */
     private Playing waiting;
 
     /** A clip starts in its half of the body; the other half goes on with its own. */
@@ -46,11 +46,29 @@ final class LayeredBody {
             hands = next;
         } else {
             feet = next;
-            if (id.equals(CombatClips.PLUNGE) || id.equals(CombatClips.PLUNGE_LANDING)) {
-                stop(BodyHalf.HANDS, b, now); // The one gesture that needs all of the body.
+            if (plunging()) {
+                giveWay(b, now);
             }
         }
         start(half, next, b, now);
+    }
+
+    /** The one gesture that needs all of the body. A bolt may be held through it, and is still in the hand on the ground. */
+    private boolean plunging() {
+        return feet != null && (feet.id().equals(CombatClips.PLUNGE) || feet.id().equals(CombatClips.PLUNGE_LANDING));
+    }
+
+    private void giveWay(Bearing b, double now) {
+        if (hands == null) {
+            return;
+        }
+        if (hands.clip().clip().loop() && !hands.clip().ending(now)) {
+            waiting = hands;
+        } else {
+            hands.clip().stop(now);
+        }
+        hands = null;
+        mix.stop(BodyHalf.HANDS, now, b.walk);
     }
 
     private void start(BodyHalf half, Playing next, Bearing b, double now) {
@@ -103,7 +121,7 @@ final class LayeredBody {
     void tick(Bearing b, double now) {
         feet = alive(feet, now);
         hands = alive(hands, now);
-        if (hands == null && waiting != null) {
+        if (hands == null && waiting != null && !plunging()) {
             hands = new Playing(waiting.id(), waiting.clip().resumed(now, null, false), waiting.offHand());
             waiting = null;
             start(BodyHalf.HANDS, hands, b, now);
@@ -146,10 +164,10 @@ final class LayeredBody {
 
     /**
      * What moves the weapon in the player's own view. A spell is made by its own hand and leaves the weapon to a guard that
-     * waits behind it, or else to the feet.
+     * waits behind it, or else to the feet. A plunge has it all to itself.
      */
     Optional<Playing> weapon() {
-        if (!mix.curled()) {
+        if (!mix.curled() && !plunging()) {
             for (Playing playing : new Playing[] {hands, waiting}) {
                 if (playing != null && !playing.offHand() && !isGesture(playing)) {
                     return Optional.of(playing);

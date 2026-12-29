@@ -4,13 +4,17 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.anim.client.PlayerAnimations;
+import dev.doomforge.anim.core.BodyHalf;
 import dev.doomforge.anim.net.PlayerAnimPayload;
 import dev.doomforge.combat.CombatClips;
 import dev.doomforge.gear.GearItems;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityClips;
 import dev.doomforge.mobility.client.MobilityKeys;
+import dev.doomforge.sorcery.SpellClips;
 import dev.doomforge.sorcery.client.SorceryKeys;
+import dev.doomforge.sorcery.core.Spell;
+import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -19,6 +23,7 @@ import net.minecraft.client.Options;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
@@ -29,6 +34,7 @@ import net.minecraft.world.level.ItemLike;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -88,6 +94,8 @@ final class LayerScenes {
         all.add(guard("guard-dash-eyes", eyes));
         all.add(spell("spell-dash-front", front));
         all.add(spell("spell-dash-eyes", eyes));
+        all.add(plungeWithBolt("plunge-bolt-front", front));
+        all.add(plungeWithBolt("plunge-bolt-eyes", eyes));
         all.add(seen("other-side", 90, false));
         all.add(seen("other-front", 160, true));
         return all;
@@ -155,6 +163,9 @@ final class LayerScenes {
     private Scene dash(String name, Look look, ItemLike weapon) {
         Scene scene = scene(name, look, weapon, 3.8).at(0, () -> t.tap(MobilityKeys.DASH));
         click(scene, 3, 12);
+        // Only a sword has a strike of its own out of a dash.
+        scene.at(6, () -> t.check("a dash in the feet and a strike in the hands", feet().equals(MobilityClips.DASH_FORWARD)
+                && (CombatClips.isStrike(hands()) || hands().startsWith("doomforge:twin_slash")), feet() + " and " + hands()));
         return film(scene, look, 1, 24);
     }
 
@@ -210,6 +221,29 @@ final class LayerScenes {
         return film(scene, look, 1, 30);
     }
 
+    /** A bolt held all the way down: it is still in the hand on the ground. */
+    private Scene plungeWithBolt(String name, Look look) {
+        Scene scene = scene(name, look, Items.IRON_SWORD, 5).at(-9, () -> t.pitch = 80).at(-4, () -> t.press(SorceryKeys.BOLT))
+                .at(-2, () -> lift(9)).at(4, () -> t.tap(keys.keyAttack))
+                .at(6, () -> t.check("it plunges", feet().equals(CombatClips.PLUNGE), feet()))
+                .at(32, () -> t.check("the bolt is still in the hand", hands().equals(SpellClips.charge(Spell.BOLT)), hands()))
+                .at(33, () -> t.release(SorceryKeys.BOLT));
+        return film(scene, look, 3, 38);
+    }
+
+    private String feet() {
+        return PlayerAnimations.feet(watched).map(PlayerAnimations.Playing::id).orElse("none");
+    }
+
+    private String hands() {
+        return PlayerAnimations.get(watched).filter(p -> !p.id().equals(feet())).map(PlayerAnimations.Playing::id).orElse("none");
+    }
+
+    /** The feet and the hands at the same moment. */
+    private void both(String feet, String hands) {
+        t.check("each half has its own", feet().equals(feet) && hands().equals(hands), feet() + " and " + hands());
+    }
+
     private void lift(double height) {
         t.server(p -> {
             p.teleportTo(p.serverLevel(), t.x, t.y + height, t.z, 0, t.pitch);
@@ -237,7 +271,12 @@ final class LayerScenes {
         }).at(0, () -> show(MobilityClips.DASH_FORWARD, 6, 12)).at(4, () -> show(CombatClips.DASH_HIT, 3, 11))
                 .at(20, () -> show(MobilityClips.ROLL_FORWARD, 0, 0)).at(24, () -> show(CombatClips.ROLL_HIT, 3, 10))
                 .at(40, () -> other.setData(MobilityAttachments.GLIDING, true)).at(48, () -> show(CombatClips.hit(0), 3, 8))
-                .at(60, () -> other.setData(MobilityAttachments.GLIDING, false));
+                .at(5, () -> both(MobilityClips.DASH_FORWARD, CombatClips.DASH_HIT)).at(25, () -> both(MobilityClips.ROLL_FORWARD, CombatClips.ROLL_HIT))
+                .at(49, () -> both(MobilityClips.GLIDE, CombatClips.hit(0)))
+                .at(57, () -> show(CombatClips.hit(0), 3, 8)).at(58, () -> {
+                    arrives(new PlayerAnimPayload(OTHER, BodyHalf.HANDS, PlayerAnimPayload.ANY, true, 0, 0, false));
+                    both(MobilityClips.GLIDE, "none");
+                }).at(60, () -> other.setData(MobilityAttachments.GLIDING, false));
         return film(scene, look, 1, 70).at(71, () -> t.check("nothing is left playing", PlayerAnimations.get(OTHER).isEmpty(), ""))
                 .at(73, () -> {
                     t.mc.level.removeEntity(OTHER, Entity.RemovalReason.DISCARDED);
@@ -246,7 +285,14 @@ final class LayerScenes {
     }
 
     private void show(String clip, int contact, int duration) {
-        PlayerAnimations.onPayload(new PlayerAnimPayload(OTHER, clip, false, contact, duration, false));
+        arrives(new PlayerAnimPayload(OTHER, clip, false, contact, duration, false));
+    }
+
+    /** Through the bytes that travel. */
+    private void arrives(PlayerAnimPayload payload) {
+        RegistryFriendlyByteBuf bytes = new RegistryFriendlyByteBuf(Unpooled.buffer(), t.mc.level.registryAccess(), ConnectionType.NEOFORGE);
+        PlayerAnimPayload.STREAM_CODEC.encode(bytes, payload);
+        PlayerAnimations.onPayload(PlayerAnimPayload.STREAM_CODEC.decode(bytes));
     }
 
     // What the pictures may hide.

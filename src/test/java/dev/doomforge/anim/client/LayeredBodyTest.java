@@ -105,6 +105,34 @@ class LayeredBodyTest {
         assertEquals(CombatClips.PLUNGE, body.weapon().orElseThrow().id());
     }
 
+    /** With the new core a bolt may be held through one: it still is in the hand on landing, and its hand has to be there. */
+    @Test void aHeldSpellComesBackAfterAPlunge() {
+        play(BOLT, true, 0);
+        play(CombatClips.PLUNGE, false, 5);
+        ticks(5, 12);
+        assertEquals("none", hands(), "not before the ground");
+        assertEquals(CombatClips.PLUNGE, body.weapon().orElseThrow().id());
+        assertEquals(BOLT, body.gesture().orElseThrow().id(), "the player goes on seeing it");
+        body.stop(CombatClips.PLUNGE, RUNNING, 13);
+        play(CombatClips.PLUNGE_LANDING, false, 13);
+        ticks(13, 27);
+        assertEquals("none", hands());
+        ticks(28, 28);
+        assertEquals(BOLT, hands());
+    }
+
+    /** The guard goes down for it, and says so: only then is it forgotten. */
+    @Test void aGuardBehindAPlungeDoesNotHoldTheWeapon() {
+        play(GUARD, false, 0);
+        play(CombatClips.PLUNGE, false, 5);
+        ticks(5, 6);
+        assertEquals(CombatClips.PLUNGE, body.weapon().orElseThrow().id());
+        body.stop(GUARD, RUNNING, 7);
+        body.stop(CombatClips.PLUNGE, RUNNING, 8);
+        ticks(8, 9);
+        assertEquals("none", hands());
+    }
+
     @Test void curledUpInARollTheWeaponGoesWithIt() {
         play(GUARD, false, 0);
         play(MobilityClips.ROLL_FORWARD, false, 5);
