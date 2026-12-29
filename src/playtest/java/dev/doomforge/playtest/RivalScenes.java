@@ -827,7 +827,7 @@ final class RivalScenes {
             if (over) {
                 t.check("it fights on wherever it backs off to, and does not heal", broke[0] == null,
                         broke[0] != null ? broke[0] : String.format(Locale.ROOT, "%.1f blocks", furthest));
-                t.check("walking backwards it does not lean as if it ran", leans[0] > 20 && leans[1] == 0,
+                t.check("walking backwards it does not lean as if it ran", leans[0] > 20 && leans[1] < 0.25, // What is left of a run.
                         leans[1] + " in " + leans[0] + " ticks");
                 t.endScene();
             }

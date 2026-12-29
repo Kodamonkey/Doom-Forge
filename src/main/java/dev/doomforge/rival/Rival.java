@@ -295,8 +295,9 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             Vec3 ahead = Vec3.directionFromRotation(0, yBodyRot);
             double x = getX() - xo;
             double z = getZ() - zo;
-            body.motion.tick(x * ahead.x + z * ahead.z, x * ahead.z - z * ahead.x, getY() - yo, onGround(),
-                    Math.hypot(x, z) > RUNS * walkingPace());
+            double forward = x * ahead.x + z * ahead.z;
+            body.motion.tick(forward, x * ahead.z - z * ahead.x, getY() - yo, onGround(),
+                    forward > 0 && Math.hypot(x, z) > RUNS * walkingPace()); // Nobody runs backwards, not even in a leap.
         }
     }
 

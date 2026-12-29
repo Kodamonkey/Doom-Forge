@@ -566,7 +566,7 @@ final class DeepScenes {
             t.check("down in the hall", t.server(p -> Hall.is(p.level())), "");
             stand(22, 0);
             server(p -> p.connection.teleport(MIDDLE.x, MIDDLE.y, MIDDLE.z + 21.5, 0, 0));
-        }).at(44, () -> t.shot("light")).at(46, () -> t.press(t.mc.options.keyUp)).at(60, () -> t.release(t.mc.options.keyUp))
+        }).at(44, () -> t.shot("light")).at(46, () -> t.press(t.mc.options.keyUp)).at(58, () -> t.release(t.mc.options.keyUp))
                 .at(100, () -> {
                     t.check("the light takes them back", t.server(p -> p.level().dimension() == Level.OVERWORLD), "");
                     double away = t.server(p -> p.position().distanceTo(new Vec3(t.x, t.y, t.z)));
