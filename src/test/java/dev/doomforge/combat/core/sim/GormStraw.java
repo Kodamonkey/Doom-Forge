@@ -4,7 +4,6 @@ import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.foe.core.StrikePhase;
 import dev.doomforge.rival.core.GormBlows;
-import dev.doomforge.rival.core.GormRain;
 
 /** The one of straw against Gorm. */
 public final class GormStraw extends Straw {
@@ -64,35 +63,8 @@ public final class GormStraw extends Straw {
             attack(d);
             return;
         }
-        double[] to = post();
+        double[] to = gorm.post(skill.baits());
         walkTo(to[0], to[1], d < 6 ? RUN : WALK);
-    }
-
-    /** Where to wait for him: with a pillar behind, or just away from him. */
-    private double[] post() {
-        double[] best = null;
-        double least = 99;
-        if (skill.baits()) {
-            for (double[] o : gorm.pillars) {
-                double ox = o[0] - p.fx;
-                double oz = o[1] - p.fz;
-                double far = Math.hypot(ox, oz);
-                if (far < 6) continue;
-                double x = o[0] - ox / far * 2.6;
-                double z = o[1] - oz / far * 2.6;
-                double way = Math.hypot(x - p.x, z - p.z);
-                if (way < least) {
-                    least = way;
-                    best = new double[] {x, z};
-                }
-            }
-        }
-        if (best != null) return best;
-        double d = Math.max(0.01, p.distance());
-        double ux = (p.x - p.fx) / d;
-        double uz = (p.z - p.fz) / d;
-        double pull = Math.clamp(8 - d, -1, 1);
-        return gorm.ground.within(p.x + ux * pull + uz * 0.8, p.z + uz * pull - ux * 0.8, 0.4);
     }
 
     private void attack(double d) {
@@ -145,7 +117,7 @@ public final class GormStraw extends Straw {
         hands.lower();
         p.putDown();
         if (p.warned() && !p.cycle.locked()) {
-            double[] to = post();
+            double[] to = gorm.post(skill.baits());
             walkTo(to[0], to[1], RUN);
             return true;
         }
@@ -183,14 +155,7 @@ public final class GormStraw extends Straw {
         return true;
     }
 
-    private boolean hot(double x, double z) {
-        for (GormFoe.Mark m : gorm.marks) {
-            if (p.now - m.born() >= Math.min(8, skill.reaction() + 2) && Math.hypot(x - m.x(), z - m.z()) <= GormRain.RADIUS + 0.15) {
-                return true;
-            }
-        }
-        return false;
-    }
+    private boolean hot(double x, double z) { return gorm.hot(x, z, Math.min(8, skill.reaction() + 2)); }
 
     private void walkTo(double x, double z, double speed) {
         double dx = x - p.x;

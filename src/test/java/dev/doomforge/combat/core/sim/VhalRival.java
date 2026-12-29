@@ -26,6 +26,10 @@ public record VhalRival(VhalTuning tuning, int echo) implements Rival {
     @Override
     public RivalBody body() { return new RivalBody(tuning.health(), tuning.armor(), 4.2, 5.4); }
 
+    /** The sword of the forge with some temper, and vesperite. */
+    @Override
+    public Gear gear() { return new Gear(new Weapon(Weapon.IRON.kind(), 8.6), 18, 1, 4); }
+
     @Override
     public double away() { return 11; }
 

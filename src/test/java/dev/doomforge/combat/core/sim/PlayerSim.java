@@ -158,6 +158,16 @@ public final class PlayerSim {
         moveZ = (z - fz) / d * RUN;
     }
 
+    /** To a place, turning round if need be. */
+    void run(double toX, double toZ) {
+        double dx = toX - x;
+        double dz = toZ - z;
+        double far = Math.hypot(dx, dz);
+        double speed = Math.min(far, hands.guard.stance() ? WALK * GUARDING : RUN);
+        moveX = far < 0.05 ? 0 : dx / far * speed;
+        moveZ = far < 0.05 ? 0 : dz / far * speed;
+    }
+
     /** Towards the rival, and to the left of that. */
     void walk(double ahead, double aside) {
         double ux = aheadX();

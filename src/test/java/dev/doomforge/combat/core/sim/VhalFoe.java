@@ -341,6 +341,41 @@ final class VhalFoe extends Foe {
         shadow = false;
     }
 
+    // What there is to see.
+
+    @Override
+    boolean lumbers() { return true; }
+
+    @Override
+    boolean away() { return stages.stage() != VhalStages.Stage.FIGHTING; }
+
+    @Override
+    boolean open() { return p.staggered() && p.staggeredUntil - p.now > 3 || p.resting() && gapes(); }
+
+    @Override
+    boolean guards() { return mind.guarding(); }
+
+    /** The step only takes him past the player. */
+    @Override
+    boolean harms(Blow blow) { return !blow.id().equals(VhalBlows.STEP) && !blow.id().equals(VhalBlows.SLAG); }
+
+    @Override
+    Ring ring() {
+        return wave == null || waveSpent ? null : new Ring(p.now - waveTick, waveX, waveZ, wave.radius(waveTick), wave.speed());
+    }
+
+    @Override
+    Shade shade() { return echo == null ? null : new Shade(echoAt, echoX, echoZ, echo.shape().reach()); }
+
+    @Override
+    boolean hot(double x, double z, int after) {
+        if (runs(x, z)) return true;
+        for (Mark m : marks) {
+            if (m.age >= Math.min(after, m.warn - 4) && m.covers(x, z, 0)) return true;
+        }
+        return false;
+    }
+
     // What is done to him.
 
     @Override

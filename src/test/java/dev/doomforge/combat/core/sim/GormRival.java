@@ -18,6 +18,10 @@ public record GormRival(GormTuning tuning) implements Rival {
     @Override
     public RivalBody body() { return tuning.body(); }
 
+    /** An iron sword with some temper, or one of vesperite. */
+    @Override
+    public Gear gear() { return new Gear(new Weapon(Weapon.IRON.kind(), 7.5), 15, 0, 4); }
+
     @Override
     public double away() { return 13; }
 

@@ -97,6 +97,33 @@ abstract class Foe {
     /** Blocks to keep away from it now, or 0: something is about to burst around it. */
     double burstsWithin() { return 0; }
 
+    /** It is between two phases: nobody hurts anybody. */
+    boolean away() { return false; }
+
+    /** It walks slower than a player runs. */
+    boolean lumbers() { return false; }
+
+    /** The shock that runs along the floor towards the player, or null. */
+    Ring ring() { return null; }
+
+    /** Something that was left behind is about to cut from here, or null. */
+    Shade shade() { return null; }
+
+    /** Whether the floor there burns, or is about to and has been for so many ticks. */
+    boolean hot(double x, double z, int after) { return false; }
+
+    /** Where it does itself the most harm if it runs at the player, or null. */
+    double[] post() { return null; }
+
+    /**
+     * @param began  tells one from another
+     * @param radius of its front on this tick; {@code speed}, blocks per tick
+     */
+    record Ring(long began, double x, double z, double radius, double speed) {}
+
+    /** @param at the tick on which it cuts */
+    record Shade(long at, double x, double z, double reach) {}
+
     /** What stopping one of its blows costs, times the usual. */
     float guardTimes() { return 1; }
 

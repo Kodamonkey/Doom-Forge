@@ -63,6 +63,7 @@ final class StrawHands extends Hands {
 
     double breath() { return breath; }
 
+    @Override
     boolean canDash() { return breath >= DASH_COST && sim.now >= dashReady; }
 
     /** Ticks until the next dash, if there is breath for it. */

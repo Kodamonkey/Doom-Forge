@@ -16,6 +16,10 @@ public record ArcanistRival(ArcanistTuning tuning) implements Rival {
     @Override
     public RivalBody body() { return tuning.body(); }
 
+    /** Nobody has a flask yet. */
+    @Override
+    public Gear gear() { return new Gear(Weapon.IRON, 15, 0, 0); }
+
     @Override
     public double away() { return 11; }
 

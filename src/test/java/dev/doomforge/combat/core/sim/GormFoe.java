@@ -244,6 +244,55 @@ final class GormFoe extends Foe {
         }
     }
 
+    // What there is to see.
+
+    @Override
+    boolean lumbers() { return true; }
+
+    @Override
+    Ring ring() {
+        return waveAt < 0 || waveSpent ? null
+                : new Ring(waveAt, waveX, waveZ, GormBlows.WAVE.radius((int) (p.now - waveAt)), GormBlows.WAVE.speed());
+    }
+
+    @Override
+    boolean hot(double x, double z, int after) {
+        for (Mark m : marks) {
+            if (p.now - m.born >= after && Math.hypot(x - m.x, z - m.z) <= GormRain.RADIUS + 0.15) return true;
+        }
+        return false;
+    }
+
+    /** With the nearest pillar behind; without any, far enough for him to run. */
+    @Override
+    double[] post() { return post(true); }
+
+    double[] post(boolean behind) {
+        double[] best = null;
+        double least = 99;
+        if (behind) {
+            for (double[] o : pillars) {
+                double ox = o[0] - p.fx;
+                double oz = o[1] - p.fz;
+                double far = Math.hypot(ox, oz);
+                if (far < 6) continue;
+                double x = o[0] - ox / far * 2.6;
+                double z = o[1] - oz / far * 2.6;
+                double way = Math.hypot(x - p.x, z - p.z);
+                if (way < least) {
+                    least = way;
+                    best = new double[] {x, z};
+                }
+            }
+        }
+        if (best != null) return best;
+        double d = Math.max(0.01, p.distance());
+        double ux = (p.x - p.fx) / d;
+        double uz = (p.z - p.fz) / d;
+        double pull = Math.clamp(8 - d, -1, 1);
+        return ground.within(p.x + ux * pull + uz * 0.8, p.z + uz * pull - ux * 0.8, 0.4);
+    }
+
     // What is done to him.
 
     @Override

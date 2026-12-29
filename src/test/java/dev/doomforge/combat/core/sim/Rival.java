@@ -24,6 +24,9 @@ public interface Rival {
     /** Blocks between both when the duel begins. */
     double away();
 
+    /** What whoever gets as far as it usually wears. */
+    default Gear gear() { return Gear.IRON; }
+
     /** Ticks after which nobody has won. */
     default int longest() { return PlayerSim.LONGEST; }
 

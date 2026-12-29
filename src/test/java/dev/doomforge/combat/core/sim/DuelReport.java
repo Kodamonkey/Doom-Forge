@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * What came of many duels of one style. Averages are for each duel.
@@ -34,6 +35,10 @@ public record DuelReport(int duels, double won, double winSeconds, double second
 
     /** From another seed on: a number chosen looking at some duels is judged with others. */
     public static DuelReport of(Rival rival, Weapon weapon, Rules rules, int first, int duels, Supplier<Style> style) {
+        return of(rival, new Gear(weapon, IRON_ARMOR, 0, 0), rules, first, duels, style);
+    }
+
+    public static DuelReport of(Rival rival, Gear gear, Rules rules, int first, int duels, Supplier<Style> style) {
         int won = 0;
         long ticks = 0, winTicks = 0, strikes = 0, timed = 0, asked = 0, unanswered = 0, tired = 0, actions = 0;
         double lost = 0, criticals = 0, breaks = 0, parriedBack = 0;
@@ -41,7 +46,7 @@ public record DuelReport(int duels, double won, double winSeconds, double second
         Map<String, Double> hurtBy = new TreeMap<>();
         Map<Form, Double> forms = new EnumMap<>(Form.class);
         for (int i = 0; i < duels; i++) {
-            PlayerSim p = new PlayerSim(rival, weapon, IRON_ARMOR, rules, (first + i) * 7919L);
+            PlayerSim p = new PlayerSim(rival, gear, rules, (first + i) * 7919L);
             if (p.run(style.get())) {
                 won++;
                 winTicks += p.ticks();
@@ -77,6 +82,12 @@ public record DuelReport(int duels, double won, double winSeconds, double second
         }
         return String.format(Locale.ROOT, "%-26s %6.1f %7.1f %7.1f %6.1f %6.1f %6.2f %6.2f %6.2f %5.2f %5.2f |%s", name, won,
                 winSeconds, seconds, lost, timed, unanswered, tired, perSecond, criticals, breaks, defences);
+    }
+
+    /** What hurt the most, for the end of that line. */
+    public String worst(int blows) {
+        return hurtBy.entrySet().stream().sorted((a, b) -> Double.compare(b.getValue(), a.getValue())).limit(blows)
+                .map(e -> String.format(Locale.ROOT, "%s %.1f", e.getKey(), e.getValue())).collect(Collectors.joining(", "));
     }
 
     public static final String HEAD = String.format(Locale.ROOT,

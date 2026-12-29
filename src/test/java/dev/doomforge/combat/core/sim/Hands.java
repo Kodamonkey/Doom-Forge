@@ -76,6 +76,9 @@ abstract class Hands {
     /** Ticks until a dash may begin. */
     abstract int dashIn();
 
+    /** One asked for now would come out. */
+    boolean canDash() { return dashIn() == 0 && (sim.rules.freeDash() || breath.covers(dashCost())); }
+
     /** A dash keeps blows off. */
     abstract boolean protectedNow();
 
@@ -84,7 +87,7 @@ abstract class Hands {
 
     /** How high the feet are after a jump. */
     final double up() {
-        long since = sim.now - jumped;
+        long since = sim.now - jumped + (sim.rules.straw() ? 0 : 1); // The rival of straw has already had its turn.
         return since < JUMP.length ? JUMP[(int) since] : 0;
     }
 
