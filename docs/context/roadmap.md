@@ -73,6 +73,7 @@ Pendientes menores, sin corregir:
 - **Antes de publicar:** nada avisa si Epic Fight sigue instalado junto al mod. Declararlo incompatible choca con la regla 1 de `AGENTS.md`: lo decide el dueño.
 - Con `staminaMax` menor que 1,5 el dash queda imposible sin aviso; falta decirlo en el comentario de la opción.
 - Con el núcleo nuevo (`combat.newCore`, apagado), quien solo usa el dash gana a Vhal el 86 % de las veces, a Gorm el 100 % y a Ysra el 55 % en la simulación; la meta es 35 % (D-076). Ajustarlo antes de encenderlo.
+- Al salir del mundo mientras se cargan chunks, Minecraft puede quedarse en "guardando" para siempre (`tech-stack.md`). Visto otra vez el 2026-12-29, una vez de cinco, tras `deep-enter`; sin captura de la traza, así que la causa es probable y no segura. El mod podría esperar a que carguen al parar el servidor; no se ha hecho.
 - Al caer Oren, el caballero de la puerta puede fijarse en ti antes de que su cuerpo desaparezca: su barra y su nombre salen sobre la caída. `Rival.duels` deja de contar al guardián en cuanto muere (leído).
 - El polvo del salto de pared muestra a veces motas negras: parte nace dentro del bloque (leído).
 - La primera vista de la Fragua Honda puede salir sin el gran fuego hasta que carga el fondo; no se midió cuánto tarda.

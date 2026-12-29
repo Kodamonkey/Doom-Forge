@@ -913,7 +913,7 @@ final class Playtest {
 
     /**
      * Leaves the world as a player would. Minecraft can spin for ever if it is still generating chunks by then
-     * ({@code ChunkMap.scheduleUnload}), so it is given a moment before, and is not waited for without end.
+     * ({@code ChunkMap.scheduleUnload}), so nothing may be half loaded by then, and it is not waited for without end.
      */
     private void close() {
         Thread watch = new Thread(() -> {
@@ -933,6 +933,7 @@ final class Playtest {
         }, "playtest-close");
         watch.setDaemon(true);
         watch.start();
+        settle();
         mc.stop();
     }
 
