@@ -77,8 +77,8 @@ public final class BladeTrail {
         for (int i = 0; i <= PIECES; i++) {
             double age = look.lasts * i / PIECES;
             float fresh = (float) (1 - age / look.lasts);
-            float tick = clip.drawnTick(now - age);
-            strength[i] = (BladeCuts.isPlain(name) ? BladeCuts.plain(name, tick) : BladeCuts.strength(name, left, tick)) * fresh;
+            strength[i] = (BladeCuts.isPlain(name) ? BladeCuts.plain(name, clip, now, age)
+                    : BladeCuts.strength(name, left, clip.drawnTick(now - age))) * fresh;
             any |= strength[i] > 0;
         }
         if (!any) {

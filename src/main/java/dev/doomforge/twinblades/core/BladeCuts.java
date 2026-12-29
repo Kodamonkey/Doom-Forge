@@ -1,5 +1,6 @@
 package dev.doomforge.twinblades.core;
 
+import dev.doomforge.anim.core.ClipPlayback;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +53,14 @@ public final class BladeCuts {
     public static float plain(String clip, float tick) {
         Cut cut = PLAIN.get(clip);
         return cut == null ? 0 : Math.clamp(strength(cut, tick), 0f, 1f);
+    }
+
+    /**
+     * How brightly the trail of a blow shines where the blade was {@code age} ticks ago. A blow that something cut short, like a
+     * change of weapon, leaves none: its drawing stands still in the middle of the cut while the hand goes back.
+     */
+    public static float plain(String name, ClipPlayback clip, double now, double age) {
+        return clip.ending(now) ? 0 : plain(name, clip.drawnTick(now - age));
     }
 
     /** One of the clips of the twin blades branch. */

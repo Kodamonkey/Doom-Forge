@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.client.model.geom.ModelPart;
@@ -80,9 +81,13 @@ final class BodyScenes {
                 landing("land-damage", 7, true), landingInAHit(), landingWithWings(),
                 combo("body-combo-front", 150), combo("body-combo-side", 90), combo("body-combo-back", 20),
                 comboEyes(), eyes("greatsword", GearItems.VESPERITE_GREATSWORD.get(), 45), eyes("daggers", GearItems.VESPERITE_DAGGERS.get(), 21),
+                eyes("anvilbreaker", GearItems.ANVILBREAKER.get(), 45), eyes("needle", GearItems.VEILED_NEEDLE.get(), 21),
+                eyes("oath", GearItems.OATH.get(), 31), eyesAxe(),
+                eyes("left-daggers", GearItems.VESPERITE_DAGGERS.get(), 21).at(-9, () -> t.mainHand(HumanoidArm.LEFT)),
                 eyes("left", Items.IRON_SWORD, 31).at(-9, () -> t.mainHand(HumanoidArm.LEFT)), eyesFoe("foe", 70), eyesFoe("wide", 90),
                 eyesBetween(), eyesBlow("critical", CombatClips.hit(ComboState.CRITICAL), 16), eyesBlow("dash-hit", CombatClips.DASH_HIT, 11),
                 eyesBlow("roll-hit", CombatClips.ROLL_HIT, 10), eyesBlow("bounce", CombatClips.BOUNCE, 12), comboGreatsword(),
+                cutShort("body-eyes-cut", () -> t.view(CameraType.FIRST_PERSON)), cutShort("body-combo-cut", () -> t.orbit(150, 8, 3.4)),
                 comboWalking(), comboLeft(), landingCrouched(), hitInTheAir(), gestureOnAHorse(),
                 dashInAGesture(), dashRefused(), parrot(), others());
     }
@@ -344,6 +349,12 @@ final class BodyScenes {
                 .during(0, end * 14 / 31, () -> t.tap(keys.keyAttack)), 0, end);
     }
 
+    /** What is no weapon of the combo keeps Minecraft's own swing, with no trail. */
+    private Scene eyesAxe() {
+        return film(new Scene("body-eyes-axe").at(-10, () -> t.give(0, new ItemStack(Items.IRON_AXE))).at(12, () -> t.tap(keys.keyAttack)),
+                11, 22);
+    }
+
     /** With somebody in front, who has to be seen behind the blade. */
     private Scene eyesFoe(String name, int fieldOfView) {
         int[] usual = new int[1];
@@ -404,6 +415,35 @@ final class BodyScenes {
             t.orbit(150, 8, 4.4);
             t.give(0, new ItemStack(GearItems.VESPERITE_GREATSWORD.get()));
         }).during(0, 20, () -> t.tap(keys.keyAttack)), 0, 43);
+    }
+
+    /** A blow that something cuts halfway through, with its trail in the air: another weapon, the guard and a dash. */
+    private Scene cutShort(String name, Runnable view) {
+        Scene scene = new Scene(name).at(-10, () -> {
+            view.run();
+            t.give(1, new ItemStack(GearItems.VESPERITE_GREATSWORD.get()));
+            t.give(0, new ItemStack(Items.IRON_SWORD));
+        });
+        List<String> cuts = List.of("weapon", "guard", "dash");
+        for (int i = 0; i < cuts.size(); i++) {
+            String cut = cuts.get(i);
+            int start = i * 40;
+            scene.at(start, () -> t.tap(keys.keyAttack)).at(start + 4, () -> {
+                switch (cut) {
+                    case "weapon" -> t.player().getInventory().selected = 1;
+                    case "guard" -> t.press(keys.keyUse);
+                    default -> t.tap(MobilityKeys.DASH);
+                }
+            }).at(start + 16, () -> {
+                t.release(keys.keyUse);
+                t.player().getInventory().selected = 0;
+            });
+            for (int tick = 2; tick <= 9; tick++) {
+                int at = tick;
+                scene.at(start + tick, () -> t.shot(cut + "-" + at));
+            }
+        }
+        return scene;
     }
 
     private Scene eyesBlow(String name, String clip, int length) {
