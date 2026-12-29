@@ -85,7 +85,8 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-075 | 2026-12-28 | La saga se construye entera antes de que el dueño la juegue | Dueño | Vigente |
 | D-076 | 2026-12-28 | Dash a mitad de precio; jugadores, rivales y Vhal, un 20 % más rápidos | Dueño (lo pidió); asistente (números) | Vigente; espera el juicio del dueño |
 | D-077 | 2026-12-29 | Golpes de espada visibles en primera persona, y estela de acero en las armas de combo | Dueño (lo pidió); asistente (cómo) | Vigente; espera el juicio del dueño |
-| D-078 | 2026-12-29 | La partida completa del robot corre al cerrar cada entrega; en cada cambio, las escenas tocadas | Dueño | Vigente |
+| D-078 | 2026-12-29 | La partida completa del robot corre al cerrar cada entrega; en cada cambio, las escenas tocadas | Dueño | Reemplazada el mismo día por D-079 |
+| D-079 | 2026-12-29 | Primero se construye la saga entera, solo con código; después se prueba y se mejora en rondas | Dueño | Vigente |
 
 ---
 
@@ -1010,3 +1011,15 @@ El dueño, el 2026-12-29, al preguntar cómo agilizar la obra, eligió: "Partida
 - **Un cambio que toca a todos** (velocidad, estamina, dibujo del cuerpo, red) cuenta como tocar todos los sistemas que lo usan: se juegan sus escenas, no solo las nuevas.
 - **Se sabe lo que cuesta:** un fallo entre sistemas puede verse más tarde y costar más encontrarlo.
 - **El primer paquete** (dash, velocidad, espadas, simulador y mundos de muestra) ya tuvo su partida completa el 2026-12-29: 15 fallos de 3134. Tras corregirlos se repiten solo las escenas tocadas.
+
+## D-079 · Primero construir todo, después probar y mejorar
+
+El dueño, el 2026-12-29: "no quiero que pruebas de inmediato en cada entrega solo termina el mod, a base de codigo, y cada vez que lo termines, lo pruebas y ahi evalues que cosas deben mejorar o solucionarlo, necesito primero, desarrollo principio a fin, y luego testeo de las distintas cosas implementadas, ahi una mejora continua". Reemplaza a D-078 y, mientras se construye, suspende lo que D-049 pide en cada cambio.
+
+- **Mientras se construye (E1 a E7) nadie abre el juego.** Ni `runPlaytest`, ni `runPlaytestPair`, ni láminas.
+- **Sí siguen:** compilar, las pruebas unitarias, las comprobaciones de `AGENTS.md` y la lectura del código por un agente que no lo escribió. Son parte de escribir código y duran minutos (elección del asistente).
+- **Cada función trae su escena escrita y compilada,** aunque no se juegue: es lo que permitirá probar todo de una vez.
+- **Lo no jugado se anota** en `docs/context/pendientes-prueba-final.md`. Nada construido así se da por probado.
+- **Al terminar:** partida completa, corregir, repetir, y otra vez, hasta que salga limpia; luego juega el dueño y sigue el mismo ciclo.
+- **Lo que cuesta, dicho al dueño:** los fallos aparecerán juntos al final, y algunos obligarán a rehacer cosas construidas encima.
+- `main` sigue sin tocar y nada se sube sin que lo pida.

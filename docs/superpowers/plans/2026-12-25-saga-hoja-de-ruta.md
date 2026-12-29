@@ -2,7 +2,7 @@
 
 Mandan `nucleo.md`, después `historia-y-entregas.md` y después las seis partes. Aquí solo se decide **el orden de construcción, quién espera a quién y cómo se comprueba**.
 
-> **Cambio del 2026-12-28 (D-075):** el dueño la jugará al final, con todo construido. Los **ALTO** y los «tú juzgas» de este plan ya no detienen la obra: lo que se iba a preguntar en cada uno pasa a la lista de pruebas de su entrega. La partida completa corre al cerrar cada entrega y no en cada cambio (D-078, 2026-12-29). `saga` no pasa a `main` sin su sí.
+> **Cambio del 2026-12-28 (D-075):** el dueño la jugará al final, con todo construido. Los **ALTO** y los «tú juzgas» de este plan ya no detienen la obra: lo que se iba a preguntar en cada uno pasa a la lista de pruebas de su entrega. **Cambio del 2026-12-29 (D-079):** se construyen las siete entregas solo con código, compilación y pruebas unitarias; ninguna tarea ni cierre abre el juego. Donde este plan dice *Robot*, *láminas* o *partida*, la escena se escribe y se compila, y se juega al final. `saga` no pasa a `main` sin su sí.
 
 ## En corto
 
@@ -82,7 +82,7 @@ Cada escena lleva **un sistema** (`core cuerpo altura sombra poder enemigos jefe
 | Toca guardado | Todos los mundos de muestra |
 | Cierre de entrega | Todo lo anterior junto |
 
-**Regla D-078, del dueño, el 2026-12-29** (reemplaza la del 2026-12-25): la partida completa corre al cerrar cada entrega. En cada cambio las etiquetas dicen qué escenas jugar: las del sistema tocado y las de quienes lo usan.
+**Regla D-079, del dueño, el 2026-12-29:** la tabla de arriba vale para las rondas de prueba del final. Mientras se construye solo corren `build` y las pruebas unitarias.
 
 ### Cierre de una entrega
 
@@ -334,7 +334,7 @@ Si no dices nada, vale mi elección. La 1 ya la contestaste.
 
 | # | Pregunta | Elijo | Hace falta antes de |
 |---|---|---|---|
-| 1 | ¿La partida completa del robot, solo al cerrar cada entrega? | **Contestada: sí** (D-078, 2026-12-29; antes, «no, en cada cambio») | – |
+| 1 | ¿La partida completa del robot, solo al cerrar cada entrega? | **Contestada: ni eso; al final de todo** (D-079, 2026-12-29) | – |
 | 2 | ¿Sigue la saga tras la Arena? | Lo dicen tus manos | Tanda 2 |
 | 3 | Cambian reglas tuyas o ya vistas: Mayús en pelea rueda y no agacha; el parry va antes que el dash; menos castigo por fallarlo; el crítico tras parry quita menos postura; cargar la Descarga no corta el golpe; golpe de aire o picada, no ambos | Sí, si la Arena gusta | 1.32 |
 | 4 | ¿Sigilo en todo el mundo, con un clic para un enemigo común? | Sí, con interruptor | ALTO 3 |
