@@ -170,5 +170,6 @@ Las filas desde "Daño entrante" las leyó un revisor en el código de NeoForge 
   - *Caminos de los mobs:* Minecraft busca sitio para `floor(ancho + 1)` bloques. Un cuerpo de 2 exactos pide tres libres y se queda quieto junto a un muro; con 1.95 pide dos. `createPath` reutiliza el camino viejo si el destino es el mismo: tras teletransportar un mob, `getNavigation().stop()`.
   - *`horizontalCollision` es cierto con solo rozar un muro.* Para saber si algo frena de verdad hay que comparar lo avanzado con lo que se quería avanzar. En un muro escalonado tampoco basta, porque cada escalón frena por completo un instante: ahí cuenta la dirección.
 - **2026-12-28, mundos recortados** (**comprobado**, `tools/pack_world.py`): quitar chunks de los `.mca` de un mundo guardado no lo daña: Minecraft los vuelve a generar con la semilla al acercarse, y los que quedan conservan bloques, cofres y mobs.
+- **2026-12-29, de dónde sale el jugador** (**comprobado**, `PlayerList.load`): en un jugador, el dueño del mundo se lee de `level.dat` (`Data.Player`), no de `playerdata/<uuid>.dat`. Un daño hecho solo en `playerdata` no se nota al abrir una muestra; un servidor dedicado sí lee ese archivo (**leído**).
 
 Cuando algo de este archivo se confirme compilando o ejecutando, anótalo aquí con la fecha.
