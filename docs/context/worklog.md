@@ -17,6 +17,20 @@ Plantilla:
 
 ---
 
+## 2026-12-28 · Dash barato y todos más rápidos (en pausa, sin unir)
+
+**Quién:** Claude Code, con un agente revisor
+**Qué se hizo:** D-076, en la rama `feat/swift`, que parte de `e1/sim`. El dueño pidió parar un rato con el trabajo a medias; nada de esto está en `saga`.
+**Comprobado** (compilado o visto correr):
+- `./gradlew build` en verde: 1815 pruebas unitarias, 0 fallos, 4 omitidas. Las cuatro comprobaciones de las reglas, limpias antes de los arreglos de la revisión.
+- Escenas de dash, estamina, rodar y rival que retrocede: 91 comprobaciones; el único fallo era la cifra vieja de `dash-jump`, que después pasó. Miradas 6 de las 22 láminas.
+**Falló o quedó raro:** una partida se cayó porque se recompiló en la misma carpeta con el juego abierto (`NoClassDefFoundError: OrenModel$1`). No es del mod: no compilar en una carpeta mientras se juega en ella.
+**Sigue:**
+- En `feat/swift`: jugar rivales y guardianes (`-Pscenes=dash-jump,rival,sworn,gorm,vhal,deep-,fight-`), servidor dedicado, partida completa y mirar las láminas.
+- Ramas a medias, cada una en su carpeta de `.claude/worktrees/`: `feat/fp-swords` (espadas en primera persona), `e1/pair` y `e1/layers` tienen cambios sin commit. `e1/sim` y `e1/samples` están limpias, sin revisar ni unir.
+
+---
+
 ## 2026-12-27 · Un rival solo se va si huyes tú
 
 **Quién:** Claude Code, con agentes revisores
