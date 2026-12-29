@@ -1,13 +1,13 @@
-# Lo que falta probar y mejorar cuando todo esté construido
+# Lo que falta probar y mejorar al cerrar la entrega
 
-Regla: D-079. Mientras se construye la saga no se abre el juego. Todo lo que quede sin jugar, sin mirar o en duda se anota aquí, y con esta lista empiezan las rondas de prueba y mejora. Quien une una rama añade lo suyo.
+Regla: D-080. Cada rama juega sus escenas al unirse. Lo que aun así quede sin jugar, sin mirar o en duda se anota aquí, y se resuelve al cerrar la entrega. Quien une una rama añade lo suyo.
 
-## Cómo se hace al final
+## Cómo se cierra una entrega
 
 1. Partida completa del robot, mundo con terreno, mundos de muestra, dos jugadores y `runServer`. Mirar todas las láminas.
 2. Clasificar cada fallo: **error** (se corrige el mod), **regla cambiada** (se reescribe la escena citando el diseño) o **escena frágil**.
 3. Corregir por grupos, repetir lo tocado y volver a 1 hasta que salga limpia.
-4. Dueño: juega y da su lista. Se repite el ciclo con ella.
+4. Al final de la saga el dueño juega y da su lista (D-075). Se repite el ciclo con ella.
 
 ## Escenas construidas y nunca jugadas
 
