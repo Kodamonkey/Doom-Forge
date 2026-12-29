@@ -97,6 +97,18 @@ neoForge {
             systemProperty 'doomforge.playtest.world', world ? file(world).absolutePath : ''
         }
 
+        // Two games at once: this one opens its world to the other, which it starts itself (Pair). Plays the scenes
+        // marked "pair". Everything the second game is started with comes from here.
+        playtestPair {
+            client()
+            sourceSet = sourceSets.playtest
+            gameDirectory = file('build/playtest-pair')
+            jvmArgument '-Xmx2G' // Of each: both have to fit.
+            systemProperty 'doomforge.playtest.pair', 'host'
+            systemProperty 'doomforge.playtest.scenes', providers.gradleProperty('scenes').getOrElse('')
+            systemProperty 'doomforge.playtest.tags', providers.gradleProperty('tags').getOrElse('')
+        }
+
         // The arena, for a person: one room to try the combat in (ArenaHost). Its options last from one time to the next.
         arena {
             client()
@@ -158,7 +170,7 @@ neoForge {
 
     // By default every run would load every mod above.
     runs.configureEach {
-        loadedMods = name in ['playtest', 'arena'] ? [mods.doomforge, mods.doomforge_playtest] : [mods.doomforge]
+        loadedMods = name in ['playtest', 'playtestPair', 'arena'] ? [mods.doomforge, mods.doomforge_playtest] : [mods.doomforge]
     }
     addModdingDependenciesTo(sourceSets.playtest)
 }

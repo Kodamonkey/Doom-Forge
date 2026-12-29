@@ -52,7 +52,7 @@ final class FreshWorld {
 
     /** Only inside our own folders: the run configurations point the game at build/playtest, build/playtest-N or build/arena. */
     static void deleteOld(Path game, String name) throws IOException {
-        if (!game.getParent().endsWith("build") || !game.getFileName().toString().matches("playtest(-\\d+)?|arena")) {
+        if (!game.getParent().endsWith("build") || !game.getFileName().toString().matches("playtest(-\\d+|-pair)?|arena")) {
             throw new IOException("refusing to clean " + game);
         }
         Path folder = game.resolve(name);

@@ -36,6 +36,11 @@ public final class SceneTags {
         }
     }
 
+    public boolean has(String tag) {
+        kind(tag);
+        return tags.contains(tag);
+    }
+
     /** What it cannot be played without. */
     public List<String> missing() {
         List<String> missing = new ArrayList<>();

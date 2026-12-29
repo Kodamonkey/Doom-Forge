@@ -170,4 +170,13 @@ Las filas desde "Daño entrante" las leyó un revisor en el código de NeoForge 
   - *Caminos de los mobs:* Minecraft busca sitio para `floor(ancho + 1)` bloques. Un cuerpo de 2 exactos pide tres libres y se queda quieto junto a un muro; con 1.95 pide dos. `createPath` reutiliza el camino viejo si el destino es el mismo: tras teletransportar un mob, `getNavigation().stop()`.
   - *`horizontalCollision` es cierto con solo rozar un muro.* Para saber si algo frena de verdad hay que comparar lo avanzado con lo que se quería avanzar. En un muro escalonado tampoco basta, porque cada escalón frena por completo un instante: ahí cuenta la dirección.
 
+- **2026-12-28, dos juegos a la vez** (`runPlaytestPair`; **comprobado**, salvo lo que diga "(leído)").
+  - *Entrar sin cuenta:* un segundo cliente de desarrollo entra en el mundo de otro con `setUsesAuthentication(false)`, sin cuenta ni EULA. Cada uno necesita su nombre (`--username`): el lanzador pone `Dev` a los dos.
+  - *Solo en este ordenador:* `IntegratedServer.publishServer` escucha en todas las redes y se anuncia (leído). `getConnection().startTcpServerListener(InetAddress.getLoopbackAddress(), puerto)` hace lo mismo sin salir del ordenador; falta poner `publishedPort`, o un menú pararía el mundo.
+  - *Volar:* el servidor de un solo jugador empieza con `setFlightAllowed(true)` (leído) y así no expulsa a nadie. Con `false`, expulsa al pasar de 80 ticks en el aire (`aboveGroundTickCount` llega a 81) con `multiplayer.disconnect.flying`; tocar el suelo pone la cuenta a 0. Vale también para quien abrió el mundo (leído). Un mod que mueva a alguien por el aire más de 4 segundos tiene que tenerlo en cuenta.
+  - *Ajustes:* NeoForge manda los del servidor al entrar; cambiarlos después en el servidor no cambia la copia del cliente.
+  - *Retraso:* un `ChannelDuplexHandler` antes de `packet_handler`, en el lado del servidor, retrasa los dos sentidos: 50, 100 y 200 ms pedidos dieron 1 o 2 ms más de mediana en cada sentido. `Connection.disconnect` cierra cuando la despedida ya salió (leído); como el retraso también la frena, a quien echan sigue dentro esos ticks y su cuenta en el aire sube (85 con 4 ticks).
+  - *Arrancar otro juego igual:* `RuntimeMXBean.getInputArguments()`, `java.class.path` y `sun.java.command` bastan para repetir la orden de Gradle con otro nombre y otra carpeta, escritos en un archivo `@`.
+  - *Pantalla de accesibilidad:* la primera vez que un juego se abre en una carpeta nueva espera ahí, y `--quickPlayMultiplayer` no sigue hasta que alguien la cierra.
+
 Cuando algo de este archivo se confirme compilando o ejecutando, anótalo aquí con la fecha.

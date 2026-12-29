@@ -20,14 +20,21 @@ public final class PlaytestMod {
         if (ArenaHost.WANTED) {
             new ArenaHost();
         } else {
-            play();
+            play(modBus);
         }
     }
 
-    private static void play() {
+    private static void play(IEventBus modBus) {
         Playtest play = new Playtest();
+        if (!Pair.SECOND) {
+            play.forgetReport();
+        }
+        if (Pair.FIRST || Pair.SECOND) {
+            PairProbe.register(modBus);
+        }
         // First, because real keys arrive before the tick starts and the mod reads them at its beginning.
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ClientTickEvent.Pre e) -> play.tick());
+        Runnable tick = Pair.SECOND ? new Guest(play)::tick : play::tick;
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ClientTickEvent.Pre e) -> tick.run());
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre e) -> play.waitForPlayer(e.getServer()));
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> play.frame());
         NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> play.sound(e));

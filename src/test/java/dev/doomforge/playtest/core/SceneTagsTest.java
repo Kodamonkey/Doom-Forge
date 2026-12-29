@@ -92,4 +92,11 @@ class SceneTagsTest {
         assertFalse(fits(of("altura", "c1"), "altura,pair"));
         assertTrue(fits(of("altura", "c1", "pair"), "core,altura,c1,pair"));
     }
+
+    @Test
+    void saysWhetherItHasOne() {
+        assertTrue(of("red", "c1", "pair").has("pair"));
+        assertFalse(of("red", "c1").has("pair"));
+        assertThrows(IllegalArgumentException.class, () -> of("red").has("two"));
+    }
 }
