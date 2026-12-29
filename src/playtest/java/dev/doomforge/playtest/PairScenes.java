@@ -6,14 +6,16 @@ import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * What the second player of {@code runPlaytestPair} is for: somebody else is there and is seen, what they do takes a
- * while to arrive, and Minecraft throws out whoever floats. Every other scene with two players counts on these.
+ * What the second player of {@code runPlaytestPair} is for: somebody else is there and is seen, dies and comes back,
+ * what they do takes a while to arrive, and Minecraft throws out whoever floats. Every other scene with
+ * two players counts on these.
  */
 final class PairScenes {
     private static final int PROBES = 20;
@@ -34,7 +36,8 @@ final class PairScenes {
     }
 
     List<Scene> all() {
-        List<Scene> scenes = List.of(join(), floating(), floatingAsInLan(), delay(0), delay(1), delay(2), delay(FAR));
+        List<Scene> scenes = List.of(join(), death(), afterDeath(), floating(), floatingAsInLan(), delay(0), delay(1), delay(2),
+                delay(FAR));
         scenes.forEach(s -> s.tags("pair"));
         return Scene.tagged("red", "c1", scenes);
     }
@@ -98,6 +101,40 @@ final class PairScenes {
         Vec3 ours = t.other().seen().position();
         t.check("all agree on where they are", theirs.distanceTo(server) < 0.05 && theirs.distanceTo(ours) < 0.05,
                 theirs + ", server " + server + ", seen by us " + ours);
+    }
+
+    /** Both die. The next scene has to find them back, each in their own place. */
+    private Scene death() {
+        return new Scene("pair-death").at(-2, () -> t.other().mayLeave()).at(0, () -> {
+            t.server(PairScenes::kill);
+            t.other().server(PairScenes::kill);
+        }).at(20, () -> {
+            t.check("the second player is dead", !t.other().in(), t.other().server(p -> p.getHealth()));
+            String screen = t.other().ask(o -> o.mc.screen == null ? "none" : o.mc.screen.getClass().getSimpleName());
+            t.check("and their game says so", screen.equals("DeathScreen"), screen);
+        });
+    }
+
+    private static Void kill(ServerPlayer player) {
+        player.kill();
+        return null;
+    }
+
+    private Scene afterDeath() {
+        return new Scene("pair-death-after").at(0, () -> {
+            String own = t.server(p -> p.getGameProfile().getName() + " " + p.getHealth());
+            t.check("the first player is still the first", own.equals("Dev 20.0"), own);
+            String theirs = t.other().ask(o -> o.player().getGameProfile().getName() + " " + o.player().getHealth() + " "
+                    + (o.mc.screen == null));
+            t.check("the second one is back", theirs.equals("Second 20.0 true"), theirs);
+            double apart = t.other().seen().getX() - t.player().getX();
+            t.check("each in their place", Math.abs(apart - Other.LEFT) < 0.05, apart);
+            t.orbit(140, 10, 6);
+            t.other().play(o -> o.press(o.mc.options.keyUp));
+        }).shots(t, 6).at(20, () -> {
+            t.other().play(o -> o.release(o.mc.options.keyUp));
+            t.check("they can walk", t.other().seen().getZ() - t.z > 2, t.other().seen().getZ() - t.z);
+        }).at(30, this::agree);
     }
 
     /** Still in the air with nothing below. Their game does it alone: the server knows of no reason for it. */

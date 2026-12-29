@@ -46,6 +46,8 @@ final class Pair {
     /** From when something has gone wrong until this stops waiting for the first game to say it. */
     private static final long TOLD_WITHIN = TimeUnit.SECONDS.toNanos(30);
     private static final int JOINS_WITHIN_TICKS = 20 * 90;
+    /** To start and get in. The playtest has to give this much longer, or it would end before saying what was missing. */
+    static final long COMES_WITHIN_TICKS = 20 * TimeUnit.NANOSECONDS.toSeconds(STARTS_WITHIN) + JOINS_WITHIN_TICKS;
     private static final int ANSWERS_WITHIN_SECONDS = 20;
     /** Ticks in the world before the first scene with them. */
     private static final int ARRIVED = 20;

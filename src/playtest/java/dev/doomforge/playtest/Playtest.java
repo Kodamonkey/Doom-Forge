@@ -352,8 +352,9 @@ final class Playtest {
                 scenes.add(s);
             }
         }
-        if ((!tags.isEmpty() || Pair.FIRST) && scenes.isEmpty()) {
-            check("there is a scene with these tags" + (Pair.FIRST ? " and names for two games" : ""), false, tags);
+        if (scenes.isEmpty()) {
+            check("there is a scene with these names and tags for " + (Pair.FIRST ? "two games" : "one game"), false,
+                    "names '" + only + "', tags " + tags);
             finish(); // Nothing played is not everything right.
             return;
         }
@@ -363,6 +364,7 @@ final class Playtest {
         giveUpAfter = SPARE_TICKS + scenes.stream().mapToLong(s -> 2L * (s.lastTick() + SETTLE)
                 + s.waits.values().stream().mapToLong(Scene.Wait::atMostTicks).sum()).sum();
         if (pair != null) {
+            giveUpAfter += Pair.COMES_WITHIN_TICKS;
             pair.start();
         }
         if (terrain) {
@@ -1113,7 +1115,7 @@ final class Playtest {
 
     /** Puts the pictures of the second game after ours, and closes it. */
     private void gatherOthers() {
-        if (pair.tick() == null && !other.shots().isEmpty()) {
+        if (pair.tick() == null) {
             try {
                 other.ask(o -> {
                     o.develop();
@@ -1122,6 +1124,7 @@ final class Playtest {
             } catch (IllegalStateException e) {
                 check("the second game saves its pictures", false, e.getMessage());
             }
+            pair.tick(); // By now it has answered to everything: what went wrong at the very end counts too.
         }
         other.shots().forEach((scene, files) -> {
             List<Path> there = files.stream().filter(Files::exists).toList();

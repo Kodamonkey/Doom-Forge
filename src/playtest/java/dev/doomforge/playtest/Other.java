@@ -68,7 +68,10 @@ final class Other {
         play(o -> o.shotTo(path));
     }
 
-    /** In this scene they may be thrown out. In any other it is a failed check, whatever the scene is about. */
+    /**
+     * In this scene they may be thrown out or die; the next one finds them back. In any other it is a failed check,
+     * whatever the scene is about.
+     */
     void mayLeave() {
         mayLeave = true;
     }

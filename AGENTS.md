@@ -68,9 +68,9 @@ En una escena `pair`, `t.other()` es el segundo jugador (`Other.java`):
 - `t.other().server(p -> ...)` es ese jugador en el servidor, y `t.other().seen()`, cómo lo ve el primero.
 - `t.delay(ticks)` retrasa lo suyo esos ticks **en cada sentido**, así que ida y vuelta es el doble. Cada escena empieza en 0. El primer jugador nunca tiene retraso: juega donde está el servidor.
 - Los ajustes del servidor solo viajan al entrar: una escena que ponga `ArenaSettings.newCore(true)` lo pone también en el otro con `play`.
-- Al acabar cada escena se comprueba que el segundo sigue dentro; la que espera que lo echen llama antes a `t.other().mayLeave()`.
+- Al acabar cada escena se comprueba que el segundo sigue dentro; la que espera que lo echen o que muera llama antes a `t.other().mayLeave()`.
 
-**Etiquetas de las escenas** (`Scene.tags(...)`; la lista y sus reglas, en `core/SceneTags.java`). Cada escena lleva un sistema y un capítulo, y si toca, marcas. Lo normal del archivo se pone al final de su `all()` con `Scene.tagged(sistema, capítulo, escenas)`; la que sea distinta lo dice con `.tags(...)`. Si a una sola le falta el sistema o el capítulo, `runPlaytest` no juega nada y falla; también falla con una etiqueta que no existe o que no lleva ninguna escena. Sirven para repetir rápido mientras se construye; no sustituyen a la partida completa (D-049).
+**Etiquetas de las escenas** (`Scene.tags(...)`; la lista y sus reglas, en `core/SceneTags.java`). Cada escena lleva un sistema y un capítulo, y si toca, marcas. Lo normal del archivo se pone al final de su `all()` con `Scene.tagged(sistema, capítulo, escenas)`; la que sea distinta lo dice con `.tags(...)`. Si a una sola le falta el sistema o el capítulo, `runPlaytest` no juega nada y falla; también falla con una etiqueta que no existe y cuando `-Pscenes`, `-Ptags` o `-Pterrain` no dejan ninguna escena que jugar (también si se le pide por su nombre una `pair` a `runPlaytest`). Sirven para repetir rápido mientras se construye; no sustituyen a la partida completa (D-049).
 
 | Tipo | Etiqueta | Qué va ahí |
 |---|---|---|
