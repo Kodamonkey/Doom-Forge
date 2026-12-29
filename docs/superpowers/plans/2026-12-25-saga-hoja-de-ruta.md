@@ -2,7 +2,7 @@
 
 Mandan `nucleo.md`, después `historia-y-entregas.md` y después las seis partes. Aquí solo se decide **el orden de construcción, quién espera a quién y cómo se comprueba**.
 
-> **Cambio del 2026-12-28 (D-075):** el dueño la jugará al final, con todo construido. Los **ALTO** y los «tú juzgas» de este plan ya no detienen la obra: lo que se iba a preguntar en cada uno pasa a la lista de pruebas de su entrega. La partida completa en cada cambio sigue igual. `saga` no pasa a `main` sin su sí.
+> **Cambio del 2026-12-28 (D-075):** el dueño la jugará al final, con todo construido. Los **ALTO** y los «tú juzgas» de este plan ya no detienen la obra: lo que se iba a preguntar en cada uno pasa a la lista de pruebas de su entrega. La partida completa corre al cerrar cada entrega y no en cada cambio (D-078, 2026-12-29). `saga` no pasa a `main` sin su sí.
 
 ## En corto
 
@@ -75,13 +75,14 @@ Cada escena lleva **un sistema** (`core cuerpo altura sombra poder enemigos jefe
 | Momento | Corre |
 |---|---|
 | Mientras se construye | `build`, sus escenas y las de su sistema |
-| **Cada tarea, al unirla a `saga`** | **La partida completa,** en dos juegos, y todas las láminas miradas; comprobaciones de `AGENTS.md`; `runServer`, salvo si solo toca `core`. Sin eso no está terminada |
+| **Cada tarea, al unirla a `saga`** | Las escenas tocadas y las de su sistema, con sus láminas miradas; comprobaciones de `AGENTS.md`; `runServer`, salvo si solo toca `core`. Sin eso no está terminada |
+| **Al cerrar cada entrega** | **La partida completa,** en dos juegos, el mundo con terreno, los mundos de muestra y todas las láminas miradas (D-078) |
 | Toca red, posturas o amigos | Las `pair`, con 1, 2 y 4 ticks de retraso |
 | Toca golpes, vida o postura | 2000 duelos por estilo y rival |
 | Toca guardado | Todos los mundos de muestra |
 | Cierre de entrega | Todo lo anterior junto |
 
-**Regla D-049, confirmada por el dueño el 2026-12-25:** la partida completa corre en cada cambio, no solo al cerrar la entrega. Las etiquetas sirven para repetir rápido mientras se construye; nunca la sustituyen.
+**Regla D-078, del dueño, el 2026-12-29** (reemplaza la del 2026-12-25): la partida completa corre al cerrar cada entrega. En cada cambio las etiquetas dicen qué escenas jugar: las del sistema tocado y las de quienes lo usan.
 
 ### Cierre de una entrega
 
@@ -333,7 +334,7 @@ Si no dices nada, vale mi elección. La 1 ya la contestaste.
 
 | # | Pregunta | Elijo | Hace falta antes de |
 |---|---|---|---|
-| 1 | ¿La partida completa del robot, solo al cerrar cada entrega? | **Contestada: no, en cada cambio** | – |
+| 1 | ¿La partida completa del robot, solo al cerrar cada entrega? | **Contestada: sí** (D-078, 2026-12-29; antes, «no, en cada cambio») | – |
 | 2 | ¿Sigue la saga tras la Arena? | Lo dicen tus manos | Tanda 2 |
 | 3 | Cambian reglas tuyas o ya vistas: Mayús en pelea rueda y no agacha; el parry va antes que el dash; menos castigo por fallarlo; el crítico tras parry quita menos postura; cargar la Descarga no corta el golpe; golpe de aire o picada, no ambos | Sí, si la Arena gusta | 1.32 |
 | 4 | ¿Sigilo en todo el mundo, con un clic para un enemigo común? | Sí, con interruptor | ALTO 3 |

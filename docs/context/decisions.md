@@ -56,7 +56,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-046 | 2026-12-21 | Combate propio: Epic Fight callado mientras se reemplaza, sin modo batalla, combo con clic izquierdo, guardia y parry con el derecho, crítico ganado con racha, cámara detrás del hombro; Epic Fight se quita antes de la guardia y el parry; el ensayo del gesto se descarta | Dueño | Vigente; diseño `2026-12-21-combate-propio-design.md` aprobado el 2026-12-21 |
 | D-047 | 2026-12-24 | Combo: el cliente avisa si volvió al primer golpe; perder el arma a mitad de golpe no salta su recuperación | Asistente | Vigente; pendiente de ver por el dueño |
 | D-048 | 2026-12-24 | Combo: mascotas, aldeanos y animales pacíficos solo reciben el golpe si la mira les apunta | Asistente | Vigente; pendiente de ver por el dueño |
-| D-049 | 2026-12-24 | Todo lo que se ve o se juega lo prueba el agente jugando (`runPlaytest`) | Dueño | Vigente |
+| D-049 | 2026-12-24 | Todo lo que se ve o se juega lo prueba el agente jugando (`runPlaytest`) | Dueño | Vigente; cuándo corre completa, cambiado por D-078 |
 | D-050 | 2026-12-24 | Combate propio, paso 1: detalles que el diseño no fijaba | Asistente | Vigente; pendiente de ver por el dueño |
 | D-051 | 2026-12-24 | Aprobado todo lo de cuerpo, dos hechizos y equipo, con los detalles delegados; se trabaja con varios agentes a la vez | Dueño | Vigente |
 | D-052 | 2026-12-24 | El corazón del mod son las peleas estilo souls, ganadas con movilidad y habilidad; es la etapa que sigue | Dueño (la dirección); asistente (el orden) | Vigente; falta el diseño |
@@ -85,6 +85,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-075 | 2026-12-28 | La saga se construye entera antes de que el dueño la juegue | Dueño | Vigente |
 | D-076 | 2026-12-28 | Dash a mitad de precio; jugadores, rivales y Vhal, un 20 % más rápidos | Dueño (lo pidió); asistente (números) | Vigente; espera el juicio del dueño |
 | D-077 | 2026-12-29 | Golpes de espada visibles en primera persona, y estela de acero en las armas de combo | Dueño (lo pidió); asistente (cómo) | Vigente; espera el juicio del dueño |
+| D-078 | 2026-12-29 | La partida completa del robot corre al cerrar cada entrega; en cada cambio, las escenas tocadas | Dueño | Vigente |
 
 ---
 
@@ -900,7 +901,7 @@ El dueño pidió historia, misiones, aliados, parkour, duelos de espada, sigilo,
 - La mano izquierda (poción, escudo) sigue ganando al clic derecho, como hoy.
 - **El diseño completo está cerrado** (2026-12-25): portada en `docs/superpowers/specs/saga/README.md` y orden de obra en `docs/superpowers/plans/2026-12-25-saga-hoja-de-ruta.md`. Tres críticos hallaron 78 fallos y se corrigieron antes de guardarlo.
 - **Siete entregas** (E1 a E7), cada una jugable sola. Los números de las partes son cálculo: se confirman al construir.
-- **D-049 sigue igual** (dueño, 2026-12-25). Se le propuso correr la partida completa solo al cerrar cada entrega y contestó: "No, en cada cambio". Ninguna tarea se da por terminada sin ella.
+- **D-049 sigue igual** (dueño, 2026-12-25; cambiado por D-078 el 2026-12-29). Se le propuso correr la partida completa solo al cerrar cada entrega y contestó: "No, en cada cambio". Ninguna tarea se da por terminada sin ella.
 
 ## D-070 · La rama Hojas gemelas
 
@@ -965,7 +966,7 @@ El dueño, el 2026-12-28: "sigue entonces hasta terminarlo, pq lo probare al fin
 - **Cambia D-069 y la hoja de ruta de la saga:** los altos ("juegas tú") ya no detienen la obra. Tampoco la Arena A, que sigue sin juicio de nadie.
 - **Lo que juzgaba el dueño en cada alto queda anotado,** sin darlo por aprobado, en la lista de pruebas de esa entrega. Lo que se puede medir lo mide el robot.
 - **En la tabla "Lo que decides tú" de la hoja de ruta vale la columna "Elijo"** mientras el dueño no diga otra cosa. Son elecciones del asistente, no respuestas suyas.
-- **No cambia:** la partida completa en cada cambio (D-049), `main` sin tocar y nada subido a GitHub hasta que lo pida.
+- **No cambia:** la partida completa en cada cambio (D-049; sí cambió después, en D-078), `main` sin tocar y nada subido a GitHub hasta que lo pida.
 
 **Riesgo que se acepta:** si el combate de la Arena no gusta, habrá que retocar también lo construido encima.
 
@@ -999,3 +1000,13 @@ El dueño, el 2026-12-28: "en primera persona, o sea en el pov, no se ve mucho l
 - **Las armas de combo dejan una estela pálida de 2 ticks,** en las dos vistas, siempre más débil que la violeta de las Hojas gemelas, que sigue distinguiendo a esa rama.
 - **Se ve con `combat.newCore` encendido o apagado:** es solo dibujo.
 - **Un hacha corriente no es arma de combo** y conserva el golpe de Minecraft.
+
+## D-078 · La partida completa, al cerrar cada entrega
+
+El dueño, el 2026-12-29, al preguntar cómo agilizar la obra, eligió: "Partida por entrega. Pruebo lo tocado en cada cambio y juego todo al cerrar cada entrega". Reemplaza su "No, en cada cambio" del 2026-12-25.
+
+- **En cada cambio:** `build` en verde, las comprobaciones de `AGENTS.md`, las escenas tocadas y las de su mismo sistema sin fallos, con sus láminas miradas, y `runServer` salvo que el cambio toque solo `core` o documentación.
+- **Al cerrar cada entrega (E1 a E7):** la partida completa sin fallos, el mundo con terreno, los mundos de muestra y todas las láminas miradas. Sin eso la entrega no está terminada.
+- **Un cambio que toca a todos** (velocidad, estamina, dibujo del cuerpo, red) cuenta como tocar todos los sistemas que lo usan: se juegan sus escenas, no solo las nuevas.
+- **Se sabe lo que cuesta:** un fallo entre sistemas puede verse más tarde y costar más encontrarlo.
+- **El primer paquete** (dash, velocidad, espadas, simulador y mundos de muestra) ya tuvo su partida completa el 2026-12-29: 15 fallos de 3134. Tras corregirlos se repiten solo las escenas tocadas.
