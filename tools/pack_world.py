@@ -6,6 +6,7 @@ Keeps only the land where the player left something: around their forges, their 
 the guardians that fell, and wherever a ruin of this mod stands. The rest grows again from the seed when it is needed.
 Leaves out what says nothing of the mod: backups, the icon, the statistics and the dimensions nobody has been to.
 """
+import math
 import re
 import struct
 import sys
@@ -107,8 +108,9 @@ def rebuilt(kept):
 def wanted(record):
     """Chunks near what the record of the world (WorldRecord.java) names."""
     homes = [(int(x), int(z)) for x, z in re.findall(r'"minecraft:overworld (-?\d+) -?\d+ (-?\d+)"', record)]
-    points = [(int(float(x)), int(float(z))) for x, z in re.findall(
-        r'\bx: (-?[\d.]+)d?,\s+y: -?[\d.]+d?,\s+z: (-?[\d.]+)', record)]
+    # Keys are in order: a tombstone has its yaw between y and z.
+    points = [(math.floor(float(x)), math.floor(float(z))) for x, z in re.findall(
+        r'\bx: (-?[\d.]+)d?,\s+y: -?[\d.]+d?,\s+(?:yaw: [^,]+,\s+)?z: (-?[\d.]+)', record)]
     for longs in re.findall(r"\[L;([^\]]*)\]", record):
         for each in re.findall(r"-?\d+", longs):
             packed = int(each)  # BlockPos.asLong: 26 bits of x, 26 of z and 12 of y.
@@ -128,7 +130,8 @@ def pack(source, target):
     record = (source / "saved.snbt").read_text("utf-8")
     keep = wanted(record)
     files = {}
-    for dimension in [world] + [d for d in world.glob("dimensions/*/*") if d.is_dir()]:
+    others = [world / "DIM-1", world / "DIM1", *world.glob("dimensions/*/*")]
+    for dimension in [world] + [d for d in others if d.is_dir()]:
         land = {}
         for region in sorted(dimension.glob("region/*.mca")):
             for x, z, raw, time in chunks(region):
