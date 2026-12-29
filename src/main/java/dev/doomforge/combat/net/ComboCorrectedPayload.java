@@ -9,7 +9,8 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Server to client, with the new core: the press numbered {@code seq} did not give the strike that the client said, but
- * this one. The client changes the gesture and its times, never where the player is (D-030).
+ * this one. The client changes the gesture and its times, never where the player is (D-030). Of a press that was kept it
+ * always comes, for only the client knows what it became there; the same strike changes nothing.
  *
  * @param row   the row of the list of strikes that gave it on the server, from 1
  * @param move  null if it was out of range; a receiver must ignore such a message

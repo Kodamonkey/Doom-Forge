@@ -77,7 +77,7 @@ public final class ServerCombat {
                 data.told = payload;
             }
             if (result == PressResult.STARTED) {
-                correct(player, data, payload.seq(), data.combo.move(), data.combo.hitIndex());
+                correct(player, data, payload.seq(), data.combo.move(), data.combo.hitIndex(), false);
             }
             return result;
         }
@@ -88,14 +88,19 @@ public final class ServerCombat {
                 CombatFacts.read(player, holdingSpell(player, now), now), tuning, true);
     }
 
-    /** With the new core: a press became this strike here. If its player was told another one, they see this one too. */
-    private static void correct(ServerPlayer player, CombatData data, int seq, Move move, int place) {
+    /**
+     * With the new core: a press became this strike here. If its player made another one of it, they see this one too.
+     *
+     * @param kept it had to wait: what they said when they pressed may not be what it became there, so they are told anyway,
+     *             and pay no attention if it is the same
+     */
+    private static void correct(ServerPlayer player, CombatData data, int seq, Move move, int place, boolean kept) {
         ComboPressPayload told = data.told;
         if (told == null || told.seq() != seq) {
             return;
         }
         data.told = null;
-        if (move != told.order().move() || place != told.order().place()) {
+        if (kept || move != told.order().move() || place != told.order().place()) {
             PacketDistributor.sendToPlayer(player, new ComboCorrectedPayload(seq, data.row, move, place, told.tick()));
         }
     }
@@ -229,7 +234,7 @@ public final class ServerCombat {
                     }
                     data.feet.struck(e.move());
                     if (!e.critical()) {
-                        correct(player, data, e.seq(), e.move(), e.hit());
+                        correct(player, data, e.seq(), e.move(), e.hit(), true);
                     }
                     // Attacking gives up what is left of the dash's i-frames (design 7.3).
                     MobilityAttachments.state(player).endIFrames(now);

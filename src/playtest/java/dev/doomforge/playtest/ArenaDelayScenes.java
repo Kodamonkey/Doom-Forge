@@ -96,7 +96,8 @@ final class ArenaDelayScenes {
             all.add(heldAcrossParry(late));
         }
         all.addAll(List.of(boltThenAnother(0), boltThenAnother(2), brokenThenRoll(), falseEdge(), unpaidEdge(), edgeThenCritical(),
-                impatient(false), impatient(true), keptParries(), taken(5), bounced(5), corrected(0), corrected(1), corrected(2)));
+                impatient(false), impatient(true), keptParries(), taken(5), bounced(5), corrected(0), corrected(1), corrected(2),
+                correctedLater(0), correctedLater(1)));
         return all;
     }
 
@@ -484,14 +485,7 @@ final class ArenaDelayScenes {
             from[0] = t.player().getX();
             from[1] = t.player().getZ();
         }).at(0, click()).shots(t, 1, 2, 3, 4, 5, 6, 7, 8);
-        for (int tick = 0; tick <= 10; tick++) {
-            scene.at(tick, () -> PlayerAnimations.get(t.player().getId()).ifPresent(p -> {
-                String now = CombatAttachments.data(t.player()).combo.move() + " " + p.id().substring("doomforge:".length());
-                if (shown.isEmpty() || !shown.getLast().equals(now)) {
-                    shown.add(now);
-                }
-            }));
-        }
+        shows(scene, 0, 10, shown);
         return scene.at(29, () -> {
             t.check("the strike becomes the one of the server", shown.getLast().equals(late < 2 ? "CHAIN sword_slash_1" : "CHAIN dash_hit")
                     && (late == 0 || shown.getFirst().equals("DASH dash_hit")), shown);
@@ -499,6 +493,36 @@ final class ArenaDelayScenes {
             t.check("and it hits once", t.server(p -> ahead.asked.size()) == 1, ahead.asked);
             double moved = Math.hypot(t.player().getX() - from[0], t.player().getZ() - from[1]);
             t.check("nobody is moved", moved < 0.05, moved);
+        });
+    }
+
+    /** Writes down each strike that the player's side gives, with its clip. */
+    private void shows(Scene scene, int from, int to, List<String> shown) {
+        for (int tick = from; tick <= to; tick++) {
+            scene.at(tick, () -> PlayerAnimations.get(t.player().getId()).ifPresent(p -> {
+                String now = CombatAttachments.data(t.player()).combo.move() + " " + p.id().substring("doomforge:".length());
+                if (shown.isEmpty() || !shown.getLast().equals(now)) {
+                    shown.add(now);
+                }
+            }));
+        }
+    }
+
+    /**
+     * The same of a click kept during a strike: both sides agreed on it when it was made, and only then the player's side
+     * makes another one of it.
+     */
+    private Scene correctedLater(int late) {
+        List<String> shown = new ArrayList<>();
+        Scene scene = scene("corrected-kept", late, 30).at(-9, () -> ahead = sparring(0, 2)).at(0, click()).at(4, click())
+                .at(6, () -> CombatAttachments.data(t.player()).feet.dashed(AnimClock.ticks() - 20, 20))
+                .shots(t, 6, 7, 8, 9, 10, 11, 12, 13);
+        shows(scene, 0, 18, shown);
+        return scene.at(29, () -> {
+            t.check("a kept strike becomes the one of the server too", shown.contains("DASH dash_hit") || late == 0, shown);
+            t.check("and ends as it", shown.getLast().equals("CHAIN sword_slash_2"), shown);
+            t.check("which was that one from the start", served.moves.equals(List.of(Move.CHAIN, Move.CHAIN)), served.moves);
+            t.check("and each hits once", t.server(p -> ahead.asked.size()) == 2, ahead.asked);
         });
     }
 
