@@ -32,8 +32,6 @@ public final class ClipPlayback {
     private final Map<FpPart, Sample> fromFirstPerson = new EnumMap<>(FpPart.class);
     /** The same for the hand of a second weapon, by the names of the first one. */
     private final Map<FpPart, Sample> fromSecondHand = new EnumMap<>(FpPart.class);
-    /** It goes on with a turn of the body that the previous clip left past its half. */
-    private final boolean finishesTurn;
     /** How much of the legs the previous clip owned when this one started, or -1 if nothing was showing. */
     private final float fromLegs;
     /** How late it is drawn after an impact. The clip that comes next starts on time. */
@@ -41,8 +39,6 @@ public final class ClipPlayback {
     private final Map<Part, Turns> turns = new EnumMap<>(Part.class);
     /** Ticks after the start at which the pose freezes and the fade-out begins. */
     private float endElapsed;
-    /** Cut or stopped, it finishes a turn of the body that was past its half instead of undoing it. */
-    private boolean unwinding;
 
     /** How a part looks now; {@code weight} goes from 0 (the game's pose) to 1 (the clip's). */
     public record Sample(PartPose pose, Mode mode, float weight) {}
@@ -71,13 +67,11 @@ public final class ClipPlayback {
         this.targetDuration = targetDuration;
         this.endElapsed = clip.loop() ? Float.POSITIVE_INFINITY : targetDuration;
         this.fromLegs = previous == null || previous.finished(startTick) ? -1 : previous.ownedLegs(startTick);
-        this.finishesTurn = previous != null && previous.unwinding;
         if (previous != null) {
             for (Part part : Part.values()) {
                 // A clip shown in a mirror has to leave from the mirror image of what is on screen.
                 previous.sample(otherSide ? part.mirror() : part, startTick)
-                        .map(s -> previous.unwinding ? unwound(part, s) : s).ifPresent(s -> from.put(part,
-                                otherSide ? new Sample(s.pose().mirrored(), s.mode(), s.weight()) : s));
+                        .ifPresent(s -> from.put(part, otherSide ? new Sample(s.pose().mirrored(), s.mode(), s.weight()) : s));
             }
             if (!otherSide) { // In first person it is another hand, with nothing to blend from.
                 takeFirstPerson(previous, startTick);
@@ -98,12 +92,6 @@ public final class ClipPlayback {
     }
 
     public Clip clip() { return clip; }
-
-    /** Whatever ends it halfway through a turn of the body lets it go on the same way. */
-    public ClipPlayback unwinding() {
-        unwinding = true;
-        return this;
-    }
 
     /** An impact now: the pose all but stops for so many ticks and then catches up. The clip ends when it would have. */
     public void hold(double now, float ticks) { clock.hold(now, ticks); }
@@ -179,13 +167,7 @@ public final class ClipPlayback {
     /** Empty if the clip does not move this part or has finished. */
     public Optional<Sample> sample(Part part, double now) {
         Track track = clip.parts().get(part);
-        Optional<Sample> shown = track == null ? leftOver(from.get(part), now)
-                : sample(track, track.mode(), from.get(part), now);
-        Sample before = from.get(part);
-        if (finishesTurn && part == Part.ROOT && before != null && Math.abs(before.pose().rotX()) > OVER) {
-            shown = shown.map(s -> new Sample(lying(s.pose()), s.mode(), s.weight()));
-        }
-        return unwinding && ending(now) ? shown.map(s -> unwound(part, s)) : shown;
+        return track == null ? leftOver(from.get(part), now) : sample(track, track.mode(), from.get(part), now);
     }
 
     /** Like {@link #sample}, for the first-person view, where clips always add to the game's pose. */
@@ -256,12 +238,10 @@ public final class ClipPlayback {
         return clip.contactTick() < 0 ? Float.POSITIVE_INFINITY : targetContact - elapsed(now);
     }
 
-    /** A body that ends a turn passes over its back, or over its knees if it goes backwards, and would do it in the air. */
-    private static PartPose lying(PartPose p) {
-        return new PartPose(p.rotX(), p.rotY(), p.rotZ(), p.offX(), p.offY() + lower(p.rotX()), p.offZ());
-    }
-
-    /** How much lower than at both ends of the turn the hips are with the body turned like this. */
+    /**
+     * How much lower than at both ends of the turn the hips are with the body turned like this: it passes over its back, or
+     * over its knees if it goes backwards, and would do it in the air.
+     */
     static float lower(float rotX) {
         float flat = (float) -Math.sin(Math.toRadians(rotX));
         return LYING * flat * flat * flat;
@@ -269,11 +249,6 @@ public final class ClipPlayback {
 
     /** The tick of the drawing that is seen at this moment. */
     public float drawnTick(double now) { return clipTick(now); }
-
-    /** Only the hips and the head go around. */
-    private static Sample unwound(Part part, Sample s) {
-        return part == Part.ROOT || part == Part.HEAD ? new Sample(s.pose().unwound(), s.mode(), s.weight()) : s;
-    }
 
     private float clipTick(double now) {
         float elapsed = Math.min(elapsed(now), endElapsed);

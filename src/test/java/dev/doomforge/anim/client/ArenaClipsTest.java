@@ -3,7 +3,6 @@ package dev.doomforge.anim.client;
 import static org.junit.jupiter.api.Assertions.*;
 
 import dev.doomforge.anim.core.Clip;
-import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.ClipSampler;
 import dev.doomforge.anim.core.FpPart;
 import dev.doomforge.anim.core.Layer;
@@ -71,20 +70,6 @@ class ArenaClipsTest {
                 if (tick >= 3 && tick <= 6) {
                     assertTrue(Math.hypot(right[0] - planted[0], right[2] - planted[2]) <= 0.6, id + " slides at " + tick);
                 }
-            }
-        }
-    }
-
-    /** The strike of a roll starts with the body upside down, and its legs come round over the floor and not through it. */
-    @ParameterizedTest @EnumSource
-    void theFeetDoNotSinkBetweenTheRollAndItsStrike(Heading heading) throws Exception {
-        ClipPlayback roll = new ClipPlayback(SwordClipsTest.clip(MobilityClips.roll(heading)), 0, 6, 10, null).unwinding();
-        ClipPlayback strike = new ClipPlayback(SwordClipsTest.clip(CombatClips.ROLL_HIT), 3, 3, 10, roll).unwinding();
-        for (double now = 3; now <= 6; now += 0.125) {
-            double at = now;
-            for (int side = -1; side <= 1; side += 2) {
-                double low = foot(part -> strike.sample(part, at).orElseThrow().pose(), side)[1];
-                assertTrue(low <= GROUND + 1, heading + " " + (at - 3) + ": " + (low - GROUND));
             }
         }
     }

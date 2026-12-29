@@ -4,14 +4,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.doomforge.DoomForge;
 import dev.doomforge.anim.core.ClipPlayback;
-import dev.doomforge.anim.core.ClipPlayback.Sample;
 import dev.doomforge.anim.core.FpPart;
 import dev.doomforge.anim.core.PartPose;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.client.EdgeGlow;
 import dev.doomforge.twinblades.client.BladeTrail;
-import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -37,6 +35,9 @@ public final class FirstPersonCombat {
     private static final float HAND_Y = -0.52F;
     private static final float HAND_Z = -0.72F;
 
+    /** Ticks the second blade goes behind the first one when it does the same. */
+    private static final double DELAY = 0.75;
+
     /** The last clip that moved the weapon. A spell may take its place, and then it fades out here. */
     private static ClipPlayback last;
     /** The last gesture for which the weapon was held out to the hand that makes it. It outlives the gesture to go back. */
@@ -45,8 +46,12 @@ public final class FirstPersonCombat {
     private FirstPersonCombat() {
     }
 
-    /** What moves the weapon now, or null. A spell's gesture is made by its own hand and leaves the weapon alone. */
-    public static ClipPlayback weaponClip(LocalPlayer player) {
+    /** What moves the weapon at this moment, or null. A spell's gesture is made by its own hand and leaves the weapon alone. */
+    private static WeaponMoves weapon(LocalPlayer player, double now) {
+        return ServerConfig.newCore() ? OwnHands.weapon(player, now) : WeaponMoves.of(weaponClip(player), false);
+    }
+
+    private static ClipPlayback weaponClip(LocalPlayer player) {
         ClipPlayback playing = PlayerAnimations.get(player.getId())
                 .filter(p -> !p.offHand() && !p.clip().clip().gesture())
                 // The other hand casts in front of a raised guard, which stays up.
@@ -66,8 +71,12 @@ public final class FirstPersonCombat {
         return last;
     }
 
-    /** What holds the weapon out to the other hand now, or null: a gesture of that hand which moves the weapon too. */
-    private static ClipPlayback offer(LocalPlayer player) {
+    /** What holds the weapon out to the other hand at this moment, or null: a gesture of that hand which moves the weapon too. */
+    private static WeaponMoves offer(LocalPlayer player, double now) {
+        return ServerConfig.newCore() ? OwnHands.offer(player, now) : WeaponMoves.of(offerClip(player), false);
+    }
+
+    private static ClipPlayback offerClip(LocalPlayer player) {
         ClipPlayback gesture = PlayerAnimations.gesture(player.getId()).filter(PlayerAnimations.Playing::offHand)
                 .map(PlayerAnimations.Playing::clip).filter(c -> c.clip().firstPerson().containsKey(FpPart.ITEM)).orElse(null);
         if (gesture != null) {
@@ -98,40 +107,60 @@ public final class FirstPersonCombat {
         poses.pushPose();
         // Around the hand, arm and all.
         poses.translate(side * HAND_X, HAND_Y, HAND_Z);
-        apply(poses, sample(offer(player), false, FpPart.ITEM, now), side);
+        apply(poses, offer(player, now), FpPart.ITEM, now, side);
         poses.translate(side * -HAND_X, -HAND_Y, -HAND_Z);
-        drawArmed(event, player, event.getItemStack(), right, false, weaponClip(player), now, event.getSwingProgress(),
+        drawArmed(event, player, event.getItemStack(), right, false, weapon(player, now), now, event.getSwingProgress(),
                 event.getEquipProgress());
         poses.popPose();
     }
 
     /**
-     * An arm that holds {@code stack}, following the clip as the weapon's own hand does.
+     * The second of two weapons, in the other hand.
+     *
+     * @param stack   what the first one holds
+     * @param lowered how far Minecraft has the hand down, 0 to 1
+     */
+    public static void drawSecond(RenderHandEvent event, LocalPlayer player, ItemStack stack, float lowered) {
+        WeaponMoves moves;
+        double now;
+        if (ServerConfig.newCore()) {
+            now = OwnHands.ownTime(event.getPartialTick());
+            moves = OwnHands.second(player, now);
+        } else {
+            ClipPlayback clip = weaponClip(player);
+            // With a movement of its own it is where that says, neither before nor after.
+            now = AnimClock.ticks() + (double) event.getPartialTick() - (clip != null && clip.clip().twoHanded() ? 0 : DELAY);
+            moves = WeaponMoves.of(clip, true);
+        }
+        drawArmed(event, player, stack, player.getMainArm() == HumanoidArm.LEFT, true, moves, now, 0.0F, lowered);
+    }
+
+    /**
+     * An arm that holds {@code stack}, moved by a clip.
      *
      * @param second  it is the other one of two weapons, which may have a movement of its own
      * @param lowered how far Minecraft has the hand down, 0 to 1
      */
-    public static void drawArmed(RenderHandEvent event, LocalPlayer player, ItemStack stack, boolean right,
-            boolean second, ClipPlayback playing, double now, float vanillaSwing, float lowered) {
+    private static void drawArmed(RenderHandEvent event, LocalPlayer player, ItemStack stack, boolean right,
+            boolean second, WeaponMoves moves, double now, float vanillaSwing, float lowered) {
         Minecraft mc = Minecraft.getInstance();
         int side = right ? 1 : -1;
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
         // Vanilla's own swing still shows when no clip does: cutting grass, opening a door.
-        float swing = playing == null ? vanillaSwing : 0.0F;
+        float swing = moves == null ? vanillaSwing : 0.0F;
         float root = Mth.sqrt(swing);
         poses.translate(side * -0.4F * Mth.sin(root * Mth.PI), 0.2F * Mth.sin(root * Mth.TWO_PI),
                 -0.2F * Mth.sin(swing * Mth.PI));
         // Minecraft lowers the hand for a weapon just drawn and for each point of wear, that is, on every
         // hit that lands. The clip has to stay in view, so it takes over as it fades in.
-        float shown = playing == null ? 0.0F
-                : sample(playing, second, FpPart.RIGHT_ARM, now).map(Sample::weight).orElse(0.0F);
+        float shown = moves == null ? 0.0F : moves.at(FpPart.RIGHT_ARM, now).share();
         poses.translate(side * HAND_X, HAND_Y + lowered * -0.6F * (1.0F - shown), HAND_Z);
         swingRotation(poses, side, swing);
-        apply(poses, sample(playing, second, FpPart.RIGHT_ARM, now), side);
+        apply(poses, moves, FpPart.RIGHT_ARM, now, side);
 
         poses.pushPose();
-        apply(poses, sample(playing, second, FpPart.ITEM, now), side);
+        apply(poses, moves, FpPart.ITEM, now, side);
         mc.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(player, stack,
                 right ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
                 !right, poses, event.getMultiBufferSource(), event.getPackedLight());
@@ -157,20 +186,15 @@ public final class FirstPersonCombat {
             poses.popPose();
         }
         poses.popPose();
-        BladeTrail.inOwnHand(player, stack, right, second, playing, poses, event.getMultiBufferSource(), now);
+        BladeTrail.inOwnHand(player, stack, right, second, moves, poses, event.getMultiBufferSource(), now);
     }
 
-    /** Puts the pose where a weapon was at this moment of the clip, starting from that of the event. */
-    public static void follow(PoseStack poses, ClipPlayback playing, boolean second, boolean right, double now) {
+    /** Puts the pose where a weapon was at this moment, starting from that of the event. */
+    public static void follow(PoseStack poses, WeaponMoves moves, boolean right, double now) {
         int side = right ? 1 : -1;
         poses.translate(side * HAND_X, HAND_Y, HAND_Z);
-        apply(poses, sample(playing, second, FpPart.RIGHT_ARM, now), side);
-        apply(poses, sample(playing, second, FpPart.ITEM, now), side);
-    }
-
-    private static Optional<Sample> sample(ClipPlayback playing, boolean second, FpPart part, double now) {
-        return playing == null ? Optional.empty()
-                : second ? playing.sampleSecondHand(part, now) : playing.sampleFirstPerson(part, now);
+        apply(poses, moves, FpPart.RIGHT_ARM, now, side);
+        apply(poses, moves, FpPart.ITEM, now, side);
     }
 
     /** The rotation of ItemInHandRenderer.applyItemArmAttackTransform; nothing at all when not swinging. */
@@ -184,15 +208,14 @@ public final class FirstPersonCombat {
     }
 
     /** Clips are drawn for the right hand; the left one gets them in a mirror. */
-    private static void apply(PoseStack poses, Optional<Sample> shown, int side) {
-        if (shown.isEmpty()) {
+    private static void apply(PoseStack poses, WeaponMoves moves, FpPart part, double now, int side) {
+        if (moves == null) {
             return;
         }
-        PartPose pose = shown.get().pose();
-        float w = shown.get().weight();
-        poses.translate(side * pose.offX() * w * PIXEL, pose.offY() * w * PIXEL, pose.offZ() * w * PIXEL);
-        poses.mulPose(Axis.ZP.rotationDegrees(side * pose.rotZ() * w));
-        poses.mulPose(Axis.YP.rotationDegrees(side * pose.rotY() * w));
-        poses.mulPose(Axis.XP.rotationDegrees(pose.rotX() * w));
+        PartPose add = moves.at(part, now).add();
+        poses.translate(side * add.offX() * PIXEL, add.offY() * PIXEL, add.offZ() * PIXEL);
+        poses.mulPose(Axis.ZP.rotationDegrees(side * add.rotZ()));
+        poses.mulPose(Axis.YP.rotationDegrees(side * add.rotY()));
+        poses.mulPose(Axis.XP.rotationDegrees(add.rotX()));
     }
 }

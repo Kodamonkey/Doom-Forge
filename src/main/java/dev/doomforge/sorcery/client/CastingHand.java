@@ -2,6 +2,7 @@ package dev.doomforge.sorcery.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.doomforge.DoomForge;
+import dev.doomforge.anim.BodyClips;
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.anim.client.HandModel;
 import dev.doomforge.anim.client.PlayerAnimations;
@@ -10,7 +11,9 @@ import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.ClipPlayback.Sample;
 import dev.doomforge.anim.core.FpPart;
 import dev.doomforge.anim.core.HandPose;
+import dev.doomforge.anim.core.HandView;
 import dev.doomforge.anim.core.Raise;
+import dev.doomforge.config.ServerConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
@@ -37,6 +40,8 @@ public final class CastingHand {
     private static final Raise RAISE = new Raise(RISE_TICKS);
     /** The gesture in view. It outlives its clip when another one, like a hit, takes the clip's place. */
     private static Playing shown;
+    /** With the new core: how that hand goes from one gesture to the next. */
+    private static HandView view = new HandView();
 
     private CastingHand() {
     }
@@ -49,6 +54,12 @@ public final class CastingHand {
     private static void follow(LocalPlayer player) {
         Playing current = gesture(player);
         if (current != null) {
+            if (shown == null || shown.offHand() != current.offHand()) {
+                view = new HandView(); // It comes in from out of view, with its pose from the first moment.
+                view.play(current.clip(), 0, AnimClock.ticks());
+            } else if (view.playing().orElse(null) != current.clip()) {
+                view.play(current.clip(), BodyClips.blend(current.id()).ticks(current.clip().clip()), AnimClock.ticks());
+            }
             shown = current;
         } else if (shown != null) {
             shown.clip().stop(AnimClock.ticks());
@@ -93,7 +104,7 @@ public final class CastingHand {
             return;
         }
         double now = AnimClock.ticks() + (double) event.getPartialTick();
-        float height = RAISE.follow(gesture.clip().sampleFirstPerson(FpPart.RIGHT_ARM, now).map(Sample::weight).orElse(0.0F), now);
+        float height = RAISE.follow(shows(gesture, FpPart.RIGHT_ARM, now), now);
         if (height <= 0) {
             return;
         }
@@ -101,11 +112,19 @@ public final class CastingHand {
         draw(event, player, gesture, FpPart.RIGHT_ARM, left, height, now);
         boolean otherIsFree = !gesture.offHand() && player.getOffhandItem().isEmpty();
         // On its own height: only some gestures use it, and it leaves while the first hand stays.
-        float otherHeight = Math.min(height,
-                gesture.clip().sampleFirstPerson(FpPart.LEFT_ARM, now).map(Sample::weight).orElse(0.0F));
+        float otherHeight = Math.min(height, shows(gesture, FpPart.LEFT_ARM, now));
         if (otherIsFree && otherHeight > 0) {
             draw(event, player, gesture, FpPart.LEFT_ARM, !left, otherHeight, now);
         }
+    }
+
+    /** How much of an arm there is to see, 0 to 1. */
+    private static float shows(Playing gesture, FpPart arm, double now) {
+        if (!ServerConfig.newCore()) {
+            return gesture.clip().sampleFirstPerson(arm, now).map(Sample::weight).orElse(0.0F);
+        }
+        // Its clip does not fade in: the hand was there with the one before. On the way out it does.
+        return view.of(arm, now).share() * (gesture.clip().ending(now) ? gesture.clip().weight(now) : 1);
     }
 
     /** The off hand draws a bow: the only case in which Minecraft leaves the main hand out. */
@@ -117,7 +136,7 @@ public final class CastingHand {
     private static void draw(RenderHandEvent event, LocalPlayer player, Playing gesture, FpPart arm, boolean left,
             float height, double now) {
         ClipPlayback clip = gesture.clip();
-        HandPose hand = HandPose.at(clip, arm, now);
+        HandPose hand = ServerConfig.newCore() ? HandPose.at(view, arm, now) : HandPose.at(clip, arm, now);
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
         float missing = 1 - height;
