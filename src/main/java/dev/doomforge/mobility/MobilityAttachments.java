@@ -2,6 +2,7 @@ package dev.doomforge.mobility;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.mobility.core.MobilityState;
+import dev.doomforge.mobility.core.Stance;
 import java.util.function.Supplier;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.entity.player.Player;
@@ -34,6 +35,14 @@ public final class MobilityAttachments {
             REGISTRY.register("low_body", () -> AttachmentType.builder(() -> false)
                     .sync((holder, to) -> holder != to, ByteBufCodecs.BOOL).build());
 
+    /**
+     * How this player's feet hold them, for everyone who sees them, also those who come later. The player's own client
+     * does not get it: it goes ahead of the server. Nothing sets it yet, so it is always {@link Stance#NONE}.
+     */
+    public static final Supplier<AttachmentType<Stance>> STANCE =
+            REGISTRY.register("stance", () -> AttachmentType.builder(() -> Stance.NONE)
+                    .sync((holder, to) -> holder != to, ByteBufCodecs.idMapper(Stance::byId, Stance::ordinal)).build());
+
     private MobilityAttachments() {
     }
 
@@ -45,6 +54,17 @@ public final class MobilityAttachments {
     public static boolean gliding(Player player) {
         return player.isLocalPlayer() || !player.level().isClientSide() ? state(player).gliding()
                 : player.getData(GLIDING);
+    }
+
+    public static Stance stance(Player player) {
+        return player.getData(STANCE);
+    }
+
+    /** On the server, which tells everyone else; on the player's own client, only for that client. */
+    public static void stand(Player player, Stance stance) {
+        if (stance(player) != stance) {
+            player.setData(STANCE, stance);
+        }
     }
 
     public static LandingMark landing(Player player) {
