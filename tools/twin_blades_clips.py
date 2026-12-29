@@ -7,15 +7,16 @@ say where each hand is as seen from its own shoulder: degrees to the right of st
 stretched the arm is, up to 1. The blades are given as how far they point from there, in the same degrees; the forearm turns
 and the wrist bends to get as near as they can. In a cut towards the outside the blade lags the other way: "front" at -1, and
 after it how much it keeps upwards, if not 0.5. An elbow keeps to
-the side given in "elbow", out, down and back: it has to be another one where the hand goes right across the chest. In first person ("eyes") the keys say where the hand is
-on the way from the eyes (x right, y up, z towards the player, in blocks) and where the blade points; the forearm comes from
-an elbow out of view. The arms of both views are worked out from there every half tick, and every quarter where they are quick.
+the side given in "elbow", out, down and back: it has to be another one where the hand goes right across the chest. What the
+player's own eyes see ("eyes") is written as eye_hands.py explains. The arms of both views are worked out from there every
+half tick, and every quarter where they are quick.
 """
 import math
 import sys
 
 from arms_clips import SHOULDER, UPPER, FORE, add, angles, arm, cross, dot, times, turned_back, unit
-from player_clips import FIST, GRIP, INWARD, IN_OUT, OUTWARD, PIXEL, apply, matrix, sample, undo, write
+from eye_hands import ahead, eye_tracks, rewritten
+from player_clips import INWARD, IN_OUT, OUTWARD, apply, matrix, sample, undo, write
 
 CLIPS = {}
 STEP = 0.5
@@ -23,18 +24,10 @@ STEP = 0.5
 STRAY = 3
 REACH = UPPER + FORE - 0.1
 
-# First person, in blocks from the eyes: the point that the arm turns about. GRIP and FIST are measured from it.
-HAND = (0.56, -0.52, -0.72)
 # How far the wrist bends, seen from outside, and how much the front of the forearm keeps to the outside whatever the blade
 # does: without that it would roll halfway round in the moment in which the blade passes along the arm.
 WRIST = 62
 OUTSIDE = 0.8
-
-
-def ahead(right, up):
-    """The way this many degrees to the right and up, in model space."""
-    a, b = math.radians(right), math.radians(up)
-    return [-math.sin(a) * math.cos(b), -math.sin(b), -math.cos(a) * math.cos(b)]
 
 
 def shoulder(root, body, side):
@@ -78,74 +71,6 @@ def bent(rest, way):
     c, s, k = math.cos(turn), math.sin(turn), 1 - math.cos(turn)
     return ((c + x * x * k, x * y * k - z * s, x * z * k + y * s), (y * x * k + z * s, c + y * y * k, y * z * k - x * s),
             (z * x * k - y * s, z * y * k + x * s, c + z * z * k))
-
-
-def turned(x=0, y=0, z=0):
-    return matrix(x, y, z)
-
-
-ARM_TURN = times(times(times(turned(y=45), turned(z=120)), turned(x=200)), times(turned(y=-135), turned(z=math.degrees(0.1))))
-FOREARM_REST = apply(ARM_TURN, [0, 1, 0])
-ITEM_TURN = times(turned(y=-90), turned(z=25))
-BLADE_REST = apply(ITEM_TURN, unit([1, 1, 0]))
-FLAT_REST = apply(ITEM_TURN, [0, 0, 1])
-
-
-def basis(along, side):
-    y = unit(along)
-    x = unit(add(side, y, -dot(side, y)))
-    return turned_back((x, y, cross(x, y)))
-
-
-def eye_hand(keys, tick, near):
-    """The arm and the weapon in first person, written for a right hand."""
-    x, y, z, right, up, flat = sample(keys, tick)
-    fist = [x, y, z]
-    elbow = [0.75 + 0.5 * (x - 0.6), -1.15 + 0.3 * (y + 0.5), 0.05]
-    turn = times(basis(add(fist, elbow, -1), [0, -1, -0.4]), turned_back(basis(FOREARM_REST, [0.02, -1, 0])))
-    way = ahead(right, up)
-    blade = unit([-way[0], -way[1], way[2]])
-    # The flat side looks at the player, turned about the blade by "flat" degrees.
-    side = unit(add([0.12, 0, 1], blade, -dot([0.12, 0, 1], blade)))
-    a = math.radians(flat)
-    side = add([c * math.cos(a) for c in side], cross(blade, side), math.sin(a))
-    held = times(turned_back(turn), times(basis(blade, side), turned_back(basis(BLADE_REST, FLAT_REST))))
-    arms = add(add(fist, apply(turn, FIST), -1), HAND, -1)
-    item = add(FIST, apply(held, GRIP), -1)
-    return (angles(turn, near[0][:3]) + [c / PIXEL for c in arms], angles(held, near[1][:3]) + [c / PIXEL for c in item])
-
-
-def eye_tracks(keys, ticks):
-    """A key with None instead of a place is the hand as it is without a clip."""
-    arms, items, near, still = [], [], [[0] * 6, [0] * 6], [0] * 6
-    held = [k for k in keys if k[1]]
-    for t in ticks:
-        if t <= held[-1][0]:
-            near = eye_hand(held, t, near)
-            shown = near
-        else:
-            share = sample([(held[-1][0], [1])] + [(k[0], [0], *k[2:]) for k in keys if not k[1]], t)[0]
-            shown = [[c * share for c in pose] for pose in near]
-        arms.append((t, shown[0]))
-        items.append((t, shown[1]))
-    return rewritten(arms, [0, 0, 0]), rewritten(items, [0, 0, 0])
-
-
-def rewritten(track, rest):
-    """
-    The same turns with angles near those of an arm at rest, wherever following the ones before has wound them up: a clip that
-    fades out or is cut lets go of its angles one by one, and the arm would spin. Both ways are written, one right after the other.
-    """
-    out = []
-    for t, pose in track:
-        turn = matrix(*pose[:3])
-        near = angles(turn, out[-1][1][:3] if out else rest)
-        plain = angles(turn, rest)
-        if out and max(abs(a - b) for a, b in zip(near, plain)) > 170:
-            out.append((t - 0.01, near + list(pose[3:])))
-            near = plain
-        out.append((t, near + list(pose[3:])))
-    return out
 
 
 def middle(a, b):
@@ -354,9 +279,10 @@ CLIPS["twin_slash_1"] = {
     "right_foot": [(0, [-2.6, 0, 2]), (0.6, [-2.6, 0, 2]), (1.3, [-2.8, 1.4, -2]), (2, [-3, 0, -5.6], INWARD), (5, [-3, 0, -5.6])],
     "left_foot": [(0, [2.6, 0, 1]), (1.6, [2.6, 0, 1]), (2.2, [2.8, 0.6, 3.4]), (2.8, [3, 0, 5.6], OUTWARD), (5, [3, 0, 5.6])],
     "eyes": {
-        "right": [(0, [0.76, -0.5, -0.7, 34, 66, 0]), (0.8, [0.86, -0.28, -0.62, 44, 58, 0], OUTWARD), (2, [0.12, -0.38, -1, 6, 42, 0], INWARD), (3, [-0.44, -0.56, -0.86, -56, 28, 0], OUTWARD),
-                  (5, [-0.46, -0.66, -0.82, -54, 36, 0], IN_OUT)],
-        "left": [(0, [0.1, -0.52, -0.82, -44, 50, 0]), (2.6, [0, -0.46, -0.84, -50, 50, 0], IN_OUT), (4, [0.34, -0.36, -1, 4, 42, 0], INWARD), (5, [0.9, -0.38, -0.72, 54, 40, 0], OUTWARD)],
+        "right": [(0, [0.62, -0.42, -0.76, 50, 64, -28]), (0.8, [0.62, -0.2, -0.76, 60, 64, -28], OUTWARD), (2, [0.22, -0.3, -0.84, -44, 44, -4], INWARD),
+                  (3, [-0.16, -0.46, -0.84, -84, 16, 14], OUTWARD), (5, [-0.22, -0.5, -0.82, -84, 22, 14], IN_OUT)],
+        "left": [(0, [-0.06, -0.5, -0.82, -72, 34, 14]), (2.6, [-0.2, -0.48, -0.82, -80, 26, 14], IN_OUT), (4, [0.28, -0.32, -0.86, -20, 50, -4], INWARD),
+                 (5, [0.6, -0.32, -0.8, 64, 44, -28], OUTWARD)],
     },
 }
 CLIPS["twin_slash_2"] = {
@@ -372,10 +298,10 @@ CLIPS["twin_slash_2"] = {
     "right_foot": [(0, [-3, 0, -5.6]), (1.4, [-3, 0, -5.6]), (2.1, [-3, 0.7, 0]), (2.8, [-3, 0, 5.6], OUTWARD), (5, [-3, 0, 5.6])],
     "left_foot": [(0, [3, 0, 5.6]), (0.5, [3, 0, 5.6]), (1.2, [3, 1.4, -0.6]), (2, [3, 0, -5.6], INWARD), (5, [3, 0, -5.6])],
     "eyes": {
-        "right": [(0, [-0.46, -0.66, -0.82, -54, 36, 0]), (0.8, [-0.4, -0.54, -0.8, -58, 44, 0], OUTWARD), (2, [0.2, -0.38, -1, 0, 42, 0], INWARD), (3, [0.84, -0.34, -0.72, 54, 40, 0], OUTWARD),
-                  (5, [0.82, -0.44, -0.7, 46, 54, 0], IN_OUT)],
-        "left": [(0, [0.9, -0.38, -0.72, 54, 40, 0]), (1.4, [0.86, -0.32, -0.64, 46, 58, 0], IN_OUT), (2.6, [0.86, -0.32, -0.64, 46, 56, 0]), (4, [0.12, -0.38, -1, 6, 40, 0], INWARD),
-                 (5, [-0.4, -0.54, -0.86, -54, 30, 0], OUTWARD)],
+        "right": [(0, [-0.22, -0.5, -0.82, -84, 22, 14]), (0.8, [-0.24, -0.42, -0.8, -88, 16, 16], OUTWARD), (2, [0.18, -0.34, -0.84, -32, 50, -4], INWARD),
+                  (3, [0.56, -0.28, -0.82, 66, 42, -26], OUTWARD), (5, [0.56, -0.36, -0.78, 58, 56, -28], IN_OUT)],
+        "left": [(0, [0.6, -0.32, -0.8, 64, 44, -28]), (1.4, [0.6, -0.24, -0.76, 60, 62, -28], IN_OUT), (2.6, [0.6, -0.24, -0.76, 60, 60, -28]),
+                 (4, [0.2, -0.32, -0.84, -42, 44, -4], INWARD), (5, [-0.14, -0.46, -0.84, -82, 18, 14], OUTWARD)],
     },
 }
 CLIPS["twin_slash_3"] = {
@@ -391,10 +317,10 @@ CLIPS["twin_slash_3"] = {
     "right_foot": [(0, [-3, 0, 5.6]), (1.4, [-3, 0, 5.6]), (2.3, [-3, 1.8, -1]), (3, [-3.2, 0, -6.6], INWARD), (6, [-3.2, 0, -6.6]), (7.2, [-2.8, 0.8, -3]), (8, [-2.6, 0, -0.8])],
     "left_foot": [(0, [3, 0, -5.6]), (0.8, [3, 1, 0], OUTWARD), (1.4, [3, 0, 4.4], INWARD), (3, [3, 0, 4.4]), (3.8, [3, 0.6, 6]), (4.4, [3, 0, 7]), (6, [3, 0, 7]), (7.2, [2.8, 0.8, 3.6]), (8, [2.6, 0, 1.4])],
     "eyes": {
-        "right": [(0, [0.82, -0.44, -0.7, 46, 54, 0]), (1.6, [0.52, 0, -0.66, 6, 96, 0], OUTWARD), (3, [0.18, -0.3, -1, -4, 48, 0], INWARD), (4.2, [0.06, -0.72, -0.92, -14, 14, 0], OUTWARD),
-                  (6, [0.1, -0.78, -0.86, -12, 26, 0], IN_OUT), (8, None, IN_OUT)],
-        "left": [(0, [-0.4, -0.54, -0.86, -54, 30, 0]), (1.8, [0.42, -0.44, -0.74, 0, 72, 0], IN_OUT), (3.4, [0.54, 0, -0.66, 6, 96, 0], OUTWARD), (5, [0.18, -0.3, -1, -4, 48, 0], INWARD),
-                 (6.2, [0.06, -0.72, -0.92, -14, 14, 0], OUTWARD), (8, None, IN_OUT)],
+        "right": [(0, [0.56, -0.36, -0.78, 58, 56, -28]), (1.6, [0.42, -0.1, -0.82, 20, 82, -20], OUTWARD), (3, [0.18, -0.24, -0.86, -28, 48, -4], INWARD),
+                  (4.2, [0.08, -0.46, -0.86, -66, 6, 12], OUTWARD), (6, [0.08, -0.48, -0.86, -66, 12, 12], IN_OUT), (8, None, IN_OUT)],
+        "left": [(0, [-0.14, -0.46, -0.84, -82, 18, 14]), (1.8, [0.42, -0.42, -0.78, 0, 70, -6], IN_OUT), (3.4, [0.42, -0.1, -0.82, 20, 82, -20], OUTWARD),
+                 (5, [0.18, -0.24, -0.86, -28, 48, -4], INWARD), (6.2, [0.08, -0.46, -0.86, -66, 6, 12], OUTWARD), (8, None, IN_OUT)],
     },
 }
 

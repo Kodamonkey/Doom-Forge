@@ -126,7 +126,7 @@ class GuardiansTest {
 
     @ParameterizedTest
     @EnumSource(value = Who.class, names = {"OREN", "YSRA", "GORM", "VHAL"})
-    @Disabled("Of the reader's time: Oren 77 %, Vhal 73, Ysra 96, Gorm 121")
+    @Disabled("Of the reader's time: Oren 77 %, Vhal 73, Ysra 92, Gorm 122")
     void theMasterIsMuchFasterThanTheReader(Who who) {
         double share = play(who, true, Player.MASTER).winSeconds() / play(who, true, Player.READER).winSeconds();
         assertTrue(share <= 0.7, "" + share);

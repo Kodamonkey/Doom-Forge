@@ -34,6 +34,11 @@ class BladeReachTest {
         assertEquals(12, tip[1], 3);
     }
 
+    @Test void aPointOfAnyWeaponGoesWithTheHandAsThatOfASword() {
+        ClipPlayback p = playing(Map.of(Part.RIGHT_ARM, still(Mode.SET, -60, 20, 10), Part.RIGHT_ITEM, still(Mode.ADD, 30, 0, 0)));
+        assertArrayEquals(BladeReach.at(p, false, 5, 1, 0.73), BladeReach.at(p, false, 5, 1, BladeReach.held(0.73)), 1e-9);
+    }
+
     @Test void theLeftBladeIsTheMirrorOfTheRightOne() {
         ClipPlayback p = playing(Map.of(Part.RIGHT_ARM, still(Mode.SET, -60, 20, 10), Part.LEFT_ARM, still(Mode.SET, -60, -20, -10),
                 Part.RIGHT_ITEM, still(Mode.ADD, 30, 0, 0), Part.LEFT_ITEM, still(Mode.ADD, 30, 0, 0)));
