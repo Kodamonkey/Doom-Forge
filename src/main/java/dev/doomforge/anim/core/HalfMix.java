@@ -56,9 +56,13 @@ public final class HalfMix {
      * @param ticks how long it takes to take over: {@link Blend}
      */
     public void play(BodyHalf half, ClipPlayback clip, boolean mirror, float ticks, double now, float walk) {
+        play(half, clip, mirror, ticks, state.share, now, walk);
+    }
+
+    /** The same when the feet hold the body in another way from now on because of it: a dash, a roll, a glide. */
+    public void play(BodyHalf half, ClipPlayback clip, boolean mirror, float ticks, HandsShare share, double now, float walk) {
         Playing playing = new Playing(clip, mirror, ticks);
-        change(half == BodyHalf.FEET ? with(playing, state.hands, state.share, now)
-                : with(state.feet, playing, state.share, now), ticks, now, walk);
+        change(half == BodyHalf.FEET ? with(playing, state.hands, share, now) : with(state.feet, playing, share, now), ticks, now, walk);
     }
 
     /** This half has nothing more to play. */
@@ -72,13 +76,18 @@ public final class HalfMix {
         if (share != state.share) change(with(state.feet, state.hands, share, now), Blend.STANCE.ticks(), now, walk);
     }
 
-    /** Once in every tick, before anything else in it: lets go of what is over, and takes the arms out of a roll. */
-    public void tick(double now, float walk) {
+    /** Once in every tick: lets go of what is over, and takes the arms out of a roll. */
+    public void tick(double now, float walk) { tick(state.share, now, walk); }
+
+    /** The same with how the feet hold the body now, as in {@link #stand}. */
+    public void tick(HandsShare share, double now, float walk) {
         Playing feet = state.feet != null && state.feet.clip.ending(now) ? null : state.feet;
         Playing hands = state.hands != null && state.hands.clip.ending(now) ? null : state.hands;
-        State next = with(feet, hands, state.share, now);
+        State next = with(feet, hands, share, now);
         if (feet != state.feet || hands != state.hands) {
             change(next, resting(next), now, walk);
+        } else if (share != state.share) {
+            change(next, Blend.STANCE.ticks(), now, walk);
         } else if (next.curled != state.curled) {
             change(next, hands.ticks, now, walk);
         }
@@ -101,6 +110,12 @@ public final class HalfMix {
     }
 
     public HandsShare share() { return state.share; }
+
+    /** The hands are inside a roll, and what they do does not show yet. */
+    public boolean curled() { return state.curled; }
+
+    /** When something changed last: no earlier moment can be asked for. */
+    public double since() { return seams.changed(); }
 
     /** Nothing plays, and nothing of what did is left. */
     public boolean still(double now) { return state.feet == null && state.hands == null && seams.over(now); }
@@ -149,7 +164,8 @@ public final class HalfMix {
         boolean legsToo = s.share != HandsShare.CARRIED;
         float feetLegs = s.feet == null || !legsToo ? 0 : s.feet.legs(now, walk);
         Playing hands = s.curled ? null : s.hands;
-        float handsLegs = hands == null || !s.share.legs() ? 0 : handsLegs(hands, feetLegs, now, walk);
+        float feetKeep = s.feet == null ? 0 : s.feet.clip.keepsLegs(now);
+        float handsLegs = hands == null || !s.share.legs() ? 0 : handsLegs(hands, s.feet, feetKeep, now, walk);
         Seen none = Seen.nothing(part.defaultMode());
         Seen feet = s.feet == null ? none : s.feet.at(part, now);
         if (BodyHalf.of(part) == BodyHalf.FEET) {
@@ -161,17 +177,25 @@ public final class HalfMix {
             Seen below = none.under(feet, feetLegs);
             return hands == null ? below : below.under(hands.at(part, now), hands.clip.clip().gesture() ? 1 : handsLegs);
         }
-        if (hands == null || hands.free(part) && s.feet != null && !s.share.freeArm()) return feet;
+        if (hands == null) return feet;
         Seen top = hands.at(part, now);
+        // A dash that has pushed gives the other arm back little by little: it would wave alone while the strike goes on.
+        if (hands.free(part) && s.feet != null && !s.share.freeArm()) return feet.under(top, 1 - feetKeep);
         if (part != Part.BODY) return top;
         float turned = HIPS_IN_TORSO * (1 - handsLegs) * around(hands.at(Part.ROOT, now).add().rotY());
         return feet.under(new Seen(null, top.add().plus(new PartPose(0, turned, 0, 0, 0, 0), 1), top.share()), s.share.torso());
     }
 
-    /** A strike of the whole body takes the legs; any other only has them while neither walking nor the feet need them. */
-    private static float handsLegs(Playing hands, float feetLegs, double now, float walk) {
+    /**
+     * A strike of the whole body takes the legs; any other only has them while neither walking nor the feet need them.
+     *
+     * @param feetKeep what the feet do not give up: a dash that has pushed already is only getting up, and a stride stays long
+     */
+    private static float handsLegs(Playing hands, Playing feet, float feetKeep, double now, float walk) {
         float keeps = hands.clip.keepsLegs(now);
-        return keeps + (1 - keeps) * (1 - feetLegs) * Layer.UPPER.legWeight(walk);
+        // With both letting go at once the legs would dip on the way: after a stride there is nothing to go back to.
+        boolean passing = hands.clip.clip().layer() == Layer.FULL && feet != null && feet.clip.clip().contactTick() >= 0;
+        return keeps + (1 - keeps) * (1 - (passing ? 0 : feetKeep)) * Layer.UPPER.legWeight(walk);
     }
 
     /** A turn of the hips as the torso can follow it: the same while it is small, and nothing after going right round. */

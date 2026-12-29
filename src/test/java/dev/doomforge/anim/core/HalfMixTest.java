@@ -76,6 +76,45 @@ class HalfMixTest {
         assertEquals(50, x(Part.RIGHT_LEG, 5, WALKING), 1e-3f);
     }
 
+    @Test void onceADashHasPushedTheOtherArmGoesBackToTheStrike() {
+        play(BodyHalf.FEET, DASH, 0, WALKING);
+        mix.stand(HandsShare.DASH, 0, WALKING);
+        play(BodyHalf.HANDS, GUARD, 2, WALKING);
+        float before = 50;
+        for (double t = 6; t < 12; t += 0.25) {
+            if (t == Math.floor(t)) mix.tick(t, WALKING);
+            float at = x(Part.LEFT_ARM, t, WALKING);
+            assertTrue(at <= before + 1e-3f && before - at < 4, "at " + t + " from " + before + " to " + at);
+            before = at;
+        }
+        assertEquals(30, before, 1e-3f);
+    }
+
+    /** Both let go of the legs at about the same time: between them they still have them all. */
+    @Test void aLungeCutLateIntoADashDoesNotDip() {
+        play(BodyHalf.FEET, DASH, 0, STILL);
+        mix.stand(HandsShare.DASH, 0, STILL);
+        for (int t = 1; t < 5; t++) mix.tick(t, STILL);
+        play(BodyHalf.HANDS, LUNGE, 5, STILL);
+        for (double t = 9; t < 15; t += 0.25) {
+            if (t == Math.floor(t)) mix.tick(t, STILL);
+            assertEquals(10, x(Part.RIGHT_LEG, t, STILL), 1e-3f, "at " + t);
+        }
+    }
+
+    /** A roll to a side ends upright, but still turning fast. */
+    @Test void whatEndsTurningDoesNotSwingPastItsRest() {
+        Map<Part, Track> parts = new EnumMap<>(Part.class);
+        parts.put(Part.ROOT, new Track(Part.ROOT.defaultMode(), List.of(new Keyframe(0, new PartPose(0, -400, 0, 0, 0, 0), Ease.LINEAR),
+                new Keyframe(10, PartPose.ZERO, Ease.LINEAR))));
+        play(BodyHalf.FEET, new Clip(10, -1, Layer.FULL, false, parts, Map.of()), 0, STILL);
+        for (double t = 1; t < 20; t += 0.125) {
+            if (t == Math.floor(t)) mix.tick(t, STILL);
+            float turned = mix.of(Part.ROOT, t, STILL).add().rotY();
+            if (t >= 10) assertTrue(Math.abs(turned) < 7, "at " + t + " it is at " + turned);
+        }
+    }
+
     @Test void inAMirrorTheOtherArmIsTheRightOne() {
         play(BodyHalf.FEET, DASH, 0, WALKING);
         mix.stand(HandsShare.DASH, 0, WALKING);
@@ -94,6 +133,19 @@ class HalfMixTest {
         mix.stand(HandsShare.of(Stance.WALL_LEFT), 10, WALKING);
         play(BodyHalf.HANDS, LUNGE, 20, WALKING);
         assertEquals(40, x(Part.RIGHT_LEG, 23, WALKING), 1e-3f);
+    }
+
+    /** What is left of a dash after its push is only getting up: over a stride it would close the legs and open them again. */
+    @Test void onceADashHasPushedTheStrideGoesOnStandingStill() {
+        play(BodyHalf.FEET, DASH, 0, STILL);
+        mix.stand(HandsShare.DASH, 0, STILL);
+        play(BodyHalf.HANDS, LUNGE, 4, STILL);
+        for (int t = 5; t < 9; t++) mix.tick(t, STILL);
+        for (double t = 9; t < 14; t += 0.25) {
+            if (t == Math.floor(t)) mix.tick(t, STILL);
+            assertEquals(10, x(Part.RIGHT_LEG, t, STILL), 1e-3f, "at " + t);
+        }
+        assertEquals(0, mix.of(Part.RIGHT_LEG, 13.5, WALKING).share(), 1e-3f, "a player who moves on walks");
     }
 
     @Test void theArmsStayInARollUntilItOpens() {
@@ -171,6 +223,35 @@ class HalfMixTest {
         float at = x(Part.RIGHT_ARM, 4, STILL);
         assertEquals(120, at, 0.01f);
         assertEquals(30, (x(Part.RIGHT_ARM, 4.01, STILL) - at) / 0.01f, 3);
+    }
+
+    /** At tick 4 the hips are at 240 degrees: 120 more and they are upright. On its back meanwhile, the body lies on the ground. */
+    @Test void cutPastHalfATurnTheBodyFinishesIt() {
+        Track over = new Track(Mode.ADD, List.of(new Keyframe(0, PartPose.ZERO, Ease.LINEAR),
+                new Keyframe(6, new PartPose(360, 0, 0, 0, 0, 0), Ease.LINEAR)));
+        Clip roll = new Clip(10, 6, Layer.FULL, false, Map.of(Part.ROOT, over), Map.of());
+        Clip upright = new Clip(10, 4, Layer.FULL, false, Map.of(Part.ROOT, new Track(Mode.ADD, List.of(new Keyframe(0, PartPose.ZERO, Ease.LINEAR)))), Map.of());
+        for (int cut : new int[] {2, 4}) {
+            HalfMix body = new HalfMix();
+            body.play(BodyHalf.FEET, new ClipPlayback(roll, 0, 6, 10, null), false, 1, 0, STILL);
+            body.play(BodyHalf.HANDS, new ClipPlayback(upright, cut, 4, 10, null), false, 2, cut, STILL);
+            assertEquals(cut == 2 ? 120 : -120, body.of(Part.ROOT, cut, STILL).add().rotX(), 0.01f);
+            assertEquals(0, body.of(Part.ROOT, cut, STILL).add().offY(), 0.01f);
+        }
+        mix.play(BodyHalf.FEET, new ClipPlayback(roll, 0, 6, 10, null), false, 1, 0, STILL);
+        mix.stop(BodyHalf.FEET, 4, STILL);
+        assertTrue(mix.of(Part.ROOT, 7, STILL).add().rotX() < 0, "stopped, it does too");
+    }
+
+    @Test void aStepSaysAtOnceHowItHoldsTheBody() {
+        play(BodyHalf.HANDS, SLASH, 0, WALKING);
+        mix.play(BodyHalf.FEET, new ClipPlayback(DASH, 2, 6, 12, null), false, 1.5f, HandsShare.DASH, 2, WALKING);
+        assertEquals(HandsShare.DASH, mix.share());
+        assertEquals(50, x(Part.LEFT_ARM, 3.5, WALKING), 1e-3f, "as fast as the dash");
+        mix.tick(HandsShare.GROUND, 14, WALKING);
+        assertEquals(HandsShare.GROUND, mix.share());
+        assertEquals(14, mix.since());
+        assertTrue(mix.playing(BodyHalf.FEET).isEmpty());
     }
 
     @Test void anImpactHoldsTheHandsAndNotTheFeet() {

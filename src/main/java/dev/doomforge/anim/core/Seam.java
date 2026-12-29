@@ -9,10 +9,14 @@ package dev.doomforge.anim.core;
  * @param limp  the pose towards which the first one was, for a second one that is none
  * @param other the first one went round from the game's pose by the other side than the second one: until this is over, so
  *              does what is seen. By the shortest way an arm would jump to the other side on passing half a turn
+ * @param rest  the second one is nothing: the part stops there
  */
-record Seam(PartPose gap, PartPose speed, float shareGap, float shareSpeed, Quat limp, boolean other, double start, float ticks) {
+record Seam(PartPose gap, PartPose speed, float shareGap, float shareSpeed, Quat limp, boolean other, boolean rest, double start,
+        float ticks) {
     /** The most that a part goes on by itself before it turns back: degrees, pixels and share. */
     static final float DEGREES = 25;
+    /** The same on its way to rest. A roll that ends on its feet still turning would swing round past them. */
+    static final float RESTING_DEGREES = 6;
     static final float PIXELS = 1;
     static final float SHARE = 0.1f;
     /** The most of {@link #coasting}, at a third of its way. */
@@ -35,7 +39,7 @@ record Seam(PartPose gap, PartPose speed, float shareGap, float shareSpeed, Quat
         float share = before.share() - after.share();
         boolean other = after.set() != null && before.share() > 0 && turned(gap, limp == null ? after.set() : limp).isOther(before.set());
         return new Seam(gap, PartPose.ZERO.plus(more, 1 / moment), share,
-                (beforeSoon.share() - afterSoon.share() - share) / moment, limp, other, now, ticks);
+                (beforeSoon.share() - afterSoon.share() - share) / moment, limp, other, after.share() == 0, now, ticks);
     }
 
     private static Quat turned(PartPose turn, Quat first) {
@@ -66,7 +70,7 @@ record Seam(PartPose gap, PartPose speed, float shareGap, float shareSpeed, Quat
         float t = (float) Math.max(0, now - start);
         float turning = (float) Math.sqrt(speed.rotX() * speed.rotX() + speed.rotY() * speed.rotY() + speed.rotZ() * speed.rotZ());
         float gone = gone(t);
-        float coast = coast(turning, DEGREES, t);
+        float coast = coast(turning, rest ? RESTING_DEGREES : DEGREES, t);
         PartPose left = new PartPose(gap.rotX() * gone + speed.rotX() * coast, gap.rotY() * gone + speed.rotY() * coast,
                 gap.rotZ() * gone + speed.rotZ() * coast, left(gap.offX(), speed.offX(), PIXELS, t),
                 left(gap.offY(), speed.offY(), PIXELS, t), left(gap.offZ(), speed.offZ(), PIXELS, t));

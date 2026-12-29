@@ -25,6 +25,8 @@ final class Seams<K extends Enum<K>> {
         joined = new EnumMap<>(type);
     }
 
+    double changed() { return changed; }
+
     Seen on(K part, Seen after, double when) {
         Seam seam = joined.get(part);
         return seam == null ? after : seam.on(after, when);

@@ -27,6 +27,9 @@ public final class HandView {
         if (clip != null && clip.ending(now)) rest(now);
     }
 
+    /** When it changed last: no earlier moment can be asked for. */
+    public double since() { return first.changed(); }
+
     public Optional<ClipPlayback> playing() { return Optional.ofNullable(clip); }
 
     public boolean still(double now) { return clip == null && first.over(now) && second.over(now); }

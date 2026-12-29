@@ -55,6 +55,12 @@ public final class MobilityClips {
         };
     }
 
+    /** The clip that, seen in a mirror, goes where this one does: the other way for one that goes sideways. */
+    public static String inAMirror(String clip) {
+        return clip.endsWith("_left") && isFeet(clip) ? clip.replace("_left", "_right")
+                : clip.endsWith("_right") && isFeet(clip) ? clip.replace("_right", "_left") : clip;
+    }
+
     /** Where the push off the wall sends the player: forward, the wall was behind them. */
     public static String wallJump(Heading heading) {
         return switch (heading) {

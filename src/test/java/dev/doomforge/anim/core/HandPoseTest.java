@@ -27,6 +27,19 @@ class HandPoseTest {
         assertTrue(0 < middle && middle < ring && ring < pinky && pinky < 45, middle + " " + ring + " " + pinky);
         assertEquals(PartPose.ZERO, hand.get(FpPart.WRIST));
     }
+    /** From one gesture to the next: the fingers go to their rest and an arm that leaves keeps its pose. */
+    @Test void aHandOnItsWayToAnotherGestureIsNeverNoHand() {
+        Clip fist = new Clip(10, -1, Layer.UPPER, false, Map.of(), Map.of(FpPart.RIGHT_ARM, LEFT));
+        HandView view = new HandView();
+        view.play(new ClipPlayback(C, 0, 0, 10, null), 0, 0);
+        assertEquals(5f, HandPose.at(view, FpPart.RIGHT_ARM, 0).get(FpPart.INDEX).rotX(), 1e-4, "whole at once");
+        assertEquals(22f, HandPose.at(view, FpPart.RIGHT_ARM, 0).get(FpPart.MIDDLE).rotX(), 1e-4);
+        view.play(new ClipPlayback(fist, 4, 0, 10, null), 2, 4);
+        assertEquals(3f, HandPose.at(view, FpPart.LEFT_ARM, 5).arm().offX(), 1e-3);
+        assertEquals((5f + 16f) / 2, HandPose.at(view, FpPart.RIGHT_ARM, 5).get(FpPart.INDEX).rotX(), 1e-3);
+        assertEquals(16f, HandPose.at(view, FpPart.RIGHT_ARM, 6).get(FpPart.INDEX).rotX(), 1e-3);
+        assertEquals(PartPose.ZERO, HandPose.at(view, FpPart.LEFT_ARM, 6).arm());
+    }
     @Test void eachHandHasItsOwnArmAndTheSameFingers() {
         assertEquals(PartPose.ZERO, at(FpPart.RIGHT_ARM, 5).arm());
         assertEquals(3f, at(FpPart.LEFT_ARM, 5).arm().offX());
