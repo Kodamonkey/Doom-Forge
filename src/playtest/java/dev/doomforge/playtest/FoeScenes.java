@@ -1,5 +1,7 @@
 package dev.doomforge.playtest;
 
+import dev.doomforge.anim.client.PlayerAnimations;
+import dev.doomforge.combat.CombatClips;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.GroundWave;
@@ -125,7 +127,7 @@ final class FoeScenes {
                         new Foe(EntityType.BLAZE, null, 1.8, 5, false), new Foe(EntityType.BLAZE, null, 1.8, 5, false),
                         new Foe(EntityType.BLAZE, null, 1.8, 5, false), new Foe(EntityType.BLAZE, null, 1.8, 5, false)),
                 sequence(), spam(), dash(), stepBack(), stagger(), creeper(), group(), lowFloor(), pillar(), others(), leap(), bow(),
-                cues(), chain(), ownGroup(), defences(), arc(), off(), wave());
+                cues(), cuesBehindTheBlade(), chain(), ownGroup(), defences(), arc(), off(), wave());
     }
 
     // What every scene needs.
@@ -721,6 +723,41 @@ final class FoeScenes {
                 hits.clear();
                 discard(foe);
             });
+        }
+        return scene;
+    }
+
+    /** The light of each kind of warning, with this player's own blow going across it. */
+    private Scene cuesBehindTheBlade() {
+        Scene scene = new Scene("body-eyes-warned").at(-10, () -> {
+            night();
+            t.view(CameraType.FIRST_PERSON);
+            t.pitch = -4;
+            t.give(0, new ItemStack(Items.IRON_SWORD));
+        });
+        BlowPower[] powers = {BlowPower.STRONG, BlowPower.UNSTOPPABLE, BlowPower.MAGIC};
+        for (int i = 0; i < powers.length; i++) {
+            BlowPower power = powers[i];
+            int hit = i;
+            scene.at(i * 50, () -> {
+                seen = 0;
+                back();
+                own(2.1, 0, StrikeGoal.Option.of(one(power), 1, 0));
+            });
+            scene.during(i * 50 + 1, i * 50 + 48, () -> {
+                FoeMove move = shown(foe);
+                if (move == null || seen > 0) {
+                    return;
+                }
+                int at = Math.round(shownFor(foe));
+                seen = at > 8 ? 1 : 0; // One warning of each kind is enough.
+                if (at == 1) {
+                    PlayerAnimations.play(t.player().getId(), CombatClips.hit(hit), false);
+                } else if (at <= 8) {
+                    t.shot(power.name().toLowerCase() + "-" + at);
+                }
+            });
+            scene.at(i * 50 + 49, () -> discard(foe));
         }
         return scene;
     }

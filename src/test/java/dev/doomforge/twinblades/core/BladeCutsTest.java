@@ -12,6 +12,16 @@ class BladeCutsTest {
         assertEquals(0f, BladeCuts.strength("wind_blade", true, 9));
         assertEquals(0f, BladeCuts.strength("sword_slash_1", false, 3));
     }
+    @Test void aBlowOfAnyWeaponShinesAsItLandsAndSoonStops() {
+        assertTrue(BladeCuts.isPlain("sword_slash_1") && !BladeCuts.known("sword_slash_1"));
+        assertFalse(BladeCuts.isPlain("sword_bounce") || BladeCuts.isPlain("wind_blade"));
+        assertEquals(0f, BladeCuts.plain("sword_slash_1", 1));
+        assertEquals(1f, BladeCuts.plain("sword_slash_1", 3));
+        assertEquals(0f, BladeCuts.plain("sword_slash_1", 5));
+        assertEquals(1f, BladeCuts.plain("sword_slash_3", 5));
+        assertEquals(1f, BladeCuts.plain("sword_critical", 6));
+        assertEquals(0f, BladeCuts.plain("sword_bounce", 1));
+    }
     @Test void itLightsUpAndGoesOutLittleByLittle() {
         float before = 0;
         for (float t = 3.5f; t <= 5; t += 0.05f) {

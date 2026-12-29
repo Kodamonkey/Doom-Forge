@@ -36,6 +36,11 @@ public final class BladeReach {
         return at(part -> clip.sample(part, now).map(ClipPlayback.Sample::pose).orElse(PartPose.ZERO), left, hips, along);
     }
 
+    /** The same for a point of any weapon: where its own model puts it in the hand, in pixels, with y up as Minecraft has it there. */
+    public static double[] at(ClipPlayback clip, boolean left, double now, float hips, double[] held) {
+        return at(part -> clip.sample(part, now).map(ClipPlayback.Sample::pose).orElse(PartPose.ZERO), left, hips, held);
+    }
+
     /** At this tick of the drawing, with nothing before it. */
     public static double[] pose(Clip clip, boolean left, float tick, double along) {
         return at(part -> {
@@ -45,8 +50,13 @@ public final class BladeReach {
     }
 
     private static double[] at(Function<Part, PartPose> pose, boolean left, float hips, double along) {
+        return at(pose, left, hips, held(along));
+    }
+
+    private static double[] at(Function<Part, PartPose> pose, boolean left, float hips, double[] held) {
         int side = left ? 1 : -1;
-        double[] v = held(side, along);
+        // In an arm that hangs, from its shoulder.
+        double[] v = IN_HAND.apply(held[0] - side, held[1] + 2, held[2] - 10);
         v = turned(pose.apply(left ? Part.LEFT_ITEM : Part.RIGHT_ITEM), 1, v, side, ELBOW + FIST);
         v = turned(pose.apply(left ? Part.LEFT_FOREARM : Part.RIGHT_FOREARM), 1, v, side, ELBOW);
         v = rot(pose.apply(left ? Part.LEFT_ARM : Part.RIGHT_ARM), 1).apply(v[0], v[1], v[2]);
@@ -55,10 +65,10 @@ public final class BladeReach {
         return moved(pose.apply(Part.ROOT), hips, v);
     }
 
-    /** In an arm that hangs, from its shoulder. */
-    private static double[] held(int side, double along) {
+    /** Where item/handheld puts a point of the picture. */
+    public static double[] held(double along) {
         double[] v = HELD.apply((along * 16 - 8) * SCALE, (along * 16 - 8) * SCALE, 0);
-        return IN_HAND.apply(v[0] - side, v[1] + 4 + 2, v[2] + 0.5 - 10);
+        return new double[] {v[0], v[1] + 4, v[2] + 0.5};
     }
 
     private static double[] moved(PartPose pose, float share, double[] v) {

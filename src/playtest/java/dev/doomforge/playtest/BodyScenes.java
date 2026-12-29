@@ -3,9 +3,15 @@ package dev.doomforge.playtest;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.doomforge.anim.client.AnimatedPlayerModel;
+import dev.doomforge.anim.client.AnimClock;
+import dev.doomforge.anim.client.ClipLibrary;
 import dev.doomforge.anim.client.PlayerAnimations;
+import dev.doomforge.anim.core.Clip;
+import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.net.PlayerAnimPayload;
 import dev.doomforge.combat.CombatClips;
+import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.gear.GearItems;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityClips;
 import dev.doomforge.mobility.client.ClientMobility;
@@ -14,6 +20,7 @@ import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.RejectReason;
 import dev.doomforge.mobility.net.MobilityRejectedPayload;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import net.minecraft.client.KeyMapping;
@@ -29,11 +36,16 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ChargedProjectiles;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Vector3f;
 
 /** How the player's body moves. */
@@ -47,10 +59,14 @@ final class BodyScenes {
     private float rises;
     private float turned;
     private RemotePlayer other;
+    /** The clip that {@link #holdStill} shows, or null, and the tick of it. */
+    private String stillClip;
+    private double stillAt;
 
     BodyScenes(Playtest t) {
         this.t = t;
         this.keys = t.mc.options;
+        NeoForge.EVENT_BUS.addListener(this::holdStill);
     }
 
     List<Scene> all() {
@@ -63,7 +79,11 @@ final class BodyScenes {
                 doubleJump(), landing("land-light", 2, false), landing("land-hard", 3, false),
                 landing("land-damage", 7, true), landingInAHit(), landingWithWings(),
                 combo("body-combo-front", 150), combo("body-combo-side", 90), combo("body-combo-back", 20),
-                comboEyes(), comboWalking(), comboLeft(), landingCrouched(), hitInTheAir(), gestureOnAHorse(),
+                comboEyes(), eyes("greatsword", GearItems.VESPERITE_GREATSWORD.get(), 45), eyes("daggers", GearItems.VESPERITE_DAGGERS.get(), 21),
+                eyes("left", Items.IRON_SWORD, 31).at(-9, () -> t.mainHand(HumanoidArm.LEFT)), eyesFoe("foe", 70), eyesFoe("wide", 90),
+                eyesBetween(), eyesBlow("critical", CombatClips.hit(ComboState.CRITICAL), 16), eyesBlow("dash-hit", CombatClips.DASH_HIT, 11),
+                eyesBlow("roll-hit", CombatClips.ROLL_HIT, 10), eyesBlow("bounce", CombatClips.BOUNCE, 12), comboGreatsword(),
+                comboWalking(), comboLeft(), landingCrouched(), hitInTheAir(), gestureOnAHorse(),
                 dashInAGesture(), dashRefused(), parrot(), others());
     }
 
@@ -316,6 +336,79 @@ final class BodyScenes {
     private Scene comboEyes() {
         return film(new Scene("body-combo-eyes").at(-10, () -> t.give(0, new ItemStack(Items.IRON_SWORD)))
                 .during(0, 14, () -> t.tap(keys.keyAttack)), 0, 31);
+    }
+
+    /** The three hits of another weapon, or of the other hand, through the player's eyes. */
+    private Scene eyes(String name, Item weapon, int end) {
+        return film(new Scene("body-eyes-" + name).at(-10, () -> t.give(0, new ItemStack(weapon)))
+                .during(0, end * 14 / 31, () -> t.tap(keys.keyAttack)), 0, end);
+    }
+
+    /** With somebody in front, who has to be seen behind the blade. */
+    private Scene eyesFoe(String name, int fieldOfView) {
+        int[] usual = new int[1];
+        return film(new Scene("body-eyes-" + name).at(-10, () -> {
+            usual[0] = keys.fov().get();
+            keys.fov().set(fieldOfView);
+            t.give(0, new ItemStack(Items.IRON_SWORD));
+            Zombie foe = t.spawn(EntityType.ZOMBIE, 2.4, 0, false);
+            t.server(p -> {
+                foe.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // The sun is up.
+                foe.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+                foe.setHealth(200);
+                return null;
+            });
+        }).during(0, 14, () -> t.tap(keys.keyAttack)), 0, 27).at(28, () -> keys.fov().set(usual[0]));
+    }
+
+    /** The moments between two ticks, which is where a fast cut happens: each blow held still every quarter of a tick. */
+    private Scene eyesBetween() {
+        Scene scene = new Scene("body-eyes-between").at(-10, () -> t.give(0, new ItemStack(Items.IRON_SWORD)));
+        int at = 0;
+        for (int hit = 0; hit < 3; hit++) {
+            int contact = hit == 2 ? 5 : 3;
+            for (int i = -5; i <= 6; i++) {
+                int blow = hit;
+                double moment = contact + i / 4.0;
+                scene.at(at, () -> {
+                    stillClip = CombatClips.hit(blow);
+                    stillAt = moment;
+                }).at(at + 2, () -> t.shot("hit" + (blow + 1) + "-" + moment));
+                at += 3;
+            }
+        }
+        return scene.at(at, () -> stillClip = null);
+    }
+
+    /** Puts the clip again in each image, as far along as it is wanted, wherever between two ticks the image falls. */
+    @SuppressWarnings("unchecked")
+    private void holdStill(RenderFrameEvent.Pre event) {
+        if (stillClip == null || t.mc.player == null) {
+            return;
+        }
+        Clip clip = ClipLibrary.get(stillClip).orElseThrow();
+        double now = AnimClock.ticks() + (double) event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        try {
+            var playing = PlayerAnimations.class.getDeclaredField("PLAYING");
+            playing.setAccessible(true);
+            ((Map<Integer, PlayerAnimations.Playing>) playing.get(null)).put(t.player().getId(), new PlayerAnimations.Playing(stillClip,
+                    new ClipPlayback(clip, now - stillAt, clip.contactTick(), clip.lengthTicks(), null), false));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** From outside, with a weapon that is larger than its picture: the trail goes with its blade. */
+    private Scene comboGreatsword() {
+        return film(new Scene("body-combo-greatsword").at(-10, () -> {
+            t.orbit(150, 8, 4.4);
+            t.give(0, new ItemStack(GearItems.VESPERITE_GREATSWORD.get()));
+        }).during(0, 20, () -> t.tap(keys.keyAttack)), 0, 43);
+    }
+
+    private Scene eyesBlow(String name, String clip, int length) {
+        return film(new Scene("body-eyes-" + name).at(-10, () -> t.give(0, new ItemStack(Items.IRON_SWORD)))
+                .at(0, () -> PlayerAnimations.play(t.player().getId(), clip, false)), 0, length + 1);
     }
 
     private Scene comboWalking() {
