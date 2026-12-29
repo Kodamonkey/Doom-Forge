@@ -100,15 +100,18 @@ public final class StrikeChoice {
     }
 
     /** The strike that the client gives while its count goes this far from ours. */
-    public static Move choose(Facts f, int offset) {
+    public static Move choose(Facts f, int offset) { return strike(f, offset).move(); }
+
+    /** The same with its row. */
+    public static Strike strike(Facts f, int offset) {
         int dash = f.sinceDash;
         int roll = f.sinceRoll;
         f.sinceDash = shifted(dash, offset);
         f.sinceRoll = shifted(roll, offset);
-        Move move = choose(f).move();
+        Strike strike = choose(f);
         f.sinceDash = dash;
         f.sinceRoll = roll;
-        return move;
+        return strike;
     }
 
     private static int shifted(int since, int ticks) {

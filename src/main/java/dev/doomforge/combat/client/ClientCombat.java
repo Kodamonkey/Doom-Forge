@@ -23,6 +23,7 @@ import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.PressResult;
 import dev.doomforge.combat.core.WeaponKind;
+import dev.doomforge.combat.net.ComboCorrectedPayload;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.combat.net.CriticalPayload;
@@ -381,6 +382,31 @@ public final class ClientCombat {
             data.strikesBegun.refused(payload.seq());
             ClientForms.refused(player, data, payload.seq());
         }
+    }
+
+    /**
+     * Network handler, with the new core: the server made another strike of a press. The gesture changes in this tick and
+     * keeps the contact of a strike that began when this one did; once it has landed there is no point in another one, and
+     * only its times change. Runs on the main thread, on a client only.
+     */
+    public static void onCorrected(ComboCorrectedPayload payload) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || payload.move() == null) {
+            return;
+        }
+        CombatData data = CombatAttachments.data(player);
+        if (!data.combo.correct(payload.seq(), payload.move(), payload.place(), CombatWeapons.moves(player))) {
+            return;
+        }
+        data.feet.struck(payload.move());
+        if (data.combo.landed()) {
+            return;
+        }
+        HitSpec spec = data.combo.hit();
+        int gone = (int) (AnimClock.ticks() - data.combo.hitStart());
+        int contact = Math.max(1, spec.impactTick() - gone);
+        data.shownStrike = Forms.strikeClip(player, data, payload.move(), payload.place());
+        PlayerAnimations.play(player.getId(), data.shownStrike, contact, Math.max(contact + 1, spec.durationTicks() - gone));
     }
 
     /** Static state must not leak into the next world. */

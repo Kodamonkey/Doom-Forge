@@ -16,6 +16,7 @@ import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.combat.core.twinblades.Form;
 import dev.doomforge.combat.core.twinblades.FormRun;
 import dev.doomforge.combat.core.twinblades.SecondEdge;
+import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
@@ -58,6 +59,11 @@ public final class CombatData {
     public long openSince;
     /** Server only, with the new core: see {@link StrikeChoice#offset}, for the last press. */
     public int feetOffset;
+    /** Server only, with the new core: the last press that was taken and has not become a strike yet, or null. */
+    @Nullable
+    public ComboPressPayload told;
+    /** Server only, with the new core: the row of the list of strikes that holds, or held for the last one. */
+    public int row;
     /** On the player's own side, with the new core. */
     public final AskedOpenings askedOpenings = new AskedOpenings();
     /** On the player's own side: whether the streak they see is still theirs to spend. */

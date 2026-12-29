@@ -57,6 +57,8 @@ public final class CombatNetwork {
         // during register(), which also runs on a dedicated server (D-028).
         registrar.playToClient(ComboRejectedPayload.TYPE, ComboRejectedPayload.STREAM_CODEC,
                 (payload, context) -> ClientCombat.onRejected(payload));
+        registrar.playToClient(ComboCorrectedPayload.TYPE, ComboCorrectedPayload.STREAM_CODEC,
+                (payload, context) -> ClientCombat.onCorrected(payload));
         registrar.playToClient(GuardOutcomePayload.TYPE, GuardOutcomePayload.STREAM_CODEC,
                 (payload, context) -> ClientGuard.onOutcome(payload));
     }

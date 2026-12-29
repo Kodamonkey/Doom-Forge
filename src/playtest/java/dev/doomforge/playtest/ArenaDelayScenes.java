@@ -1,6 +1,7 @@
 package dev.doomforge.playtest;
 
 import dev.doomforge.anim.client.AnimClock;
+import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.core.ComboState;
@@ -95,7 +96,7 @@ final class ArenaDelayScenes {
             all.add(heldAcrossParry(late));
         }
         all.addAll(List.of(boltThenAnother(0), boltThenAnother(2), brokenThenRoll(), falseEdge(), unpaidEdge(), edgeThenCritical(),
-                impatient(false), impatient(true), keptParries(), taken(5), bounced(5)));
+                impatient(false), impatient(true), keptParries(), taken(5), bounced(5), corrected(0), corrected(1), corrected(2)));
         return all;
     }
 
@@ -468,6 +469,36 @@ final class ArenaDelayScenes {
             t.check("a critical that only the player saw begin", mine.moves.equals(List.of(Move.CHAIN, Move.CRITICAL)), mine.moves);
             t.check("and the server never plays it", served.moves.equals(List.of(Move.CHAIN)), served.moves);
             t.check("nor spends the opening", open(ahead), "");
+        });
+    }
+
+    /**
+     * The player's side gives the strike of a dash that the server never saw: there it is the first of the combo, and as
+     * soon as the news arrives it is here too. Only the gesture and its times change, and once it has landed only these.
+     */
+    private Scene corrected(int late) {
+        List<String> shown = new ArrayList<>();
+        double[] from = new double[2];
+        Scene scene = scene("corrected", late, 30).at(-9, () -> ahead = sparring(0, 2)).at(-1, () -> {
+            CombatAttachments.data(t.player()).feet.dashed(AnimClock.ticks() - 20, 20);
+            from[0] = t.player().getX();
+            from[1] = t.player().getZ();
+        }).at(0, click()).shots(t, 1, 2, 3, 4, 5, 6, 7, 8);
+        for (int tick = 0; tick <= 10; tick++) {
+            scene.at(tick, () -> PlayerAnimations.get(t.player().getId()).ifPresent(p -> {
+                String now = CombatAttachments.data(t.player()).combo.move() + " " + p.id().substring("doomforge:".length());
+                if (shown.isEmpty() || !shown.getLast().equals(now)) {
+                    shown.add(now);
+                }
+            }));
+        }
+        return scene.at(29, () -> {
+            t.check("the strike becomes the one of the server", shown.getLast().equals(late < 2 ? "CHAIN sword_slash_1" : "CHAIN dash_hit")
+                    && (late == 0 || shown.getFirst().equals("DASH dash_hit")), shown);
+            t.check("which was that one from the start", served.moves.equals(List.of(Move.CHAIN)), served.moves);
+            t.check("and it hits once", t.server(p -> ahead.asked.size()) == 1, ahead.asked);
+            double moved = Math.hypot(t.player().getX() - from[0], t.player().getZ() - from[1]);
+            t.check("nobody is moved", moved < 0.05, moved);
         });
     }
 

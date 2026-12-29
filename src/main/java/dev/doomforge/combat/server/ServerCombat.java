@@ -20,6 +20,7 @@ import dev.doomforge.combat.core.PressResult;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.StrikeOrder;
 import dev.doomforge.combat.core.twinblades.SecondEdge;
+import dev.doomforge.combat.net.ComboCorrectedPayload;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.combat.net.CriticalPayload;
@@ -67,15 +68,36 @@ public final class ServerCombat {
             StrikeOrder told = payload.order();
             StrikeChoice.Facts facts = strikeFacts(data, table, now);
             data.feetOffset = StrikeChoice.offset(told.move(), facts, tuning.serverSlackTicks());
-            StrikeOrder order = new StrikeOrder(StrikeChoice.choose(facts, data.feetOffset), told.place(), told.timed());
-            return data.combo.press(now, payload.seq(), order, CombatFacts.read(player, holdingSpell(player, now), now), table,
-                    tuning, true);
+            StrikeChoice.Strike strike = StrikeChoice.strike(facts, data.feetOffset);
+            StrikeOrder order = new StrikeOrder(strike.move(), told.place(), told.timed());
+            PressResult result = data.combo.press(now, payload.seq(), order,
+                    CombatFacts.read(player, holdingSpell(player, now), now), table, tuning, true);
+            if (result != PressResult.IGNORED) {
+                data.row = strike.row();
+                data.told = payload;
+            }
+            if (result == PressResult.STARTED) {
+                correct(player, data, payload.seq(), data.combo.move(), data.combo.hitIndex());
+            }
+            return result;
         }
         // The client never sends a press while it charges, and tells nobody when it cancels a charge:
         // a press means that the charge is over.
         SorceryAttachments.charge(player).clear();
         return data.combo.press(now, payload.seq(), payload.startOver(),
                 CombatFacts.read(player, holdingSpell(player, now), now), tuning, true);
+    }
+
+    /** With the new core: a press became this strike here. If its player was told another one, they see this one too. */
+    private static void correct(ServerPlayer player, CombatData data, int seq, Move move, int place) {
+        ComboPressPayload told = data.told;
+        if (told == null || told.seq() != seq) {
+            return;
+        }
+        data.told = null;
+        if (move != told.order().move() || place != told.order().place()) {
+            PacketDistributor.sendToPlayer(player, new ComboCorrectedPayload(seq, data.row, move, place, told.tick()));
+        }
     }
 
     /** Never a critical: whoever wants one asks for it with {@link #onCritical}, and any other shows another strike. */
@@ -181,7 +203,11 @@ public final class ServerCombat {
         ServerForms.tick(player, data, CombatFacts.read(player, holdingSpell(player, now), now), now);
         if (ServerConfig.newCore()) {
             data.keepPlace(now);
-            data.combo.choose(StrikeChoice.choose(strikeFacts(data, CombatWeapons.moves(player), now), data.feetOffset));
+            StrikeChoice.Strike strike = StrikeChoice.strike(strikeFacts(data, CombatWeapons.moves(player), now), data.feetOffset);
+            data.combo.choose(strike.move());
+            if (data.combo.buffered()) {
+                data.row = strike.row();
+            }
         }
         List<ComboEvent> events =
                 data.combo.tick(now, CombatFacts.read(player, holdingSpell(player, now), now), tuning, true);
@@ -202,6 +228,9 @@ public final class ServerCombat {
                         break;
                     }
                     data.feet.struck(e.move());
+                    if (!e.critical()) {
+                        correct(player, data, e.seq(), e.move(), e.hit());
+                    }
                     // Attacking gives up what is left of the dash's i-frames (design 7.3).
                     MobilityAttachments.state(player).endIFrames(now);
                     // Everyone watching this player, but not the player, whose client already plays it.
