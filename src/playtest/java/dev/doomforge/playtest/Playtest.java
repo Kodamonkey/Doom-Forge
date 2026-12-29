@@ -288,6 +288,7 @@ final class Playtest {
         all.addAll(new DeepScenes(this).all());
         all.addAll(new PathScenes(this).all());
         all.addAll(new ImpactScenes(this).all());
+        all.addAll(new MeasureScenes(this).all());
         all.addAll(new ArenaMoveScenes(this).all());
         all.addAll(new ArenaDefenceScenes(this).all());
         all.addAll(new ArenaDelayScenes(this).all());

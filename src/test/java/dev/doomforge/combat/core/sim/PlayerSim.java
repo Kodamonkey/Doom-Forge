@@ -201,7 +201,8 @@ public final class PlayerSim {
     /** One more tick of it. */
     void sip() {
         if (--drinking > 0) return;
-        health = Math.min(20, health + DRINK);
+        double full = Math.min(20, health + DRINK);
+        health = rules.straw() ? full : (float) full;
         flask--;
     }
 
