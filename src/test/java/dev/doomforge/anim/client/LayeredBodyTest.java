@@ -121,6 +121,18 @@ class LayeredBodyTest {
         assertEquals(BOLT, hands());
     }
 
+    /** The player may strike before the getting up has been drawn to its end: their own view shows the blow too. */
+    @Test void aBlowOverTheLandingHasTheWeapon() {
+        play(BOLT, true, 0);
+        play(CombatClips.PLUNGE, false, 5);
+        body.stop(CombatClips.PLUNGE, RUNNING, 13);
+        play(CombatClips.PLUNGE_LANDING, false, 13);
+        ticks(13, 22);
+        play(CombatClips.hit(0), false, 23);
+        assertEquals(CombatClips.PLUNGE_LANDING, feet());
+        assertEquals(CombatClips.hit(0), body.weapon().orElseThrow().id());
+    }
+
     /** The guard goes down for it, and says so: only then is it forgotten. */
     @Test void aGuardBehindAPlungeDoesNotHoldTheWeapon() {
         play(GUARD, false, 0);

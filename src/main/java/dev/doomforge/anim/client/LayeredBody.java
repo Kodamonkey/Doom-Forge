@@ -164,11 +164,12 @@ final class LayeredBody {
 
     /**
      * What moves the weapon in the player's own view. A spell is made by its own hand and leaves the weapon to a guard that
-     * waits behind it, or else to the feet. A plunge has it all to itself.
+     * waits behind it, or else to the feet. A plunge has it for itself until a blow begins, maybe before all of the landing
+     * has been seen.
      */
     Optional<Playing> weapon() {
-        if (!mix.curled() && !plunging()) {
-            for (Playing playing : new Playing[] {hands, waiting}) {
+        if (!mix.curled()) {
+            for (Playing playing : new Playing[] {hands, plunging() ? null : waiting}) {
                 if (playing != null && !playing.offHand() && !isGesture(playing)) {
                     return Optional.of(playing);
                 }
