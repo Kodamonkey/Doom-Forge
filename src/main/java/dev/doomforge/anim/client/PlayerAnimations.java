@@ -1,6 +1,8 @@
 package dev.doomforge.anim.client;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.anim.BodyClips;
+import dev.doomforge.anim.core.BodyHalf;
 import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.Layer;
 import dev.doomforge.anim.net.PlayerAnimPayload;
@@ -8,6 +10,7 @@ import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityClips;
 import dev.doomforge.sorcery.SpellClips;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
@@ -109,6 +112,16 @@ public final class PlayerAnimations {
         }
     }
 
+    /** The same for whatever this half of the body is playing. */
+    public static void stop(int entityId, BodyHalf half) {
+        for (Map<Integer, Playing> clips : List.of(INTERRUPTED, PLAYING)) {
+            Playing playing = clips.get(entityId);
+            if (playing != null && BodyClips.half(playing.id) == half) {
+                stop(entityId, playing.id);
+            }
+        }
+    }
+
     /** An impact: what this player is playing all but stops for so many ticks, and then catches up. */
     public static void hold(int entityId, float ticks) {
         double now = AnimClock.ticks();
@@ -140,7 +153,9 @@ public final class PlayerAnimations {
         if (entity == null || entity == mc.player) {
             return;
         }
-        if (payload.stop()) {
+        if (payload.stop() && payload.clip().equals(PlayerAnimPayload.ANY)) {
+            stop(payload.entityId(), payload.half());
+        } else if (payload.stop()) {
             stop(payload.entityId(), payload.clip());
         } else {
             int duration = Mth.clamp(payload.durationTicks(), 0, MAX_ANIM_TICKS);

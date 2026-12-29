@@ -1,6 +1,7 @@
 package dev.doomforge.anim.net;
 
 import dev.doomforge.anim.client.PlayerAnimations;
+import dev.doomforge.anim.core.BodyHalf;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -15,7 +16,7 @@ public final class AnimNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        PayloadRegistrar registrar = event.registrar("2");
         // A lambda, not a method reference: that would link the client class on a dedicated server (D-028).
         registrar.playToClient(PlayerAnimPayload.TYPE, PlayerAnimPayload.STREAM_CODEC,
                 (payload, context) -> PlayerAnimations.onPayload(payload));
@@ -34,6 +35,11 @@ public final class AnimNetwork {
     /** Fades the clip out if it is still the one playing. */
     public static void stop(ServerPlayer player, String clip) {
         send(player, new PlayerAnimPayload(player.getId(), clip, true, 0, 0, false));
+    }
+
+    /** Whatever this half is playing fades out; the other half goes on. */
+    public static void stop(ServerPlayer player, BodyHalf half) {
+        send(player, new PlayerAnimPayload(player.getId(), half, PlayerAnimPayload.ANY, true, 0, 0, false));
     }
 
     private static void send(ServerPlayer player, PlayerAnimPayload payload) {
