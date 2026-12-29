@@ -185,6 +185,7 @@ final class VhalFoe extends Foe {
         VhalMind.Order order = mind.think(stages.phase(), new VhalMind.Sight(p.distance(), p.hands.striking(), p.drinks(), true,
                 p.now >= freeAt, channels.untilFire(), stages.judgementDue(left), false));
         double speed = stages.phase() == VhalPhase.LAST_BLADE ? 0.27 : 0.21;
+        speed *= p.rules.pace();
         double d = Math.max(0.01, p.distance());
         double ux = (p.x - p.fx) / d;
         double uz = (p.z - p.fz) / d;
@@ -224,7 +225,7 @@ final class VhalFoe extends Foe {
             double off = Math.IEEEremainder(Math.atan2(p.x - p.fx, p.z - p.fz) - yaw, 2 * Math.PI);
             turnTo(yaw + Math.clamp(off, -Math.toRadians(TURN), Math.toRadians(TURN)));
         }
-        if (p.cycle.stepping()) go(Math.min(blow.advance() / Blow.STEP_TICKS, Math.max(0, p.distance() - STEPS_UP_TO)));
+        if (p.cycle.stepping()) go(Math.min(p.rules.pace() * blow.advance() / Blow.STEP_TICKS, Math.max(0, p.distance() - STEPS_UP_TO)));
         charging = blow.lunge().charges();
         boolean active = event == StrikeCycle.Event.LANDS || event == StrikeCycle.Event.HITTING;
         if (active && charging) go(blow.lunge().speed());

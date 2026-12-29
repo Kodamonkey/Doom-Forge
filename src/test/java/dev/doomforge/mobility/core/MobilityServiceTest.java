@@ -20,10 +20,10 @@ class MobilityServiceTest {
         MobilityService.request(DOUBLE_JUMP, s, facts(15f, 100, GROUNDED), T, a -> { called[0] = true; return true; });
         assertFalse(called[0]); assertEquals(0, s.airJumpsUsed());
     }
-    @Test void anAirDashCostsThree() {
+    @Test void anAirDashCostsOneAndAHalf() {
         var s = airborne(5); float[] spent = {0};
         MobilityService.request(DASH, s, facts(15f, 100), T, a -> { spent[0] += a; return true; });
-        assertEquals(3.0f, spent[0]);
+        assertEquals(1.5f, spent[0]);
     }
     @Test void portRefusalBecomesNoStamina() {
         var s = airborne(5);
@@ -33,7 +33,7 @@ class MobilityServiceTest {
     @Test void groundDashUsesNoCharge() {
         var s = new MobilityState(); float[] spent = {0};
         Decision d = MobilityService.request(DASH, s, facts(15f, 100, GROUNDED), T, a -> { spent[0] += a; return true; });
-        assertTrue(d.accepted()); assertEquals(3.0f, spent[0]);
+        assertTrue(d.accepted()); assertEquals(1.5f, spent[0]);
         assertEquals(0, s.airDashesUsed()); assertEquals(DASH, s.lastMove());
         // Jump, then dash in the air: the air charge is still there.
         for (int i = 0; i < 5; i++) s.tickGround(false);

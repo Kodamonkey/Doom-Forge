@@ -5,6 +5,7 @@ import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.combat.core.WeaponProfile;
 import dev.doomforge.mobility.core.MobilityTuning;
+import dev.doomforge.mobility.core.Swiftness;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.SorceryTuning;
 import dev.doomforge.stamina.core.StaminaTuning;
@@ -34,6 +35,7 @@ public final class ServerConfig {
     private static final ModConfigSpec.IntValue DASH_I_FRAME_TICKS;
     private static final ModConfigSpec.DoubleValue AIR_RESPONSIVENESS;
     private static final ModConfigSpec.IntValue GROUND_DASH_COOLDOWN_TICKS;
+    private static final ModConfigSpec.DoubleValue MOVE_SPEED_BONUS;
 
     private static final ModConfigSpec.BooleanValue SORCERY_ENABLED;
     private static final ModConfigSpec.DoubleValue MAX_ESSENCE;
@@ -123,8 +125,9 @@ public final class ServerConfig {
                 .defineInRange("serverTimingSlack", d.serverTimingSlack(), 0, 10);
         DOUBLE_JUMP_COST = b.comment("Stamina cost of a double jump.")
                 .defineInRange("doubleJumpCost", (double) d.doubleJumpCost(), 0.0, 100.0);
+        // It was "airDashCost" when a dash cost twice as much: with another name, no world stays with the old price.
         DASH_COST = b.comment("Stamina cost of a dash, on the ground or in the air.")
-                .defineInRange("airDashCost", (double) d.airDashCost(), 0.0, 100.0);
+                .defineInRange("dashCost", (double) d.airDashCost(), 0.0, 100.0);
         DOUBLE_JUMP_VELOCITY = b.comment("Upward velocity of a double jump (a normal jump is 0.42).")
                 .defineInRange("doubleJumpVelocity", d.doubleJumpVelocity(), 0.2, 1.0);
         DASH_SPEED = b.comment("Dash speed in blocks per tick.")
@@ -140,6 +143,8 @@ public final class ServerConfig {
                 .defineInRange("airResponsiveness", d.airResponsiveness(), 0.0, 1.0);
         GROUND_DASH_COOLDOWN_TICKS = b.comment("Minimum ticks between two dashes started on the ground.")
                 .defineInRange("groundDashCooldownTicks", d.groundDashCooldownTicks(), 0, 40);
+        MOVE_SPEED_BONUS = b.comment("How much faster than in Minecraft players walk and run (0.2 = 20% faster). 0: as in Minecraft.")
+                .defineInRange("moveSpeedBonus", Swiftness.BONUS, 0.0, 1.0);
         MovesConfig.define(b);
         b.pop();
 
@@ -268,6 +273,11 @@ public final class ServerConfig {
                 DOUBLE_JUMP_VELOCITY.get(), DASH_SPEED.get(), DASH_TICKS.get(), DASH_EXIT_SPEED.get(),
                 DASH_I_FRAME_TICKS.get(), AIR_RESPONSIVENESS.get(),
                 GROUND_DASH_COOLDOWN_TICKS.get(), MovesConfig.tuning());
+    }
+
+    /** The share added to the speed at which players walk and run. */
+    public static double moveSpeedBonus() {
+        return SPEC.isLoaded() ? MOVE_SPEED_BONUS.get() : Swiftness.BONUS;
     }
 
     /** The current sorcery tuning; the built-in defaults until the config file has been loaded. */

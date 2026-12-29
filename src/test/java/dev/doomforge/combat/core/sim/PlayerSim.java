@@ -154,8 +154,8 @@ public final class PlayerSim {
     /** With the back to it, which is how one runs away. Nothing can be done to the rival meanwhile. */
     void flee() {
         double d = Math.max(1e-6, distance());
-        moveX = (x - fx) / d * RUN;
-        moveZ = (z - fz) / d * RUN;
+        moveX = (x - fx) / d * RUN * rules.pace();
+        moveZ = (z - fz) / d * RUN * rules.pace();
     }
 
     /** To a place, turning round if need be. */
@@ -163,7 +163,7 @@ public final class PlayerSim {
         double dx = toX - x;
         double dz = toZ - z;
         double far = Math.hypot(dx, dz);
-        double speed = Math.min(far, hands.guard.stance() ? WALK * GUARDING : RUN);
+        double speed = Math.min(far, (hands.guard.stance() ? WALK * GUARDING : RUN) * rules.pace());
         moveX = far < 0.05 ? 0 : dx / far * speed;
         moveZ = far < 0.05 ? 0 : dz / far * speed;
     }
@@ -175,6 +175,7 @@ public final class PlayerSim {
         double length = Math.max(1, Math.hypot(ahead, aside));
         boolean runs = ahead > 0.1 && !(rules.slowed() && hands.striking());
         double speed = hands.guard.stance() ? WALK * GUARDING : runs ? RUN : ahead < -0.1 ? BACKWARDS : WALK;
+        speed *= rules.pace();
         moveX = (ux * ahead + uz * aside) / length * speed;
         moveZ = (uz * ahead - ux * aside) / length * speed;
     }

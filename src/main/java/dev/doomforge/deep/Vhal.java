@@ -32,6 +32,7 @@ import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.foe.core.StrikePhase;
 import dev.doomforge.foe.core.WaveRing;
+import dev.doomforge.mobility.QuickFeet;
 import dev.doomforge.progress.ProgressRegistry;
 import dev.doomforge.sorcery.ArcaneBolt;
 import java.util.ArrayList;
@@ -500,6 +501,11 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
         return Math.abs(Mth.wrapDegrees((float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90 - yBodyRot)) < 60;
     }
 
+    @Override
+    public double pace() {
+        return QuickFeet.pace();
+    }
+
     private void walk(VhalMind.Walk how, ServerPlayer target) {
         getLookControl().setLookAt(target, 30, 30);
         if (how == VhalMind.Walk.CLOSE_IN) {
@@ -507,15 +513,15 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
                 getNavigation().stop();
                 turnTo(target);
             } else if (tickCount % 5 == 0 || getNavigation().isDone()) {
-                getNavigation().moveTo(target, 1);
+                getNavigation().moveTo(target, Math.sqrt(pace())); // Minecraft squares it on the way.
             }
             return;
         }
         getNavigation().stop();
         turnTo(target);
         switch (how) {
-            case CIRCLE -> ((Feet) moveControl).sideways(0.05F, mind.way(), 0.55);
-            case BACK -> ((Feet) moveControl).sideways(-1, 0, 0.55);
+            case CIRCLE -> ((Feet) moveControl).sideways(0.05F, mind.way(), 0.55 * pace());
+            case BACK -> ((Feet) moveControl).sideways(-1, 0, 0.55 * pace());
             default -> { }
         }
     }

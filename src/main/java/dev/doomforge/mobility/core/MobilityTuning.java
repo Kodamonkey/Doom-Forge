@@ -8,7 +8,7 @@ public record MobilityTuning(int maxAirJumps, int maxAirDashes,
         double airResponsiveness, int groundDashCooldownTicks, MovesTuning moves) {
 
     public static MobilityTuning defaults() {
-        return new MobilityTuning(1, 1, 4, 3, 2, 2.0f, 3.0f, 0.42, 0.8, 6, 0.25, 8, 0.5, 15,
+        return new MobilityTuning(1, 1, 4, 3, 2, 2.0f, 1.5f, 0.42, 0.8, 6, 0.25, 8, 0.5, 15,
                 MovesTuning.defaults());
     }
 

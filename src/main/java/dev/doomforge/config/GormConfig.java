@@ -34,8 +34,8 @@ public final class GormConfig {
                 .define("enabled", true);
         health = b.defineInRange("health", G.body().health(), 1, 1024);
         armor = b.defineInRange("armor", G.body().armor(), 0, 30);
-        speed = b.comment("Blocks per second.").defineInRange("speed", G.body().speed(), 0.5, 20);
-        rush = b.comment("Blocks per second while he walks at somebody.").defineInRange("rushSpeed", G.body().rush(), 0.5, 20);
+        speed = b.comment("Blocks per second, before moveSpeedBonus, which quickens him too.").defineInRange("speed", G.body().speed(), 0.5, 20);
+        rush = b.comment("Blocks per second while he walks at somebody, before moveSpeedBonus.").defineInRange("rushSpeed", G.body().rush(), 0.5, 20);
         harm = b.comment("Multiplies the damage of everything he does.").defineInRange("harm", (double) G.harm(), 0, 100);
         openTicks = b.comment("Ticks he stays on his knees after bringing a pillar down.").defineInRange("openTicks", G.openTicks(), 10, 1200);
         openShare = share(b, "openShare", "Part of a blow that he takes meanwhile.", G.openShare());

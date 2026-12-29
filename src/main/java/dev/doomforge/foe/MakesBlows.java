@@ -57,4 +57,9 @@ public interface MakesBlows {
     default double stepsUpTo() {
         return 0;
     }
+
+    /** How many times as long as it says is the step forward of its blows, for whoever keeps up with quicker players. */
+    default double pace() {
+        return 1;
+    }
 }

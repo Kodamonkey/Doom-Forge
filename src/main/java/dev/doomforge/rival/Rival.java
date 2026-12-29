@@ -15,6 +15,7 @@ import dev.doomforge.foe.Strikes;
 import dev.doomforge.foe.Turns;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.mobility.QuickFeet;
 import dev.doomforge.path.Deeds;
 import dev.doomforge.path.core.Deed;
 import dev.doomforge.progress.Progress;
@@ -93,7 +94,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     /** Its bar, for the client to know whose is each one on the screen. */
     private static final EntityDataAccessor<Optional<UUID>> BAR = SynchedEntityData.defineId(Rival.class, EntityDataSerializers.OPTIONAL_UUID);
 
-    /** Blocks per tick from which it leans as whoever runs. */
+    /** Blocks per tick from which it leans as whoever runs, times {@link #walkingPace()}. */
     private static final double RUNS = 0.215;
     private static final int DRAWS_AFTER = 12;
     private static final int SHEATHES_AFTER = 60;
@@ -295,7 +296,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             double x = getX() - xo;
             double z = getZ() - zo;
             body.motion.tick(x * ahead.x + z * ahead.z, x * ahead.z - z * ahead.x, getY() - yo, onGround(),
-                    x * x + z * z > RUNS * RUNS);
+                    Math.hypot(x, z) > RUNS * walkingPace());
         }
     }
 
@@ -386,8 +387,18 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, this::notices));
     }
 
-    private RivalBody pace() {
+    private RivalBody legs() {
         return numbers != null ? numbers : body();
+    }
+
+    @Override
+    public double pace() {
+        return QuickFeet.pace();
+    }
+
+    /** How many times as fast as its numbers say it walks. */
+    protected double walkingPace() {
+        return pace();
     }
 
     /** With nobody around it stands where it is. */
@@ -655,7 +666,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             double edge = FarnessField.radius() + 1;
             plan = Plan.walk(Plan.Feet.CIRCLE, Math.max(plan.near(), edge), Math.max(plan.far(), edge + 2));
         }
-        feet.follow(plan, target, pace(), mind.stance().covers());
+        feet.follow(plan, target, legs(), mind.stance().covers());
     }
 
     /** Out of their sight, or far off where there is nothing to hide behind; covered, and healing once it is there. */
@@ -673,12 +684,12 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         if (moods.age(now) % HIDE_EVERY == 0 || getNavigation().isDone()) {
             Vec3 place = cover(target);
             if (place != null) {
-                feet.go(place, pace().rush());
+                feet.go(place, legs().rush());
                 return;
             }
         }
         if (getNavigation().isDone()) {
-            feet.follow(Plan.walk(Plan.Feet.BACK_OFF, 0, 0), target, pace(), false);
+            feet.follow(Plan.walk(Plan.Feet.BACK_OFF, 0, 0), target, legs(), false);
         }
     }
 
@@ -707,7 +718,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         if (home == null) {
             return;
         }
-        feet.go(home, pace().rush());
+        feet.go(home, legs().rush());
         heal(HEALS_LEAVING); // Following it home hitting its back is not a way to win.
         // Whatever stands in the way, it does not stay out for ever.
         if (moods.age(now) > homeWithin) {

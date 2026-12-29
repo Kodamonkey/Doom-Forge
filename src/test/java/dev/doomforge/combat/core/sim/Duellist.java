@@ -113,11 +113,12 @@ class Duellist extends Foe {
         double d = Math.max(1e-6, p.distance());
         double ux = (p.x - p.fx) / d;
         double uz = (p.z - p.fz) / d;
-        double pace = rival.body().speed() / 20;
+        double legs = rival.legs(p.rules.pace());
+        double pace = rival.body().speed() / 20 * legs;
         double ahead = switch (plan.feet()) {
             case STAND -> 0;
-            case CLOSE_IN -> d > 1.2 ? rival.body().rush() / 20 : 0;
-            case CHASE -> RivalBody.CHASE / 20;
+            case CLOSE_IN -> d > 1.2 ? rival.body().rush() / 20 * legs : 0;
+            case CHASE -> RivalBody.CHASE / 20 * legs;
             case BACK_OFF -> -pace;
             case CIRCLE -> d < plan.near() ? -pace : d > plan.far() ? pace : 0;
         };
@@ -149,7 +150,7 @@ class Duellist extends Foe {
         Blow blow = p.cycle.blow();
         if (p.cycle.stepping()) {
             double near = p.rules.bodies() ? Math.max(touches(), rival.stepsUpTo()) : touches();
-            double step = Math.min(blow.advance() / Blow.STEP_TICKS, Math.max(0, p.distance() - near));
+            double step = Math.min(p.rules.pace() * blow.advance() / Blow.STEP_TICKS, Math.max(0, p.distance() - near));
             p.fx += facingX * step;
             p.fz += facingZ * step;
         }

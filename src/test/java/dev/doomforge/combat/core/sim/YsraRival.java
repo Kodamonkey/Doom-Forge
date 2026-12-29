@@ -28,6 +28,10 @@ public record YsraRival(YsraTuning tuning) implements Rival {
     @Override
     public RivalBody body() { return tuning.arcanist().body(); }
 
+    /** {@link Rules#DUEL} knew her without it. */
+    @Override
+    public double legs(double pace) { return pace == 1 ? 1 : pace * YsraTuning.LIGHTNESS; }
+
     @Override
     public double away() { return 9; }
 

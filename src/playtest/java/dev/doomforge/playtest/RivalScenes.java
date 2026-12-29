@@ -1,5 +1,6 @@
 package dev.doomforge.playtest;
 
+import dev.doomforge.anim.core.Motion;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.config.RivalConfig;
 import dev.doomforge.foe.FoeMove;
@@ -781,6 +782,7 @@ final class RivalScenes {
         Vec3[] from = new Vec3[1];
         float[] life = new float[2];
         String[] broke = new String[1];
+        float[] leans = new float[2];
         double beyond = waiting ? 34 : 50; // Of 24 and of 40.
         Scene scene = new Scene(waiting ? "rival-backs-away-waiting" : "rival-backs-away").at(-10, this::begin)
                 .at(0, () -> foe = rival(RivalEntities.RENEGADE_ARCANIST.get(), 4, 0));
@@ -803,6 +805,13 @@ final class RivalScenes {
                 return;
             }
             press();
+            if (t.mc.level.getEntity(foe.getId()) instanceof Rival seen) {
+                Motion.Now how = seen.body.motion.at(1);
+                if (how.backward() == 1) {
+                    leans[0]++;
+                    leans[1] = Math.max(leans[1], how.sprint());
+                }
+            }
             double before = furthest;
             furthest = Math.max(furthest, t.server(p -> foe.position()).subtract(from[0]).horizontalDistance());
             for (int blocks : new int[] {10, 30, (int) beyond - 2}) {
@@ -818,6 +827,8 @@ final class RivalScenes {
             if (over) {
                 t.check("it fights on wherever it backs off to, and does not heal", broke[0] == null,
                         broke[0] != null ? broke[0] : String.format(Locale.ROOT, "%.1f blocks", furthest));
+                t.check("walking backwards it does not lean as if it ran", leans[0] > 20 && leans[1] == 0,
+                        leans[1] + " in " + leans[0] + " ticks");
                 t.endScene();
             }
         }).at(2401, () -> t.check("it was taken beyond its leash", over, furthest));

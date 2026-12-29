@@ -81,6 +81,9 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-071 | 2026-12-27 | Arena A: lo que se decidió al construirla (crítico que se pide, trucos cerrados al Caballero, qué cuenta un parry con retraso) | Asistente (delegado, D-069) | Vigente; espera el juicio del dueño |
 | D-072 | 2026-12-27 | Guía rápida dentro del juego, en una pestaña de la pantalla de la tecla K | Dueño (la pidió); asistente (detalle) | Vigente; la claridad, pendiente de ver por el dueño |
 | D-073 | 2026-12-27 | Una embestida solo la corta lo que tiene delante, no lo que roza | Asistente | Vigente |
+| D-074 | 2026-12-27 | Un rival solo se va y se cura si huyes tú | Dueño (la regla); asistente (detalle) | Vigente |
+| D-075 | 2026-12-28 | La saga se construye entera antes de que el dueño la juegue | Dueño | Vigente |
+| D-076 | 2026-12-28 | Dash a mitad de precio; jugadores, rivales y Vhal, un 20 % más rápidos | Dueño (lo pidió); asistente (números) | Vigente; espera el juicio del dueño |
 
 ---
 
@@ -674,7 +677,7 @@ El dueño eligió el 2026-12-25 el orden de la etapa de peleas: "Parry y zombi q
 
 DoomForge ya no usa ni necesita Epic Fight. Es la Parte 1 de las peleas (D-062) y los pasos 2 y 3 de D-046. Plan: `docs/superpowers/plans/2026-12-25-peleas-parte-1.md`, aprobado por el dueño el 2026-12-25.
 
-1. **Estamina propia:** 15 de máximo; el dash cuesta 3 y el doble salto 2; vuelve a 3 por segundo después de 20 ticks sin gastar. Se guarda con el mundo y se llena al morir. La armadura no encarece nada.
+1. **Estamina propia:** 15 de máximo; el dash cuesta 3 (1,5 desde D-076) y el doble salto 2; vuelve a 3 por segundo después de 20 ticks sin gastar. Se guarda con el mundo y se llena al morir. La armadura no encarece nada.
 2. **Defensas:** solo `DefenseListener` decide, en este orden: Lejanía, Égida, dash. La Égida va antes para que un golpe en el escudo se vea y se oiga también en medio de un dash. La guardia y el parry se suman ahí.
 3. **Etiquetas propias:** `doomforge:bypass_dodge` (el dash no lo evita) y `doomforge:unblockable` (la Égida no lo para; reúne `unblockable` y `guard_puncture`, que eran de Epic Fight). Están vacías hasta que haya golpes así.
 4. **Se va el modo batalla:** la opción `requireBattleMode`, sus reglas y el motivo de rechazo `WRONG_MODE`. `showStaminaOutsideBattleMode` pasa a llamarse `showStaminaBar`; quien la tuviera cambiada vuelve al valor por defecto.
@@ -964,3 +967,25 @@ El dueño, el 2026-12-28: "sigue entonces hasta terminarlo, pq lo probare al fin
 - **No cambia:** la partida completa en cada cambio (D-049), `main` sin tocar y nada subido a GitHub hasta que lo pida.
 
 **Riesgo que se acepta:** si el combate de la Arena no gusta, habrá que retocar también lo construido encima.
+
+## D-076 · Dash a mitad de precio y todos los que duelan, más rápidos
+
+El dueño, el 2026-12-28: "el dash consume demasiada energia, y los movimientos de steve son lentos, se puede hacer mas rapido a steve ?". Los números los eligió el asistente, midiendo con el simulador; el dueño aún no los ha probado.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Dash | 3 de estamina: 5 con la barra llena | 1,5: 10 con la barra llena |
+| Rodar (núcleo nuevo) | 2,5 | 1,5 |
+| Andar y correr | 4,3 y 5,6 bloques por segundo | 5,2 y 6,7 (+20 %) |
+| Rivales y Vhal: andar y paso de cada golpe | El suyo | El suyo, +20 %. Ysra, +38 % al andar |
+
+- **Por qué corren también los rivales:** con solo Steve más rápido, retroceder con dash y pegar ganaba al Caballero en el 77 % de los duelos, y dispararle corriendo en el 100 %, sin un rasguño. Con el mismo aumento para ambos quedan en 8 % y 1 %.
+- **Por qué Ysra más:** igual de rápida que los demás, quien solo machaca el botón le ganaba en el 44 %. Con un 15 % más al andar, en el 7 %.
+- **Por qué rodar no cuesta menos que el dash:** a 1, rodar y pegar sin mirar ganaba el 21 %. La meta es 10 % como mucho.
+- **Los mobs corrientes no cambian.** Contra ellos Steve sí gana ventaja.
+- **El campo de visión no cambia** (`SteadyView`): Minecraft lo abre con la velocidad, y aquí sería para siempre.
+- **Claves nuevas,** `dashCost` y `moveSpeedBonus`, en `doomforge-server.toml`. La vieja `airDashCost` deja de leerse, para que ningún mundo guardado se quede con el precio de antes. Los rivales siguen a `moveSpeedBonus`: a 0, todo anda como en Minecraft.
+
+**Precio que se acepta:** pegado al Caballero, a menos de 2,5 bloques, su cadena de tres ya no se esquiva entera solo con dash hacia atrás si se empieza tarde. La guardia la para siempre, y cada tajo suelto se sigue esquivando. **Con el núcleo nuevo, que sigue apagado, Vhal queda demasiado fácil para quien vive del dash:** 86 % (era 58 %), y la meta es 35 % como mucho. Con las reglas de hoy, 7 %. Hay que ajustarlo antes de encender ese núcleo.
+
+Quien pulsa dash siempre que puede y pega gana algo más que antes al Caballero: 52 % con las reglas de hoy (era 46 %) y 70 % con el núcleo nuevo (era 62 %).

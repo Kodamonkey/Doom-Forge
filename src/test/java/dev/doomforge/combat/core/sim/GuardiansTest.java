@@ -110,7 +110,7 @@ class GuardiansTest {
 
     @ParameterizedTest
     @EnumSource(value = Who.class, names = {"OREN", "YSRA", "GORM", "VHAL"})
-    @Disabled("Vhal passes, 59 %. Oren 0, Ysra 38, Gorm 93")
+    @Disabled("Since a dash costs half: Oren 5 %, Ysra 35, Gorm 98, Vhal 82 (59 before)")
     void whoeverFightsByMovingWinsHalf(Who who) {
         double won = play(who, true, Player.DANCER).won();
         assertTrue(won >= 40 && won <= 60, "" + won);
@@ -118,7 +118,7 @@ class GuardiansTest {
 
     @ParameterizedTest
     @EnumSource(value = Who.class, names = {"OREN", "YSRA", "GORM", "VHAL"})
-    @Disabled("Oren passes, 2 %. Ysra 57, Gorm 98, Vhal 58")
+    @Disabled("Since a dash costs half: Oren passes, 30 %. Ysra 55, Gorm 100, Vhal 86 (58 before)")
     void theDashAloneIsNotEnough(Who who) {
         double won = play(who, true, Player.ONLY_DASH).won();
         assertTrue(won <= 35, "" + won);

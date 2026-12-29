@@ -100,7 +100,7 @@ final class GormFoe extends Foe {
             return;
         }
         turn();
-        if (plan.feet() == Plan.Feet.CLOSE_IN) walk(tuning.body().rush() / 20);
+        if (plan.feet() == Plan.Feet.CLOSE_IN) walk(tuning.body().rush() / 20 * p.rules.pace());
     }
 
     /** Nothing stands between him and there. */
@@ -157,7 +157,7 @@ final class GormFoe extends Foe {
         Blow blow = p.cycle.blow();
         if (!p.cycle.locked()) turn();
         if (p.cycle.stepping()) {
-            double step = Math.min(blow.advance() / Blow.STEP_TICKS, Math.max(0, p.distance() - STEPS_UP_TO));
+            double step = Math.min(p.rules.pace() * blow.advance() / Blow.STEP_TICKS, Math.max(0, p.distance() - STEPS_UP_TO));
             go(facingX * step, facingZ * step);
         }
         boolean active = event == StrikeCycle.Event.LANDS || event == StrikeCycle.Event.HITTING;

@@ -46,7 +46,7 @@ final class RivalFeet extends MoveControl {
         double length = Math.max(1, Math.hypot(forward, left));
         strafe((float) (forward / length), (float) (left / length));
         double attribute = Math.max(1.0E-3, rival.getAttributeBaseValue(Attributes.MOVEMENT_SPEED));
-        speedModifier = blocksPerSecond / 20 / (GRIP * attribute);
+        speedModifier = blocksPerSecond * rival.walkingPace() / 20 / (GRIP * attribute);
     }
 
     /** Minecraft's own asks about the block its feet are in: on a slab or a path it finds a wall and walks straight ahead. */
@@ -82,7 +82,7 @@ final class RivalFeet extends MoveControl {
     }
 
     private double modifier(double blocksPerSecond) {
-        return attribute(blocksPerSecond) / Math.max(1.0E-3, rival.getAttributeBaseValue(Attributes.MOVEMENT_SPEED));
+        return attribute(blocksPerSecond * rival.walkingPace()) / Math.max(1.0E-3, rival.getAttributeBaseValue(Attributes.MOVEMENT_SPEED));
     }
 
     void follow(Plan plan, LivingEntity target, RivalBody body, boolean guarded) {

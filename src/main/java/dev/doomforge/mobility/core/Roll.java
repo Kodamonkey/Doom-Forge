@@ -7,7 +7,8 @@ public final class Roll {
     public static final int LOW_TICKS = 4;
     /** And this tall, in blocks. */
     public static final float LOW_HEIGHT = 0.6f;
-    static final float COST = 2.5f;
+    /** The same as a dash. Any cheaper, and rolling and striking without looking beats a rival. */
+    static final float COST = 1.5f;
     /** From the start of one to the start of the next. */
     static final int WAIT_TICKS = 10;
 

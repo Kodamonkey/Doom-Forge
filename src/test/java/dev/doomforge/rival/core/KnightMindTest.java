@@ -296,7 +296,7 @@ class KnightMindTest {
         mind.answer(hit(BlowKind.BOLT, 0, 0), now);
         now += 60;
         assertNull(think(sees(3, 0)).attack());
-        assertNotNull(think(sees(1.8, 0)).attack());
+        assertNotNull(think(sees(1.7, 0)).attack());
     }
 
     @Test

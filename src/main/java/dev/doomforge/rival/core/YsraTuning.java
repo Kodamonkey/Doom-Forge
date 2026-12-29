@@ -7,6 +7,12 @@ package dev.doomforge.rival.core;
  */
 public record YsraTuning(ArcanistTuning arcanist, Fan fan, Blink blink, Dark dark, float veil) {
     /**
+     * How much lighter on her feet than the other rivals. As quick as them, somebody who only runs at her and strikes
+     * wins four duels in ten.
+     */
+    public static final double LIGHTNESS = 1.15;
+
+    /**
      * Three bolts at once, wide enough to pass between two of them.
      *
      * @param turn degrees from the middle one to each side

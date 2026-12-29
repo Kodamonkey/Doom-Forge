@@ -554,7 +554,7 @@ final class GuardScenes {
                     t.release(keys.keyAttack);
                     t.tap(MobilityKeys.DASH);
                 }).at(14, () -> t.check("a dash cuts it, and it is not given back", !mine().combo.active() && streak() == 0
-                        && playing().equals(MobilityClips.DASH_FORWARD) && t.stamina() < 9, playing() + " " + t.stamina()));
+                        && playing().equals(MobilityClips.DASH_FORWARD) && t.stamina() < 10, playing() + " " + t.stamina()));
     }
 
     private Scene streakLost() {
@@ -648,7 +648,7 @@ final class GuardScenes {
     private Scene slack() {
         return new Scene("stamina-slack").at(0, () -> {
             // Only the server's: the client still sees enough.
-            t.server(p -> Stamina.state(p).spend(12.25F, dev.doomforge.config.ServerConfig.stamina()));
+            t.server(p -> Stamina.state(p).spend(13.75F, dev.doomforge.config.ServerConfig.stamina()));
             t.tap(MobilityKeys.DASH);
         }).at(8, () -> t.check("a dash a moment short of stamina is granted", t.stamina() == 0
                 && playing().equals(MobilityClips.DASH_FORWARD), t.stamina() + " " + playing()));

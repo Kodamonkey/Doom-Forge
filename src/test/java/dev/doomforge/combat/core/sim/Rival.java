@@ -27,6 +27,9 @@ public interface Rival {
     /** What whoever gets as far as it usually wears. */
     default Gear gear() { return Gear.IRON; }
 
+    /** How many times as fast as its body says it walks, against somebody who is this much quicker than in Minecraft. */
+    default double legs(double pace) { return pace; }
+
     /** Ticks after which nobody has won. */
     default int longest() { return PlayerSim.LONGEST; }
 
