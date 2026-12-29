@@ -1,0 +1,487 @@
+{
+    advancements: {
+        done: [
+            "path/ability",
+            "path/forge",
+            "path/oren",
+            "path/heart",
+            "path/rune_knight",
+            "path/root",
+            "path/gorm",
+            "path/vhal_dry",
+            "path/vhal",
+            "path/ysra",
+            "path/deep_forge"
+        ]
+    },
+    beings: {
+        cab9b2c9-bf4f-4ca5-a42e-85f576c6324b: {
+            CustomName: '"Viejo"',
+            Health: 20.0f,
+            id: "minecraft:husk"
+        },
+        f4ea31ce-c643-416a-9928-84401376e596: {
+            Health: 100.0f,
+            Home: {
+                x: 113.5d,
+                y: 70.0d,
+                z: 403.0d
+            },
+            id: "doomforge:rune_knight"
+        }
+    },
+    built: {
+        102_39_371: {
+            Name: "minecraft:spawner"
+        },
+        106_40_364: {
+            Name: "minecraft:chest",
+            Properties: {
+                facing: "east",
+                type: "single",
+                waterlogged: "false"
+            },
+            items: {}
+        },
+        109_40_365: {
+            Name: "minecraft:spawner"
+        },
+        111_40_363: {
+            Name: "minecraft:chest",
+            Properties: {
+                facing: "south",
+                type: "single",
+                waterlogged: "false"
+            },
+            items: {}
+        },
+        64_41_367: {
+            Name: "minecraft:spawner"
+        },
+        80_63_378: {
+            Name: "minecraft:chest",
+            Properties: {
+                facing: "east",
+                type: "single",
+                waterlogged: "false"
+            },
+            items: {}
+        },
+        80_63_382: {
+            Name: "minecraft:barrel",
+            Properties: {
+                facing: "north",
+                open: "false"
+            },
+            items: {}
+        },
+        85_63_390: {
+            Name: "doomforge:stele",
+            Properties: {
+                facing: "south",
+                half: "lower"
+            }
+        },
+        87_63_373: {
+            Name: "minecraft:chest",
+            Properties: {
+                facing: "north",
+                type: "single",
+                waterlogged: "false"
+            },
+            items: {
+                slot_0: {
+                    count: 1,
+                    id: "minecraft:diamond_sword"
+                },
+                slot_13: {
+                    count: 5,
+                    id: "minecraft:bread"
+                },
+                slot_26: {
+                    components: {
+                        "doomforge:temper": 1,
+                        "minecraft:item_name": '{"translate":"item.doomforge.tempered","with":[{"translate":"item.minecraft.iron_sword"},1]}'
+                    },
+                    count: 1,
+                    id: "minecraft:iron_sword"
+                }
+            }
+        },
+        87_63_379: {
+            Name: "minecraft:red_bed",
+            Properties: {
+                facing: "east",
+                occupied: "false",
+                part: "foot"
+            }
+        },
+        88_63_376: {
+            Name: "doomforge:forge",
+            Properties: {
+                lit: "true"
+            }
+        },
+        88_63_379: {
+            Name: "minecraft:red_bed",
+            Properties: {
+                facing: "east",
+                occupied: "false",
+                part: "head"
+            }
+        },
+        90_63_374: {
+            Name: "doomforge:forge",
+            Properties: {
+                lit: "true"
+            }
+        }
+    },
+    deep_forge: {
+        from: {
+            level: "minecraft:overworld",
+            x: 88.5d,
+            y: 63.0d,
+            yaw: -90.0f,
+            z: 374.5d
+        },
+        owed: 0b,
+        victories: 1
+    },
+    ender_chest: {
+        slot_4: {
+            count: 2,
+            id: "minecraft:emerald"
+        }
+    },
+    forges: {
+        forges: [
+            "minecraft:overworld 88 63 376",
+            "minecraft:overworld 90 63 374"
+        ],
+        last_forge: "minecraft:overworld 90 63 374",
+        lit: {
+            places: [L; 24739013156927L, 24189257351231L]
+        }
+    },
+    graves: {
+        graves: [
+            {
+                dimension: "minecraft:overworld",
+                experience: 120L,
+                floating: 0b,
+                foe: {
+                    hoverEvent: {
+                        action: "show_entity",
+                        contents: {
+                            id: [I; -185978418, -968670870, -1725397952, 326559126],
+                            name: {
+                                translate: "entity.doomforge.rune_knight"
+                            },
+                            type: "doomforge:rune_knight"
+                        }
+                    },
+                    insertion: "f4ea31ce-c643-416a-9928-84401376e596",
+                    translate: "entity.doomforge.rune_knight"
+                },
+                id: [I; 421891863, 2063286589, -1979274267, 197988636],
+                items: [
+                    {
+                        item: {
+                            components: {
+                                "minecraft:custom_name": '"Perdida"',
+                                "minecraft:enchantments": {
+                                    levels: {
+                                        "minecraft:sharpness": 1
+                                    }
+                                }
+                            },
+                            count: 1,
+                            id: "minecraft:golden_sword"
+                        },
+                        slot: 2
+                    },
+                    {
+                        item: {
+                            count: 20,
+                            id: "minecraft:cobblestone"
+                        },
+                        slot: 3
+                    },
+                    {
+                        item: {
+                            components: {
+                                "minecraft:damage": 2
+                            },
+                            count: 1,
+                            id: "minecraft:leather_helmet"
+                        },
+                        slot: 39
+                    }
+                ],
+                news: 0b,
+                x: 113.5d,
+                y: 70.0d,
+                yaw: 0.0f,
+                z: 400.5d
+            }
+        ]
+    },
+    inventory: {
+        slot_0: {
+            count: 1,
+            id: "doomforge:guide_ember"
+        },
+        slot_1: {
+            count: 1,
+            id: "doomforge:ember_flask"
+        },
+        slot_10: {
+            count: 2,
+            id: "minecraft:ender_pearl"
+        },
+        slot_100: {
+            components: {
+                "minecraft:damage": 4
+            },
+            count: 1,
+            id: "doomforge:vesperite_boots"
+        },
+        slot_102: {
+            components: {
+                "minecraft:damage": 41
+            },
+            count: 1,
+            id: "minecraft:iron_chestplate"
+        },
+        slot_11: {
+            count: 1,
+            id: "doomforge:veiled_needle"
+        },
+        slot_12: {
+            count: 2,
+            id: "minecraft:iron_block"
+        },
+        slot_13: {
+            count: 10,
+            id: "doomforge:ash"
+        },
+        slot_14: {
+            count: 1,
+            id: "doomforge:anvilbreaker"
+        },
+        slot_15: {
+            count: 1,
+            id: "doomforge:last_blade"
+        },
+        slot_150: {
+            count: 1,
+            id: "minecraft:shield"
+        },
+        slot_2: {
+            count: 6,
+            id: "minecraft:gold_ingot"
+        },
+        slot_20: {
+            count: 33,
+            id: "minecraft:torch"
+        },
+        slot_3: {
+            components: {
+                "minecraft:custom_name": '"Vieja"',
+                "minecraft:enchantments": {
+                    levels: {
+                        "minecraft:sharpness": 2
+                    }
+                }
+            },
+            count: 1,
+            id: "minecraft:iron_sword"
+        },
+        slot_4: {
+            components: {
+                "doomforge:temper": 2,
+                "minecraft:item_name": '{"translate":"item.doomforge.tempered","with":[{"translate":"item.doomforge.vesperite_sword"},2]}'
+            },
+            count: 1,
+            id: "doomforge:vesperite_sword"
+        },
+        slot_5: {
+            components: {
+                "minecraft:container": [
+                    {
+                        item: {
+                            count: 3,
+                            id: "minecraft:diamond"
+                        },
+                        slot: 0
+                    },
+                    {
+                        item: {
+                            count: 1,
+                            id: "minecraft:book"
+                        },
+                        slot: 1
+                    }
+                ]
+            },
+            count: 1,
+            id: "minecraft:shulker_box"
+        },
+        slot_6: {
+            count: 12,
+            id: "minecraft:bread"
+        },
+        slot_7: {
+            count: 20,
+            id: "doomforge:vesperite_ingot"
+        },
+        slot_8: {
+            count: 1,
+            id: "doomforge:oath"
+        },
+        slot_9: {
+            count: 6,
+            id: "minecraft:amethyst_shard"
+        }
+    },
+    map: {
+        cleared: {
+            bastion: [L; 87960932888641L],
+            foundry: [L; 296043508604952L],
+            tower: [L; 41781443919970L]
+        },
+        last_spark: "minecraft:overworld -552 66 -1384",
+        murk: {
+            golden: 1b,
+            lasting: [
+                [I; 417, 65, -1135, 160]
+            ],
+            spawn_x: 112,
+            spawn_z: 352,
+            standing: [
+                [I; 88, 63, 376, 48],
+                [I; 90, 63, 374, 48]
+            ]
+        },
+        places: [
+            {
+                cleared: 1b,
+                kind: "forge",
+                x: 88,
+                y: 63,
+                z: 382
+            },
+            {
+                cleared: 1b,
+                kind: "heart",
+                x: 417,
+                y: 68,
+                z: -1135
+            },
+            {
+                cleared: 0b,
+                kind: "bastion",
+                x: 320,
+                y: 70,
+                z: -1125
+            },
+            {
+                cleared: 1b,
+                kind: "bastion",
+                x: 320,
+                y: 65,
+                z: 651
+            },
+            {
+                cleared: 1b,
+                kind: "tower",
+                x: 152,
+                y: 64,
+                z: 504
+            },
+            {
+                cleared: 1b,
+                kind: "foundry",
+                x: 1112,
+                y: 71,
+                z: 648
+            }
+        ],
+        told: [
+            "map",
+            "murk",
+            "road"
+        ]
+    },
+    person: {
+        Dimension: "minecraft:overworld",
+        Pos: [
+            88.5d,
+            63.0d,
+            374.5d
+        ],
+        SpawnDimension: "minecraft:overworld",
+        SpawnX: 90,
+        SpawnY: 63,
+        SpawnZ: 374,
+        XpLevel: 29,
+        XpP: 0.13084072f
+    },
+    rivals: {
+        "doomforge:rival_record": {
+            last_came: 665L,
+            victories: {
+                gorm: 1,
+                knight: 1,
+                oren: 1,
+                ysra: 1
+            }
+        },
+        waiting: {
+            waiting: [
+                {
+                    dimension: "minecraft:overworld",
+                    players: [
+                        [I; 940439953, -167562164, -1601161573, -1389718966]
+                    ],
+                    rival: [I; -185978418, -968670870, -1725397952, 326559126],
+                    x: 113.5d,
+                    y: 70.0d,
+                    z: 403.0d
+                }
+            ]
+        }
+    },
+    seals: {
+        seals: [
+            "OREN",
+            "YSRA",
+            "GORM"
+        ]
+    },
+    tree: {
+        abilities: [
+            "DOUBLE_JUMP",
+            "AIR_DASH",
+            "LONG_BREATH",
+            "FIRM_GUARD",
+            "STEADY_PULSE",
+            "PLUNGE",
+            "BOLT",
+            "REPULSION",
+            "AEGIS",
+            "DEEP_FLASK"
+        ],
+        embers: {
+            FORGE: 2,
+            GORM: 1,
+            HEART: 1,
+            KNIGHT: 1,
+            OREN: 1,
+            YSRA: 1
+        },
+        flask: 4,
+        guided: 1b
+    }
+}

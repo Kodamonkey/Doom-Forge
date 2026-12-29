@@ -249,8 +249,15 @@ final class Playtest {
         String only = System.getProperty("doomforge.playtest.scenes", "");
         String world = System.getProperty("doomforge.playtest.world", "");
         if (!world.isBlank()) {
-            scenes.add(new OldWorldScenes(this).open());
-            copyWorld(Path.of(world), out.resolve("saves").resolve("playtest"));
+            Path copy = out.resolve("saves").resolve("playtest");
+            SampleWorld sample = SampleWorld.in(Path.of(world));
+            if (sample == null) {
+                scenes.add(new OldWorldScenes(this).open());
+                copyWorld(Path.of(world), copy);
+            } else {
+                scenes.add(new OldWorldScenes(this).sample(sample));
+                sample.unpack(copy);
+            }
             mc.createWorldOpenFlows().openWorld("playtest", () -> {
                 check("the world opens", false, "refused");
                 finish();
