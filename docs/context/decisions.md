@@ -84,6 +84,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-074 | 2026-12-27 | Un rival solo se va y se cura si huyes tú | Dueño (la regla); asistente (detalle) | Vigente |
 | D-075 | 2026-12-28 | La saga se construye entera antes de que el dueño la juegue | Dueño | Vigente |
 | D-076 | 2026-12-28 | Dash a mitad de precio; jugadores, rivales y Vhal, un 20 % más rápidos | Dueño (lo pidió); asistente (números) | Vigente; espera el juicio del dueño |
+| D-077 | 2026-12-29 | Golpes de espada visibles en primera persona, y estela de acero en las armas de combo | Dueño (lo pidió); asistente (cómo) | Vigente; espera el juicio del dueño |
 
 ---
 
@@ -989,3 +990,12 @@ El dueño, el 2026-12-28: "el dash consume demasiada energia, y los movimientos 
 **Precio que se acepta:** pegado al Caballero, a menos de 2,5 bloques, su cadena de tres ya no se esquiva entera solo con dash hacia atrás si se empieza tarde. La guardia la para siempre, y cada tajo suelto se sigue esquivando. **Con el núcleo nuevo, que sigue apagado, Vhal queda demasiado fácil para quien vive del dash:** 86 % (era 58 %), y la meta es 35 % como mucho. Con las reglas de hoy, 7 %. Hay que ajustarlo antes de encender ese núcleo.
 
 Quien pulsa dash siempre que puede y pega gana algo más que antes al Caballero: 52 % con las reglas de hoy (era 46 %) y 70 % con el núcleo nuevo (era 62 %).
+
+## D-077 · La espada se ve en primera persona, con una estela de acero
+
+El dueño, el 2026-12-28: "en primera persona, o sea en el pov, no se ve mucho la animacion de las espadas...". En las láminas la hoja llegaba de canto, tapada por la barra de objetos, y el corte duraba una imagen.
+
+- **La hoja enseña la cara y cruza el centro de la vista** en los golpes de espada, crítico, dash, rodar, rebote y Hojas gemelas. Solo cambian las pistas de primera persona: ni tiempos, ni daño, ni alcance, ni la tercera persona.
+- **Las armas de combo dejan una estela pálida de 2 ticks,** en las dos vistas, siempre más débil que la violeta de las Hojas gemelas, que sigue distinguiendo a esa rama.
+- **Se ve con `combat.newCore` encendido o apagado:** es solo dibujo.
+- **Un hacha corriente no es arma de combo** y conserva el golpe de Minecraft.
