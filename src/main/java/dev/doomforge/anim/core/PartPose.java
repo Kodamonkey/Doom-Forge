@@ -9,6 +9,12 @@ public record PartPose(float rotX, float rotY, float rotZ, float offX, float off
                 mix(a.offX, b.offX, t), mix(a.offY, b.offY, t), mix(a.offZ, b.offZ, t));
     }
 
+    /** Each number of this pose plus so many times that of the other one. */
+    public PartPose plus(PartPose o, float times) {
+        return new PartPose(rotX + o.rotX * times, rotY + o.rotY * times, rotZ + o.rotZ * times,
+                offX + o.offX * times, offY + o.offY * times, offZ + o.offZ * times);
+    }
+
     /** The same pose seen in a mirror, for the opposite side of the body. */
     public PartPose mirrored() { return new PartPose(rotX, -rotY, -rotZ, -offX, offY, offZ); }
 

@@ -41,6 +41,12 @@ public final class CombatClips {
         };
     }
 
+    /** Whether it is a hit of the combo, the critical or what comes out of a dash or a roll. */
+    public static boolean isStrike(String clip) {
+        return clip.equals(DASH_HIT) || clip.equals(ROLL_HIT) || clip.equals(hit(ComboState.CRITICAL)) || clip.equals(hit(0))
+                || clip.equals(hit(1)) || clip.equals(hit(2));
+    }
+
     /** The raised guard with this kind of weapon: a loop. */
     public static String guard(WeaponKind kind) {
         return DoomForge.MOD_ID + ":guard_" + kind.name().toLowerCase(Locale.ROOT);

@@ -15,7 +15,7 @@ public final class ClipPlayback {
     /** A clip that owns the whole body gives the legs back to a moving player in this long, after its contact. */
     private static final float RECOVERY_TICKS = 3;
     /** Upside down when it was cut. */
-    private static final float OVER = 90;
+    static final float OVER = 90;
     /** How much nearer the ground than at both ends of the turn the hips are when the body lies on its back, in pixels. */
     private static final float LYING = 8;
     /** Between the two moments that tell how fast something moves, in ticks. */
@@ -38,6 +38,7 @@ public final class ClipPlayback {
     private final float fromLegs;
     /** How late it is drawn after an impact. The clip that comes next starts on time. */
     private final DrawClock clock = new DrawClock();
+    private final Map<Part, Turns> turns = new EnumMap<>(Part.class);
     /** Ticks after the start at which the pose freezes and the fade-out begins. */
     private float endElapsed;
     /** Cut or stopped, it finishes a turn of the body that was past its half instead of undoing it. */
@@ -222,10 +223,48 @@ public final class ClipPlayback {
         return Optional.of(new Sample(PartPose.lerp(before.pose(), pose, in), mode, weight));
     }
 
+    /**
+     * What the clip itself does to a part, without fading in or out: for whoever joins clips in another way. Every part in
+     * its usual {@link Mode}.
+     */
+    Seen plain(Part part, double now) {
+        Track track = clip.parts().get(part);
+        if (track == null) return Seen.nothing(part.defaultMode());
+        float tick = clipTick(now);
+        PartPose pose = ClipSampler.sample(track, tick);
+        return part.defaultMode() == Mode.ADD ? Seen.of(pose, Mode.ADD)
+                : Seen.of(pose, turns.computeIfAbsent(part, p -> new Turns(track)).at(tick, pose));
+    }
+
+    /** The same for the first-person view: {@link #sampleFirstPerson}, or {@link #sampleSecondHand} for a second weapon. */
+    Seen plainFirstPerson(FpPart part, boolean second, double now) {
+        FpPart own = !second || !clip.twoHanded() ? part : part == FpPart.ITEM ? FpPart.LEFT_ITEM : FpPart.LEFT_ARM;
+        Track track = clip.firstPerson().get(own);
+        return track == null ? Seen.NOTHING : Seen.of(ClipSampler.sample(track, clipTick(now)), Mode.ADD);
+    }
+
+    /** How much of the legs it keeps from a player who walks: all, and none from a moment after its contact on. */
+    float keepsLegs(double now) {
+        if (clip.layer() != Layer.FULL) return 0;
+        if (clip.contactTick() < 0) return 1;
+        float back = Math.clamp(((float) (now - startTick) - targetContact) / RECOVERY_TICKS, 0f, 1f);
+        return 1 - back * back * (3 - 2 * back);
+    }
+
+    /** Ticks left until its contact; 0 or less once it is over, and without end if it has none. */
+    float untilContact(double now) {
+        return clip.contactTick() < 0 ? Float.POSITIVE_INFINITY : targetContact - elapsed(now);
+    }
+
     /** A body that ends a turn passes over its back, or over its knees if it goes backwards, and would do it in the air. */
     private static PartPose lying(PartPose p) {
-        float flat = (float) -Math.sin(Math.toRadians(p.rotX()));
-        return new PartPose(p.rotX(), p.rotY(), p.rotZ(), p.offX(), p.offY() + LYING * flat * flat * flat, p.offZ());
+        return new PartPose(p.rotX(), p.rotY(), p.rotZ(), p.offX(), p.offY() + lower(p.rotX()), p.offZ());
+    }
+
+    /** How much lower than at both ends of the turn the hips are with the body turned like this. */
+    static float lower(float rotX) {
+        float flat = (float) -Math.sin(Math.toRadians(rotX));
+        return LYING * flat * flat * flat;
     }
 
     /** The tick of the drawing that is seen at this moment. */

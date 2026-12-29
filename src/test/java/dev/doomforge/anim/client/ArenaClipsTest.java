@@ -22,7 +22,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 /** The shipped clips of the new core: the roll and what comes out of it and of the dash. */
 class ArenaClipsTest {
-    private static final double GROUND = 24;
+    static final double GROUND = 24;
 
     @ParameterizedTest @CsvSource({"doomforge:roll_forward,10,6,1", "doomforge:roll_back,10,6,1", "doomforge:roll_left,10,6,1",
             "doomforge:roll_right,10,6,1", "doomforge:dash_hit,11,3,1.5", "doomforge:roll_hit,10,3,2.5"})
@@ -90,7 +90,7 @@ class ArenaClipsTest {
     }
 
     /** The middle of a sole, with the height of its lowest corner, in the model's pixels, which grow downwards. */
-    private static double[] foot(Function<Part, PartPose> pose, int side) {
+    static double[] foot(Function<Part, PartPose> pose, int side) {
         PartPose root = pose.apply(Part.ROOT);
         Rot hips = turn(root);
         Rot thigh = turn(pose.apply(side < 0 ? Part.RIGHT_LEG : Part.LEFT_LEG));
