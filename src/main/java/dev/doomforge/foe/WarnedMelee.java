@@ -158,7 +158,7 @@ final class WarnedMelee extends Goal {
         }
         Strikes strikes = Strikes.of(mob);
         double distance = Turns.distance(mob, player);
-        if (Stagger.active(mob) || distance > Turns.ASK_FROM) {
+        if (Stagger.active(mob) || Blindness.active(mob) && !strikes.busy() || distance > Turns.ASK_FROM) {
             root(false);
             hurry();
             return;

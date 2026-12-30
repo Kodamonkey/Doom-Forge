@@ -39,6 +39,10 @@ final class FoeAttachments {
     static final Supplier<AttachmentType<Alertness>> ALERTNESS =
             REGISTRY.register("alertness", () -> AttachmentType.builder(holder -> new Alertness((Mob) holder)).build());
 
+    /** On a mob, server only: ash in its eyes. */
+    static final Supplier<AttachmentType<Blindness>> BLINDNESS =
+            REGISTRY.register("blindness", () -> AttachmentType.builder(() -> new Blindness()).build());
+
     /** On a player, server only: how much of them there is to see. */
     static final Supplier<AttachmentType<Exposure>> EXPOSURE =
             REGISTRY.register("exposure", () -> AttachmentType.builder(holder -> new Exposure((ServerPlayer) holder)).build());

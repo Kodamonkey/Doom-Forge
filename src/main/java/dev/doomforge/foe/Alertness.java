@@ -174,6 +174,45 @@ public final class Alertness {
         }
     }
 
+    /** One of those that shadow and silence are for, and not one of the hard ones among them. */
+    static boolean common(Mob mob) {
+        return kind(mob) != SenseKind.NONE && !hard(mob);
+    }
+
+    private static boolean hard(Mob mob) {
+        return mob.getMaxHealth() > COMMON || mob instanceof ReactsToBlows;
+    }
+
+    /** This player has blown ash into its eyes: it has forgotten what it saw, and knows where that came from. */
+    static void blinded(Mob mob, ServerPlayer by) {
+        if (!obeys(mob)) {
+            return;
+        }
+        Alertness own = of(mob);
+        if (own.notices(by)) {
+            own.remember(by).place = by.position();
+        }
+        for (Memory memory : own.memories) {
+            memory.knows.blinded(own.now());
+        }
+    }
+
+    /** Whoever it fights has to be before its eyes, or it has lost them. */
+    static void seesAgain(Mob mob) {
+        Alertness own = existing(mob);
+        if (own == null || !obeys(mob)) {
+            return;
+        }
+        own.looked = own.now();
+        for (Memory memory : own.memories) {
+            if (memory.knows.state() == Awareness.State.FIGHT
+                    && !(own.apparent(memory.player) <= Bulk.FARTHEST && own.free(Exposure.of(memory.player).chest()))) {
+                memory.knows.loses(own.now());
+                own.stopGoingFor(memory.player);
+            }
+        }
+    }
+
     /** Whether it has noticed nobody. */
     public static boolean calm(Mob mob) {
         Alertness own = existing(mob);
@@ -325,6 +364,9 @@ public final class Alertness {
     private void look() {
         int ticks = (int) Math.min(now() - looked, LOOKS_BACK);
         looked = now();
+        if (Blindness.active(mob)) {
+            return;
+        }
         for (ServerPlayer player : around()) {
             Memory memory = memory(player);
             boolean fights = memory != null && memory.knows.state() == Awareness.State.FIGHT;
@@ -467,8 +509,7 @@ public final class Alertness {
     private Memory remember(ServerPlayer player) {
         Memory memory = memory(player);
         if (memory == null) {
-            boolean hard = mob.getMaxHealth() > COMMON || mob instanceof ReactsToBlows;
-            memory = new Memory(player, new Awareness(hard, now()));
+            memory = new Memory(player, new Awareness(hard(mob), now()));
             memories.add(memory);
         }
         return memory;

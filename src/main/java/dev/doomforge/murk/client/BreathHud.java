@@ -9,6 +9,8 @@ import dev.doomforge.murk.MurkAttachments;
 import dev.doomforge.murk.MurkBreath;
 import dev.doomforge.murk.core.BreathState;
 import dev.doomforge.murk.core.BreathTuning;
+import dev.doomforge.saga.Gifts;
+import dev.doomforge.saga.core.Gift;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -22,8 +24,8 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
- * The breath that is left, as a strip of ash with an ember at its end that eats it. Only in the fog and while
- * it comes back, above the bars of stamina and essence.
+ * The breath that is left, as a strip of ash with an ember at its end that eats it. Only in the fog, while it is held and
+ * while it comes back, above the bars of stamina and essence.
  */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class BreathHud {
@@ -58,13 +60,15 @@ public final class BreathHud {
     private static void render(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
-        if (mc.options.hideGui || player == null || player.isCreative() || player.isSpectator()) {
+        if (mc.options.hideGui || player == null || player.isSpectator()
+                || player.isCreative() && !Gifts.has(player, Gift.BREATH)) {
             return;
         }
         BreathTuning tuning = Murk.breath(player.level());
         BreathState breath = MurkAttachments.breath(player);
         boolean losing = MurkBreath.isLosing(player);
-        if (!losing && breath.isFull(tuning)) {
+        boolean goes = losing || breath.holding();
+        if (!goes && breath.isFull(tuning)) {
             return;
         }
         float share = Mth.clamp(breath.left() / tuning.maxTicks(), 0, 1);
@@ -77,14 +81,15 @@ public final class BreathHud {
         if (filled > 0) {
             graphics.blitSprite(ASH, LENGTH, ASH_HEIGHT, 0, 0, x + LEFT, y + ASH_TOP, filled, ASH_HEIGHT);
         }
-        if (losing && filled > 0) {
+        if (goes && filled > 0) {
             float time = player.tickCount + delta.getGameTimeDeltaPartialTick(false);
             float speed = share < LOW ? 0.9F : 0.25F;
             graphics.setColor(1, 1, 1, 0.75F + 0.25F * Mth.sin(time * speed));
             graphics.blitSprite(EMBER, Math.max(x + LEFT, x + LEFT + filled - EMBER_WIDTH), y + ASH_TOP - 1, EMBER_WIDTH,
                     ASH_HEIGHT + 2);
             graphics.setColor(1, 1, 1, 1);
-        } else if (losing && player.tickCount / 5 % 2 == 0) {
+        }
+        if (ClientBreath.refused() || goes && filled == 0 && player.tickCount / 5 % 2 == 0) {
             graphics.setColor(1, 0.35F, 0.25F, 0.8F);
             graphics.blitSprite(FRAME, x, y, WIDTH, HEIGHT);
             graphics.setColor(1, 1, 1, 1);

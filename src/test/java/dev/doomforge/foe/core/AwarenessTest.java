@@ -188,4 +188,39 @@ class AwarenessTest {
         pass(100);
         assertEquals(3, foe.step());
     }
+
+    @Test void ashInItsEyesLeavesItAtSixty() {
+        foe.suspect(35, now);
+        foe.blinded(now);
+        assertEquals(60, foe.value());
+        assertTrue(foe.goesToLook());
+        foe.suspect(95, now);
+        foe.blinded(now);
+        assertEquals(60, foe.value());
+        assertEquals(State.DOUBT, foe.state());
+    }
+
+    @Test void ashInItsEyesTakesTheShoutFromIt() {
+        startle();
+        pass(10);
+        foe.blinded(now);
+        assertEquals(State.DOUBT, foe.state());
+        assertEquals(News.NONE, pass(60));
+    }
+
+    @Test void whoFightsBlindFightsOnUntilItLosesThem() {
+        fight();
+        foe.blinded(now);
+        assertEquals(State.FIGHT, foe.state());
+        foe.loses(now);
+        assertEquals(State.SEARCH, foe.state());
+        assertEquals(News.GIVES_UP, pass(Awareness.SEARCHES));
+    }
+
+    @Test void onlyWhoFightsCanLoseThem() {
+        foe.suspect(40, now);
+        foe.loses(now);
+        assertEquals(State.DOUBT, foe.state());
+        assertEquals(40, foe.value());
+    }
 }

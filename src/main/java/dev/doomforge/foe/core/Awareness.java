@@ -108,6 +108,27 @@ public final class Awareness {
         enter(State.CALM, now);
     }
 
+    /** Ash in its eyes. Whoever fights fights on; the others forget what they saw and go to look. */
+    public void blinded(long now) {
+        if (state == State.FIGHT) {
+            return;
+        }
+        sensed = now;
+        value = GOES_TO_LOOK;
+        if (state == State.STARTLED) {
+            enter(State.DOUBT, now);
+        }
+        judge(now);
+    }
+
+    /** Whoever it fights is gone from its sight. */
+    public void loses(long now) {
+        if (state == State.FIGHT) {
+            value = GOES_TO_LOOK;
+            enter(State.SEARCH, now);
+        }
+    }
+
     /** Once per tick. */
     public News tick(long now) {
         switch (state) {
@@ -120,8 +141,7 @@ public final class Awareness {
             }
             case FIGHT -> {
                 if (now - sensed >= LOSES_AFTER) {
-                    value = GOES_TO_LOOK;
-                    enter(State.SEARCH, now);
+                    loses(now);
                     return News.LOST;
                 }
             }

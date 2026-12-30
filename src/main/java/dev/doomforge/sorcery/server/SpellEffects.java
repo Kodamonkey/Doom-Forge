@@ -4,6 +4,7 @@ import dev.doomforge.combat.server.Blows;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.folk.FolkBody;
+import dev.doomforge.ruin.Fires;
 import dev.doomforge.sorcery.ArcaneBolt;
 import dev.doomforge.sorcery.ConvergenceSphere;
 import dev.doomforge.sorcery.FarnessField;
@@ -199,6 +200,10 @@ public final class SpellEffects {
             Vec push = RepulsionMath.impulse(fromCaster, facing, t);
             target.setDeltaMovement(push.x(), push.y(), push.z());
             target.hurtMarked = true;
+        }
+
+        if (caster instanceof ServerPlayer player) {
+            Fires.repelled(player, radius);
         }
 
         double y = caster.getY() + caster.getBbHeight() * 0.6;

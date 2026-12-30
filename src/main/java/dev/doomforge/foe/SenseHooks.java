@@ -6,6 +6,7 @@ import dev.doomforge.foe.core.Awareness;
 import dev.doomforge.foe.core.Noise;
 import dev.doomforge.foe.core.Stealth;
 import dev.doomforge.mobility.core.MobilityMove;
+import dev.doomforge.murk.HeldBreath;
 import dev.doomforge.sorcery.ArcaneBolt;
 import java.util.List;
 import java.util.function.Predicate;
@@ -154,9 +155,13 @@ public final class SenseHooks {
             case ROLL, SLIDE, VAULT -> Noise.LOW_MOVE;
             case GLIDE, PLUNGE, LEDGE -> null;
         };
-        if (noise != null) {
+        if (noise != null && !hushed(player, noise)) {
             noise(player, noise);
         }
+    }
+
+    private static boolean hushed(ServerPlayer player, Noise noise) {
+        return HeldBreath.holds(player) && noise.hushed(player.fallDistance);
     }
 
     /** This player makes this noise where they are. */
@@ -170,7 +175,7 @@ public final class SenseHooks {
             return;
         }
         Noise noise = noise(event, player);
-        if (noise != null) {
+        if (noise != null && !(event.getCause() == player && hushed(player, noise))) {
             Vec3 at = event.getEventPosition();
             Alertness.heard(player, event.getCause() == player && at.equals(player.position()) ? at.add(0, 0.5, 0) : at, noise);
         }

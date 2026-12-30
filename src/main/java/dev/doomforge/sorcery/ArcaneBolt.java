@@ -3,6 +3,7 @@ package dev.doomforge.sorcery;
 import dev.doomforge.combat.server.Blows;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.ruin.Fires;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.Vec;
 import javax.annotation.Nullable;
@@ -182,6 +183,9 @@ public class ArcaneBolt extends Projectile {
     protected void onHitBlock(BlockHitResult result) {
         super.onHitBlock(result);
         if (!level().isClientSide) {
+            if (getOwner() instanceof ServerPlayer caster && caster.level() == level()) {
+                Fires.struck(caster, result.getBlockPos());
+            }
             impact(result.getLocation(), null);
         }
     }

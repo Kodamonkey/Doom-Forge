@@ -29,8 +29,6 @@ public final class MurkAir {
     private static final double AROUND = 14;
     /** Crossing the edge back and forth does not repeat its sound. */
     private static final int QUIET_TICKS = 80;
-    /** From here on the heart is heard, faster and faster. */
-    private static final int SHORT_TICKS = 60 * 20;
 
     private static Drone drone;
     private static boolean inside;
@@ -94,7 +92,8 @@ public final class MurkAir {
         inside = now;
 
         BreathState breath = MurkAttachments.breath(player);
-        int threshold = Math.min(SHORT_TICKS, Murk.breath(player.level()).maxTicks() / 3);
+        float threshold = Murk.breath(player.level()).reserve();
+        // From here on the heart is heard, faster and faster.
         boolean isShort = now && breath.left() < threshold;
         if (!isShort) {
             warned &= now;

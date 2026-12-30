@@ -25,6 +25,8 @@ public final class MurkModule {
         NeoForge.EVENT_BUS.addListener(MurkWorld::onRespawn);
         NeoForge.EVENT_BUS.addListener(MurkWorld::onChangedDimension);
         NeoForge.EVENT_BUS.addListener(MurkBreath::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(HeldBreath::onAttack);
+        NeoForge.EVENT_BUS.addListener(HeldBreath::onDamage);
         NeoForge.EVENT_BUS.addListener(MurkDwellers::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(MurkCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new MurkSpawns()));

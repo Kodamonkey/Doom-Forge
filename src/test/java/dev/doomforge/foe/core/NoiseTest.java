@@ -47,4 +47,17 @@ class NoiseTest {
         assertEquals(16, Noise.STEEL.radius());
         assertEquals(32, Noise.EXPLOSION.radius());
     }
+
+    @Test void theHeldBreathTakesTheNoiseOfTheFeet() {
+        assertTrue(Noise.WALK.hushed(0));
+        assertTrue(Noise.RUN.hushed(0));
+        assertTrue(Noise.AIR_JUMP.hushed(0));
+        assertTrue(Noise.FALL.hushed(8));
+        assertTrue(!Noise.FALL.hushed(8.1));
+        for (Noise other : Noise.values()) {
+            if (other != Noise.WALK && other != Noise.RUN && other != Noise.AIR_JUMP && other != Noise.FALL) {
+                assertTrue(!other.hushed(0), other.name());
+            }
+        }
+    }
 }

@@ -35,14 +35,22 @@ public final class MurkAttachments {
     ).apply(instance, BreathState::new));
 
     private static final StreamCodec<RegistryFriendlyByteBuf, BreathState> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.FLOAT, BreathState::left, ByteBufCodecs.VAR_INT, BreathState::choking, BreathState::new);
+            ByteBufCodecs.FLOAT, BreathState::left, ByteBufCodecs.VAR_INT, BreathState::choking,
+            ByteBufCodecs.BOOL, BreathState::holding, BreathState::new);
 
-    /** Saved, so that leaving the game does not refill it. Not copied on death: a respawned player starts full. */
+    /**
+     * Saved, so that leaving the game does not refill it; whether they hold it is not. Not copied on death: a respawned
+     * player starts full.
+     */
     public static final Supplier<AttachmentType<BreathState>> BREATH = REGISTRY.register("murk_breath",
             () -> AttachmentType.builder(() -> BreathState.full(MurkConfig.breath()))
                     .serialize(CODEC)
                     .sync((holder, to) -> holder == to, STREAM_CODEC)
                     .build());
+
+    /** Server only: when they last blew. */
+    static final Supplier<AttachmentType<Long>> BLOWN =
+            REGISTRY.register("breath_blown", () -> AttachmentType.builder(() -> 0L).build());
 
     private MurkAttachments() {
     }

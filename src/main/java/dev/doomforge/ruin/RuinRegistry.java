@@ -54,7 +54,7 @@ public final class RuinRegistry {
     public static final DeferredBlock<Block> VEILED_RUNES = BLOCKS.registerSimpleBlock("veiled_runes",
             stone().strength(3.5F, 6.0F).lightLevel(s -> 13));
     public static final DeferredBlock<BrazierBlock> BRAZIER = BLOCKS.registerBlock("brazier", BrazierBlock::new,
-            stone().strength(3.0F, 6.0F).sound(SoundType.LANTERN).noOcclusion().lightLevel(s -> 14));
+            stone().strength(3.0F, 6.0F).sound(SoundType.LANTERN).noOcclusion().lightLevel(s -> s.getValue(Fires.LIT) ? 14 : 0));
     public static final DeferredBlock<AshBlock> ASH_BLOCK = BLOCKS.registerBlock("ash_block", AshBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_LIGHT_GRAY).strength(0.5F).sound(SoundType.SAND));
     public static final DeferredBlock<RotatedPillarBlock> ASH_ROOT = BLOCKS.registerBlock("ash_root",

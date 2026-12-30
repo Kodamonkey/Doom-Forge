@@ -40,14 +40,18 @@ public final class MurkBreath {
         BreathState breath = MurkAttachments.breath(player);
         boolean wasFull = breath.isFull(tuning);
         boolean losing = isLosing(player);
-        if (wasFull && !losing) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            HeldBreath.check(serverPlayer);
+        }
+        boolean held = breath.holding();
+        if (wasFull && !losing && !held) {
             return;
         }
         boolean wounds = breath.tick(losing, tuning);
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        if (wasFull || breath.isFull(tuning) || player.tickCount % SYNC_INTERVAL_TICKS == 0) {
+        if (wasFull || breath.isFull(tuning) || held != breath.holding() || player.tickCount % SYNC_INTERVAL_TICKS == 0) {
             serverPlayer.syncData(MurkAttachments.BREATH);
         }
         if (wounds && MurkConfig.damagePerSecond() > 0) {

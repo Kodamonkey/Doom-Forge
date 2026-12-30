@@ -21,6 +21,9 @@ final class FoeListeners {
             if (strikes != null) {
                 strikes.tick();
             }
+            if (entity instanceof Mob mob) {
+                Blindness.tick(mob);
+            }
         }
     }
 
