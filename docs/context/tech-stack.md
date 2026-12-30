@@ -223,5 +223,8 @@ Las filas desde "Daño entrante" las leyó un revisor en el código de NeoForge 
   - **Coincide con el sources.jar:** `/tick rate` acelera el servidor, pero nunca el juego del jugador: `Minecraft.getTickTargetMillis` se queda con el mayor de los dos tiempos. El robot cambia el reloj `Minecraft.timer` por reflexión.
   - **Coincide con el sources.jar:** con la ventana detrás de otra, Minecraft no agarra el ratón: no deja picar bloques ni lo lleva al centro al abrir una pantalla.
   - **Para el robot:** dos fotos con el mismo nombre en una escena se pisan y la lámina enseña dos veces la última.
+- **2026-12-30, el robot juega sin ventana (D-098, comprobado):** el cargador busca quién crea la ventana con `ServiceLoader` en la capa de arranque, antes de que haya mods. Por eso `HiddenWindow` va en un `.jar` propio, puesto con `additionalRuntimeClasspath` solo en `runPlaytest` y `runPlaytestPair`.
+  - Ese `.jar` tiene que ser dependencia de la tarea: si falta, el cargador no avisa y abre su ventana normal. En el registro debe salir `Loading ImmediateWindowProvider doomforge_hidden`.
+  - Medido cada décima de segundo en una partida de 34 comprobaciones: la ventana no se enseñó y el foco no cambió. En las láminas miradas, las capturas salen como siempre.
 
 Cuando algo de este archivo se confirme compilando o ejecutando, anótalo aquí con la fecha.
