@@ -6,8 +6,14 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The two key poses of a blow for a body with two arms and two legs: raised, while it warns, and struck. What goes in
  * between comes from {@code StrikeCurve}. Written for a right-handed one; the other is its mirror image.
+ *
+ * @param flat the weapon goes on where the arm ends, lying on its side, and not upright in the hand
  */
-public record Gesture(Key raised, Key struck) {
+public record Gesture(Key raised, Key struck, boolean flat) {
+    public Gesture(Key raised, Key struck) {
+        this(raised, struck, false);
+    }
+
     /**
      * Degrees. The arms are relative to the torso: 0 hangs, -90 points ahead, -180 up. With z the right arm goes
      * outwards when it hangs and inwards when it is up.
@@ -33,7 +39,7 @@ public record Gesture(Key raised, Key struck) {
             Map.entry("zombie_wide", new Gesture(new Key(4, 52, 0, -88, 62, 0, -30, 0, -18, 20),
                     new Key(10, -48, 0, -86, -58, 0, 24, 0, -24, 34))),
             Map.entry("wither_sweep", new Gesture(new Key(8, 58, 0, -84, 66, 0, -48, 24, -10, 26),
-                    new Key(12, -50, 0, -84, -62, 0, 34, 0, -30, 36))),
+                    new Key(12, -50, 0, -84, -62, 0, 34, 0, -30, 36), true)),
             // Drawn back over the shoulder, and across.
             Map.entry("skeleton_slash", new Gesture(new Key(-8, 38, 0, -146, 20, -26, -62, 10, -8, 16),
                     new Key(18, -36, 0, -72, -46, 0, 25, 0, -20, 28))),
