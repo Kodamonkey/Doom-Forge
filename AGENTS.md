@@ -62,7 +62,7 @@ En Windows con PowerShell usa `.\gradlew` en lugar de `./gradlew`.
 
 **Mundos de muestra.** En `samples/worlds/` hay tres mundos guardados por la primera versión (`main`, `ad15e10`): `no-guardians` (sin guardianes vencidos), `only-oren` (solo Oren) y `vhal-dead` (los tres guardianes y Vhal). Son el mismo camino en tres momentos, con inventario, árbol, dos fraguas, mapa, lápida y un caballero que espera. **Todo cambio que toque lo que se guarda los juega los tres,** uno por vez, con `-Pworld=samples/worlds/<nombre>` (entre uno y dos minutos cada uno). Cada carpeta tiene `world.zip` (el mundo recortado) y `saved.snbt` (lo que esa versión decía que había). El robot descomprime una copia, la abre dos veces y compara parte por parte (`WorldRecord.java`): lo guardado tiene que seguir ahí; lo nuevo se admite, salvo en inventario, cofre de Ender y sellos. También daña a propósito la partida abierta y exige que la comparación lo note, y mira que ningún guardián vencido haya vuelto. No los rehagas ni los edites para que una prueba pase: si una falla, se perdió algo. Al cerrar una entrega se guarda una muestra nueva, con otro nombre: `tools/samples/SampleScenes.java` es la escena que las fabrica (su cabecera dice los pasos; está fuera de `src` y no se compila) y `python tools/pack_world.py <carpeta con world/ y saved.snbt> samples/worlds/<nombre>` las empaqueta. Cualquier otra carpeta con un mundo suelto sigue abriéndose como antes (escena `old-world-open`, que espera el mundo de `build/old-world`).
 
-Comprobaciones de las reglas 1 a 3 (Git Bash). La primera, la segunda y la cuarta no deben imprimir nada; la tercera solo puede listar `MobilityNetwork.java`, `SorceryNetwork.java`, `CombatNetwork.java`, `AnimNetwork.java`, `MurkNetwork.java`, `ProgressNetwork.java`, `RuinNetwork.java` y `DeepNetwork.java` (la excepción de la lambda de `playToClient`):
+Comprobaciones de las reglas 1 a 3: `bash tools/check-rules.sh` las corre todas y falla si algo no cumple; GitHub Actions lo hace en cada push. Si una red nueva usa la excepción de la lambda, añádela también ahí. Son estas (Git Bash). La primera, la segunda y la cuarta no deben imprimir nada; la tercera solo puede listar `MobilityNetwork.java`, `SorceryNetwork.java`, `CombatNetwork.java`, `AnimNetwork.java`, `MurkNetwork.java`, `ProgressNetwork.java`, `RuinNetwork.java` y `DeepNetwork.java` (la excepción de la lambda de `playToClient`):
 
 ```bash
 grep -rliE "yesman|epic.?fight" src build.gradle gradle.properties
@@ -72,6 +72,8 @@ grep -rlE "^import (static )?(net\.minecraft\.client|net\.neoforged\.neoforge\.c
 ```
 
 Estas búsquedas no ven nombres de clase completos escritos sin `import`; la prueba final de la regla 3 sigue siendo que `runServer` llegue a `Done (`.
+
+**Publicar una versión** (solo si el dueño lo pide): con todo ya unido a `main`, la rama de producción, sube `mod_version` en `gradle.properties`, haz commit en `main`, súbelo, y sube la etiqueta `v` más ese número (`v0.1.0`). GitHub Actions compila, prueba y crea la release con el `.jar` y, si el dueño ya puso su clave, lo sube a CurseForge (D-100, `.github/workflows/build.yml`).
 
 Antes de dar un cambio por terminado:
 
@@ -117,6 +119,6 @@ Otras reglas de escritura:
 ## Lo que un agente no hace aquí
 
 - Aceptar el EULA de Minecraft. Lo acepta el dueño editando `run/eula.txt`.
-- Publicar el mod en Modrinth o CurseForge.
+- Publicar el mod en Modrinth o CurseForge. Una etiqueta de versión ya lo hace en CurseForge: no la subas sin que el dueño la pida.
 - Cambiar el identificador del mod (`mod_id`) una vez que exista código.
 - Descargar archivos sin permiso del dueño. Las dependencias que resuelve Gradle no cuentan.

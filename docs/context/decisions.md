@@ -88,6 +88,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-078 | 2026-12-29 | La partida completa del robot corre al cerrar cada entrega; en cada cambio, las escenas tocadas | Dueño | Reemplazada el mismo día por D-079 |
 | D-079 | 2026-12-29 | Primero se construye la saga entera, solo con código; después se prueba y se mejora en rondas | Dueño | Reemplazada el mismo día por D-080 |
 | D-080 | 2026-12-29 | Entregas progresivas: cada una se construye, se juega entera y se corrige antes de la siguiente | Dueño (lo dejó al juicio del asistente) | Vigente |
+| D-100 | 2026-12-26 | GitHub Actions compila y prueba cada push, y una etiqueta `vX.Y.Z` crea la release en GitHub y, cuando el dueño ponga su clave, la sube a CurseForge. `main` es la rama de producción: solo se publica desde ella. Modrinth queda fuera | Dueño (el alcance, `main` y CurseForge); asistente (detalle) | Vigente |
 
 ---
 
@@ -1033,3 +1034,22 @@ El dueño, el 2026-12-29, tras leer el riesgo de D-079: "si es mala idea entonce
 - **Vale lo que dice D-078:** en cada cambio, las escenas tocadas y las de su sistema; la partida completa, al cerrar cada entrega (E1 a E7).
 - **Dentro de una entrega se construye de corrido:** las escenas tocadas se juegan una vez, al unir cada rama, no mientras se programa.
 - **De D-079 queda la lista única** `docs/context/pendientes-prueba-final.md`: lo no jugado, las dudas y lo que juzga el dueño. Se vacía al cerrar cada entrega.
+
+## D-100 · Comprobar cada push y publicar en GitHub
+
+El dueño preguntó dónde se suben los mods y si se podía automatizar. Eligió: "Compruebo cada push y creo releases en GitHub por versión; sin tiendas todavía". El 2026-12-29 añadió: "Solo CurseForge".
+
+Lleva el número 100 porque nació en una rama aparte mientras otras usaban D-100 en adelante.
+
+- **`main` es la productiva** (dueño, 2026-12-26: "la idea es que la main sea la productiva"). Lo que está a medias vive en otras ramas y llega a `main` terminado. Una etiqueta sobre un commit que no está en `main` falla sin publicar.
+- **Un solo archivo,** `.github/workflows/build.yml`: la release publica el mismo `.jar` que pasó las pruebas, no uno compilado aparte.
+- **La etiqueta tiene que coincidir con `mod_version`** de `gradle.properties` (`v0.1.0` para `0.1.0`); si no, falla antes de compilar. Con guion (`v0.2.0-beta.1`) sale como versión preliminar.
+- **Las notas salen de `CHANGELOG.md`** (2026-12-29), en inglés y para jugadores: la release copia la sección de su versión y CurseForge copia la release. Sin esa sección la etiqueta falla antes de compilar. Una versión con guion usa su propia sección o, si no tiene, la de su versión base. Las lee `tools/release-notes.sh`. Quien suba `mod_version` escribe la sección en el mismo commit: si falta, falla cualquier push, no solo la etiqueta.
+- **La página de CurseForge está escrita** en `docs/store/curseforge.md`, con su icono y sus imágenes. Dice que la mayor parte del código se hizo con asistentes de IA.
+- **`runPlaytest` y `runServer` no corren ahí.** El primero abre el juego y tarda cerca de una hora; el segundo exige aceptar el EULA. D-049 sigue igual: se corren en local.
+- **CurseForge está apagado** hasta que el repositorio tenga la variable `CURSEFORGE_ID` (número del proyecto) y el secreto `CURSEFORGE_TOKEN` (la clave). Los crea el dueño en GitHub, *Settings → Secrets and variables → Actions*. La clave nunca va en un archivo ni en el chat.
+- **Va en un trabajo aparte,** después de la release: si CurseForge falla, la release queda y se repite solo esa parte.
+- **Lo sube `mc-publish`,** fijado a un commit exacto porque recibe la clave. Saca del `.jar` el cargador y la versión de Minecraft. El tipo de versión se le dice a mano: tomaba `v0.2.0-beta.1` por estable.
+- **Lo leído de las tiendas** (2026-12-26):
+  - Modrinth no admite en público proyectos hechos por entero o en su mayor parte con IA, y el código cuenta ([reglas](https://modrinth.com/legal/rules), sección 6; [detalle](https://support.modrinth.com/en/articles/16551575)). Suele permitirlos sin listar. Hay que declarar el uso de IA, y el icono y las imágenes de la página no pueden ser de IA. No está claro cómo trataría a DoomForge: conviene preguntar a su soporte.
+  - En la [moderación de CurseForge](https://support.curseforge.com/en/support/solutions/articles/9000197279) no se encontró una regla así. Pide la descripción en inglés primero y un icono de 400x400.

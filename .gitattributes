@@ -6,3 +6,6 @@ src/generated/**/*.json text eol=lf
 # The sample worlds stay byte for byte as they were packed.
 samples/worlds/*/world.zip binary
 samples/worlds/*/saved.snbt text eol=lf
+
+# Bash rejects Windows line endings
+*.sh text eol=lf

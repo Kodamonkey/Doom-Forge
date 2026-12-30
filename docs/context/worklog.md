@@ -103,6 +103,26 @@ Plantilla:
 **Falló o quedó raro:** el simulador de enemigos da 78 s al Oren de hoy y el del mod 68; las duraciones de los jefes son un punto de partida.
 **Sigue:** unir las piezas de la Arena, jugarla con el robot, revisarla y entregarla al dueño.
 
+## 2026-12-29 · La automatización también sube a CurseForge
+
+**Quién:** Claude Code
+**Qué se hizo:** trabajo `curseforge` en `.github/workflows/build.yml`, apagado hasta que el dueño ponga su clave (D-100). La decisión de la automatización pasa a ser la 100, porque `saga` ya usaba ese número para otra cosa.
+**Comprobado** (compilado o visto correr): `mc-publish` 3.3.2 de verdad contra un CurseForge falso y sin conexión: manda el `.jar` como Minecraft 1.21.1, NeoForge, cliente y servidor, Java 21; una versión con guion sale como beta; si CurseForge la rechaza, el trabajo falla.
+**Leído, sin comprobar:** la subida real a CurseForge y la creación de la release: solo corren con una etiqueta de versión.
+**Falló o quedó raro:** `mc-publish` tomaba `v0.2.0-beta.1` por versión estable; se le dice el tipo a mano.
+**Sigue:** el dueño crea el proyecto y la clave en CurseForge; unir `ci/build-release` a `main`.
+
+---
+
+## 2026-12-26 · GitHub Actions: comprobar cada push y crear releases
+
+**Quién:** Claude Code
+**Qué se hizo:** `.github/workflows/build.yml` y `tools/check-rules.sh`, que reúne las cuatro búsquedas de las reglas 1 a 3 (D-100). Solo se publica desde `main`. Hecho en la rama `ci/build-release`, que sale de `main`; D-069 y D-070 están en `saga`. `.gitattributes` fija finales de línea de Linux para los `.sh`.
+**Comprobado** (compilado o visto correr): en una copia limpia del repositorio, `./gradlew build` y las 954 pruebas unitarias. En un contenedor Linux, `check-rules.sh` pasa limpio y detecta una violación puesta a propósito de cada búsqueda; la comprobación de la etiqueta y la orden de la release, con un `gh` de mentira. El `.jar` tiene el mismo contenido que el anterior, así que no se corrió `runPlaytest` ni `runServer`.
+También en GitHub, desde la rama `ci/build-release`: todo en verde en dos minutos, con el `.jar` guardado.
+**Leído, sin comprobar:** la creación de la release, que solo corre con una etiqueta de versión.
+**Sigue:** unir la rama a `main`. Lo pendiente de la saga está en la bitácora de la rama `saga`.
+
 ---
 
 ## 2026-12-25 · Todas las ramas juntas en `main`
