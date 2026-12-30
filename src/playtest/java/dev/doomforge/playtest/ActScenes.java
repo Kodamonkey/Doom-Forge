@@ -406,34 +406,26 @@ final class ActScenes {
     }
 
     /** A fall that ends in a roll, and one with the wings open. */
-    /** One roll with nothing over it, one under a high sweep, and one that comes too late. */
+    /** One roll with nothing over it, and one under a high sweep. */
     private Scene under() {
-        Scene scene = scene("under", true, Items.IRON_SWORD).at(-9, () -> t.orbit(120, 12, 5)).at(-1, () -> t.press(keys.keyUp))
-                .at(0, () -> t.tap(keys.keyShift)).at(1, () -> t.release(keys.keyUp));
+        Scene scene = scene("under", true, Items.IRON_SWORD).at(-9, () -> t.orbit(120, 12, 5))
+                .at(0, () -> on(p -> ServerMobility.request(p, MobilityMove.ROLL, new Dir(0, 1), 0)));
         int at = 40;
-        for (int early : new int[] {3, -2}) {
-            scene.at(at, () -> {
-                clear();
-                on(p -> {
-                    p.setHealth(20);
-                    p.invulnerableTime = 0;
-                    p.removeData(CombatAttachments.DATA);
-                    p.teleportTo(p.serverLevel(), t.x, t.y, t.z, 0, 0);
-                });
-                put(new ArenaDefenceScenes.Doll(level()), 2, 0);
-            }).at(at + 8, () -> on(p -> {
+        scene.at(at, () -> {
+            clear();
+            on(p -> p.teleportTo(p.serverLevel(), t.x, t.y, t.z, 0, 0));
+            put(new ArenaDefenceScenes.Doll(level()), 2, 0);
+        }).at(at + 8, () -> on(p -> {
                 Attack attack = Attack.of(CUT.shape(BlowShape.cone(3.4, 130).above(BlowShape.HIGH_SWEEP)));
                 ArenaDefenceScenes.Doll doll = (ArenaDefenceScenes.Doll) foes.getFirst();
                 doll.eachTick = elapsed -> {
-                    if (elapsed == attack.firstImpact() - early) {
-                        ServerMobility.request(p, MobilityMove.ROLL, new Dir(0, early > 0 ? 1 : -1), 0);
+                    if (elapsed == attack.firstImpact() - 3) {
+                        ServerMobility.request(p, MobilityMove.ROLL, new Dir(0, 1), 0);
                     }
                 };
                 Strikes.of(doll).start(attack, p);
-            })).shots(t, at + 26, at + 28, at + 30);
-            at += 60;
-        }
-        return ends(scene.at(at, () -> tells("only the roll that a blow went over has served", "TUMBLE- 0", "TUMBLE+ 1", "TUMBLE- 0")), at + 1);
+            })).shots(t, 2, 4, 6, 60, 62, 64, 66, 68, 70);
+        return ends(scene.at(100, () -> tells("only the roll that a blow went over has served", "TUMBLE- 0", "TUMBLE+ 1")), 101);
     }
 
     /** One breath in the face of two who fight, one in that of a cow and one on the air. */

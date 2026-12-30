@@ -517,7 +517,8 @@ final class LedgeScenes {
     /** A real one, as the world made it. */
     private Scene tower() {
         Scene scene = scene("ledge-tower", 420).inTerrain().at(-9, () -> {
-            RuinPiece piece = t.server(p -> RuinScenes.nearest(p.serverLevel(), RuinKind.VEILED_TOWER, p.serverLevel().getSharedSpawnPos(), 1).getFirst());
+            // The third: in the nearest ones other scenes defeat her, and with her fallen the veils are gone.
+            RuinPiece piece = t.server(p -> RuinScenes.nearest(p.serverLevel(), RuinKind.VEILED_TOWER, p.serverLevel().getSharedSpawnPos(), 3).getLast());
             middle = piece.at(new Spot(0, 0, 0));
             t.renderDistance(6);
             t.travel(middle.getX() + 0.5, middle.getY() + 60, middle.getZ() + 0.5, GameType.SPECTATOR);

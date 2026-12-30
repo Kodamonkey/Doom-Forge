@@ -407,11 +407,11 @@ final class GearScenes {
             t.give(0, new ItemStack(GearItems.VESPERITE_PICKAXE.get()));
             put(at(0, 1, 2), GearBlocks.DEEPSLATE_VESPERITE_ORE.get());
         }).at(0, () -> {
-            holdsMouse(true);
+            t.holdsMouse(true);
             t.press(t.mc.options.keyAttack);
         }).shots(t, 12).at(45, () -> {
             t.release(t.mc.options.keyAttack);
-            holdsMouse(t.mc.isWindowActive());
+            t.holdsMouse(t.mc.isWindowActive());
             t.server(p -> {
                 t.check("the pickaxe mines the ore", p.serverLevel().getBlockState(at(0, 1, 2)).isAir(), "");
                 int raw = p.serverLevel().getEntitiesOfClass(ItemEntity.class,
@@ -428,17 +428,6 @@ final class GearScenes {
                 return null;
             });
         });
-    }
-
-    /** Minecraft only goes on mining while it holds the mouse, and it does not take it with its window behind another one. */
-    private void holdsMouse(boolean holds) {
-        try {
-            var held = MouseHandler.class.getDeclaredField("mouseGrabbed");
-            held.setAccessible(true);
-            held.setBoolean(t.mc.mouseHandler, holds);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     /** The same on both sides, or the bar would lie. */

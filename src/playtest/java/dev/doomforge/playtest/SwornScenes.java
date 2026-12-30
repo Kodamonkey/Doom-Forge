@@ -544,7 +544,11 @@ final class SwornScenes {
 
     /** Whoever is on the floor has nothing to fear from him. */
     private Scene courtesy() {
-        return new Scene("sworn-courtesy").at(-10, this::begin).at(0, () -> {
+        int[] free = new int[1]; // Ticks since he ended the blow that he was making when the player fell.
+        return new Scene("sworn-courtesy").at(-10, () -> {
+            begin();
+            free[0] = 0;
+        }).at(0, () -> {
             foe = t.spawn(RivalEntities.OREN.get(), 4, 0, true);
             t.film(new Vec3(t.x - 8, t.y + 4, t.z + 1), new Vec3(t.x, t.y + 1, t.z + 1));
         }).during(1, 100, this::tough).during(101, 220, () -> {
@@ -556,11 +560,15 @@ final class SwornScenes {
             if (busy && since++ == 0 && seen > 20) {
                 notes.add("began a blow after " + seen);
             }
-            if (t.server(p -> foe.stance()) == Stance.COURTESY) {
+            boolean waiting = t.server(p -> foe.stance()) == Stance.COURTESY;
+            if (waiting) {
                 seen++;
             }
+            if (waiting || free[0] > 0) {
+                free[0]++;
+            }
         }).shots(t, 130, 160, 190).at(221, () -> {
-            t.check("he steps back and waits", seen > 60, seen);
+            t.check("he steps back and waits", seen > 40 && seen > free[0] - 3, seen + " of " + free[0]);
             t.check("and begins no blow", notes.isEmpty(), notes);
             hits.clear();
         }).during(222, 330, this::tough).at(331, () ->

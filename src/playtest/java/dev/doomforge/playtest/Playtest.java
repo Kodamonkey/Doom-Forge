@@ -635,6 +635,9 @@ final class Playtest {
 
     /** The part of it that each game does by itself. */
     void ownReset() {
+        // With its window behind another one Minecraft does not bring the mouse to the middle for each screen: it would
+        // stay where the scene before left it.
+        point(1, mc.getWindow().getGuiScaledHeight() - 2.0);
         for (KeyMapping k : mc.options.keyMappings) {
             KeyMapping.set(k.getKey(), false);
         }
@@ -909,6 +912,17 @@ final class Playtest {
         KeyMapping.set(key.getKey(), false);
     }
 
+    /** Minecraft only goes on mining while it holds the mouse, and it does not take it with its window behind another one. */
+    void holdsMouse(boolean holds) {
+        try {
+            var held = MouseHandler.class.getDeclaredField("mouseGrabbed");
+            held.setAccessible(true);
+            held.setBoolean(mc.mouseHandler, holds);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /**
      * A close camera that follows the player, without the interface: 0 looks from behind, 90 from the
      * player's right, 180 from the front, 270 from the left. {@link #view} goes back to the game's own.
@@ -1090,7 +1104,9 @@ final class Playtest {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
-        mc.screen.mouseMoved(guiX, guiY);
+        if (mc.screen != null) {
+            mc.screen.mouseMoved(guiX, guiY);
+        }
     }
 
     /** On the server, also for the player: their own game hears of it later. */

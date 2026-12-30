@@ -418,7 +418,7 @@ final class PathScenes {
     private Scene keys() {
         return new Scene("path-keys").at(0, () -> {
             List<KeyMapping> ours = Arrays.stream(t.mc.options.keyMappings).filter(k -> k.getCategory().contains("doomforge")).toList();
-            t.check("all our keys are in the controls", ours.size() == 11, ours.size());
+            t.check("all our keys are in the controls", ours.size() == 12, ours.size());
             for (KeyMapping key : ours) {
                 t.check("it has a name", I18n.exists(key.getName()) && I18n.exists(key.getCategory()), I18n.get(key.getName()));
                 List<String> same = new ArrayList<>();
