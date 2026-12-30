@@ -382,9 +382,15 @@ final class BodyScenes {
         }).during(0, 14, () -> t.tap(keys.keyAttack)), 0, 27).at(28, () -> keys.fov().set(usual[0]));
     }
 
-    /** The moments between two ticks, which is where a fast cut happens: each blow held still every quarter of a tick. */
+    /**
+     * The moments between two ticks, which is where a fast cut happens: each blow held still every quarter of a tick. Never with
+     * the new core, whose hands only follow a clip that began on a tick; what it shows of the blow itself is the same.
+     */
     private Scene eyesBetween() {
-        Scene scene = new Scene("body-eyes-between").at(-10, () -> t.give(0, new ItemStack(Items.IRON_SWORD)));
+        Scene scene = new Scene("body-eyes-between").at(-10, () -> {
+            ArenaSettings.newCore(false);
+            t.give(0, new ItemStack(Items.IRON_SWORD));
+        });
         int at = 0;
         for (int hit = 0; hit < 3; hit++) {
             int contact = hit == 2 ? 5 : 3;
