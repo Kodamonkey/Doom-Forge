@@ -51,6 +51,25 @@ class ComboStringTest {
         assertTrue(c.strikes(5)); assertFalse(c.strikes(5));
     }
 
+    /** Whoever counts what a strike has done waits for its last cut. */
+    @Test void aStrikeCutsUntilItsLastActiveTick() {
+        MoveTable light = MoveTableTest.table(dev.doomforge.combat.core.WeaponKind.LIGHT);
+        c.press(0, 1, StrikeOrder.of(Move.SLIDE), OK, light, T, false);
+        run(0, 1);
+        assertFalse(c.cutsOn(1), "it has not landed");
+        run(2, 2); assertTrue(c.cutsOn(2));
+        run(3, 3); assertTrue(c.cutsOn(3));
+        run(4, 4); assertFalse(c.cutsOn(4));
+    }
+
+    /** Without the new core a hit cuts once. */
+    @Test void aHitOfBeforeIsOverAtOnce() {
+        c.press(0, 1, OK, T, false);
+        int contact = T.hit(0).impactTick();
+        run(0, contact);
+        assertTrue(c.landed()); assertFalse(c.cutsOn(contact));
+    }
+
     // The beat.
 
     /** Measure 6: the series on the beat. */

@@ -15,6 +15,8 @@ import dev.doomforge.mobility.core.MobilityState;
 import dev.doomforge.mobility.core.Tumble;
 import dev.doomforge.mobility.core.Tumble.Kind;
 import dev.doomforge.mobility.net.LandingRollPayload;
+import dev.doomforge.saga.Doing;
+import dev.doomforge.saga.core.Act;
 import dev.doomforge.stamina.Stamina;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -41,6 +43,7 @@ public final class ServerTumble {
         }
         CombatData data = CombatAttachments.data(player);
         state.tumble().used();
+        Doing.tell(player, Act.Kind.LAND, null, true);
         state.tumbled(now, kind == Kind.PERFECT);
         ServerForms.cutShort(player);
         data.feet.tumbles(now, ServerConfig.tuning().serverTimingSlack(), data.combo);

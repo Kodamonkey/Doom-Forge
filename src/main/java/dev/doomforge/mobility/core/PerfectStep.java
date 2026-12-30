@@ -4,7 +4,8 @@ import dev.doomforge.foe.core.BlowShape;
 
 /** A dash that begins at the last moment and takes the player out of a blow. */
 public final class PerfectStep {
-    private static final int TICKS = 3;
+    /** Ticks after its start in which it may be one. */
+    public static final int TICKS = 3;
     /** Cosine of the furthest that a dash may point away from whoever it goes for. */
     private static final double TOWARDS = Math.cos(Math.toRadians(45));
 

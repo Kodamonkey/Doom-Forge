@@ -17,6 +17,7 @@ import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.PerfectStep;
+import dev.doomforge.saga.Doing;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryStats;
 import dev.doomforge.stamina.Stamina;
@@ -50,6 +51,7 @@ public final class DefenseRewards {
         give(player, award);
         MobilityAttachments.state(player).steppedPerfectly();
         data.feet.steppedPerfectly();
+        Doing.steps(player, attacker);
         data.defended(player.level().getGameTime(), attacker.getId());
         PacketDistributor.sendToPlayer(player,
                 new GuardOutcomePayload(GuardOutcomePayload.Outcome.STEPPED, 0, ComboState.NO_PRESS, attacker.getId()));

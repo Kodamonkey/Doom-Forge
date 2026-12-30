@@ -40,6 +40,9 @@ import dev.doomforge.foe.Strikes;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
+import dev.doomforge.saga.Doing;
+import dev.doomforge.saga.Doing.What;
+import dev.doomforge.saga.core.Act;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SpellClips;
@@ -376,6 +379,7 @@ public final class ServerCombat {
                     AnimNetwork.show(player, data.shownStrike, spec.impactTick(), spec.durationTicks());
                 }
                 case IMPACT -> {
+                    Doing.begins(player, What.STRIKE, Act.Kind.of(e.move()), data.combo.timed());
                     if (!ServerConfig.newCore()) {
                         slash(player, e.hit(), data);
                     }

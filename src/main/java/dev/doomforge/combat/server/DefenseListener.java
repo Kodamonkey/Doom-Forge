@@ -12,6 +12,7 @@ import dev.doomforge.foe.core.Noise;
 import dev.doomforge.mobility.server.DashInvulnerability;
 import dev.doomforge.path.Deeds;
 import dev.doomforge.path.core.Deed;
+import dev.doomforge.saga.Doing;
 import dev.doomforge.sorcery.server.AegisDefense;
 import dev.doomforge.sorcery.server.ServerFarness;
 import net.minecraft.server.level.ServerPlayer;
@@ -68,6 +69,7 @@ public final class DefenseListener {
             return;
         }
         event.setCanceled(true);
+        Doing.stops(player, defense, source.getEntity());
         if (defense == Defense.PARRY || defense == Defense.GUARD) {
             SenseHooks.noise(player, Noise.STEEL);
         }

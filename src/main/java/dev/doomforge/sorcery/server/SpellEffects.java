@@ -4,6 +4,9 @@ import dev.doomforge.combat.server.Blows;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.folk.FolkBody;
+import dev.doomforge.saga.Doing;
+import dev.doomforge.saga.Doing.What;
+import dev.doomforge.saga.core.Act;
 import dev.doomforge.sorcery.ArcaneBolt;
 import dev.doomforge.sorcery.ConvergenceSphere;
 import dev.doomforge.sorcery.FarnessField;
@@ -172,6 +175,7 @@ public final class SpellEffects {
         }
         Vec3 origin = caster.position();
         double radius = t.repulsionRadius();
+        Doing.begins(caster, What.BURST, Act.Kind.REPULSION, false);
         DamageSource source = SorceryDamage.arcane(level, caster);
         AABB box = new AABB(origin, origin).inflate(radius);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
@@ -199,7 +203,9 @@ public final class SpellEffects {
             Vec push = RepulsionMath.impulse(fromCaster, facing, t);
             target.setDeltaMovement(push.x(), push.y(), push.z());
             target.hurtMarked = true;
+            Doing.reaches(caster, What.BURST, target);
         }
+        Doing.over(caster, What.BURST);
 
         double y = caster.getY() + caster.getBbHeight() * 0.6;
         for (int i = 0; i < RING_POINTS; i++) {

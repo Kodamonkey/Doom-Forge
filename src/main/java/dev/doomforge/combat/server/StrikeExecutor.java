@@ -15,6 +15,8 @@ import dev.doomforge.path.Deeds;
 import dev.doomforge.path.core.Deed;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
+import dev.doomforge.saga.Doing;
+import dev.doomforge.saga.Doing.What;
 import dev.doomforge.sorcery.server.ServerEdge;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
@@ -139,6 +141,7 @@ public final class StrikeExecutor {
                 continue;
             }
             rival |= Blows.isRival(player, target);
+            Doing.reaches(player, What.STRIKE, target);
             if (finisher) {
                 player.crit(target);
             }

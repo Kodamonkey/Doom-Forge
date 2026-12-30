@@ -6,6 +6,7 @@ import dev.doomforge.combat.core.twinblades.Form;
 import dev.doomforge.combat.core.twinblades.FormSpec;
 import dev.doomforge.combat.server.Blows;
 import dev.doomforge.combat.server.ServerForms;
+import dev.doomforge.saga.core.Act;
 import dev.doomforge.sorcery.PiercingShot;
 import dev.doomforge.sorcery.core.Box;
 import dev.doomforge.sorcery.core.CutMath;
@@ -52,6 +53,7 @@ public class WindCut extends PiercingShot {
         WindCut cut = new WindCut(TwinBladesEntities.WIND_CUT.get(), level);
         cut.setOwner(player);
         cut.thrower = player;
+        cut.act.begins(player, Act.Kind.WIND_BLADE);
         cut.edge = edge;
         // The wall right before the player stops it too: it starts there and finds it at once.
         Vec3 start = level.clip(new ClipContext(hands, hands.add(forward.scale(LEAD)), ClipContext.Block.COLLIDER,
@@ -109,6 +111,7 @@ public class WindCut extends PiercingShot {
         }
         if (ServerForms.windTouches(thrower, this, living, edge, !struck)) {
             struck = true;
+            act.reaches(thrower, living);
         } else {
             setPos(result.getLocation());
             end(); // It breaks on whoever stops it.

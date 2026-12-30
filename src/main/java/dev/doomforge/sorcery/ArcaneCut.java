@@ -4,6 +4,8 @@ import dev.doomforge.combat.server.Blows;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.saga.Doing;
+import dev.doomforge.saga.Doing.What;
 import dev.doomforge.sorcery.core.Box;
 import dev.doomforge.sorcery.core.CutMath;
 import dev.doomforge.sorcery.core.EdgeTuning;
@@ -140,6 +142,7 @@ public class ArcaneCut extends PiercingShot {
         if (!target.hurt(SorceryDamage.arcaneCut(level(), this, getOwner()), damage)) {
             return;
         }
+        Doing.reaches(getOwner(), What.EDGE, target);
         Vec3 direction = getDeltaMovement().normalize();
         if (target instanceof LivingEntity living) {
             living.knockback(SHOVE, -direction.x, -direction.z);

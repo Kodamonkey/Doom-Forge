@@ -121,6 +121,9 @@ public final class ComboState {
     /** The hit in progress has made contact. */
     public boolean landed() { return active && impactDone; }
 
+    /** The hit in progress has made contact and cuts again after this tick. */
+    public boolean cutsOn(long now) { return landed() && now - hitStart + 1 < spec.windup() + spec.active(); }
+
     /** The hit in progress makes contact now, or some ticks before or after. */
     public boolean nearContact(long now, int ticks) { return active && Math.abs(now - hitStart - hit.impactTick()) <= ticks; }
 

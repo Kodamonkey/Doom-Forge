@@ -6,6 +6,7 @@ import dev.doomforge.foe.ReactsToBlows;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.saga.core.Act;
 import dev.doomforge.sorcery.core.Box;
 import dev.doomforge.sorcery.core.ConvergenceMath;
 import dev.doomforge.sorcery.core.ConvergenceTuning;
@@ -63,6 +64,7 @@ public class ConvergenceSphere extends PiercingShot {
             float power, float damage, ConvergenceTuning t) {
         ConvergenceSphere sphere = new ConvergenceSphere(SorceryEntities.CONVERGENCE_SPHERE.get(), level);
         sphere.setOwner(owner);
+        sphere.act.begins(owner, Act.Kind.CONVERGENCE);
         sphere.entityData.set(POWER, power);
         sphere.damage = damage;
         sphere.aim(eye, origin, direction, t.speed(), t.range());
@@ -123,8 +125,8 @@ public class ConvergenceSphere extends PiercingShot {
                 && Blows.ask(caster, target, BlowKind.CONVERGENCE) != BlowResult.LANDS) {
             if (target instanceof ReactsToBlows rival) {
                 float share = rival.letsThrough();
-                if (share > 0) {
-                    target.hurt(SorceryDamage.convergence(level(), this, caster), damage * share);
+                if (share > 0 && target.hurt(SorceryDamage.convergence(level(), this, caster), damage * share)) {
+                    act.reaches(caster, target);
                 }
                 if (rival.undoes(BlowKind.CONVERGENCE)) {
                     stop();
@@ -138,6 +140,7 @@ public class ConvergenceSphere extends PiercingShot {
         if (!target.hurt(SorceryDamage.convergence(level(), this, getOwner()), damage)) {
             return; // Dodged, blocked or not to be hurt: it goes by without a trace.
         }
+        act.reaches(getOwner(), target);
         Vec3 direction = getDeltaMovement().normalize();
         if (stays) {
             target.setDeltaMovement(motion); // Any damage pushes a little by itself.

@@ -22,6 +22,9 @@ import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.MobilityState;
 import dev.doomforge.path.Deeds;
 import dev.doomforge.path.core.Deed;
+import dev.doomforge.saga.Doing;
+import dev.doomforge.saga.Doing.What;
+import dev.doomforge.saga.core.Act;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.server.ServerEdge;
 import java.util.Comparator;
@@ -154,6 +157,7 @@ public final class ServerPlunge {
         if (!CombatWeapons.isComboWeapon(player.getMainHandItem())) {
             return;
         }
+        Doing.goesOn(player, What.PLUNGE, Act.Kind.PLUNGE);
         // Everybody around the feet.
         Vec3 feet = player.position().add(0, 0.2, 0);
         strike(player, tuning, share, player.serverLevel().getEntitiesOfClass(LivingEntity.class,
@@ -175,6 +179,7 @@ public final class ServerPlunge {
                         && StrikeTargets.canStrike(player, e) && !StrikeTargets.isFriend(player, e) && Blows.isRival(player, e));
         if (!crossed.isEmpty()) {
             crossed.forEach(e -> struck.add(e.getId()));
+            Doing.goesOn(player, What.PLUNGE, Act.Kind.PLUNGE);
             PlungeTuning tuning = PlungeConfig.tuning();
             strike(player, tuning, tuning.share(state.plungeFallen(player.getY())), crossed);
         }
@@ -217,6 +222,7 @@ public final class ServerPlunge {
                 Stagger.open(target);
             }
             rival |= Blows.isRival(player, target);
+            Doing.reaches(player, What.PLUNGE, target);
             healthTaken += taken;
             firstHurt = firstHurt == null ? target : firstHurt;
         }

@@ -35,6 +35,7 @@ import dev.doomforge.mobility.core.WallJump;
 import dev.doomforge.mobility.net.MobilityRejectedPayload;
 import dev.doomforge.path.Deeds;
 import dev.doomforge.path.core.Deed;
+import dev.doomforge.saga.Doing;
 import dev.doomforge.stamina.Stamina;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -89,6 +90,7 @@ public final class ServerMobility {
             reject(player, move, decision.reason(), flight);
             return decision;
         }
+        Doing.moves(player, move);
         float fallen = player.fallDistance;
         player.resetFallDistance();
         // Minecraft lets the server's copy of a player fall on its own before putting it back where the client
