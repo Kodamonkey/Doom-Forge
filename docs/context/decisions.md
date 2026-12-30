@@ -88,6 +88,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-078 | 2026-12-29 | La partida completa del robot corre al cerrar cada entrega; en cada cambio, las escenas tocadas | Dueño | Reemplazada el mismo día por D-079 |
 | D-079 | 2026-12-29 | Primero se construye la saga entera, solo con código; después se prueba y se mejora en rondas | Dueño | Reemplazada el mismo día por D-080 |
 | D-080 | 2026-12-29 | Entregas progresivas: cada una se construye, se juega entera y se corrige antes de la siguiente | Dueño (lo dejó al juicio del asistente) | Vigente |
+| D-081 | 2026-12-29 | La primera versión pública es la beta `0.1.0-beta.1`, con dash, velocidad y espadas en primera persona, y sin la saga | Dueño (qué lleva y publicarla); asistente (número y corte) | Vigente |
 | D-100 | 2026-12-26 | GitHub Actions compila y prueba cada push, y una etiqueta `vX.Y.Z` crea la release en GitHub y, cuando el dueño ponga su clave, la sube a CurseForge. `main` es la rama de producción: solo se publica desde ella. Modrinth queda fuera | Dueño (el alcance, `main` y CurseForge); asistente (detalle) | Vigente |
 
 ---
@@ -1034,6 +1035,15 @@ El dueño, el 2026-12-29, tras leer el riesgo de D-079: "si es mala idea entonce
 - **Vale lo que dice D-078:** en cada cambio, las escenas tocadas y las de su sistema; la partida completa, al cerrar cada entrega (E1 a E7).
 - **Dentro de una entrega se construye de corrido:** las escenas tocadas se juegan una vez, al unir cada rama, no mientras se programa.
 - **De D-079 queda la lista única** `docs/context/pendientes-prueba-final.md`: lo no jugado, las dudas y lo que juzga el dueño. Se vacía al cerrar cada entrega.
+
+## D-081 · La primera versión pública es una beta
+
+El dueño creó la cuenta de CurseForge, guardó la clave y eligió entre tres opciones: "Beta con lo nuevo: pruebo dash, velocidad y espadas; si pasan, subo todo y publico la beta".
+
+- **Sale de `release/0.1.0-beta`:** `join/e1-first` más los arreglos de `fix/join-rivals` y `fix/join-arena` y la ficha de `ci/store-page`. Lleva también Hojas gemelas y la guía rápida, que nunca habían llegado a `main`.
+- **Fuera de la beta:** las ramas de la saga (`e1/layers`, `e1/record`, `e1/folk`), que nadie ha jugado. El núcleo de combate nuevo va dentro pero apagado (`combat.newCore`).
+- **Número `0.1.0-beta.1`:** el guion la marca como beta en GitHub y en CurseForge. La definitiva será `0.1.0`.
+- **Condición para publicar:** partida completa del robot, mundo con terreno y servidor sin fallos del mod, y láminas miradas.
 
 ## D-100 · Comprobar cada push y publicar en GitHub
 

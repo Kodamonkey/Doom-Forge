@@ -24,7 +24,8 @@ The first version. It can be played from beginning to end: you wake up with an e
 
 ### Abilities
 
-- A tree with 17 abilities in four branches, paid for with embers: double jump, air dash, wall jump, gliding on wings of ash, a plunging attack, and more.
+- A tree with 22 abilities in five branches, paid for with embers: double jump, air dash, wall jump, gliding on wings of ash, a plunging attack, and more.
+- Twin Blades, a branch for light weapons such as daggers: a second cut with every blow, and four forms that come out when you strike while you guard, each in its own moment.
 - Six spells that spend essence: Arcane Bolt, Aegis, Repulsion, Farness, Convergence and Arcane Edge.
 - Melting down gives back every ember, so you can choose again.
 
@@ -33,6 +34,7 @@ The first version. It can be played from beginning to end: you wake up with an e
 - Cold forges to relight. A lit one heals you, fills your Ember Flask, tempers swords, greatswords and daggers up to +5 and takes you to the others you have used.
 - Ruins to find: the Fallen Bastion, the Veiled Tower and the Sunken Foundry, a dungeon of several rooms.
 - The Murk, a violet fog that eats your breath. A Ward Lantern keeps it away, and breaking a Murk Heart clears it around that place for good.
+- A guide inside the game, in the last tab of the K screen: what comes next and how to play.
 - A Guide Ember that shows the way to what comes next, and a map in the corner of the screen.
 - When you die, your things and your experience wait in a tombstone marked on the map. Walk up to it to get them back; nobody else can.
 

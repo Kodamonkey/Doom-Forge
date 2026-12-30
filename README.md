@@ -36,7 +36,7 @@ They can be changed in Options, Controls. Everything from "double jump" on is le
 | Dash | Left Ctrl while you move |
 | Light a forge, or use it | Right click |
 | Drink from the Ember Flask | Hold right click with it in hand |
-| Tree of abilities | K |
+| Tree of abilities, and the guide | K |
 | Map: normal, big, off | M |
 | Double jump, wall jump | Space in mid-air; against a wall |
 | Glide | Hold Space as you fall |

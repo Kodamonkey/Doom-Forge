@@ -47,14 +47,14 @@ DoomForge replaces Minecraft's sword fighting with one of its own and adds an ad
 ## What it adds
 
 - **Forges.** Relight them to heal, refill the flask that heals you on the road, temper swords, greatswords and daggers up to +5 and travel from one to another.
-- **A tree of 17 abilities,** paid for with embers. Forges, Murk Hearts, rivals and guardians give them. You can take every ember back and choose again.
+- **A tree of 22 abilities** in five branches, paid for with embers. Forges, Murk Hearts, rivals and guardians give them. You can take every ember back and choose again.
 - **Six spells:** Arcane Bolt, Aegis, Repulsion, Farness, Convergence and Arcane Edge.
 - **The Murk,** a violet fog that eats your breath, with four creatures of its own. Break a Murk Heart and it leaves that place for good.
 - **Ruins and a dungeon:** the Fallen Bastion, the Veiled Tower and the Sunken Foundry.
 - **Two roaming rivals and three guardians:** the Rune Knight, the Renegade Arcanist, Oren, Ysra and Gorm.
 - **Vhal, the Last Smith,** in a hall of his own, and an Echo of him to fight afterwards, stronger with each of your first five victories.
 - **Vesperite,** an ore for tools, weapons and armor, and four weapons that only the bosses leave.
-- **A map** in the corner of the screen, and a Guide Ember whose spark flies towards what comes next.
+- **A map** in the corner of the screen, a Guide Ember whose spark flies towards what comes next, and a guide to read inside the game.
 
 ## Before you play
 
@@ -89,14 +89,14 @@ DoomForge cambia las peleas de Minecraft por unas propias y añade una aventura 
 ## Qué añade
 
 - **Fraguas.** Enciéndelas para curarte, rellenar el frasco que te cura por el camino, templar espadas, mandobles y dagas hasta +5 y viajar de una a otra.
-- **Un árbol de 17 habilidades** que se paga con ascuas. Las dan las fraguas, los Corazones de Bruma, los rivales y los guardianes. Puedes recuperarlas todas y elegir otra vez.
+- **Un árbol de 22 habilidades** en cinco ramas, que se paga con ascuas. Las dan las fraguas, los Corazones de Bruma, los rivales y los guardianes. Puedes recuperarlas todas y elegir otra vez.
 - **Seis hechizos:** Descarga arcana, Égida, Repulsión, Lejanía, Convergencia y Filo arcano.
 - **La Bruma,** una niebla violeta que consume tu aliento, con cuatro criaturas propias. Rompe un Corazón de Bruma y se va de ese lugar para siempre.
 - **Ruinas y una mazmorra:** el Bastión caído, la Torre velada y la Fundición hundida.
 - **Dos rivales errantes y tres guardianes:** el Caballero rúnico, el Arcanista renegado, Oren, Ysra y Gorm.
 - **Vhal, el Último Herrero,** en su propia sala, y un Eco suyo para después, más fuerte con cada una de tus cinco primeras victorias.
 - **Vesperita,** un mineral para herramientas, armas y armadura, y cuatro armas que solo dejan los jefes.
-- **Un mapa** en la esquina de la pantalla y un Ascua guía cuya chispa vuela hacia lo que sigue.
+- **Un mapa** en la esquina de la pantalla, un Ascua guía cuya chispa vuela hacia lo que sigue y una guía para leer dentro del juego.
 
 ## Antes de jugar
 
@@ -150,6 +150,6 @@ El icono no va en la galería: se sube en el campo *Logo*. Lo dibuja `python too
 
 ## 7. El primer archivo
 
-No hace falta subirlo a mano. Con el proyecto creado, su número en la variable `CURSEFORGE_ID` y la clave en el secreto `CURSEFORGE_TOKEN` (D-100 en `docs/context/decisions.md`), la etiqueta `v0.1.0` sobre `main` lo sube con las notas de `CHANGELOG.md`.
+No hace falta subirlo a mano. Con el proyecto creado, su número en la variable `CURSEFORGE_ID` y la clave en el secreto `CURSEFORGE_TOKEN` (D-100 en `docs/context/decisions.md`), la etiqueta `v0.1.0-beta.1` sobre `main` lo sube con las notas de `CHANGELOG.md`.
 
 Si CurseForge pide un archivo antes de revisar el proyecto, súbelo a mano con estos datos: versión `0.1.0`, Minecraft 1.21.1, NeoForge, Java 21, cliente y servidor, y como lista de cambios lo que imprime `bash tools/release-notes.sh v0.1.0`. Hazlo así para que no se suba dos veces: pon la etiqueta `v0.1.0` antes de crear `CURSEFORGE_ID`, que publica solo en GitHub; sube a mano el `.jar` de esa release; y crea la variable y el secreto después. La siguiente versión ya se sube sola.

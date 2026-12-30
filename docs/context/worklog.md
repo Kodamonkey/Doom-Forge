@@ -17,7 +17,18 @@ Plantilla:
 
 ---
 
-## 2026-12-28 · Dash barato y todos más rápidos (en pausa, sin unir)
+## 2026-12-29 · La automatización también sube a CurseForge
+
+**Quién:** Claude Code
+**Qué se hizo:** trabajo `curseforge` en `.github/workflows/build.yml`, apagado hasta que el dueño ponga su clave (D-100). La decisión de la automatización pasa a ser la 100, porque `saga` ya usaba ese número para otra cosa.
+**Comprobado** (compilado o visto correr): `mc-publish` 3.3.2 de verdad contra un CurseForge falso y sin conexión: manda el `.jar` como Minecraft 1.21.1, NeoForge, cliente y servidor, Java 21; una versión con guion sale como beta; si CurseForge la rechaza, el trabajo falla.
+**Leído, sin comprobar:** la subida real a CurseForge y la creación de la release: solo corren con una etiqueta de versión.
+**Falló o quedó raro:** `mc-publish` tomaba `v0.2.0-beta.1` por versión estable; se le dice el tipo a mano.
+**Sigue:** el dueño crea el proyecto y la clave en CurseForge; unir `ci/build-release` a `main`.
+
+---
+
+## 2026-12-28 · Dash barato y todos más rápidos
 
 **Quién:** Claude Code, con un agente revisor
 **Qué se hizo:** D-076, en la rama `feat/swift`, que parte de `e1/sim`. El dueño pidió parar un rato con el trabajo a medias; nada de esto está en `saga`.
@@ -102,17 +113,6 @@ Plantilla:
 **Leído, sin comprobar:** las afirmaciones técnicas del diseño, contra el código y el `sources.jar`.
 **Falló o quedó raro:** el simulador de enemigos da 78 s al Oren de hoy y el del mod 68; las duraciones de los jefes son un punto de partida.
 **Sigue:** unir las piezas de la Arena, jugarla con el robot, revisarla y entregarla al dueño.
-
-## 2026-12-29 · La automatización también sube a CurseForge
-
-**Quién:** Claude Code
-**Qué se hizo:** trabajo `curseforge` en `.github/workflows/build.yml`, apagado hasta que el dueño ponga su clave (D-100). La decisión de la automatización pasa a ser la 100, porque `saga` ya usaba ese número para otra cosa.
-**Comprobado** (compilado o visto correr): `mc-publish` 3.3.2 de verdad contra un CurseForge falso y sin conexión: manda el `.jar` como Minecraft 1.21.1, NeoForge, cliente y servidor, Java 21; una versión con guion sale como beta; si CurseForge la rechaza, el trabajo falla.
-**Leído, sin comprobar:** la subida real a CurseForge y la creación de la release: solo corren con una etiqueta de versión.
-**Falló o quedó raro:** `mc-publish` tomaba `v0.2.0-beta.1` por versión estable; se le dice el tipo a mano.
-**Sigue:** el dueño crea el proyecto y la clave en CurseForge; unir `ci/build-release` a `main`.
-
----
 
 ## 2026-12-26 · GitHub Actions: comprobar cada push y crear releases
 
