@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -91,7 +92,7 @@ final class BestiaryScenes {
     }
 
     List<Scene> all() {
-        return Scene.tagged("enemigos", "c0", List.of(bodies(), gait(), cinderling(), chain(), pack(), stalker(), stare(), torn(), stagger(), sentinel(),
+        return Scene.tagged("enemigos", "c0", List.of(bodies(), gait(), cinderling(), soles(), chain(), pack(), stalker(), stare(), torn(), stagger(), sentinel(),
                 shield(), wave(), wraith(), orbs(), thread(), mixed(), roof(), stairs(), players(), dwellers(), switches()));
     }
 
@@ -265,6 +266,16 @@ final class BestiaryScenes {
     }
 
     // Cinderling.
+
+    /** What whoever it jumps at sees of its paws. */
+    private Scene soles() {
+        return scene("soles").at(-9, () -> {
+            night();
+            t.view(CameraType.FIRST_PERSON);
+            t.pitch = 5;
+        }).at(0, () -> one = come(BestiaryEntities.CINDERLING.get(), 3.4, 0, true)).during(1, 45, () -> picture(11, 13, 14, 15, 16))
+                .at(46, () -> t.check("it is seen jumping", seen >= 4, seen));
+    }
 
     private Scene cinderling() {
         return scene("cinderling").at(-9, () -> {
