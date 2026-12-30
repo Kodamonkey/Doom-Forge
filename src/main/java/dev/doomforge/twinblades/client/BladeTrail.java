@@ -14,6 +14,7 @@ import dev.doomforge.sorcery.client.EnergyShapes;
 import dev.doomforge.twinblades.core.BladeCuts;
 import dev.doomforge.twinblades.core.BladeReach;
 import java.util.function.BiFunction;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -38,7 +39,7 @@ import org.joml.Vector3f;
  * The thin violet light that two blades leave behind in the clips of the twin blades branch, and the fainter gleam of steel of
  * any other weapon in its blows, on any player and in this one's own view. It is worked out from the clip and not from what was
  * drawn before, so it is the same arc at any number of images per second, and nobody has to ask for it: whoever plays one of
- * those clips has it.
+ * those clips with a weapon that cuts has it.
  */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class BladeTrail {
@@ -116,10 +117,11 @@ public final class BladeTrail {
         return out;
     }
 
-    /** The file name of one of the clips with a trail, or null. */
-    private static String name(String id) {
+    /** The file name of the clip if this weapon leaves a trail in it, or null. */
+    @Nullable
+    private static String name(String id, ItemStack weapon) {
         String name = id.startsWith(DoomForge.MOD_ID + ":") ? id.substring(DoomForge.MOD_ID.length() + 1) : "";
-        return BladeCuts.known(name) || BladeCuts.isPlain(name) ? name : null;
+        return BladeCuts.leaves(name, CombatWeapons.isComboWeapon(weapon), CombatWeapons.kind(weapon)) ? name : null;
     }
 
     /**
@@ -129,7 +131,7 @@ public final class BladeTrail {
      */
     public static void inOwnHand(AbstractClientPlayer player, ItemStack stack, boolean right, boolean second,
             ClipPlayback clip, PoseStack poses, MultiBufferSource buffers, double now) {
-        String name = PlayerAnimations.get(player.getId()).filter(p -> p.clip() == clip).map(p -> name(p.id())).orElse(null);
+        String name = PlayerAnimations.get(player.getId()).filter(p -> p.clip() == clip).map(p -> name(p.id(), stack)).orElse(null);
         if (name == null) {
             return;
         }
@@ -176,7 +178,8 @@ public final class BladeTrail {
         public void render(PoseStack poses, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                 float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float headYaw, float headPitch) {
             PlayerAnimations.Playing playing = PlayerAnimations.get(player.getId()).orElse(null);
-            String name = playing == null || player.isInvisible() ? null : name(playing.id());
+            ItemStack weapon = player.getMainHandItem();
+            String name = playing == null || player.isInvisible() ? null : name(playing.id(), weapon);
             if (name == null) {
                 return;
             }
@@ -185,7 +188,6 @@ public final class BladeTrail {
             int mirror = player.getMainArm() == HumanoidArm.LEFT ? -1 : 1;
             double now = AnimClock.ticks() + (double) partialTick;
             float hips = clip.legShare(now, Math.min(1, limbSwingAmount));
-            ItemStack weapon = player.getMainHandItem();
             Look look = Look.of(name, weapon);
             // In the blows of any weapon the other arm only keeps the balance.
             boolean both = look == VIOLET && SecondDagger.drawn(player);

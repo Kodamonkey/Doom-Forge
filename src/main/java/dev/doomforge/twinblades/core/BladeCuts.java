@@ -1,6 +1,7 @@
 package dev.doomforge.twinblades.core;
 
 import dev.doomforge.anim.core.ClipPlayback;
+import dev.doomforge.combat.core.WeaponKind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +62,15 @@ public final class BladeCuts {
      */
     public static float plain(String name, ClipPlayback clip, double now, double age) {
         return clip.ending(now) ? 0 : plain(name, clip.drawnTick(now - age));
+    }
+
+    /**
+     * Whether what is in the main hand leaves a trail in this clip: a movement by itself has nothing to leave one with.
+     *
+     * @param armed it is a weapon of the combo
+     */
+    public static boolean leaves(String clip, boolean armed, WeaponKind kind) {
+        return armed && (isPlain(clip) || known(clip) && kind == WeaponKind.LIGHT);
     }
 
     /** One of the clips of the twin blades branch. */

@@ -88,7 +88,7 @@ final class BodyScenes {
                 eyesBetween(), eyesBlow("critical", CombatClips.hit(ComboState.CRITICAL), 16), eyesBlow("dash-hit", CombatClips.DASH_HIT, 11),
                 eyesBlow("roll-hit", CombatClips.ROLL_HIT, 10), eyesBlow("bounce", CombatClips.BOUNCE, 12), comboGreatsword(),
                 cutShort("body-eyes-cut", () -> t.view(CameraType.FIRST_PERSON)), cutShort("body-combo-cut", () -> t.orbit(150, 8, 3.4)),
-                comboWalking(), comboLeft(), landingCrouched(), hitInTheAir(), gestureOnAHorse(),
+                comboWalking(), comboLeft(), emptyHands(), landingCrouched(), hitInTheAir(), gestureOnAHorse(),
                 dashInAGesture(), dashRefused(), parrot(), others());
     }
 
@@ -415,6 +415,41 @@ final class BodyScenes {
             t.orbit(150, 8, 4.4);
             t.give(0, new ItemStack(GearItems.VESPERITE_GREATSWORD.get()));
         }).during(0, 20, () -> t.tap(keys.keyAttack)), 0, 43);
+    }
+
+    /** The same moment of a blow with nothing in the hand and with a sword, against the grass: only the sword leaves its gleam. */
+    private Scene emptyHands() {
+        return new Scene("body-empty-hands").at(-10, () -> t.orbit(150, 50, 3.8)).at(0, () -> {
+            stillClip = CombatClips.hit(0);
+            stillAt = 3.5;
+        }).at(3, () -> t.shot("empty")).at(4, () -> t.give(0, new ItemStack(Items.IRON_SWORD))).at(10, () -> t.shot("sword"))
+                .at(11, () -> stillClip = null).at(12, () -> {
+                    t.develop();
+                    int empty = pale("empty");
+                    int sword = pale("sword");
+                    t.check("a sword gleams", sword > 0, sword);
+                    t.check("a hand with nothing in it does not", empty < sword / 10, empty + " against " + sword);
+                });
+    }
+
+    /** How many points of a picture are as pale as steel. */
+    private int pale(String name) {
+        try {
+            var image = javax.imageio.ImageIO.read(t.picture(name).toFile());
+            int found = 0;
+            for (int x = 0; x < image.getWidth(); x++) {
+                for (int y = 0; y < image.getHeight(); y++) {
+                    int c = image.getRGB(x, y);
+                    int red = c >> 16 & 255;
+                    int green = c >> 8 & 255;
+                    // Skin is redder.
+                    found += Math.min(red, c & 255) > 130 && red <= green ? 1 : 0;
+                }
+            }
+            return found;
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     /** A blow that something cuts halfway through, with its trail in the air: another weapon, the guard and a dash. */
