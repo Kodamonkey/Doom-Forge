@@ -43,9 +43,11 @@ import dev.doomforge.ruin.foundry.core.RoomKind;
 import dev.doomforge.ruin.foundry.core.Rooms;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import javax.annotation.Nullable;
 import net.minecraft.client.KeyMapping;
@@ -116,7 +118,7 @@ final class GuardianScenes {
     }
 
     List<Scene> all() {
-        List<Scene> all = new ArrayList<>(List.of(poses(), death(), items(), door(), blows(), runs(), hurts(), loses(), leaves(), saved(), pit(),
+        List<Scene> all = new ArrayList<>(List.of(poses(), death(), items(), door(), blows(), runs(), hurts(), loses(), leaves(), home(), saved(), pit(),
                 wins(), duel(1), duel(2), duel(3), stepped(), walls()));
         for (RoomKind kind : List.of(RoomKind.GALLERY, RoomKind.BARRACKS, RoomKind.CRUCIBLE, RoomKind.TREASURE, RoomKind.JETS, RoomKind.PIT)) {
             all.add(company(kind));
@@ -673,7 +675,7 @@ final class GuardianScenes {
     /** Each blow by itself, with its numbers: on whoever stands there and on whoever does what it asks for. */
     private Scene blows() {
         GormBlows b = new GormBlows(1);
-        Map<String, Float> got = new TreeMap<>();
+        double[] walked = new double[1];
         // Iron armour, 15 points: what Minecraft leaves of 11, 10, 6, 7 and 14.
         Scene scene = hall("gorm-blows").at(0, () -> bring(false));
         int at = 30;
@@ -686,14 +688,21 @@ final class GuardianScenes {
         at = one(scene, at, "sweep", b.sweep(false), 3, 0, 50, n -> { });
         at = one(scene, at, "sweep-behind", b.sweep(false), -2.4, 0, 50, n -> { });
         at = one(scene, at, "rain", b.rain(), 8, 0, 130, n -> { });
-        at = one(scene, at, "rain-walked", b.rain(), 4.5, -3, 150, n -> {
+        Set<Integer> balls = new HashSet<>();
+        at = one(scene, at, "rain-walked", b.rain(), -9, -1.8, 115, n -> {
+            if (n == 1) {
+                balls.clear();
+            }
+            // A walk past him from one side of the hall to the other, between him and the pillars, without running. Not around
+            // him: a lap is short, and whoever comes back to where they were finds the embers of what fell there.
             if (n > 20) {
-                Gorm it = shown();
-                // A walk around him, without running.
-                t.player().setYRot(yaw(t.player().position(), it.position()) + 80);
+                t.player().setYRot(yaw(t.player().position(), in(14, -1.8)));
                 t.press(keys.keyUp);
             }
-            if (n == 149) {
+            balls.addAll(t.server(p -> p.serverLevel().getEntitiesOfClass(FloorMark.class, new AABB(arena.centre()).inflate(40)).stream()
+                    .map(Entity::getId).toList()));
+            if (n == 110) {
+                walked[0] = t.player().position().distanceTo(in(-11, -1.8));
                 t.release(keys.keyUp);
             }
         });
@@ -716,8 +725,8 @@ final class GuardianScenes {
             t.check("the arm hits who is in front", near(got("sweep"), 10), sums);
             t.check("and not who is behind", got("sweep-behind") == 0, sums);
             t.check("the slag falls on who stands still", got("rain") > 0, sums);
-            // At most the embers of one that fell before, if they are walked into.
-            t.check("and never on who walks", got("rain-walked") < 2, sums);
+            t.check("it is thrown at who walks too", balls.size() >= 3 && walked[0] > 15, balls.size() + " in " + walked[0] + " blocks");
+            t.check("and never on who walks", got("rain-walked") == 0, sums);
             t.check("the charge runs over who stands there, once", near(got("charge"), 14) && times.get("charge") == 1, sums);
             t.check("and not who steps aside at the last moment", got("charge-dodged") == 0, sums);
             end();
@@ -1005,6 +1014,47 @@ final class GuardianScenes {
             t.check("nothing of his came through the door", hits.stream().noneMatch(h -> h.target() instanceof ServerPlayer), summary());
             t.check("and his six pillars stand", whole(arena.pillars()) == 6, whole(arena.pillars()));
         }).at(425, this::end);
+    }
+
+    /** Wherever he was left and wherever he looks, he walks to his place: he does not go round and round on the way. */
+    private Scene home() {
+        double[][] from = {{-5, 5, 90}, {5, -5, 180}, {-3, 5.5, 90}, {0.5, 5.5, 0}, {5.4, 6, 270}, {-11, 3, 90}, {5.5, 0, 270}, {10, 10, 270}};
+        int[] at = new int[2];
+        List<Integer> took = new ArrayList<>();
+        List<String> round = new ArrayList<>();
+        Scene scene = hall("gorm-home").at(0, () -> {
+            bring(true);
+            took.clear();
+            round.clear();
+        });
+        for (int i = 0; i < from.length; i++) {
+            double[] place = from[i];
+            int tick = 20 + 10 * i;
+            scene.at(tick, () -> {
+                at[0] = 0;
+                t.server(p -> {
+                    Vec3 to = in(place[0], place[1]);
+                    gorm.getNavigation().stop();
+                    gorm.setDeltaMovement(Vec3.ZERO);
+                    gorm.moveTo(to.x, to.y, to.z, (float) place[2], 0);
+                    return null;
+                });
+            }).until(tick + 5, "he is home", 400, () -> {
+                at[0]++;
+                return t.server(p -> gorm.mood() == Mood.IDLE);
+            }).at(tick + 5, () -> {
+                took.add(at[0]);
+                // Straight home he goes three blocks in a second at the very least, and he turns right round in a second and a half.
+                double most = 45 + Math.hypot(place[0], place[1]) / 0.15;
+                if (at[0] > most) {
+                    round.add("from " + place[0] + " " + place[1] + ": " + at[0] + " of " + Math.round(most));
+                }
+            });
+        }
+        return scene.at(20 + 10 * from.length, () -> {
+            t.check("he walks home without going round", round.isEmpty(), round + " in " + took);
+            end();
+        });
     }
 
     /** The world is closed in the middle of the fight. */

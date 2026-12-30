@@ -3,6 +3,7 @@ package dev.doomforge.rival;
 import dev.doomforge.foe.Footing;
 import dev.doomforge.rival.core.Plan;
 import dev.doomforge.rival.core.RivalBody;
+import dev.doomforge.rival.core.Turning;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -52,6 +53,12 @@ final class RivalFeet extends MoveControl {
     /** Minecraft's own asks about the block its feet are in: on a slab or a path it finds a wall and walks straight ahead. */
     @Override
     public void tick() {
+        if (operation == Operation.MOVE_TO) {
+            float looks = rival.getYRot();
+            super.tick();
+            turnFirst(looks);
+            return;
+        }
         if (operation != Operation.STRAFE) {
             super.tick();
             return;
@@ -60,6 +67,18 @@ final class RivalFeet extends MoveControl {
         rival.setSpeed((float) (speedModifier * rival.getAttributeValue(Attributes.MOVEMENT_SPEED)));
         rival.setZza(strafeForwards);
         rival.setXxa(strafeRight);
+    }
+
+    /** On its way to a place near and behind it, whoever turns slowly takes shorter steps, or it would never reach it. */
+    private void turnFirst(float looks) {
+        double x = wantedX - rival.getX();
+        double z = wantedZ - rival.getZ();
+        double speed = rival.getSpeed() * rival.getSpeed() * GRIP;
+        double share = Turning.share(Mth.wrapDegrees(yawTo(new Vec3(wantedX, 0, wantedZ)) - looks), Math.hypot(x, z), speed, rival.turnsBy());
+        if (share < 1) {
+            // Minecraft squares it on the way.
+            rival.setSpeed((float) (rival.getSpeed() * Math.sqrt(share)));
+        }
     }
 
     boolean dodging() {

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.doomforge.mobility.core.Swiftness;
 import dev.doomforge.rival.core.GormCrust.Way;
 import java.util.ArrayList;
 import java.util.List;
@@ -110,8 +111,9 @@ class GormBodyTest {
     @Test
     void whoeverKeepsWalkingIsNeverUnderOne() {
         SplittableRandom dice = new SplittableRandom(3);
-        double step = 0.2158;
-        for (int fight = 0; fight < 2000; fight++) {
+        for (int fight = 0; fight < 4000; fight++) {
+            // As in Minecraft and as everybody walks here.
+            double step = fight % 2 == 0 ? 0.2158 : 0.2158 * (1 + Swiftness.BONUS);
             double around = dice.nextDouble(4, 11), start = dice.nextDouble(2 * Math.PI);
             List<double[]> marks = new ArrayList<>();
             for (int i = 0; i < GormRain.balls(true); i++) {
@@ -122,6 +124,35 @@ class GormBodyTest {
                 marks.add(at);
                 double off = Math.hypot(Math.sin(lands) * around - at[0], Math.cos(lands) * around - at[1]);
                 assertTrue(off > GormRain.RADIUS + 0.3, "ball " + i + ", " + off + " blocks away, walking at " + around);
+            }
+        }
+    }
+
+    /** From one side of the hall to the other and past him: neither the balls nor what they leave burning. */
+    @Test
+    void whoeverWalksPastHimIsNotBurntEither() {
+        SplittableRandom dice = new SplittableRandom(4);
+        int throwsAt = new GormBlows(1).rain().firstImpact(), sets = 20;
+        for (int fight = 0; fight < 2000; fight++) {
+            double step = fight % 2 == 0 ? 0.2158 : 0.2158 * (1 + Swiftness.BONUS);
+            double aside = fight % 4 < 2 ? 1.8 : -1.8;
+            List<double[]> marks = new ArrayList<>();
+            List<Integer> thrown = new ArrayList<>();
+            int balls = GormRain.balls(fight % 8 < 4);
+            for (int tick = 0; tick < 110; tick++) {
+                double z = -11 + Math.max(0, tick - sets) * step;
+                assertTrue(GormGround.sixPillars().stream().noneMatch(p -> GormGround.touches(aside - p[0], z - p[1], 0.3)));
+                if (tick >= throwsAt && (tick - throwsAt) % GormRain.APART == 0 && (tick - throwsAt) / GormRain.APART < balls) {
+                    double[] at = GormRain.next(aside, z, 0, tick > sets ? step : 0, marks, HALL, () -> (float) dice.nextDouble());
+                    if (at != null) {
+                        marks.add(at);
+                        thrown.add(tick);
+                    }
+                }
+                for (int i = 0; i < marks.size(); i++) {
+                    double off = Math.hypot(aside - marks.get(i)[0], z - marks.get(i)[1]);
+                    assertTrue(tick < thrown.get(i) + GormRain.FALL || off > GormRain.RADIUS, "ball " + i + " at " + tick + ": " + off);
+                }
             }
         }
     }
