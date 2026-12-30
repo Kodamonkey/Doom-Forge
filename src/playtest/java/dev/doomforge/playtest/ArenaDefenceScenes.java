@@ -331,7 +331,8 @@ final class ArenaDefenceScenes {
             }).at(at + 8, () -> t.server(p -> {
                 start[0] = doll.getZ();
                 Attack attack = Attack.of(KnightBlows.chain(RivalConfig.knight(), 3).blows().get(slash[me]));
-                double step = Math.min(slash[me] == 0 ? 2.5 : 1.6, far[me] - 1.3);
+                // A fifth more than in the list of its blows, as everybody who duels (D-076), but no nearer than before.
+                double step = Math.min(slash[me] == 0 ? 3.0 : 1.92, far[me] - 1.3);
                 doll.eachTick = elapsed -> {
                     if (elapsed == attack.firstImpact()) {
                         double went = start[0] - doll.getZ();
