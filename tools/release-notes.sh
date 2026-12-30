@@ -13,9 +13,10 @@ has() { # version
     tr -d '\r' < "$changelog" | awk -v v="$1" '$1 == "##" && $2 "" == v "" { found = 1 } END { exit !found }'
 }
 
-section() { # version; the text under its title, without the blank lines around it
+section() { # version; the text under its title, without the blank lines around it. A # in a block of code is no title
     tr -d '\r' < "$changelog" | awk -v v="$1" '
-        /^##?[ \t]/ { inside = ($1 == "##" && $2 "" == v ""); next }
+        /^[ \t]*```/ { code = !code }
+        !code && /^##?[ \t]/ { inside = ($1 == "##" && $2 "" == v ""); next }
         inside && /[^ \t]/ { printf "%s%s\n", blank, $0; blank = ""; said = 1; next }
         inside && said { blank = blank "\n" }'
 }

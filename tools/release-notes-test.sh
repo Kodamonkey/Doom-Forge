@@ -36,6 +36,16 @@ First line.
 
 ## 0.10.0
 Ten.
+
+## 0.0.9
+
+```bash
+# A comment, not a title.
+## Nor this.
+```
+
+After.
+
 ## 0.1.0
 
 One.
@@ -46,6 +56,7 @@ expect "a beta with its own section" v0.2.0-beta.2 "Second beta."
 expect "a beta without one takes that of its base" v0.2.0-beta.1 $'First line.\n\n### Added\n\n- A thing.'
 expect "0.1.0 is not 0.10.0" v0.1.0 "One."
 expect "0.10.0 is not 0.1.0" v0.10.0 "Ten."
+expect "a block of code with #" v0.0.9 $'```bash\n# A comment, not a title.\n## Nor this.\n```\n\nAfter.'
 expect "without the v" 0.1.0 "One."
 expect "a version nobody wrote about" v0.4.0 FAIL
 expect "a beta of a version nobody wrote about" v0.4.0-beta.1 FAIL
