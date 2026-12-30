@@ -29,7 +29,7 @@ class GuardiansTest {
     }
 
     enum Who {
-        KNIGHT(KnightRival.defaults(), KnightRival.newCore()), ARCANIST(ArcanistRival.defaults()), OREN(OrenRival.defaults()),
+        KNIGHT(KnightRival.defaults(), KnightRival.newCore()), ARCANIST(ArcanistRival.defaults()), OREN(OrenRival.defaults(), OrenRival.newCore()),
         YSRA(YsraRival.defaults()), GORM(GormRival.defaults()), VHAL(VhalRival.defaults());
 
         final Rival today;

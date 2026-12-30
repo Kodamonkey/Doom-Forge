@@ -7,6 +7,7 @@ import dev.doomforge.foe.GroundWave;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.Strikes;
 import dev.doomforge.foe.core.Blow;
+import dev.doomforge.foe.core.FoeRank;
 import dev.doomforge.foe.core.WaveRing;
 import dev.doomforge.progress.ProgressRegistry;
 import dev.doomforge.progress.core.EmberSource;
@@ -72,6 +73,11 @@ public class Oren extends RuneKnight implements Guardian {
     static AttributeSupplier.Builder attributes() {
         return Rival.attributes(OrenTuning.defaults().knight().body()).add(Attributes.SCALE, SCALE)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.8);
+    }
+
+    @Override
+    public FoeRank rank() {
+        return FoeRank.GUARDIAN;
     }
 
     @Override

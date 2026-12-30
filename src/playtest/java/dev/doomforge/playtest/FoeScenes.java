@@ -15,6 +15,7 @@ import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.BlowShape;
+import dev.doomforge.foe.core.FoeTable;
 import dev.doomforge.foe.core.StrikePhase;
 import dev.doomforge.foe.core.WaveRing;
 import dev.doomforge.mobility.client.MobilityKeys;
@@ -684,12 +685,12 @@ final class FoeScenes {
 
     // Our own blows, on a husk that has been given other goals.
 
-    private void own(double ahead, double left, StrikeGoal.Option... options) {
+    private void own(double ahead, double left, FoeTable.Row... options) {
         foe = foe(EntityType.HUSK, ahead, left, Items.IRON_AXE);
         t.server(p -> {
             foe.goalSelector.removeAllGoals(g -> true);
             foe.goalSelector.addGoal(1, new WaitTurnGoal((PathfinderMob) foe));
-            foe.goalSelector.addGoal(2, new StrikeGoal((PathfinderMob) foe, 1, List.of(options)));
+            foe.goalSelector.addGoal(2, new StrikeGoal((PathfinderMob) foe, 1, new FoeTable("own", List.of(options))));
             return null;
         });
     }
@@ -707,7 +708,7 @@ final class FoeScenes {
         BlowPower[] powers = {BlowPower.STRONG, BlowPower.UNSTOPPABLE, BlowPower.MAGIC};
         for (int i = 0; i < powers.length; i++) {
             BlowPower power = powers[i];
-            scene.at(i * 50, this::back).at(i * 50, () -> own(2.1, 0, StrikeGoal.Option.of(one(power), 1, 0)));
+            scene.at(i * 50, this::back).at(i * 50, () -> own(2.1, 0, FoeTable.Row.of(one(power), 1, 0)));
             scene.during(i * 50 + 1, i * 50 + 48, () -> {
                 FoeMove move = shown(foe);
                 if (move != null) {
@@ -742,7 +743,7 @@ final class FoeScenes {
             scene.at(i * 50, () -> {
                 seen = 0;
                 back();
-                own(2.1, 0, StrikeGoal.Option.of(one(power), 1, 0));
+                own(2.1, 0, FoeTable.Row.of(one(power), 1, 0));
             });
             scene.during(i * 50 + 1, i * 50 + 48, () -> {
                 FoeMove move = shown(foe);
@@ -770,7 +771,7 @@ final class FoeScenes {
         return new Scene("foe-chain").at(-10, () -> {
             night();
             t.orbit(75, 12, 6);
-        }).at(0, () -> own(2, 0, StrikeGoal.Option.of(three, 1, 200))).during(1, 70, () -> chainFrames("test_")).at(75, () -> {
+        }).at(0, () -> own(2, 0, FoeTable.Row.of(three, 1, 200))).during(1, 70, () -> chainFrames("test_")).at(75, () -> {
             List<String> got = onPlayer().stream().map(Hit::blow).toList();
             t.check("the three blows of a chain land in order",
                     got.equals(List.of("test_first", "test_second", "test_third")), onPlayer());
@@ -779,7 +780,7 @@ final class FoeScenes {
             attacked.clear();
             back();
             t.orbit(20, 15, 6);
-        }).at(80, () -> own(7, 0, new StrikeGoal.Option(charge, 5, 9, 1, 200))).during(81, 135, () -> chainFrames("test_charge"))
+        }).at(80, () -> own(7, 0, new FoeTable.Row(charge, 5, 9, 1, 200))).during(81, 135, () -> chainFrames("test_charge"))
                 .at(136, () -> t.check("a charge crosses the field and hurts once", onPlayer().size() == 1
                         && "test_charge".equals(onPlayer().getFirst().blow()), onPlayer()));
     }
@@ -802,7 +803,7 @@ final class FoeScenes {
             t.orbit(20, 50, 9);
         }).at(0, () -> {
             for (int i = 0; i < 4; i++) {
-                own(6, i * 1.5 - 2, StrikeGoal.Option.of(one(BlowPower.NORMAL), 1, 0));
+                own(6, i * 1.5 - 2, FoeTable.Row.of(one(BlowPower.NORMAL), 1, 0));
                 pack.add(foe);
             }
         }).during(1, 360, () -> t.server(p -> {

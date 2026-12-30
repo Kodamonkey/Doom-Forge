@@ -482,6 +482,7 @@
   "book.doomforge.new.quick_2.about": "Another key for Repulsion, closer to your fingers.",
   "book.doomforge.new.fight": "The new combat",
   "book.doomforge.new.fight.roll": "Roll: in the middle of a fight, press %s while you move. You go under blows and spend the same as with a dash.",
+  "book.doomforge.new.fight.signs": "Some blows are drawn in the air before they land. A line: step aside. An arc as high as your chest: roll under it. An arc on the floor: jump. A circle: it hits all around.",
   "book.doomforge.new.fight.beat": "Beat, with a sword: if you press %s just as its edge shines, the next blow comes sooner.",
   "book.doomforge.new.fight.open": "A parry, or a dash just in time from a red warning, leaves the enemy open. Get close and press %s: a critical comes out. The dash does not open some of the great rivals.",
   "book.doomforge.new.fight.open.no_guard": "A dash just in time from a red warning leaves the enemy open. Get close and press %s: a critical comes out. The dash does not open some of the great rivals.",

@@ -10,7 +10,7 @@ import dev.doomforge.rival.core.OrenMind;
 import dev.doomforge.rival.core.OrenTuning;
 import dev.doomforge.rival.core.RivalBody;
 
-/** Oren, the sworn knight. His numbers are the same with the new core. */
+/** Oren, the sworn knight. */
 public record OrenRival(OrenTuning tuning) implements Rival {
     /** Out of the reach of the oath, with room to spare. */
     private static final double OUT = 5.4;
@@ -18,6 +18,9 @@ public record OrenRival(OrenTuning tuning) implements Rival {
     private static final int SHAKES = 11;
 
     public static OrenRival defaults() { return new OrenRival(OrenTuning.defaults()); }
+
+    /** The same numbers, but the second of his slashes passes over whoever rolls. */
+    public static OrenRival newCore() { return new OrenRival(OrenTuning.defaults().withHighSweep()); }
 
     @Override
     public Mind mind(Chance chance, long now) { return new OrenMind(tuning, chance, now); }

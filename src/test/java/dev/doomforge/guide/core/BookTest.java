@@ -150,7 +150,7 @@ class BookTest {
         assertTrue(controls.containsAll(List.of("book.doomforge.new.roll", "book.doomforge.new.quick_1",
                 "book.doomforge.new.quick_2")), controls.toString());
         List<String> fight = ids(Chapter.FIGHT, knowing(all, true));
-        assertTrue(fight.containsAll(List.of("new.fight.roll", "new.fight.beat", "new.fight.open")), fight.toString());
+        assertTrue(fight.containsAll(List.of("new.fight.roll", "new.fight.signs", "new.fight.beat", "new.fight.open")), fight.toString());
         assertFalse(control(knowing(Set.of(), true), "book.doomforge.new.quick_1").learnt());
         assertTrue(control(knowing(Set.of(Ability.REPULSION), true), "book.doomforge.new.quick_2").learnt());
     }

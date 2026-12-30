@@ -8,6 +8,7 @@ import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.foe.core.FoeRank;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -44,6 +45,11 @@ public final class VhalShadow extends Mob implements MakesBlows, ReactsToBlows {
         if (owner.level().addFreshEntity(shadow)) {
             Strikes.of(shadow).start(Attack.of(cut), target);
         }
+    }
+
+    @Override
+    public FoeRank rank() {
+        return FoeRank.GUARDIAN;
     }
 
     @Override

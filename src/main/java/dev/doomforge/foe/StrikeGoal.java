@@ -1,51 +1,44 @@
 package dev.doomforge.foe;
 
-import dev.doomforge.foe.core.Attack;
-import dev.doomforge.foe.core.Blow;
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.core.Against;
+import dev.doomforge.foe.core.Foe;
+import dev.doomforge.foe.core.FoeTable;
+import dev.doomforge.foe.core.NoWay;
 import java.util.EnumSet;
-import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.pathfinder.Path;
 
 /**
- * For our own mobs: walks up to the target, waits for its turn and strikes with one of several attacks. Pair it with
+ * For our own mobs: walks up to the target, waits for its turn and strikes with one of the attacks of its table. Pair it with
  * a {@link WaitTurnGoal} of a lower priority number.
  */
 public class StrikeGoal extends Goal {
-    /**
-     * @param from     least distance to the target, from centre to centre
-     * @param to       greatest distance
-     * @param weight   how often it is chosen among those that are possible
-     * @param cooldown ticks before it can be chosen again
-     */
-    public record Option(Attack attack, double from, double to, int weight, int cooldown) {
-        /** One that is possible whenever its first blow would reach. */
-        public static Option of(Attack attack, int weight, int cooldown) {
-            Blow first = attack.blows().getFirst();
-            return new Option(attack, 0, first.shape().reach() + first.advance() - 0.1, weight, cooldown);
-        }
-    }
-
     private static final int REPATH = 8;
     /** Degrees per tick, standing still. */
     private static final float TURN = 20;
 
     protected final PathfinderMob mob;
     private final double speed;
-    private final List<Option> options;
+    private final FoeTable table;
+    private final NoWay noWay = new NoWay();
     private final long[] readyAt;
     private final double stopsAt;
+    /** The same for whoever stands high. */
+    private final double stopsBelow;
     private int repath;
 
-    public StrikeGoal(PathfinderMob mob, double speed, List<Option> options) {
+    public StrikeGoal(PathfinderMob mob, double speed, FoeTable table) {
         this.mob = mob;
         this.speed = speed;
-        this.options = List.copyOf(options);
-        readyAt = new long[options.size()];
-        stopsAt = options.stream().mapToDouble(Option::to).min().orElseThrow();
+        this.table = table;
+        readyAt = new long[table.rows().size()];
+        stopsAt = table.rows().stream().filter(row -> row.against() != Against.HIGH).mapToDouble(FoeTable.Row::to).min().orElseThrow();
+        stopsBelow = table.rows().stream().filter(row -> row.against() == Against.HIGH).mapToDouble(FoeTable.Row::to).min().orElse(stopsAt);
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -81,15 +74,19 @@ public class StrikeGoal extends Goal {
         mob.getLookControl().setLookAt(target, 30, 30);
         Strikes strikes = Strikes.of(mob);
         double distance = Turns.distance(mob, target);
+        double stopsAt = stopsAt(target);
         boolean mine = !(target instanceof ServerPlayer player)
                 || distance <= Turns.ASK_FROM && turn(player, distance <= stopsAt || strikes.busy());
         if (strikes.busy()) {
             return;
         }
+        if (target instanceof ServerPlayer player) {
+            lookUp(player, distance);
+        }
         if (mine && strikes.ready() && mob.getSensing().hasLineOfSight(target)) {
             int pick = pick(target, distance);
-            if (pick >= 0 && strikes.start(options.get(pick).attack(), target)) {
-                readyAt[pick] = now() + options.get(pick).cooldown();
+            if (pick >= 0 && strikes.start(table.rows().get(pick).attack(), target)) {
+                readyAt[pick] = now() + table.rows().get(pick).cooldown();
                 return;
             }
         }
@@ -97,10 +94,29 @@ public class StrikeGoal extends Goal {
             mob.getNavigation().stop();
             // Only walking turns the body, and it no longer walks: whoever stays at its back would never be faced.
             float yaw = (float) (Mth.atan2(target.getZ() - mob.getZ(), target.getX() - mob.getX()) * Mth.RAD_TO_DEG) - 90;
-            mob.setYRot(Mth.approachDegrees(mob.getYRot(), yaw, TURN));
+            mob.setYRot(Mth.approachDegrees(mob.getYRot(), yaw, Strikes.turnPerTick(mob, TURN)));
         } else if (--repath <= 0) {
             repath = REPATH;
             mob.getNavigation().moveTo(target, speed);
+        }
+    }
+
+    /** Right below somebody it would not see them: it strikes from as far as it can. */
+    private double stopsAt(LivingEntity target) {
+        return table.answersUp() && Opponents.look(mob, target).high() && mob.getSensing().hasLineOfSight(target) ? stopsBelow : stopsAt;
+    }
+
+    /** Whoever has nothing for a player who stands high tells the others that there is no way. */
+    private void lookUp(ServerPlayer player, double distance) {
+        if (table.answersUp()) {
+            Turns.answersUp(mob, player);
+            return;
+        }
+        Path path = mob.getNavigation().getPath();
+        boolean walking = path != null && !path.isDone();
+        boolean near = distance <= stopsAt && !Opponents.look(mob, player).high();
+        if (distance <= Turns.ASK_FROM && noWay.tick(walking, walking && path.canReach(), near) && player.onGround()) {
+            Turns.noWay(mob, player);
         }
     }
 
@@ -109,22 +125,24 @@ public class StrikeGoal extends Goal {
         return Turns.ask(mob, player, arrived);
     }
 
-    /** Which of the options is possible now. Override it to narrow them down, by phase for example. */
-    protected boolean allows(Option option, LivingEntity target) {
+    /** Whether this row of its table is possible now. Override it to narrow them down, by phase for example. */
+    protected boolean allows(FoeTable.Row row, LivingEntity target) {
         return true;
     }
 
     private int pick(LivingEntity target, double distance) {
         int total = 0;
         int pick = -1;
-        for (int i = 0; i < options.size(); i++) {
-            Option option = options.get(i);
-            if (distance < option.from() || distance > option.to() || now() < readyAt[i] || !allows(option, target)
-                    || target instanceof ServerPlayer player && !Turns.clear(mob, player, option.attack())) {
+        Foe foe = Opponents.look(mob, target);
+        for (int i = 0; i < table.rows().size(); i++) {
+            FoeTable.Row row = table.rows().get(i);
+            if (distance < row.from() || distance > row.to() || now() < readyAt[i] || !row.against().fits(foe)
+                    || ServerConfig.newCore() && !row.getsTo(foe.up(), mob.getBbHeight())
+                    || !allows(row, target) || target instanceof ServerPlayer player && !Turns.clear(mob, player, row.attack())) {
                 continue;
             }
-            total += option.weight();
-            if (mob.getRandom().nextInt(total) < option.weight()) {
+            total += row.weight();
+            if (mob.getRandom().nextInt(total) < row.weight()) {
                 pick = i;
             }
         }

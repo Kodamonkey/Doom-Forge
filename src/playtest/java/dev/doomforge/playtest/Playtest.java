@@ -329,6 +329,7 @@ final class Playtest {
         all.addAll(new DefenseScenes(this).all());
         all.addAll(new GuardScenes(this).all());
         all.addAll(new FoeScenes(this).all());
+        all.addAll(new SweepScenes(this).all());
         all.addAll(new MoveScenes(this).all());
         all.addAll(new GraveScenes(this).all());
         all.addAll(new ProgressScenes(this).all());

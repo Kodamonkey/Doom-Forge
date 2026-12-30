@@ -5,6 +5,7 @@ import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.twinblades.FormSpec;
+import dev.doomforge.foe.Opponents;
 import dev.doomforge.rival.core.Senses;
 import dev.doomforge.sorcery.FarnessField;
 import net.minecraft.server.level.ServerPlayer;
@@ -68,7 +69,8 @@ final class RivalEyes {
             incoming = somethingComes();
         }
         return new Senses(apart(target), rival.getSensing().hasLineOfSight(target),
-                inFront(target.position()), swing, lands, reach, careless, incoming, shielded, cornered, clear);
+                inFront(target.position()), swing, lands, reach, careless, incoming, shielded, cornered, clear,
+                Opponents.look(rival, target));
     }
 
     /** On the ground, unless they are higher or lower than a jump takes them. */

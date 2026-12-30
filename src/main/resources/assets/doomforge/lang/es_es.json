@@ -482,6 +482,7 @@
   "book.doomforge.new.quick_2.about": "Otra tecla para la Repulsión, más a mano.",
   "book.doomforge.new.fight": "El combate nuevo",
   "book.doomforge.new.fight.roll": "Voltereta: en plena pelea, pulsa %s mientras te mueves. Pasas agachado y gastas lo mismo que con el dash.",
+  "book.doomforge.new.fight.signs": "Algunos golpes se dibujan antes de caer. Una raya: apártate a un lado. Un arco a la altura del pecho: rueda por debajo. Un arco en el suelo: salta. Un círculo: pega a todo su alrededor.",
   "book.doomforge.new.fight.beat": "Compás, con espada: si pulsas %s justo cuando brilla el filo, el siguiente golpe sale antes.",
   "book.doomforge.new.fight.open": "Un parry, o un dash justo a tiempo ante un aviso rojo, deja al enemigo abierto. Acércate y pulsa %s: sale un crítico. A algunos grandes rivales el dash no los abre.",
   "book.doomforge.new.fight.open.no_guard": "Un dash justo a tiempo ante un aviso rojo deja al enemigo abierto. Acércate y pulsa %s: sale un crítico. A algunos grandes rivales el dash no los abre.",

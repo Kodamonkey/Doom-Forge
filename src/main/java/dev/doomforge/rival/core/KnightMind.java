@@ -191,7 +191,7 @@ public class KnightMind extends Mind {
 
     /** Goes in for this attack and begins it as soon as it reaches. */
     private Plan strike(Attack attack, long now, Senses s) {
-        Blow first = attack.blows().getFirst();
+        Blow first = attack.opener();
         // What reaches nobody by itself is a trick, and those were asked about the distance already.
         boolean near = first.shape().kind() == BlowShape.Kind.NONE
                 || s.distance() <= first.shape().reach() + first.advance() - (chases(now) ? HEAD_START : 0.3);
@@ -206,7 +206,7 @@ public class KnightMind extends Mind {
 
     /** The next attack. Another kind of knight may prefer others; its {@link #learn tricks} come first by themselves. */
     protected Attack choose(long now, Senses s) {
-        Attack own = trick(now, s.distance());
+        Attack own = trick(now, s);
         if (own != null) return own;
         if (now >= strongAt) {
             // Never twice in a row, so among the others it has to be a little likelier.
@@ -222,7 +222,7 @@ public class KnightMind extends Mind {
     public void began(Attack attack, long now) {
         super.began(attack, now);
         current = attack;
-        Blow first = attack.blows().getFirst();
+        Blow first = attack.opener();
         if (first.power() != BlowPower.NORMAL) {
             strongAt = now + chance.between(tuning.strong().everyMin(), tuning.strong().everyMax());
             lastWasRed = first.power() == BlowPower.UNSTOPPABLE;
@@ -246,7 +246,7 @@ public class KnightMind extends Mind {
 
     /** Making a blow that nothing stops. */
     private boolean unstoppable() {
-        return current != null && current.blows().getFirst().power() == BlowPower.UNSTOPPABLE;
+        return current != null && current.opener().power() == BlowPower.UNSTOPPABLE;
     }
 
     @Override

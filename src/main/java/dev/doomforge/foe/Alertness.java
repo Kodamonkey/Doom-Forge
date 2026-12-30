@@ -4,6 +4,7 @@ import dev.doomforge.DoomForge;
 import dev.doomforge.config.StealthConfig;
 import dev.doomforge.foe.core.Awareness;
 import dev.doomforge.foe.core.Bulk;
+import dev.doomforge.foe.core.FoeRank;
 import dev.doomforge.foe.core.Looks;
 import dev.doomforge.foe.core.Noise;
 import dev.doomforge.foe.core.SenseKind;
@@ -56,7 +57,6 @@ public final class Alertness {
     private static final double SEEN_FROM = Bulk.FARTHEST * Bulk.MOST;
     private static final double TOUCHES = 0.05;
     /** More health than this and it is no common enemy. */
-    private static final float COMMON = 40;
     /** What Minecraft takes from whoever crouches, which is in the posture already. */
     private static final double DISCRETE = 0.8;
 
@@ -467,8 +467,7 @@ public final class Alertness {
     private Memory remember(ServerPlayer player) {
         Memory memory = memory(player);
         if (memory == null) {
-            boolean hard = mob.getMaxHealth() > COMMON || mob instanceof ReactsToBlows;
-            memory = new Memory(player, new Awareness(hard, now()));
+            memory = new Memory(player, new Awareness(Opponents.rank(mob) != FoeRank.COMMON, now()));
             memories.add(memory);
         }
         return memory;

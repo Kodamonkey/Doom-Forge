@@ -141,10 +141,11 @@ public abstract class Mind {
         stanceUntil = now + ticks;
     }
 
-    /** One of its own attacks that is due and fits this distance, or null. */
-    protected final Attack trick(long now, double distance) {
+    /** One of its own attacks that is due and fits where the opponent is and what it does, or null. */
+    protected final Attack trick(long now, Senses s) {
         for (Known known : tricks) {
-            if (now >= known.readyAt && distance >= known.trick.nearest() && distance <= known.trick.furthest()) {
+            if (now >= known.readyAt && s.distance() >= known.trick.nearest() && s.distance() <= known.trick.furthest()
+                    && known.trick.against().fits(s.foe())) {
                 return known.trick.attack();
             }
         }

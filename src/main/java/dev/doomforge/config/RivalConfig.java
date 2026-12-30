@@ -122,7 +122,10 @@ public final class RivalConfig {
         PostureTuning posture = new PostureTuning(r.f(), r.f(), o.regenDelay(), r.i(), o.hit(), o.lastHit(), o.light(),
                 o.heavy(), r.f(), o.guardedCritical(), o.critical(), o.repulsion(), o.bolt(), o.chargedBolt(), o.convergence());
         KnightTuning knight = new KnightTuning(body, posture, slashes, strong, punish, guard, shine);
-        return ServerConfig.newCore() ? knight.withNewCore() : knight;
+        if (!ServerConfig.newCore()) {
+            return knight;
+        }
+        return FoeConfig.highSweeps() ? knight.withNewCore() : knight.withNewCore().withSweep(0);
     }
 
     public static ArcanistTuning arcanist() {

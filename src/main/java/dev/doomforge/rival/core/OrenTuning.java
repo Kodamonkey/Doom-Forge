@@ -1,5 +1,7 @@
 package dev.doomforge.rival.core;
 
+import dev.doomforge.foe.core.BlowShape;
+
 /**
  * The numbers of Oren (first version design, section 12) on top of those of a knight. Times in ticks.
  *
@@ -42,6 +44,11 @@ public record OrenTuning(KnightTuning knight, Four four, Oath oath, float steady
                 new Oath(0.5, 240, 400, 40, 26, 8, 4.5, 0.4, 2, 2), 0.6f, 0.25f);
     }
 
+    /** With the high sweeps: the second of his slashes passes over whoever rolls. */
+    public OrenTuning withHighSweep() {
+        return new OrenTuning(knight.withSweep(BlowShape.HIGH_SWEEP), four, oath, steady, plate);
+    }
+
     /** While the oath holds he only attacks, and with nothing that steel does not turn back. */
     public KnightTuning sworn() {
         KnightTuning.Slashes s = knight.slashes();
@@ -50,7 +57,8 @@ public record OrenTuning(KnightTuning knight, Four four, Oath oath, float steady
         KnightTuning.Shine w = knight.shine();
         return knight.withPosture(knight.posture().withParried(knight.posture().parried() * oath.postureTimes()))
                 .withSlashes(new KnightTuning.Slashes(s.reach(), s.lunge(), s.step(), s.damage(), s.firstWindup(),
-                        s.nextWindup(), s.recovery(), s.longest(), s.pauseMin() / 2, s.pauseMax() / 2))
+                        s.nextWindup(), s.recovery(), s.longest(), s.pauseMin() / 2, s.pauseMax() / 2,
+                        s.sweep(), s.lock()))
                 .withStrong(new KnightTuning.Strong(g.damage(), g.quick(), g.slow(), g.recovery(), g.everyMin(),
                         g.everyMax(), g.redDamage(), g.redWindup(), g.redRecovery(), 0))
                 .withGuard(new KnightTuning.Guard(c.within(), c.chance() * 0.7, c.learning(), c.stepChance(), c.stepEvery(),

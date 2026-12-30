@@ -180,4 +180,30 @@ class GroupTurnsTest {
         assertFalse(turns.reachable(19));
         assertTrue(turns.reachable(20));
     }
+
+    /** Nobody finds a way up from {@code from} to {@code to}, looking every so often. */
+    private void lookUp(int from, int to) {
+        for (int now = from; now <= to; now += 20) turns.noWayUp(now);
+    }
+
+    @Test
+    void afterThreeSecondsBelowThemTheGroupTakesCover() {
+        lookUp(0, 40);
+        assertFalse(turns.covers(59));
+        lookUp(60, 60);
+        assertTrue(turns.covers(60));
+        assertTrue(turns.covers(80));
+        assertFalse(turns.covers(60 + GroupTurns.LOOKS_UP_AGAIN + 1), "They have come down.");
+        lookUp(200, 240);
+        assertFalse(turns.covers(240), "And the count begins again.");
+    }
+
+    @Test
+    void whoeverCanReachThemAnswersForAll() {
+        lookUp(0, 60);
+        turns.answersUp(61);
+        assertFalse(turns.covers(61));
+        lookUp(80, 140);
+        assertTrue(turns.covers(61 + GroupTurns.ANSWERED + 1));
+    }
 }

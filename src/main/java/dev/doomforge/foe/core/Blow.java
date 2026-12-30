@@ -14,7 +14,7 @@ package dev.doomforge.foe.core;
  * @param parryable a parry turns it back
  * @param sweeping  it hits every player it reaches, not only its target
  * @param damage    health it takes, or {@link #OWN_DAMAGE} for the mob's own attack with all its effects
- * @param factor    multiplies the mob's own attack
+ * @param factor    multiplies the mob's own attack; 0 for a {@link #feint}
  */
 public record Blow(String id, int windup, int active, int recovery, int lock, BlowShape shape, double advance,
         Lunge lunge, BlowPower power, boolean guardable, boolean parryable, boolean sweeping, float damage,
@@ -35,6 +35,14 @@ public record Blow(String id, int windup, int active, int recovery, int lock, Bl
         return new Blow(id, windup, 1, recovery, windup >= LONG_WINDUP ? 4 : 2, BlowShape.cone(reach, 90), STEP,
                 Lunge.NONE, BlowPower.NORMAL, true, true, false, OWN_DAMAGE, 1);
     }
+
+    /** An arm that starts and stops: no harm, no light and no sound. The blow it hides comes right after, with its whole warning. */
+    public static Blow feint(String id, int ticks) {
+        return new Blow(id, ticks, 1, 0, 0, BlowShape.none(), 0, Lunge.NONE, BlowPower.NORMAL, false, false, false, 0, 0);
+    }
+
+    /** Nothing comes of it. */
+    public boolean isFeint() { return factor == 0; }
 
     public Blow shape(BlowShape to) {
         return new Blow(id, windup, active, recovery, lock, to, advance, lunge, power, guardable, parryable, sweeping,

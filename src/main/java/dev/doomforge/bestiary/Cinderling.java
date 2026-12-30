@@ -3,11 +3,11 @@ package dev.doomforge.bestiary;
 import dev.doomforge.DoomForge;
 import dev.doomforge.bestiary.core.CinderFuse;
 import dev.doomforge.bestiary.core.Creature;
+import dev.doomforge.bestiary.core.MurkBlows;
 import dev.doomforge.foe.StrikeGoal;
 import dev.doomforge.foe.WaitTurnGoal;
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
-import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -38,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Hunts in packs and jumps at its prey. Once dead it turns red hot and bursts, its own kind included. */
 public class Cinderling extends MurkCreature {
-    public static final Attack LEAP = Attack.of(Blow.of("cinderling_leap", 9, 14, 1).leap(0.85, 0.36, 12));
+    public static final Attack LEAP = MurkBlows.CINDERLING.rows().getFirst().attack();
     public static final ResourceKey<DamageType> BURST = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "cinder_burst"));
     private static final double PACK = 16;
@@ -58,7 +58,7 @@ public class Cinderling extends MurkCreature {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new WaitTurnGoal(this));
-        goalSelector.addGoal(2, new StrikeGoal(this, 1, List.of(new StrikeGoal.Option(LEAP, 0, 4, 1, 30))));
+        goalSelector.addGoal(2, new StrikeGoal(this, 1, MurkBlows.CINDERLING));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.6));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));

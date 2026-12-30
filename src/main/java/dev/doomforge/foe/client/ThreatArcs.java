@@ -68,7 +68,7 @@ public final class ThreatArcs {
 
     static void notice(LivingEntity by, FoeMove move) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && move.target() == mc.player.getId() && by != mc.player) {
+        if (mc.player != null && move.target() == mc.player.getId() && by != mc.player && !move.feint()) {
             THREATS.add(new Threat(by, move));
         }
     }

@@ -11,6 +11,7 @@ final class ArenaSettings {
     private static final String NEW_CORE = "combat.newCore";
     private static final String COMBAT = "combat.combatEnabled";
     private static final String GUARD = "combat.guardEnabled";
+    private static final String HIGH_SWEEPS = "enemies.highSweeps";
     private static final String MURK = "murk.enabled";
     private static final String SAGA = "saga.enabled";
     private static final String GIFTS = "saga.gifts.";
@@ -31,6 +32,10 @@ final class ArenaSettings {
 
     static void guard(boolean on) {
         ArenaSettings.<Boolean>setting(ServerConfig.SPEC, GUARD).set(on);
+    }
+
+    static void highSweeps(boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, HIGH_SWEEPS).set(on);
     }
 
     static void murk(boolean on) {
@@ -76,6 +81,7 @@ final class ArenaSettings {
         }
         restore(setting(ServerConfig.SPEC, COMBAT));
         restore(setting(ServerConfig.SPEC, GUARD));
+        restore(setting(ServerConfig.SPEC, HIGH_SWEEPS));
         restore(setting(ServerConfig.SPEC, MURK));
         restore(setting(ServerConfig.SPEC, SAGA));
         restore(setting(ServerConfig.SPEC, STORY));

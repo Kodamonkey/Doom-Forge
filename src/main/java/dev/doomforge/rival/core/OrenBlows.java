@@ -22,8 +22,9 @@ public final class OrenBlows {
 
     public static Attack four(OrenTuning t) {
         KnightTuning.Slashes s = t.knight().slashes();
+        Blow second = slash(KnightBlows.SLASH_2, s, s.nextWindup(), s.step());
         return new Attack(List.of(slash(KnightBlows.SLASH_1, s, s.firstWindup(), s.lunge()),
-                slash(KnightBlows.SLASH_2, s, s.nextWindup(), s.step()),
+                second.shape(second.shape().above(s.sweep())),
                 slash(RISING, s, s.nextWindup() + 1, s.step()),
                 Blow.of(LAST, t.four().lastWindup(), t.four().recovery(), s.reach() + 0.2).damage(t.four().lastDamage())
                         .advance(s.step()).lock(LOCK)));

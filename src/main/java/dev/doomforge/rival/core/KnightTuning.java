@@ -1,5 +1,7 @@
 package dev.doomforge.rival.core;
 
+import dev.doomforge.foe.core.BlowShape;
+
 /** The numbers of a knight (fights design, 10.3); the config layer builds one of these. Times in ticks. */
 public record KnightTuning(RivalBody body, PostureTuning posture, Slashes slashes, Strong strong, Punish punish,
         Guard guard, Shine shine) {
@@ -98,7 +100,14 @@ public record KnightTuning(RivalBody body, PostureTuning posture, Slashes slashe
         Punish p = punish;
         return withPunish(new Punish(p.damage, p.windup, p.recovery, p.within, p.every, 200))
                 .withSlashes(new Slashes(s.reach, 2.5, 1.6, s.damage, s.firstWindup, s.nextWindup, rest, s.longest,
-                        s.pauseMin, s.pauseMax, 1.2, 1));
+                        s.pauseMin, s.pauseMax, BlowShape.HIGH_SWEEP, 1));
+    }
+
+    /** @param sweep see {@link Slashes}; 0 for all of them from the ground up */
+    public KnightTuning withSweep(double sweep) {
+        Slashes s = slashes;
+        return withSlashes(new Slashes(s.reach, s.lunge, s.step, s.damage, s.firstWindup, s.nextWindup, s.recovery, s.longest,
+                s.pauseMin, s.pauseMax, sweep, s.lock));
     }
 
     public KnightTuning withStrong(Strong value) {

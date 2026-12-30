@@ -20,10 +20,13 @@ public final class WaitTurnGoal extends Goal {
     private static final int KEEP_WAY_TICKS = 25;
     private static final double LOOK_AHEAD = 0.9;
     private static final double SLACK = 1;
+    private static final float TURN = 20;
+    private static final int LOOKS_UP_EVERY = 20;
 
     private final PathfinderMob mob;
     private int way = 1;
     private int keepWay;
+    private int lookUp;
 
     public WaitTurnGoal(PathfinderMob mob) {
         this.mob = mob;
@@ -34,10 +37,13 @@ public final class WaitTurnGoal extends Goal {
     @Nullable
     private ServerPlayer waitsFor(double slack) {
         if (!(mob.getTarget() instanceof ServerPlayer player) || mob.isPassenger() || Strikes.of(mob).busy()
-                || !Turns.mustWait(mob, player)) {
+                || !Turns.mustWait(mob, player) && !Turns.covers(player)) {
             return null;
         }
         GroupTurns turns = Turns.of(player);
+        if (Turns.covers(player)) {
+            return Turns.distance(mob, player) <= RingRule.COVERS_WITHIN + slack ? player : null;
+        }
         return turns.reachable(mob.level().getGameTime())
                 && Turns.distance(mob, player) <= RingRule.outer(turns.rank(mob.getId())) + slack ? player : null;
     }
@@ -83,7 +89,12 @@ public final class WaitTurnGoal extends Goal {
         mob.setXxa(0); // Minecraft leaves the last sideways step on.
         mob.setZza(0);
         float yaw = (float) (Mth.atan2(player.getZ() - mob.getZ(), player.getX() - mob.getX()) * Mth.RAD_TO_DEG) - 90;
-        mob.setYRot(Mth.approachDegrees(mob.getYRot(), yaw, 20));
+        mob.setYRot(Mth.approachDegrees(mob.getYRot(), yaw, Strikes.turnPerTick(mob, TURN)));
+        boolean covers = Turns.covers(player);
+        if (covers && --lookUp <= 0) {
+            lookUp = LOOKS_UP_EVERY;
+            Turns.lookUp(mob, player);
+        }
         if (!mob.onGround() || !Footing.at(mob, mob.position(), 0)) {
             return;
         }
@@ -95,11 +106,11 @@ public final class WaitTurnGoal extends Goal {
         }
         double distance = Turns.distance(mob, player);
         int rank = turns.rank(mob.getId());
-        RingRule.Step step = RingRule.step(distance, rank, way);
+        RingRule.Step step = covers ? RingRule.cover(distance) : RingRule.step(distance, rank, way);
         if (!fits(step, yaw)) {
             way = -way;
             keepWay = KEEP_WAY_TICKS;
-            step = RingRule.step(distance, rank, way);
+            step = covers ? step : RingRule.step(distance, rank, way);
             if (!fits(step, yaw)) {
                 return;
             }

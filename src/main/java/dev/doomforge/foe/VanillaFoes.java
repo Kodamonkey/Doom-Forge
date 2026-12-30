@@ -54,11 +54,15 @@ final class VanillaFoes {
         return mob instanceof Zombie && mob.isBaby() ? FoeKind.BABY : kind;
     }
 
-    static Attack attack(Mob mob, FoeKind kind) {
+    /** @param wide it is the turn of the wide one, for those that have one: see {@link FoeKind#sweeping} */
+    static Attack attack(Mob mob, FoeKind kind, boolean wide) {
         float factor = FoeRules.damageFactor(kind.boosted(), mob.getAttributeValue(Attributes.ATTACK_DAMAGE),
                 FoeConfig.damageFactor(), FoeConfig.damageCap());
-        return kind.attack(FoeConfig.windup(kind), FoeConfig.recovery(kind),
-                FoeRules.reach(mob.getBbWidth(), kind.extraReach())).harder(factor);
+        int windup = FoeConfig.windup(kind);
+        int recovery = FoeConfig.recovery(kind);
+        double reach = FoeRules.reach(mob.getBbWidth(), kind.extraReach());
+        Attack attack = FoeConfig.highSweeps() ? kind.sweeping(windup, recovery, reach, wide) : kind.attack(windup, recovery, reach);
+        return attack.harder(factor);
     }
 
     /** It strikes as in Minecraft for now: mounted, swimming, or with something to shoot with. */

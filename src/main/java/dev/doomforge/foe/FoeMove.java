@@ -1,6 +1,7 @@
 package dev.doomforge.foe;
 
 import dev.doomforge.foe.core.Blow;
+import dev.doomforge.foe.core.BlowCue;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.StrikeCurve;
 import dev.doomforge.foe.core.StrikePhase;
@@ -19,15 +20,17 @@ import net.neoforged.neoforge.attachment.IAttachmentHolder;
  * @param start  the creature's own {@code tickCount} on this side when it began
  * @param late   ticks it had been going on when it was told
  * @param toldAt game time at which it was told
+ * @param cue    what is drawn of it while it warns
+ * @param firm   a parry does not cut the attack that it belongs to
  */
 public record FoeMove(String id, int windup, int active, int recovery, BlowPower power, int target, int start,
-        int late, long toldAt) {
+        int late, long toldAt, BlowCue cue, boolean firm) {
     /** Drawing a bow for the last ticks before the shot. */
     public static final String BOW = "bow";
     static final String STAGGER = "stagger";
     /** Staggered, and a critical is there for the taking. */
     private static final String OPEN = "open";
-    static final FoeMove NONE = new FoeMove("", 0, 1, 0, BlowPower.NORMAL, -1, 0, 0, 0);
+    static final FoeMove NONE = new FoeMove("", 0, 1, 0, BlowPower.NORMAL, -1, 0, 0, 0, BlowCue.PLAIN, false);
     private static final int LONGEST_ID = 64;
 
     /** What this creature is doing now, or null. Both sides. */
@@ -37,13 +40,14 @@ public record FoeMove(String id, int windup, int active, int recovery, BlowPower
         return move == null || move == NONE || move.elapsed(entity, 0) > move.length() + 1 ? null : move;
     }
 
-    static FoeMove of(Blow blow, int active, int target, Entity by, int elapsed) {
+    static FoeMove of(Blow blow, int active, int target, Entity by, int elapsed, boolean firm) {
         return new FoeMove(blow.id(), blow.windup(), active, blow.recovery(), blow.power(), target,
-                by.tickCount - elapsed, elapsed, by.level().getGameTime());
+                by.tickCount - elapsed, elapsed, by.level().getGameTime(), BlowCue.of(blow), firm);
     }
 
     static FoeMove stagger(Entity by, int ticks) {
-        return new FoeMove(STAGGER, 0, 1, ticks, BlowPower.NORMAL, -1, by.tickCount, 0, by.level().getGameTime());
+        return new FoeMove(STAGGER, 0, 1, ticks, BlowPower.NORMAL, -1, by.tickCount, 0, by.level().getGameTime(),
+                BlowCue.PLAIN, false);
     }
 
     public boolean staggered() {
@@ -58,7 +62,12 @@ public record FoeMove(String id, int windup, int active, int recovery, BlowPower
     /** The same stagger, open or no longer. */
     FoeMove opened(boolean open, Entity by) {
         return new FoeMove(open ? OPEN : STAGGER, windup, active, recovery, power, target, start,
-                by.tickCount - start, by.level().getGameTime());
+                by.tickCount - start, by.level().getGameTime(), cue, firm);
+    }
+
+    /** It only pretends: there is nothing to answer. */
+    public boolean feint() {
+        return cue == BlowCue.FEINT;
     }
 
     public int length() {
@@ -106,6 +115,8 @@ public record FoeMove(String id, int windup, int active, int recovery, BlowPower
             buf.writeVarInt(move.late);
             buf.writeVarLong(move.toldAt);
             buf.writeBoolean(initialSync);
+            buf.writeEnum(move.cue);
+            buf.writeBoolean(move.firm);
         }
 
         /** Somebody who has just come near is told late: the clock of the world says how much. */
@@ -123,7 +134,7 @@ public record FoeMove(String id, int windup, int active, int recovery, BlowPower
             if (buf.readBoolean()) {
                 late += (int) Math.clamp(by.level().getGameTime() - toldAt, 0, 1000);
             }
-            return new FoeMove(id, windup, active, recovery, power, target, by.tickCount - late, late, toldAt);
+            return new FoeMove(id, windup, active, recovery, power, target, by.tickCount - late, late, toldAt, buf.readEnum(BlowCue.class), buf.readBoolean());
         }
     }
 }

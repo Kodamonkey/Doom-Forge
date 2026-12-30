@@ -1,6 +1,7 @@
 package dev.doomforge.foe;
 
 import dev.doomforge.config.FoeConfig;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.FoeRules;
 import dev.doomforge.foe.core.GroupTurns;
@@ -8,6 +9,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.entity.monster.Spider;
+import net.minecraft.world.level.pathfinder.Path;
 
 /**
  * Whose turn it is to attack a player. A mob that wants to asks on every tick and strikes only while it has it;
@@ -49,6 +53,34 @@ public final class Turns {
     public static boolean clear(Mob mob, ServerPlayer player, Attack attack) {
         return of(player).fits(mob.getId(), now(mob) + attack.firstImpact(), now(mob) + attack.lastImpact(),
                 FoeConfig.impactGap());
+    }
+
+    /** With the new core: this mob has a blow for whoever stands high, so the others stay. */
+    static void answersUp(Mob mob, ServerPlayer player) {
+        if (ServerConfig.newCore() && Opponents.look(mob, player).high()) {
+            of(player).answersUp(now(mob));
+        }
+    }
+
+    /** With the new core: it has found no way to this player. If that is because they stand high, the group takes note. */
+    static void noWay(Mob mob, ServerPlayer player) {
+        // Those that climb or fly get there.
+        if (ServerConfig.newCore() && !(mob instanceof Spider || mob instanceof Blaze) && Opponents.look(mob, player).high()) {
+            of(player).noWayUp(now(mob));
+        }
+    }
+
+    /** Looks for the way again while it keeps out of reach. */
+    static void lookUp(Mob mob, ServerPlayer player) {
+        Path path = mob.getNavigation().createPath(player, 0);
+        if (path == null || !path.canReach()) {
+            noWay(mob, player);
+        }
+    }
+
+    /** Nobody of the group can do anything to this player, who stands high: they keep out of their reach. */
+    static boolean covers(ServerPlayer player) {
+        return of(player).covers(player.level().getGameTime());
     }
 
     /** It is about to strike this player, so a common hit hurts it but does not push it away. */

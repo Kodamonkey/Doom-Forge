@@ -1,5 +1,6 @@
 package dev.doomforge.rival.core;
 
+import dev.doomforge.foe.core.Against;
 import dev.doomforge.foe.core.Attack;
 
 /**
@@ -9,6 +10,11 @@ import dev.doomforge.foe.core.Attack;
  * @param nearest  blocks from which it is worth making
  * @param furthest and up to which
  * @param everyMin ticks from one to the next, at least; {@code everyMax}, at most
+ * @param against  whom it is for
  */
-public record Trick(String name, Attack attack, double nearest, double furthest, int everyMin, int everyMax) {
+public record Trick(String name, Attack attack, double nearest, double furthest, int everyMin, int everyMax,
+        Against against) {
+    public Trick(String name, Attack attack, double nearest, double furthest, int everyMin, int everyMax) {
+        this(name, attack, nearest, furthest, everyMin, everyMax, Against.ANY);
+    }
 }

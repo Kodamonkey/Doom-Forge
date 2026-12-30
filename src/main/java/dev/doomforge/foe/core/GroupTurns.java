@@ -20,7 +20,14 @@ public final class GroupTurns {
 
     /** Further away than this a turn is lost. */
     public static final double LOSE_AT = 10;
+    /** Once somebody has found no way up, it has to be said again within so many ticks. */
+    public static final int LOOKS_UP_AGAIN = 30;
+    /** How long whoever can answer from below keeps the others there. */
+    public static final int ANSWERED = 40;
+    /** The group stands that long under somebody it cannot reach. */
+    private static final int STANDS_BELOW = 60;
     private static final int LOAN_TICKS = 5;
+    private static final long NEVER = Long.MIN_VALUE / 2;
     /** Blocks nearer that a tick of waiting is worth: after two seconds, whoever is outside goes before the ones inside. */
     private static final double PATIENCE = 0.08;
 
@@ -44,6 +51,9 @@ public final class GroupTurns {
     private long settled = Long.MIN_VALUE;
     private long unreachableUntil = Long.MIN_VALUE;
     private int slots;
+    private long belowSince = NEVER;
+    private long belowAt = NEVER;
+    private long answeredUntil = NEVER;
 
     /**
      * Asks for the turn, or keeps it. Call it on every tick on which the monster wants to attack.
@@ -170,6 +180,20 @@ public final class GroupTurns {
     public void unreachable(long until) { unreachableUntil = Math.max(unreachableUntil, until); }
 
     public boolean reachable(long now) { return now >= unreachableUntil; }
+
+    /** Somebody has looked for a way up to a player who stands high, and there is none. */
+    public void noWayUp(long now) {
+        if (now - belowAt > LOOKS_UP_AGAIN) belowSince = now;
+        belowAt = now;
+    }
+
+    /** Somebody has a blow that gets up there. */
+    public void answersUp(long now) { answeredUntil = now + ANSWERED; }
+
+    /** Nobody can do anything to them up there: better to wait out of their reach. */
+    public boolean covers(long now) {
+        return now - belowAt <= LOOKS_UP_AGAIN && now - belowSince >= STANDS_BELOW && now > answeredUntil;
+    }
 
     /** How many of those waiting are nearer. */
     public int rank(int id) {

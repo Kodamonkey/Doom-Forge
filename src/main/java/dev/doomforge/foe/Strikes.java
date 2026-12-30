@@ -130,7 +130,7 @@ public final class Strikes {
         }
         target = at;
         aimedByAi = mob.getTarget() == at;
-        yaw = turnPerTick() < TURN_PER_TICK ? mob.getYRot() : towardsTarget();
+        yaw = turnPerTick(mob) < TURN_PER_TICK ? mob.getYRot() : towardsTarget();
         cycle.begin(attack);
         Root.STRIKING.hold(mob);
         mob.setDeltaMovement(0, mob.getDeltaMovement().y, 0);
@@ -190,9 +190,9 @@ public final class Strikes {
         }
     }
 
-    /** Whether the first blow of this attack would reach somebody who stood still, counting the step forward. */
+    /** Whether the first real blow of this attack would reach somebody who stood still, counting the step forward. */
     public static boolean inReach(Mob mob, Attack attack, LivingEntity target) {
-        Blow blow = attack.blows().getFirst();
+        Blow blow = attack.opener();
         double reach = blow.shape().reach() + blow.advance() + target.getBbWidth() / 2 - BlowShape.PLAYER_HALF_WIDTH;
         return Turns.distance(mob, target) <= reach - 0.1
                 && target.getY() < mob.getY() + mob.getBbHeight() && target.getY() + target.getBbHeight() > mob.getY()
@@ -203,7 +203,9 @@ public final class Strikes {
         struck.clear();
         settled.clear();
         tell(elapsed);
-        FoeSounds.warn(mob, cycle.blow());
+        if (!cycle.blow().isFeint()) {
+            FoeSounds.warn(mob, cycle.blow());
+        }
         if (mob instanceof MakesBlows m) {
             m.onBlowStart(cycle.blow());
         }
@@ -211,7 +213,7 @@ public final class Strikes {
 
     private void tell(int elapsed) {
         mob.setData(FoeAttachments.MOVE,
-                FoeMove.of(cycle.blow(), cycle.activeTicks(), target.getId(), mob, elapsed));
+                FoeMove.of(cycle.blow(), cycle.activeTicks(), target.getId(), mob, elapsed, cycle.firm()));
     }
 
     /** Before the mob's own tick. */
@@ -239,7 +241,7 @@ public final class Strikes {
             begin(cycle.elapsed());
         }
         if (!cycle.locked()) {
-            yaw = Mth.approachDegrees(yaw, towardsTarget(), turnPerTick());
+            yaw = Mth.approachDegrees(yaw, towardsTarget(), turnPerTick(mob));
         }
         face();
         if (cycle.stepping()) {
@@ -276,8 +278,16 @@ public final class Strikes {
                 && Turns.distance(mob, target) <= Math.max(GIVE_UP_BEYOND + blow.shape().reach(), runs);
     }
 
-    private float turnPerTick() {
-        return mob instanceof MakesBlows m ? m.turnPerTick() : TURN_PER_TICK;
+    /** Degrees it can turn in a tick. With the new core nobody snaps round to whoever has got behind it. */
+    static float turnPerTick(Mob mob) {
+        MakesBlows ours = mob instanceof MakesBlows m ? m : null;
+        float own = ours != null ? ours.turnPerTick() : TURN_PER_TICK;
+        return ServerConfig.newCore() && (ours == null || !ours.turnsAsItSays()) ? Math.min(own, Opponents.rank(mob).turn()) : own;
+    }
+
+    /** The same outside its blows, where it turned so many degrees until now. */
+    static float turnPerTick(Mob mob, float usual) {
+        return ServerConfig.newCore() ? Math.min(usual, turnPerTick(mob)) : usual;
     }
 
     private float towardsTarget() {
@@ -314,6 +324,9 @@ public final class Strikes {
 
     private void land() {
         Blow blow = cycle.blow();
+        if (blow.isFeint()) {
+            return;
+        }
         mob.swing(InteractionHand.MAIN_HAND);
         if (blow.lunge().leaps()) {
             double speed = blow.lunge().leapSpeed(Turns.distance(mob, target));

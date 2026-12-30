@@ -1,6 +1,7 @@
 package dev.doomforge.foe;
 
 import dev.doomforge.foe.core.Blow;
+import dev.doomforge.foe.core.FoeRank;
 import javax.annotation.Nullable;
 import net.minecraft.sounds.SoundEvent;
 
@@ -48,6 +49,20 @@ public interface MakesBlows {
     /** Degrees it can turn each tick after its target while it warns. A slow one also begins from where it faces. */
     default float turnPerTick() {
         return Strikes.TURN_PER_TICK;
+    }
+
+    /**
+     * With the new core most enemies turn slower than this, by their {@link #rank}. Not whoever fights a duel: the
+     * numbers of those are measured with the speed they say.
+     */
+    default boolean turnsAsItSays() {
+        return false;
+    }
+
+    /** How big it is, or null for what its health says. */
+    @Nullable
+    default FoeRank rank() {
+        return null;
     }
 
     /**
