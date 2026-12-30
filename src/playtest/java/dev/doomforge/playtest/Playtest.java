@@ -259,6 +259,7 @@ final class Playtest {
             } else {
                 scenes.add(new OldWorldScenes(this).sample(sample));
                 scenes.add(new SagaScenes(this).sample(sample)); // After it: this one lets the world change.
+                scenes.add(new PlaceScenes(this).sample(sample));
                 sample.unpack(copy);
             }
             mc.createWorldOpenFlows().openWorld("playtest", () -> {
@@ -298,6 +299,7 @@ final class Playtest {
         all.addAll(new DeepScenes(this).all());
         all.addAll(new PathScenes(this).all());
         all.addAll(new SagaScenes(this).all());
+        all.addAll(new PlaceScenes(this).all());
         all.addAll(new ImpactScenes(this).all());
         all.addAll(new MeasureScenes(this).all());
         all.addAll(new ArenaMoveScenes(this).all());
