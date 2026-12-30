@@ -4,7 +4,7 @@ Lo que se pega al crear el proyecto, en orden. Los textos que ven los jugadores 
 
 Este archivo no publica nada. El proyecto y la clave los crea el dueño.
 
-> **Estado, 29 de diciembre de 2026:** el proyecto ya existe en CurseForge, con el número `1917930` y la dirección `minecraft/mc-mods/doomforge`. Tiene los textos de este archivo, el icono, las seis imágenes y los enlaces. GitHub tiene la variable `CURSEFORGE_ID`. Faltan el secreto `CURSEFORGE_TOKEN`, que guarda el dueño, y el primer archivo. Un moderador tiene que aprobarlo; hasta entonces solo lo ve el dueño. Si cambias un texto aquí, cámbialo también en la página.
+> **Estado, 29 de diciembre de 2026:** el proyecto ya existe en CurseForge, con el número `1917930` y la dirección `minecraft/mc-mods/doomforge`. Tiene los textos de este archivo, el icono, las seis imágenes y los enlaces. GitHub tiene la variable `CURSEFORGE_ID` y el secreto `CURSEFORGE_TOKEN`, que guardó el dueño; la clave no se ha usado todavía. Falta el primer archivo. Un moderador tiene que aprobarlo; hasta entonces solo lo ve el dueño. Si cambias un texto aquí, cámbialo también en la página.
 
 ## 1. Datos del proyecto
 
