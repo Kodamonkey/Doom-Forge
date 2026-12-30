@@ -33,6 +33,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -96,8 +97,11 @@ final class ArenaDelayScenes {
             all.add(heldAcrossParry(late));
         }
         all.addAll(List.of(boltThenAnother(0), boltThenAnother(2), brokenThenRoll(), falseEdge(), unpaidEdge(), edgeThenCritical(),
-                cutOnContact("spell", 0, () -> t.tap(SorceryKeys.AEGIS)), cutOnContact("wheel", 1, () -> t.player().getInventory().selected = 1),
-                cutOnContact("hotbar-key", 1, () -> t.tap(keys.keyHotbarSlots[1])),
+                cutOnContact("spell", 0, GearItems.VESPERITE_GREATSWORD.get(), () -> t.tap(SorceryKeys.AEGIS)),
+                cutOnContact("wheel", 1, GearItems.VESPERITE_GREATSWORD.get(), () -> t.player().getInventory().selected = 1),
+                cutOnContact("hotbar-key", 1, GearItems.VESPERITE_GREATSWORD.get(), () -> t.tap(keys.keyHotbarSlots[1])),
+                cutOnContact("food", 1, Items.BREAD, () -> t.player().getInventory().selected = 1),
+                cutOnContact("food-key", 1, Items.BREAD, () -> t.tap(keys.keyHotbarSlots[1])),
                 falseLanding(),
                 impatient(false), impatient(true), keptParries(), taken(5), bounced(5)));
         return all;
@@ -373,13 +377,14 @@ final class ArenaDelayScenes {
      * does something that cuts it: what they saw land hurts. The dash and the guard are in {@code measure-phrase-late}.
      *
      * @param after ticks since the contact
+     * @param other what is in the next slot
      */
-    private Scene cutOnContact(String how, int after, Runnable cut) {
+    private Scene cutOnContact(String how, int after, Item other, Runnable cut) {
         boolean[] done = new boolean[1];
         return scene("cut-late-by-" + how, 0, 40).at(-9, () -> {
             done[0] = false;
             ahead = sparring(0, 2);
-            t.give(1, new ItemStack(GearItems.VESPERITE_GREATSWORD.get()));
+            t.give(1, new ItemStack(other));
         }).at(0, () -> Lag.on(Lag.toServer(t), 1)).at(0, click()).at(2, () -> Lag.on(Lag.toServer(t), 0)).during(1, 12, () -> {
             ComboState combo = CombatAttachments.data(t.player()).combo;
             if (!done[0] && combo.active() && AnimClock.ticks() - combo.hitStart() >= combo.hit().impactTick() + after) {
