@@ -45,21 +45,39 @@ Ninguno abierto. La del 2026-12-29 por la noche, con la beta `0.1.0-beta.1`, dio
 - El fuego de la onda del Centinela sale uno o dos ticks antes de que el martillo toque el suelo (`bestiary-wave`).
 - Un árbol puede crecer delante de la puerta de una ruina. En las tres miradas se entra sin romper nada, y en la torre estorba la vista.
 
-**Visto al unir la primera entrega (2026-12-30), solo con el núcleo nuevo encendido.** Para la tarea 1.08, que sigue con los gestos:
-- Atacar en pleno planeo: el cuerpo pasa de tumbado a erguido en un tick (`layers-glide-click-side`). `HalfMix.change` recorta también las piernas y la raíz al tiempo que queda hasta el contacto.
-- Guardia dentro de una voltereta: ya para golpes, pero no se ve hasta 6 ticks después; antes, 2 (`arena-cuts-roll-guard`). La ventana de parry pasa entera sin verse.
-- Lo que se corta (dash rechazado, golpe al cambiar de arma) tarda 6 ticks en soltarse; antes, 3 (`body-dash-refused`, `arena-cut-late-by-*`).
-- El mandoble en primera persona sigue sobre la mira dos ticks después del contacto (`measure-contact-greatsword-new`). Una sola foto: hacen falta más.
-- Las dagas tiemblan 3 ticks al acabar la serie en primera persona (`body-eyes-daggers`), y tras la cruz de acero se atraviesan un tick (`twin-form-cross-eyes-new`).
-- El rayo sostenido vuelve de golpe a la mano tras una picada (`layers-plunge-bolt-front`).
+**Visto con el núcleo nuevo encendido (2026-12-30)**
+- Saltos de postura en un tick: lo que corta el aterrizaje de una picada (`stance-plunge-guard`, `-strike`, `-critical`), el golpe al deslizarse (`stance-slide-hit`) y el paso de deslizarse a gatear bajo un techo largo (`stance-slide-gap-long`).
+- Tras la cruz de acero las dagas se atraviesan un tick (`twin-form-cross-eyes-new`, t14). Está en el gesto, no en la mezcla.
+- Guardia dentro de una voltereta: los brazos se ven desde el tick siguiente; la hoja, desde t10.
 - El arranque de cada golpe se dibuja entre medio tick y uno más tarde. El contacto no cambia.
-- El mandoble alzado atraviesa el casco, y la armadura abre una línea en la rodilla doblada (`layers-dash-armor`, `layers-run-armor`). Es de los gestos y del dibujo de antes.
+- El mandoble alzado atraviesa el casco, y la armadura abre una línea en la rodilla doblada (`layers-dash-armor`, `layers-run-armor`).
+- A gatas tras deslizarse, la espada se mete en el techo: es la postura de Minecraft.
+- Visto por otro jugador, el nombre de quien se desliza baja y queda medio tapado (`pair-stance-seen`).
+- Clavar a alguien que está en el suelo lo levanta algo más de un bloque, como el tercer golpe del combo.
+- El 17 % de los clics hechos justo tras una guardia en el contacto se pierde (`measure-phrase-new`); la meta es 2 %.
+- Un clic que llega uno o dos ticks tarde tras una picada puede esperar hasta el tick 8. Leído, no visto.
 
 **Visto en la saga (2026-12-30)**
 - En una pantalla de 320 x 240, la caja de las líneas pisa el borde del inventario abierto (`story-lines-small`).
 - El suelo de la Forja chica es muy oscuro a la altura de los ojos; el borde de brasas se ve como una línea fina.
+- De frente, la hoja de la cinta de Zarza y su nudo se ven de canto: trazos sueltos junto a la cabeza (`people-stage-eat`, `zarza-steps-back`).
 
-**Escenas por afinar:** `map-cave` y `gorm-poses` (foto tardía), `ruin-blocks` (esperar más de 20 ticks a que sea de noche), `impact-struck` (el zombi arde: ponerle casco), `sworn-story-bastion` (Oren cae después de la foto; su caída se ve bien en `sworn-dies-oren`), `arena-dash-hit-11` (fotos después del clic), `deep-slag` (esperar a que se dibuje la sala).
+- La mano de Zarza le atraviesa la cara desde dentro cuando alguien se le echa encima (`people-corridor` t105 a t107), y la de Yesca queda pegada a la mejilla al hablar (`people-tap-after-kept` t20). El gesto no sigue bien el giro de la cabeza.
+- Al cambiar la daga por otra cosa en pleno golpe, un trozo de estela queda suelto un momento (`twin-form-wind-breaks-offhand`). Ya pasaba antes.
+
+**Visto en los jefes (2026-12-30)**
+- Muy cerca de Gorm o de Vhal, su cuerpo llena la pantalla y no se lee el gesto (`gorm-duel` t480, `deep-brawl` t120). Ya pasaba antes.
+- Pegarse a un pilar no deja a salvo de Gorm: en cada lado cayeron 6 o 7 golpes en 20 segundos (`gorm-pillar-hugged`). En `gorm-duel` el robot se traba contra un pilar y salta las ondas: fallo del robot, por eso el primer duelo se alarga.
+
+**Construido y sin jugar todavía**
+- Sigilo encendido (`stealth.world`): asalto de verdad a una aldea, esconderse en la Bruma, hoja encendida, planear, colgarse, invisibilidad, y el ruido real de dash, flecha, rayo y cofre.
+- Los cuatro jefes golpeando a un jugador con retraso; una red real, con pérdidas.
+- Levantar y golpear en el aire con dos jugadores de verdad.
+- Zarza y Yesca en terreno normal: casa amueblada, escaleras y losas. Ningún sonido suyo se ha oído.
+- Coste de los sentidos con 100 enemigos: 0,11 ms por tick en caliente; entre 1 y 2 ms los primeros segundos.
+- `people-tap-after-kept` falló una vez de siete (Yesca no contestó) y no se sabe por qué: mirarla en la partida de cierre.
+
+**Escenas por afinar:** `map-cave` y `gorm-poses` (foto tardía), `ruin-blocks` (esperar más de 20 ticks a que sea de noche), `impact-struck` (el zombi arde: ponerle casco), `sworn-story-bastion` (Oren cae después de la foto; su caída se ve bien en `sworn-dies-oren`), `arena-dash-hit-11` (fotos después del clic), `deep-slag` (esperar a que se dibuje la sala), `gorm-poses` (Gorm se sale del cuadro), `arena-room-platform` (cinco fotos con el mismo nombre), `pair-stance-late-plunge` (el otro se ve como un punto), `measure-phrase-late-new` y `pair-defends-*` (con dos juegos a la vez el retraso se estira; repetir solas).
 
 ## Lo que juzga el dueño
 
@@ -76,3 +94,10 @@ Ninguno abierto. La del 2026-12-29 por la noche, con la beta `0.1.0-beta.1`, dio
 - Con el núcleo nuevo, un brillo blanco recorre la espada cuando es el momento de volver a pulsar. En primera persona es fuerte. ¿Ayuda o molesta?
 - Medio segundo de pie sobre las brasas para salir: ¿bien, o saca sin querer?
 - Las líneas de las escenas suenan como una página que se pasa. ¿Más bajo, o sin sonido? ¿Da tiempo a leerlas?
+- **En el aire (sala, puesto «Aire»):** al saltar, ¿saltas siempre, o a veces levantas al enemigo sin querer? Levantar, dos golpes y clavar: ¿da tiempo? Rodar al caer (3 ticks justo, 6 en total): ¿justo, estricto o fácil?
+- **Deslizarse:** velocidad, distancia, cámara baja, sonido y polvo. La picada suelta antes (guardia a los 3 ticks, golpe a los 5): ¿justo o demasiado ligera?
+- Las dagas tardan 4 ticks en volver al reposo en primera persona. ¿Tranquilo o lento?
+- **Con mala conexión** (100 a 200 ms): ¿es justo que un golpe hiera hasta 0,2 segundos después de verlo llegar?
+- **Sigilo:** ¿se entiende por qué te vieron, con el párpado, el arco ámbar y el latido? ¿Bastan 0,7 segundos para cortar el grito? ¿Arco demasiado grande para una duda? ¿Volumen? Agachado se anda a tres cuartos: ¿bien en todas partes?
+- **Zarza y Yesca:** colores, caras y silueta. El martillo suena cada 2 segundos: ¿cansa? Que se aparten a medio segundo y que Zarza retroceda ante tu guardia: ¿natural? Yesca señala a los enemigos con el martillo en la mano.
+- Sus frases inventadas. Zarza: «Si un día no estoy, la manzana es tuya.», «Buen día para el camino. Lástima de hoy.», «Hoy no es.» Yesca: «Este hierro se ha levantado con mal pie. No lo mires fijo.», «Dale la vuelta con cariño. Él lo haría contigo.», «¡Ahí!»

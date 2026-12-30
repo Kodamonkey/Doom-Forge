@@ -273,7 +273,7 @@ final class StanceScenes {
         return sliding("", 34, 2).at(-9, () -> t.orbit(90, 4, 4.5)).at(-9, () -> t.server(p -> {
             Stamina.spend(p, 5);
             return null;
-        })).at(1, () -> left[0] = t.staminaShown()).at(12, () -> left[1] = t.staminaShown())
+        })).at(1, () -> left[0] = t.staminaShown()).at(16, () -> left[1] = t.staminaShown())
                 .shots(t, -1, 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 13, 14, 15, 16, 18).at(33, () -> {
                     double far = went(-1, SLIDE - 1);
                     t.check("a slide goes 4.4 blocks", Math.abs(far - FAR) <= 0.15, far);

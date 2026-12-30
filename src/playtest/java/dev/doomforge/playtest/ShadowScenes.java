@@ -351,7 +351,12 @@ final class ShadowScenes {
             kept[0] = true;
             t.orbit(140, 20, 6);
         }).until(12, "it goes for the villager", 100, () -> t.server(p -> foe.getTarget() == prey[0]));
-        scene.at(30, () -> place(0, 0, foe.getZ() - 1.5 - t.z)); // It has got to its prey.
+        scene.during(30, 212, () -> {
+            // It has got to its prey; whenever it sways, somebody goes on crouching right behind it.
+            if (Math.abs(foe.getZ() - t.player().getZ() - 1.4) > 0.25) {
+                place(0, 0, foe.getZ() - 1.4 - t.z);
+            }
+        });
         scene.during(12, 212, () -> kept[0] &= t.server(p -> foe.getTarget() == prey[0]));
         return scene.shots(t, 20, 60, 140).at(212, () -> {
             t.check("and with somebody crouching at a step it does not let it go", kept[0], state(foe) + " " + knows(foe));

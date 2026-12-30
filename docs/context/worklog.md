@@ -17,6 +17,22 @@ Plantilla:
 
 ---
 
+## 2026-12-30 · Segunda tanda de la saga: aire, retraso, sentidos y vecinos
+
+**Quién:** Claude Code, con agentes que construyeron, revisaron y miraron las láminas
+**Qué se hizo:** `join/e1-second` junta además `e1/air` (1.08 y 1.09), `e1/delay` (1.10 y 1.12) y `e1/people` (1.26). Nada se ha publicado ni subido. Decisiones D-087 a D-091. Todo está apagado de fábrica.
+- **Aire y pies** (`combat.newCore`): levantar a un enemigo, dos golpes y clavar, rodar al caer, deslizarse y cortar la picada.
+- **Retraso:** el golpe enemigo espera hasta 4 ticks la defensa de quien juega lejos.
+- **Sentidos** (`stealth.world`): los enemigos ven, oyen, dudan, gritan y buscan.
+- **Zarza y Yesca** (`saga.enabled`): cuerpo, día propio y voz. Aún nadie las coloca.
+- **Fallos hallados al unir, corregidos:** rodar al caer deprisa se perdía (7 de daño; ahora 2); deslizarse y rodar sonaban como correr y casi ninguna picada sonaba; levantar podía llevarse a otro; tras un toque a un vecino subía la guardia que esperaba; los golpes de aire, de clavar y de deslizarse no dejaban estela, y se cortaba al cambiar los pies; el interior de una cabeza tapaba la pantalla.
+**Comprobado** (compilado o visto correr): `./gradlew build` en verde, 2394 pruebas, 0 fallos; reglas limpias; servidor hasta `Done (`. Primera partida de la unión: 3341 comprobaciones, 1 fallo. Tras los arreglos, otra vez `core`, `cuerpo`, `sombra`, `gente` y todas las de dos jugadores: 2109, 2 fallos, los dos de la escena (`stance-slide`, `shadow-villager`), corregidos y jugados dos veces. Los tres mundos de muestra pasaron en la primera partida; lo cambiado después no toca lo que se guarda. Seis agentes miraron las 754 láminas de la primera y cuatro, las 142 que más cambiaron en la segunda.
+**Falló o quedó raro:** `measure-phrase-late-new` perdió 6 de 24 golpes en la primera partida: con dos juegos a la vez la red simulada se atascó 3 ticks, y el margen del servidor son 2 (D-089). Sola, y en la segunda partida, pasa. Lo visto en láminas, en `pendientes-prueba-final.md`.
+**Sin probar:** la partida completa (al cerrar E1), los jefes contra un jugador con retraso, el sigilo en asaltos y en la Bruma, y los vecinos en terreno normal.
+**Sigue:** unir `e1/ledge` (1.11, 1.21), `e1/sword` (1.14, 1.19) y `e1/foes` (1.22, 1.23), que se están construyendo. Después 1.13, 1.15, 1.16 y 1.20.
+
+---
+
 ## 2026-12-30 · Unidas las ramas de la primera entrega de la saga
 
 **Quién:** Claude Code, con agentes que revisaron la unión y miraron las láminas

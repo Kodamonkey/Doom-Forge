@@ -94,6 +94,11 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-084 | 2026-12-29 | Lo que la saga guarda: una ficha por jugador, y los dones pendientes se deducen, no se guardan | Asistente | Vigente |
 | D-085 | 2026-12-29 | Los lugares de la saga y sus escenas: cómo se entra, cómo se sale y qué se pierde | Asistente | Vigente; el dueño juzga cómo se ve y suena |
 | D-086 | 2026-12-30 | El asistente decide el orden del trabajo y sigue sin preguntar cada paso | Dueño | Vigente |
+| D-087 | 2026-12-30 | En E1, las reglas de la espada (1.14) y `Acts` (1.19) van antes que el golpe callado (1.13) | Asistente | Vigente |
+| D-088 | 2026-12-30 | Combate en el aire y posturas de los pies: cuándo levanta, qué cabe en un vuelo y quién manda si hay desacuerdo | Asistente | Vigente; el dueño juzga cómo se siente |
+| D-089 | 2026-12-30 | Con mala conexión, el golpe enemigo espera hasta 4 ticks, y a cada jugador se le juzga con su propio retraso | Asistente | Vigente; el dueño juzga si es justo |
+| D-090 | 2026-12-30 | Sentidos de los enemigos (`stealth.world`): quién duda, quién grita y qué los despierta siempre | Asistente | Vigente; el dueño juzga si se entiende |
+| D-091 | 2026-12-30 | Zarza y Yesca: su cuerpo no se guarda, y con arma en mano un toque habla y mantener cubre | Asistente | Vigente; el dueño juzga su aspecto y sus frases |
 | D-100 | 2026-12-26 | GitHub Actions compila y prueba cada push, y una etiqueta `vX.Y.Z` crea la release en GitHub y, cuando el dueño ponga su clave, la sube a CurseForge. `main` es la rama de producción: solo se publica desde ella. Modrinth queda fuera | Dueño (el alcance, `main` y CurseForge); asistente (detalle) | Vigente |
 
 ---
@@ -1098,6 +1103,59 @@ Todo queda detrás de `saga.enabled`, apagado de fábrica. Apagado no escribe na
 - El asistente elige qué tarea de la hoja de ruta sigue y continúa sin preguntar cada paso.
 - **No cambia lo que ya pedía un sí expreso:** subir a GitHub, publicar una versión, borrar algo que no hizo el asistente, tocar los mundos del dueño, descargar archivos o aceptar el EULA.
 - Lo que solo se juzga jugando se sigue anotando en `pendientes-prueba-final.md` (D-075).
+
+## D-087 · La espada antes que el golpe callado
+
+La hoja de ruta ponía 1.13 antes de 1.14 solo por ir en el mismo carril. 1.13 espera a la cornisa (1.11); 1.14 no.
+
+- 1.14 y 1.19 se construyen a la vez que 1.11. El golpe colgado de una pared, que era de 1.14, pasa a hacerse con 1.13.
+- Las paradas llamadas ALTO se saltan (D-075): 1.23 se construye sin esperar al ALTO 3.
+
+## D-088 · Combate en el aire y posturas de los pies
+
+Solo con `combat.newCore`.
+
+- **Levantar** no funciona con un rival a la vista a menos de 12 bloques ni con un golpe rojo encima: ahí el salto es lo que salva. No quita postura.
+- **Un vuelo da golpes o picada, nunca ambos.** Los golpes de aire empiezan tras saltar o con más de 5 ticks en el aire: bajar un bordillo no cambia el combo.
+- **Si cliente y servidor no coinciden** en si el jugador está en el aire, manda el cliente dentro de su margen. Un levantar rechazado devuelve la estamina y nunca mueve al jugador.
+- **Rodar al caer** se reconoce por la cuenta de la pulsación, no por cuándo llega el aviso. Así un corte de red no lo pierde y machacar la tecla no sirve.
+- **Mientras se espera a rodar al caer, el servidor no ve a nadie agachado.** Si lo viera, frenaría a quien cae deprisa y lo devolvería arriba (`tech-stack.md`, 2026-12-30).
+- **El golpe que levanta** se lleva a quien se le pidió, aunque el jugador mire ya a otro.
+- **Deslizarse** tiene 10 ticks de espera, compartidos con rodar. Mientras dura, y aunque el servidor lo rechace, deja el cuerpo bajo donde no cabe de pie; si no, Minecraft lo arrastraría hacia atrás.
+- **La picada** deja a los enemigos comunes abiertos a un crítico. Un clic guardado durante la caída sale en el tick 5; uno tardío, en el 8.
+- **El mandoble que se queda dos ticks sobre el enemigo** es la pausa de impacto prevista para armas pesadas, no un fallo.
+
+## D-089 · Los golpes esperan a quien juega con retraso
+
+Solo con `combat.newCore`.
+
+- **El golpe hiere a todos en el mismo tick,** tras la espera más larga (4 como mucho), pero a cada jugador se le mira en el contacto más su propio retraso. Quien desvía se resuelve primero y salva a los demás.
+- **El servidor mide el retraso** (mediana de 8 preguntas). Quien aloja el mundo espera 0: un solo jugador no nota nada.
+- **Un tramposo gana como mucho** 4 ticks de espera, 0,6 bloques y 20 grados de alcance, nunca contra jugadores.
+- **No esperan** saltos, cargas, contacto, disparos, ondas ni marcas.
+- **Límite conocido:** si la red se atasca unos 150 ms entre el clic y el contacto y el jugador corta el golpe con un dash, ese golpe no hiere. El margen del servidor son 2 ticks y es también el freno a las trampas: no se afloja.
+- **Límite conocido:** un tick de vaivén de la red puede cambiar una defensa hecha en el borde de su ventana. Las escenas `pair-defends-1`, `-2` y `-4` lo enseñan cerca de una vez de cada seis; no se aflojan.
+
+## D-090 · Sentidos de los enemigos
+
+Con `stealth.world = ALL`; de fábrica, `OFF`. `CAMPS` aún no hace nada salvo la velocidad agachado.
+
+- **La API es `foe.Alertness`,** no `foe.core.Awareness`: el núcleo no puede conocer jugadores de Minecraft.
+- **Quien toma a un jugador como objetivo por cualquier vía** (daño, trampa, manada, Corazón, otro mod) pasa directo a pelear. Es el seguro contra enemigos dormidos para siempre.
+- **Un enemigo herido que sobrevive** pelea sin gritar.
+- **Dos buscan andando;** los demás miran desde su sitio.
+- **Coste:** 40 miradas por tick entre todos, por turno del que más lleva esperando. En pelea, cada 10 ticks a su objetivo y cada 20 a los demás.
+- **Deslizarse suena como rodar** (3 bloques). Lo puso quien unió las ramas; el diseño no lo dice.
+- **Rodar tras una caída suena a caída** (8 bloques), no a rodar: salva la vida, no el silencio.
+
+## D-091 · Zarza y Yesca
+
+- **Nadie las coloca todavía:** lo hará la 1.30 con `Folk.settle`. Sin `saga.enabled` no hay nadie.
+- **Solo se guarda su casa** (`doomforge_refuge`), nunca el cuerpo. Por eso `/kill`, el vacío y los duplicados no hacen daño.
+- **Un tipo de ser por persona:** añadir a alguien es una entrada en la lista, una silueta y un modelo.
+- **Con el núcleo nuevo y un arma en la mano,** un toque habla y mantener cubre; tarda hasta 5 ticks en saberlo. Con el de hoy, todo igual.
+- **Si no hay sitio adonde apartarse,** se quedan y se las atraviesa. Nunca se las mueve a mano.
+- **Hablar con ellas calla sus comentarios sueltos** durante 5 minutos.
 
 ## D-100 · Comprobar cada push y publicar en GitHub
 

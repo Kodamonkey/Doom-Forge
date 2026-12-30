@@ -127,7 +127,7 @@ final class GuardianScenes {
 
     List<Scene> all() {
         List<Scene> all = new ArrayList<>(List.of(poses(), death(), items(), door(), blows(), runs(), hurts(), loses(), leaves(), home(), saved(), pit(),
-                wins(), duel(1), duel(2), duel(3), stepped().tags("c1"), walls()));
+                pillarHugged(), wins(), duel(1), duel(2), duel(3), stepped().tags("c1"), walls()));
         for (RoomKind kind : List.of(RoomKind.GALLERY, RoomKind.BARRACKS, RoomKind.CRUCIBLE, RoomKind.TREASURE, RoomKind.JETS, RoomKind.PIT)) {
             all.add(company(kind));
         }
@@ -1117,6 +1117,39 @@ final class GuardianScenes {
             t.check("and came out", now > -0.1, now);
             t.check("nobody else will", state(arena.centre().below()).isSolid(), state(arena.centre().below()));
         }).at(205, this::end);
+    }
+
+    /** Whoever presses against a pillar, at any side of it, is within his reach like anybody else. */
+    private Scene pillarHugged() {
+        int each = 400;
+        Vec3[] sides = new Vec3[4];
+        Scene scene = hall("gorm-pillar-hugged").at(0, () -> {
+            Vec3 foot = Vec3.atBottomCenterOf(arena.pillars().getFirst());
+            Vec3 out = foot.subtract(in(0, 0)).multiply(1, 0, 1).normalize();
+            Vec3 aside = new Vec3(-out.z, 0, out.x);
+            sides[0] = foot.add(out.scale(2.1));
+            sides[1] = foot.add(aside.scale(2.1));
+            sides[2] = foot.add(out.scale(-2.1));
+            sides[3] = foot.add(aside.scale(-2.1));
+            stand(in(-8, 0), in(0, 0), 0);
+        }).during(1, 80 + 4 * each, () -> {
+            tough();
+            gorm = gorm == null ? he() : gorm;
+        });
+        for (int i = 0; i < 4; i++) {
+            int side = i;
+            int from = 80 + each * i;
+            scene.at(from, () -> {
+                mending();
+                hits.clear();
+                stand(sides[side], Vec3.atBottomCenterOf(arena.pillars().getFirst()), 0);
+            }).at(from + each - 20, () -> t.shot("side" + side)).at(from + each - 1, () -> {
+                var taken = hits.stream().filter(h -> h.target() instanceof ServerPlayer && h.amount() > 0).map(Hit::what).toList();
+                t.check("no side of a pillar is safe: " + side, taken.size() >= 2, taken + " he at "
+                        + t.server(p -> String.format(Locale.ROOT, "%.1f %s", gorm.position().distanceTo(p.position()), gorm.stance())));
+            });
+        }
+        return scene.at(80 + 4 * each + 1, this::end);
     }
 
     private Scene wins() {

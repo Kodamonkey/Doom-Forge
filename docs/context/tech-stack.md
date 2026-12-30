@@ -193,5 +193,18 @@ Las filas desde "Daño entrante" las leyó un revisor en el código de NeoForge 
   - *Retraso:* un `ChannelDuplexHandler` antes de `packet_handler`, en el lado del servidor, retrasa los dos sentidos: 50, 100 y 200 ms pedidos dieron 1 o 2 ms más de mediana en cada sentido. `Connection.disconnect` cierra cuando la despedida ya salió (leído); como el retraso también la frena, a quien echan sigue dentro esos ticks y su cuenta en el aire sube (85 con 4 ticks).
   - *Arrancar otro juego igual:* `RuntimeMXBean.getInputArguments()`, `java.class.path` y `sun.java.command` bastan para repetir la orden de Gradle con otro nombre y otra carpeta, escritos en un archivo `@`.
   - *Pantalla de accesibilidad:* la primera vez que un juego se abre en una carpeta nueva espera ahí, y `--quickPlayMultiplayer` no sigue hasta que alguien la cierra.
+- **2026-12-30, combate en el aire, retraso, sentidos y vecinos:**
+  - *Levantar a un mob:* `LivingEntity.knockback` limita la subida a 0,4 y solo a quien pisa suelo (**coincide con el sources.jar**); para subirlo hay que darle la velocidad. Un mob con `NoAi` ni se mueve ni cae (**comprobado**).
+  - *Daño de caída:* `ceil((caída - SAFE_FALL_DISTANCE) x multiplicador x FALL_DAMAGE_MULTIPLIER)` (**coincide con el sources.jar**). Caer 9 bloques quita 6; con x0,5, 3; con x0,2, 2, porque redondea hacia arriba (**comprobado**).
+  - *Agacharse justo antes de tocar el suelo:* el servidor calcula por su cuenta la caída de cada jugador y pone `onGround` un tick antes de que llegue. Si en ese tick está agachado, `Player.maybeBackOffFromEdge` le quita el avance, y si iba a más de 0,25 bloques por tick lo devuelve atrás («moved wrongly») (**comprobado**).
+  - *Hueco de un bloque:* la asfixia mira la altura de los ojos, no la caja. Si la caja del servidor no cabe donde dice el cliente, Minecraft lo arrastra hacia atrás. `swimAmount`, abierto con el access transformer, salta los 11 ticks de tumbarse (**comprobado**).
+  - *Hilos de quien aloja el mundo:* su cliente y su servidor no laten a la vez. Lo que ve y pulsa puede llegar un tick después durante toda la sesión, también jugando solo (**comprobado**).
+  - *Medir ticks en una escena:* un ataque empezado desde una tarea del servidor se ve un tick antes que uno empezado en el tick del mob (**comprobado**).
+  - *Ruido de pasos:* Minecraft puede avisar de un paso (`STEP`) de alguien agachado; hay que mirar la postura aparte. `HIT_GROUND` aún trae la altura de la caída y el bloque (**comprobado**).
+  - *Buscar objetivo:* `NearestAttackableTargetGoal` mira al azar, de vez en cuando: una escena debe esperarlo, no mirar en un tick fijo. La flecha de un esqueleto que da a otro monstruo los pone a pelear entre sí (**comprobado**).
+  - *Datos adjuntos sincronizados:* mandan el mismo valor a todos los jugadores; lo que cambia por jugador necesita su propio aviso (**coincide con el sources.jar**).
+  - *Un ser con `noSave()`* no se descarga con su chunk: quien lo crea guarda la referencia y lo quita (**coincide con el sources.jar**). `Entity.teleportTo` a otra dimensión crea otro ser del mismo tipo (**comprobado**).
+  - *Andar de espaldas* necesita un `MoveControl` propio; `Mob.setSpeed` pisa `zza`, así que `zza` y `xxa` van después (**comprobado**). Una puerta abierta tiene caja de un bloque de alto: `getBlockFloorHeight` da 1 ahí (**comprobado**).
+  - *Una escena del robot empieza en el tick -12:* un paso anterior no corre y nada avisa (**comprobado**).
 
 Cuando algo de este archivo se confirme compilando o ejecutando, anótalo aquí con la fecha.
