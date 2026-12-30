@@ -55,6 +55,16 @@ class BoltMathTest {
         assertTrue(BoltMath.lifetimeTicks(Double.POSITIVE_INFINITY, 2.5) > 0);
     }
 
+    /** Whoever cast it is not told that an aegis has sent it back: only the way it flies says so. */
+    @Test void aBoltThatComesBackIsNotOneThatLeaves() {
+        Vec eyes = new Vec(0, 1.62, 0), hand = new Vec(-0.15, 1.47, 0.5), way = new Vec(0, 0, 2.5);
+        assertTrue(BoltMath.leaves(eyes, hand, way));
+        assertTrue(BoltMath.leaves(eyes, hand.plus(way.scale(4)), way));
+        for (int tick = 0; tick < 4; tick++) {
+            assertFalse(BoltMath.leaves(eyes, hand.plus(way.scale(4 - tick)), way.scale(-1)), "back, " + tick);
+        }
+    }
+
     @Test void holdingPastThreeSecondsCancels() {
         assertFalse(BoltMath.cancelled(60, T));
         assertTrue(BoltMath.cancelled(61, T));

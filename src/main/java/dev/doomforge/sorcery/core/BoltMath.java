@@ -57,6 +57,9 @@ public final class BoltMath {
         return (int) Math.min(flight, Integer.MAX_VALUE - LIFETIME_SLACK_TICKS) + LIFETIME_SLACK_TICKS;
     }
 
+    /** Whether a bolt that is at {@code at} and flies that way goes away from these eyes. */
+    public static boolean leaves(Vec eyes, Vec at, Vec motion) { return at.subtract(eyes).dot(motion) > 0; }
+
     /** Holding the charge too long cancels the cast. */
     public static boolean cancelled(int heldTicks, SorceryTuning t) {
         return heldTicks > t.boltCancelTicks();
