@@ -51,8 +51,8 @@ public final class StoryScene {
     /** Whose scene it is: only they may pass a line. */
     @Nullable
     private UUID lead;
-    /** Those who died in it. */
-    private final Set<UUID> dead = new HashSet<>();
+    /** Those who died in it, and what had been said by then. */
+    private final Map<UUID, Integer> dead = new HashMap<>();
 
     StoryScene(SceneScript script, ServerLevel level, Vec3 at, Stage stage, Purpose purpose, ScenePlay play) {
         this.script = script;
@@ -101,13 +101,11 @@ public final class StoryScene {
 
     void died(ServerPlayer player) {
         if (attends(player)) {
-            dead.add(player.getUUID());
+            dead.put(player.getUUID(), play.heard());
         }
     }
 
-    Set<UUID> dead() { return dead; }
-
-    int heard() { return play.heard(); }
+    Map<UUID, Integer> dead() { return dead; }
 
     /** Whether they are this near to its middle or to whoever speaks now, alive. */
     private boolean near(ServerPlayer player, double reach) {
@@ -162,17 +160,11 @@ public final class StoryScene {
             stage.left(this);
             return;
         }
-        List<ServerPlayer> seen = seeing();
-        boolean isNew = false;
-        for (ServerPlayer player : seen) {
-            if (!SagaRecord.of(player).story().seen(script.name())) {
-                SagaRecord.change(player, saga -> saga.story(story -> story.seeing(script.name())));
-                isNew = true;
-            }
-        }
+        List<ServerPlayer> fresh = seeing().stream().filter(p -> !SagaRecord.of(p).story().seen(script.name())).toList();
+        fresh.forEach(player -> SagaRecord.change(player, saga -> saga.story(story -> story.seeing(script.name()))));
         SagaWorld.see(level.getServer(), script.name());
-        stage.over(this, seen);
-        if (isNew) {
+        stage.over(this, fresh);
+        if (!fresh.isEmpty()) {
             WorldSaves.soon(level.getServer());
         }
     }

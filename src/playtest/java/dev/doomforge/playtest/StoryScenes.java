@@ -1,6 +1,11 @@
 package dev.doomforge.playtest;
 
+import dev.doomforge.murk.MurkWorld;
+import dev.doomforge.saga.Arrivals;
 import dev.doomforge.saga.SagaRecord;
+import dev.doomforge.saga.SagaWorld;
+import dev.doomforge.saga.core.Arrival;
+import dev.doomforge.saga.core.PlayerSaga;
 import dev.doomforge.story.Missions;
 import dev.doomforge.story.SceneSpot;
 import dev.doomforge.story.Stage;
@@ -99,7 +104,7 @@ final class StoryScenes {
         }
 
         @Override
-        public void over(StoryScene scene, List<ServerPlayer> seen) {
+        public void over(StoryScene scene, List<ServerPlayer> fresh) {
             did.add("over");
         }
 
@@ -349,8 +354,13 @@ final class StoryScenes {
             t.check("nobody says anything", !StoryRunner.remark(p.serverLevel(), p.position(), new Line("zarza", SHOUT), cast), "");
             Missions.reach(p, "test_errand", Mission.HEARD);
             t.check("there are no errands", Missions.of(p, "test_errand").isEmpty(), "");
+            SagaWorld.reset(p.server); // An earlier scene may have left this world far ahead.
+            MurkWorld.reset(p.server);
+            SagaRecord.change(p, saga -> PlayerSaga.begin(false));
+            t.check("what a scene would teach comes at the forges", Arrivals.next(p).equals(Optional.of(Arrival.ZARZA)), Arrivals.next(p));
         })).at(4, () -> {
             ArenaSettings.story(true);
+            t.check("and with them it is theirs to tell", t.server(p -> Arrivals.next(p)).isEmpty(), t.server(p -> Arrivals.next(p)));
             start(TALK);
         }).at(10, () -> {
             says("Zarza");

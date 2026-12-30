@@ -1,6 +1,7 @@
 package dev.doomforge.saga;
 
 import dev.doomforge.config.SagaConfig;
+import dev.doomforge.config.StoryConfig;
 import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.saga.core.Arrival;
@@ -60,12 +61,13 @@ public final class Arrivals {
         }
     }
 
+    /** Without scenes nobody waits at the start of the road, so it is as if all had come late. */
     private static Facts facts(ServerPlayer player) {
         PlayerSaga saga = SagaRecord.of(player);
         Set<Gift> had = EnumSet.noneOf(Gift.class);
         had.addAll(saga.skills().gifts());
         had.addAll(SagaConfig.closed());
-        return new Facts(Delivery.NOW, SagaWorld.chapter(player.server), saga.story().late(),
+        return new Facts(Delivery.NOW, SagaWorld.chapter(player.server), saga.story().late() || !StoryConfig.enabled(),
                 DeepAttachments.of(player).victories() > 0, ProgressAttachments.of(player).state().seals(), had,
                 saga.lessons().caughtUp());
     }

@@ -2,6 +2,7 @@ package dev.doomforge.story;
 
 import dev.doomforge.config.StoryConfig;
 import dev.doomforge.saga.SagaRecord;
+import dev.doomforge.story.core.Heard;
 import dev.doomforge.story.core.Line;
 import dev.doomforge.story.core.SceneScript;
 import dev.doomforge.story.core.ScenePlay;
@@ -12,8 +13,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -44,15 +43,6 @@ public final class StoryRunner {
     /** What had been said of each scene when it was left because they died. Until the game is closed. */
     private static final Map<String, Heard> HEARD = new HashMap<>();
 
-    private record Heard(Set<UUID> by, int upTo) {
-        static final Heard NOTHING = new Heard(Set.of(), 0);
-
-        /** Nobody misses a line because somebody else had heard it. */
-        int from(List<ServerPlayer> now) {
-            return now.stream().allMatch(p -> by.contains(p.getUUID())) ? upTo : 0;
-        }
-    }
-
     private StoryRunner() {
     }
 
@@ -82,7 +72,7 @@ public final class StoryRunner {
         if (near.isEmpty()) {
             return false;
         }
-        int from = HEARD.getOrDefault(script.name(), Heard.NOTHING).from(near);
+        int from = HEARD.getOrDefault(script.name(), Heard.NOTHING).from(near.stream().map(Entity::getUUID).toList());
         if (from > 0) {
             scene = scene(script, level, at, stage, Purpose.FIRST, from);
         }
@@ -155,7 +145,7 @@ public final class StoryRunner {
             if (state != State.PLAYING) {
                 RUNNING.remove(scene);
                 if (state == State.LEFT && !scene.dead().isEmpty()) {
-                    HEARD.put(scene.name(), new Heard(scene.dead(), scene.heard()));
+                    HEARD.put(scene.name(), new Heard(scene.dead()));
                 } else {
                     HEARD.remove(scene.name());
                 }
@@ -177,8 +167,10 @@ public final class StoryRunner {
             return;
         }
         Vec3 at = Vec3.atBottomCenterOf(where.pos());
+        // From further than the scene reaches it could not begin for them, and would again and again for those inside.
+        double reach = Math.min(spot.reach(), spot.script().within());
         for (ServerPlayer player : level.players()) {
-            if (player.isAlive() && !player.isSpectator() && player.position().closerThan(at, spot.reach())
+            if (player.isAlive() && !player.isSpectator() && player.position().closerThan(at, reach)
                     && !SagaRecord.of(player).story().seen(spot.script().name()) && !listening(player) && spot.ready().test(player)) {
                 start(spot.script(), level, at, spot.stage().apply(player));
                 return;

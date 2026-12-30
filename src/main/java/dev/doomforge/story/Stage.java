@@ -44,9 +44,10 @@ public interface Stage {
     /**
      * It ended, and has been written down. This is the moment to give what it gives.
      *
-     * @param seen all who saw it, whoever began it first
+     * @param fresh those who saw it for the first time, whoever began it first: only they are given anything. Somebody who had
+     *              seen it may be there again with a friend, and is paid once. Empty if nobody new stayed until the end
      */
-    default void over(StoryScene scene, List<ServerPlayer> seen) {
+    default void over(StoryScene scene, List<ServerPlayer> fresh) {
     }
 
     /** Everybody left before the end: undo what the cues did, for it will begin again from the start. */
