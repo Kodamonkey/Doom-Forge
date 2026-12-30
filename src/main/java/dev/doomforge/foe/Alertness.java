@@ -193,7 +193,11 @@ public final class Alertness {
             own.remember(by).place = by.position();
         }
         for (Memory memory : own.memories) {
-            memory.knows.blinded(own.now());
+            if (memory.player == by) {
+                memory.knows.blinded(own.now());
+            } else {
+                memory.knows.forgets(own.now());
+            }
         }
     }
 

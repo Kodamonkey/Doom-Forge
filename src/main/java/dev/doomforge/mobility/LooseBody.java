@@ -34,9 +34,9 @@ public final class LooseBody {
     private LooseBody() {
     }
 
-    /** Whether they have learnt it and it works where they are. */
+    /** Whether they have learnt it and it works where they are. The dead hold on to nothing. */
     public static boolean works(Player player) {
-        return ServerConfig.newCore() && Gifts.has(player, Gift.LOOSE_BODY)
+        return ServerConfig.newCore() && player.isAlive() && Gifts.has(player, Gift.LOOSE_BODY)
                 && (ParkourConfig.world() == Parkour.ALL || Places.is(player.level()));
     }
 

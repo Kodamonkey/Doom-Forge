@@ -161,6 +161,7 @@ public final class ClientMobility {
                 down = false;
             } else if (ClientLedge.takes(player, input, facts, risingEdge, down)) {
                 HOP.clear();
+                JUMP.clear(); // One pressed before the edge would jump off it.
                 risingEdge = false;
                 down = false;
             } else if (forgiven(player, input, risingEdge)) {

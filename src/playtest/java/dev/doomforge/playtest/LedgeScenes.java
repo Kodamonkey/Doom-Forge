@@ -12,6 +12,7 @@ import dev.doomforge.mobility.core.LedgeMotion;
 import dev.doomforge.mobility.core.Parkour;
 import dev.doomforge.mobility.core.SmoothZones;
 import dev.doomforge.mobility.core.Stance;
+import dev.doomforge.mobility.server.ServerLedge;
 import dev.doomforge.path.ClearedPlaces;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.rival.RivalEntities;
@@ -47,6 +48,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /** Edges and low walls, with the new core and the gift of the loose body: what the hands take, and what they do not. */
 final class LedgeScenes {
@@ -78,7 +80,7 @@ final class LedgeScenes {
         List<Scene> all = new ArrayList<>(List.of(height(6, true), height(7, false), height(8, true, Ability.DOUBLE_JUMP),
                 height(9, false, Ability.DOUBLE_JUMP), hang(), eyes(), sneaks(), jumpsOff(), dashes(), guards(), strikes(), hurt(), knight(),
                 fight(), vault("narrow", 1, true), vault("deep", 3, true), vault("low-roof", 1, false), notLearnt("gift"), notLearnt("place"),
-                notLearnt("core").tags("c0"), broken(0), broken(LAG).tags("red"), delayed().tags("red"), tower()));
+                notLearnt("core").tags("c0"), early(), dies(), comesBack(), broken(0), broken(LAG).tags("red"), delayed().tags("red"), tower()));
         all.add(pair().tags("pair", "red"));
         return Scene.tagged("altura", "c1", all);
     }
@@ -427,6 +429,37 @@ final class LedgeScenes {
                     double high = moments.stream().mapToDouble(m -> m.at.y - t.y).max().orElse(0);
                     t.check("they jump as always", high > 1.2 && high < 1.3 && in(Stance.LEDGE).isEmpty(), high + " " + in(Stance.LEDGE));
                 });
+    }
+
+    /** Pressed a little before the wall and kept down: the hands take the edge, and that press is no jump off the wall as well. */
+    private Scene early() {
+        return scene("ledge-early", 60).at(-9, () -> t.knowOnly(Ability.WALL_JUMP)).at(-9, () -> wall(WALL, WALL + 2, 5)).at(-9, () -> fromTheSide(2))
+                .at(4, () -> t.tap(keys.keyJump)).at(8, () -> t.press(keys.keyUp)).at(9, () -> t.press(keys.keyJump)).at(40, () -> t.release(keys.keyJump))
+                .at(26, () -> t.release(keys.keyUp)).shots(t, 8, 10, 12, 13, 14, 15, 16, 18, 20, 24).at(59, () -> {
+                    t.check("the edge is taken", !in(Stance.LEDGE).isEmpty(), in(Stance.LEDGE));
+                    t.check("and they end up on top", Math.abs(feet() - 2.5) < 0.01 && t.player().onGround(), feet() + " " + in(Stance.CLIMB_UP));
+                    t.check("the server too", apart() < 0.1, apart());
+                });
+    }
+
+    /** Of something that nobody did to them: the dead hold on to nothing. */
+    private Scene dies() {
+        return hanging("dies", 50).at(28, () -> change(p -> p.hurt(p.damageSources().fellOutOfWorld(), 1000))).shots(t, 27, 30, 34, 38).at(36, () -> {
+            t.check("they are dead", t.player().isDeadOrDying(), t.player().getHealth());
+            t.check("and hang no more", now() == Stance.NONE && served() == Stance.NONE, now() + ", " + served());
+        });
+    }
+
+    /** Whoever left while hanging comes back in the air, and that one fall does not hurt. */
+    private Scene comesBack() {
+        float[] health = new float[1];
+        return scene("ledge-comes-back", 120).at(-9, () -> t.knowOnly()).at(0, () -> change(p -> p.teleportTo(p.serverLevel(), t.x, t.y + 14, t.z, 0, 0))).at(2, () -> change(p -> {
+            p.resetFallDistance();
+            ServerLedge.onJoin(new PlayerEvent.PlayerLoggedInEvent(p));
+        })).at(40, () -> {
+            t.check("down, and not hurt", t.player().onGround() && feet() < 0.01 && t.player().getHealth() == 20, feet() + " " + t.player().getHealth());
+            change(p -> p.teleportTo(p.serverLevel(), t.x, t.y + 14, t.z, 0, 0));
+        }).at(90, () -> health[0] = t.player().getHealth()).at(119, () -> t.check("the next fall hurts like any other", health[0] < 15, health[0]));
     }
 
     /** The stone goes away under the hands: they fall with nothing pulling them. */

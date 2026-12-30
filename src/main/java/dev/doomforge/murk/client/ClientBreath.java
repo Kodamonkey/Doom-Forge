@@ -59,7 +59,7 @@ public final class ClientBreath {
             holding = false;
             return;
         }
-        if (mc.isPaused()) {
+        if (mc.isPaused() && action != Action.LET_GO) { // The menu took the key: nobody would tell of it later.
             return;
         }
         sinceBlow++;

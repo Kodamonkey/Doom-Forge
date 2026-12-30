@@ -208,6 +208,23 @@ class AwarenessTest {
         assertEquals(News.NONE, pass(60));
     }
 
+    /** A friend of whoever blew, whom it had hardly noticed, is no more suspicious for it. */
+    @Test void ashTellsItNothingOfTheOthers() {
+        foe.suspect(10, now);
+        foe.forgets(now);
+        assertEquals(10, foe.value());
+        assertEquals(State.CALM, foe.state());
+        foe.suspect(80, now);
+        foe.forgets(now);
+        assertEquals(60, foe.value());
+        startle();
+        pass(10);
+        foe.forgets(now);
+        assertEquals(State.DOUBT, foe.state());
+        assertEquals(60, foe.value());
+        assertEquals(News.NONE, pass(60));
+    }
+
     @Test void whoFightsBlindFightsOnUntilItLosesThem() {
         fight();
         foe.blinded(now);

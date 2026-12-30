@@ -44,6 +44,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 /** The gift of the breath: what a blow does to fires and to eyes, what holding it takes from the feet, and what it costs. */
 final class BreathScenes {
@@ -66,7 +68,7 @@ final class BreathScenes {
     }
 
     List<Scene> all() {
-        List<Scene> all = new ArrayList<>(List.of(flames(), bounds(), oldFires(), magic(true), magic(false).tags("c0"), held(), cut(), steps(), fog(),
+        List<Scene> all = new ArrayList<>(List.of(flames(), bounds(), oldFires(), magic(true), magic(false).tags("c0"), held(), cut(), paused(), steps(), fog(),
                 notLearnt("gift"), notLearnt("saga").tags("c0"), ashInAFight(), ashAndGone(), ashOnTheCalm(), ashBeforeTheShout(), hardOnes(),
                 creeper(), ashToday()));
         all.add(pair().tags("pair", "red"));
@@ -335,6 +337,27 @@ final class BreathScenes {
         return scene;
     }
 
+    /** The world stands still under the menu, and the key comes up there: once back, nobody holds anything. */
+    private Scene paused() {
+        return scene("breath-paused", Stealth.OFF).at(0, () -> t.press(ClientBreath.KEY)).at(10, () -> {
+            t.check("it is held", holds(), "");
+            // As the keyboard does it, once the ticks of a frame are over: the next tick already finds the world still.
+            NeoForge.EVENT_BUS.addListener(new Consumer<RenderFrameEvent.Post>() {
+                @Override
+                public void accept(RenderFrameEvent.Post event) {
+                    NeoForge.EVENT_BUS.unregister(this);
+                    t.mc.pauseGame(false);
+                }
+            });
+        }).at(14, () -> t.check("the world stands still", t.mc.isPaused(), "")).at(20, () -> {
+            t.release(ClientBreath.KEY);
+            t.mc.setScreen(null);
+        }).at(30, () -> {
+            t.check("and they hold it no more", !t.mc.isPaused() && !holds(), holds());
+            t.check("and it comes back", left() > FULL - 200, left());
+        });
+    }
+
     /** Main risk of the gift: the air that gets them out of the fog. */
     private Scene fog() {
         return scene("breath-fog", Stealth.OFF).at(-10, () -> change(p -> MurkWorld.force(p.server, new Blotch(t.x, t.z, 30, t.y - 6, t.y + 12))))
@@ -577,7 +600,15 @@ final class BreathScenes {
             });
             foe = still(9, Other.LEFT + 1.5);
             t.film(new Vec3(t.x + Other.LEFT + 4, t.y + 2, t.z + 1), new Vec3(t.x + Other.LEFT, t.y + 1, t.z + 1.6));
-        }).at(-3, () -> t.delay(3)).at(0, () -> t.other().play(o -> o.tap(ClientBreath.KEY))).shots(t, 5, 7, 9, 12, 16).at(20, () -> {
+        }).at(-3, () -> t.delay(3)).at(-1, () -> {
+            other = still(2.6, Other.LEFT + 1);
+            change(p -> Alertness.suspect(other, p, 10));
+        }).at(0, () -> t.other().play(o -> o.tap(ClientBreath.KEY))).shots(t, 5, 7, 9, 12, 16).at(14, () -> {
+            double knows = t.other().server(p -> Alertness.suspicion(other, p));
+            t.check("whoever is blinded looks for the one who blew", blind(other) && knows == Awareness.GOES_TO_LOOK, knows);
+            t.check("and suspects their friend no more than before", knows(other) <= 10, knows(other));
+            change(p -> other.discard());
+        }).at(20, () -> {
             t.check("the fire goes out for both", !t.mc.level.getBlockState(BlockPos.containing(t.x + Other.LEFT, t.y, t.z + 3)).getValue(Fires.LIT), "");
             t.other().server(p -> {
                 p.serverLevel().destroyBlock(BlockPos.containing(t.x + Other.LEFT, t.y, t.z + 3), false);

@@ -108,13 +108,23 @@ public final class Awareness {
         enter(State.CALM, now);
     }
 
-    /** Ash in its eyes. Whoever fights fights on; the others forget what they saw and go to look. */
+    /** This player has blown ash into its eyes. Whoever fights fights on; the others forget what they saw and go to look. */
     public void blinded(long now) {
-        if (state == State.FIGHT) {
-            return;
+        if (state != State.FIGHT) {
+            sensed = now;
+            dims(GOES_TO_LOOK, now);
         }
-        sensed = now;
-        value = GOES_TO_LOOK;
+    }
+
+    /** Somebody else has. */
+    public void forgets(long now) {
+        if (state != State.FIGHT) {
+            dims(Math.min(value, GOES_TO_LOOK), now);
+        }
+    }
+
+    private void dims(double to, long now) {
+        value = to;
         if (state == State.STARTLED) {
             enter(State.DOUBT, now);
         }
