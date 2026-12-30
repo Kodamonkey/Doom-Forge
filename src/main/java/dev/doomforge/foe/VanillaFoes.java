@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Drowned;
@@ -55,13 +56,14 @@ final class VanillaFoes {
     }
 
     /** @param wide it is the turn of the wide one, for those that have one: see {@link FoeKind#sweeping} */
-    static Attack attack(Mob mob, FoeKind kind, boolean wide) {
+    static Attack attack(Mob mob, FoeKind kind, boolean wide, LivingEntity target) {
         float factor = FoeRules.damageFactor(kind.boosted(), mob.getAttributeValue(Attributes.ATTACK_DAMAGE),
                 FoeConfig.damageFactor(), FoeConfig.damageCap());
         int windup = FoeConfig.windup(kind);
         int recovery = FoeConfig.recovery(kind);
         double reach = FoeRules.reach(mob.getBbWidth(), kind.extraReach());
-        Attack attack = FoeConfig.highSweeps() ? kind.sweeping(windup, recovery, reach, wide) : kind.attack(windup, recovery, reach);
+        boolean high = FoeConfig.highSweeps() && FoeRules.sweepMeets(target.getY() - mob.getY());
+        Attack attack = high ? kind.sweeping(windup, recovery, reach, wide) : kind.attack(windup, recovery, reach);
         return attack.harder(factor);
     }
 

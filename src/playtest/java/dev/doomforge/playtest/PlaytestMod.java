@@ -38,7 +38,7 @@ public final class PlaytestMod {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ClientTickEvent.Pre e) -> tick.run());
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre e) -> play.waitForPlayer(e.getServer()));
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> play.frame());
-        NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> play.sound(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (PlaySoundEvent e) -> play.sound(e));
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles e) -> play.turnCamera(e));
         // Whoever uses the computer meanwhile moves the real mouse. This sensitivity makes the game multiply it by nothing.
         NeoForge.EVENT_BUS.addListener((CalculatePlayerTurnEvent e) -> e.setMouseSensitivity(-1.0 / 3));

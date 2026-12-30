@@ -30,6 +30,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class FaceOffGoal extends Goal {
     /** Further than this from where they stood and they have moved. */
     private static final double STEP = 0.3;
+    /** Blocks up or down that it still walks to them: higher than that it might never get there. */
+    private static final double LEVEL = 1.5;
     private static final float TURN = 20;
     /** Blocks per tick that a mob makes of the square of its speed, on common ground. */
     private static final double SPEED = 2.12;
@@ -85,7 +87,7 @@ public final class FaceOffGoal extends Goal {
                 player = near;
                 stood = near == null ? Vec3.ZERO : near.position();
             }
-            if (mob.getTarget() == null) {
+            if (mob.getTarget() == null && mob.getLastHurtByMob() == null) { // Whoever has just been struck has no target yet.
                 face.forget();
             }
             if (near == null) {
@@ -162,7 +164,8 @@ public final class FaceOffGoal extends Goal {
         GroupTurns turns = Turns.of(player);
         Strikes strikes = Strikes.of(mob);
         boolean guardless = !GuardConfig.guard().enabled();
-        return new FaceOff.Facts(Turns.distance(mob, player), mob.getSensing().hasLineOfSight(player),
+        return new FaceOff.Facts(Turns.distance(mob, player),
+                Math.abs(player.getY() - mob.getY()) <= LEVEL && mob.getSensing().hasLineOfSight(player),
                 guardless || CombatAttachments.data(player).guard.stance(), still,
                 turns.quiet(mob.getId(), time()) && !turns.barred(mob.getId(), time()) && !strikes.busy(), strikes.busy(), guardless);
     }

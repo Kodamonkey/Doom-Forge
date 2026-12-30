@@ -133,6 +133,8 @@ class FaceOffTest {
         look(FaceOff.GIVES_UP, still(6));
         assertEquals(State.WALKING, face.state());
         assertEquals(State.CANCELLED, face.tick(still(6)));
+        look(40, still(6));
+        assertEquals(State.NONE, face.state(), "It cannot get there: another one would only keep the others away.");
     }
 
     /** From as far as it may begin, with both feints and as slowly as they may come, there is time enough. */

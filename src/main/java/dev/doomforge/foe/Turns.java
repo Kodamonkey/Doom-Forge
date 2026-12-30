@@ -74,8 +74,7 @@ public final class Turns {
 
     /** With the new core: it has found no way to this player. If that is because they stand high, the group takes note. */
     static void noWay(Mob mob, ServerPlayer player) {
-        // Those that climb or fly get there.
-        if (ServerConfig.newCore() && !(mob instanceof Spider || mob instanceof Blaze) && Opponents.look(mob, player).high()) {
+        if (ServerConfig.newCore() && !getsUp(mob) && Opponents.look(mob, player).high()) {
             of(player).noWayUp(now(mob));
         }
     }
@@ -88,9 +87,17 @@ public final class Turns {
         }
     }
 
-    /** Nobody of the group can do anything to this player, who stands high: they keep out of their reach. */
-    static boolean covers(ServerPlayer player) {
-        return of(player).covers(player.level().getGameTime());
+    /** It climbs or flies. */
+    private static boolean getsUp(Mob mob) {
+        return mob instanceof Spider || mob instanceof Blaze;
+    }
+
+    /**
+     * Nobody of the group can do anything to this player, who stands high over this one: it keeps out of their reach. Not if it
+     * climbs, or has something to shoot with.
+     */
+    static boolean covers(Mob mob, ServerPlayer player) {
+        return of(player).covers(now(mob)) && !getsUp(mob) && !VanillaFoes.shoots(mob) && Opponents.look(mob, player).high();
     }
 
     /** It is about to strike this player, so a common hit hurts it but does not push it away. */

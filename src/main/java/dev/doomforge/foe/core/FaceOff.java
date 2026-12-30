@@ -116,8 +116,9 @@ public final class FaceOff {
     /** Whether they have left it, or it has gone on for too long. */
     private boolean over(Facts now) {
         boolean answering = state == State.STRIKING && now.guardless();
-        if (++ticks <= GIVES_UP && (now.still() || answering)) return false;
-        end(State.CANCELLED, false);
+        boolean late = ++ticks > GIVES_UP;
+        if (!late && (now.still() || answering)) return false;
+        end(State.CANCELLED, late); // It cannot get there, and another would only keep everybody else away.
         return true;
     }
 

@@ -562,7 +562,9 @@ final class Playtest {
     }
 
     void sound(PlaySoundEvent event) {
-        heard.add(event.getName());
+        if (event.getSound() != null) { // Or somebody has silenced it.
+            heard.add(event.getName());
+        }
     }
 
     /** Whether this sound has reached the player since the scene started or since {@link #forgetSounds}. */

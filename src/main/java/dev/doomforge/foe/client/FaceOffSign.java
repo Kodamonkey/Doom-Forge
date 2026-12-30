@@ -3,6 +3,7 @@ package dev.doomforge.foe.client;
 import dev.doomforge.DoomForge;
 import dev.doomforge.foe.core.FaceOff;
 import dev.doomforge.foe.net.FaceOffPayload;
+import java.util.Set;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -34,6 +35,9 @@ public final class FaceOffSign {
     private static final int LONGEST = FaceOff.GIVES_UP + 40;
     /** Whoever makes a noise so near the duellist is the duellist. */
     private static final double ITSELF = 2;
+    /** The only warning of some who take no turns. */
+    private static final Set<ResourceLocation> WARNINGS = Set.of(SoundEvents.CREEPER_PRIMED.getLocation(),
+            SoundEvents.GHAST_WARN.getLocation(), SoundEvents.EVOKER_PREPARE_ATTACK.getLocation());
 
     private static Level level;
     private static int mob = -1;
@@ -88,7 +92,7 @@ public final class FaceOffSign {
         shown = mob != -1 ? Math.min(1, shown + 1 / TICKS_IN) : Math.max(0, shown - 1 / TICKS_OUT);
     }
 
-    /** Neither music, nor weather, nor the voices of the others. */
+    /** Neither music, nor weather, nor the voices of the others, but for a warning. */
     @SubscribeEvent
     public static void onSound(PlaySoundEvent event) {
         SoundInstance sound = event.getOriginalSound();
@@ -98,7 +102,8 @@ public final class FaceOffSign {
         }
         boolean silenced = switch (sound.getSource()) {
             case MUSIC, AMBIENT, WEATHER -> true;
-            case HOSTILE, NEUTRAL -> !sound.isRelative() && one.distanceToSqr(sound.getX(), sound.getY(), sound.getZ()) > ITSELF * ITSELF;
+            case HOSTILE, NEUTRAL -> !sound.isRelative() && !WARNINGS.contains(sound.getLocation())
+                    && one.distanceToSqr(sound.getX(), sound.getY(), sound.getZ()) > ITSELF * ITSELF;
             default -> false;
         };
         if (silenced) {

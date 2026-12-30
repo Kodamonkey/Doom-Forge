@@ -19,16 +19,21 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.client.Options;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -87,7 +92,7 @@ final class FaceOffScenes {
     List<Scene> all() {
         return Scene.tagged("enemigos", "c1", List.of(ticks(), distances(), wins("candle", CandleEntities.CANDLE.get()),
                 wins("sergeant", CandleEntities.SERGEANT.get()), hit("candle", CandleEntities.CANDLE.get(), 8), hit("sergeant", CandleEntities.SERGEANT.get(), 11),
-                hasty(), held(), leaves(), others(), guardless(), refused(), off().tags("c0"), pair().tags("pair", "red")));
+                hasty(), held(), leaves(), others(), guardless(), refused(), struckFirst(), high(), creeper(), off().tags("c0"), pair().tags("pair", "red")));
     }
 
     // Helpers.
@@ -454,6 +459,73 @@ final class FaceOffScenes {
             t.press(keys.keyUse);
         }).at(84, () -> {
             t.check("whoever has been hurt does not take it", FaceOff.accepts(foe) && !went().contains(State.WALKING), went());
+            t.release(keys.keyUse);
+        });
+    }
+
+    /** A blow at one that knew of nobody is a blow too, although it had no target yet. */
+    private Scene struckFirst() {
+        return scene("struck-first").at(0, () -> {
+            fresh(CandleEntities.CANDLE.get(), AHEAD);
+            t.server(p -> {
+                foe.setTarget(null);
+                foe.hurt(foe.damageSources().playerAttack(p), 1);
+                return null;
+            });
+            t.press(keys.keyUse);
+        }).at(50, () -> {
+            t.release(keys.keyUse);
+            t.check("whoever strikes first is not offered a duel", !went().contains(State.WALKING), went());
+        });
+    }
+
+    /** Where it cannot get to them it would keep everybody else away for nothing. */
+    private Scene high() {
+        return scene("high").at(-9, () -> ArenaSettings.bell(false)).at(0, () -> {
+            pillar(Blocks.STONE);
+            fresh(CandleEntities.SERGEANT.get(), 5);
+            t.server(p -> {
+                p.teleportTo(p.serverLevel(), t.x, t.y + 3, t.z, 0, 0);
+                return null;
+            });
+            t.film(new Vec3(t.x - 7, t.y + 3, t.z + 2), new Vec3(t.x, t.y + 2, t.z + 2));
+            t.press(keys.keyUse);
+        }).shots(t, 60).at(260, () -> {
+            t.release(keys.keyUse);
+            t.check("nobody duels with a player who stands high", !went().contains(State.WALKING), went());
+            pillar(Blocks.AIR);
+        }).at(262, () -> { });
+    }
+
+    private void pillar(Block block) {
+        t.server(p -> {
+            for (int i = 0; i < 3; i++) {
+                p.serverLevel().setBlockAndUpdate(BlockPos.containing(t.x, t.y + i, t.z), block.defaultBlockState());
+            }
+            return null;
+        });
+    }
+
+    /** The silence takes the voices of the others away, but not the one warning of somebody who takes no turns. */
+    private Scene creeper() {
+        return begins(scene("creeper"), 0, CandleEntities.CANDLE.get()).at(ON + 1, () -> {
+            t.forgetSounds();
+            t.server(p -> {
+                p.serverLevel().playSound(null, t.x, t.y, t.z - 6, SoundEvents.ZOMBIE_AMBIENT, SoundSource.HOSTILE, 1, 1);
+                Creeper one = EntityType.CREEPER.create(p.serverLevel());
+                one.moveTo(t.x, t.y, t.z - 6, 0, 0);
+                p.serverLevel().addFreshEntity(one);
+                one.ignite();
+                pack.add(one);
+                return null;
+            });
+        }).at(ON + 9, () -> {
+            t.check("no other voice", !t.heard(SoundEvents.ZOMBIE_AMBIENT) && FaceOffSign.mob() == foe.getId(), FaceOffSign.mob());
+            t.check("a creeper about to blow up is heard", t.heard(SoundEvents.CREEPER_PRIMED), "");
+            t.server(p -> {
+                pack.forEach(Mob::discard);
+                return null;
+            });
             t.release(keys.keyUse);
         });
     }

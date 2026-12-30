@@ -58,6 +58,8 @@ final class SweepScenes {
     private static final int APART = 44;
     private static final float WHOLE = 20;
     private static final double AWAY = 1.9;
+    /** Within reach without a step forward. */
+    private static final double CLOSE = 1.3;
     /** Behind where scenes begin: room to run before the slide. */
     private static final double RUN_UP = 3.4;
 
@@ -104,6 +106,7 @@ final class SweepScenes {
     private boolean pressed;
     private float hurt;
     private int seen;
+    private int hits;
     private float yaw;
     private float mostTurned;
 
@@ -113,6 +116,7 @@ final class SweepScenes {
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
             if (t.playing("sweep-") && e.getEntity() instanceof ServerPlayer p) {
                 hurt += e.getNewDamage();
+                hits++;
                 p.setHealth(p.getMaxHealth());
             }
         });
@@ -120,7 +124,8 @@ final class SweepScenes {
 
     List<Scene> all() {
         return Scene.tagged("enemigos", "c1", List.of(high(), switchedOff(), today().tags("c0"), oneInThree(), noneToday().tags("c0"),
-                cues(), gestures(), feint(), behind(true), behind(false).tags("c0"), above(), aboveToday().tags("c0"), answersUp()));
+                cues(), gestures(), feint(), behind(true), behind(false).tags("c0"), above(), aboveToday().tags("c0"), answersUp(), aboveOthers(),
+                lower()));
     }
 
     // Helpers.
@@ -630,6 +635,130 @@ final class SweepScenes {
             t.check("without the new core they stay below", average() < 2.5, distances());
             pillar(false);
         }).at(262, () -> { });
+    }
+
+    /** The group keeps away, and whoever can do something about the player up there still does it: a bow, a climber, one that is up there too. */
+    private Scene aboveOthers() {
+        List<Mob> three = new ArrayList<>();
+        Map<String, Integer> did = new LinkedHashMap<>();
+        double[] kept = new double[1];
+        AttributeModifier rooted = new AttributeModifier(ResourceLocation.fromNamespaceAndPath("doomforge", "test_rooted"), 1,
+                AttributeModifier.Operation.ADD_VALUE);
+        Scene scene = scene("above-others", true).at(-9, () -> {
+            three.clear();
+            did.clear();
+            roof(Blocks.STONE);
+            t.orbit(20, 30, 12);
+            t.server(p -> {
+                p.getAttribute(Attributes.KNOCKBACK_RESISTANCE).addOrUpdateTransientModifier(rooted);
+                return null;
+            });
+        }).at(0, this::zombies).at(150, () -> kept[0] = nearest());
+        List<EntityType<? extends Mob>> types = List.of(EntityType.SKELETON, EntityType.SPIDER, EntityType.ZOMBIE);
+        for (int i = 0; i < types.size(); i++) {
+            EntityType<? extends Mob> type = types.get(i);
+            boolean above = type == EntityType.ZOMBIE;
+            int from = 151 + 160 * i;
+            scene.at(from, () -> t.server(p -> {
+                three.forEach(Mob::discard);
+                Mob mob = type.create(p.serverLevel());
+                if (type == EntityType.SKELETON) {
+                    mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+                }
+                mob.setPersistenceRequired();
+                mob.moveTo(t.x, t.y + (above ? 3 : 0), t.z + (above ? 3 : -7), above ? 180 : 0, 0);
+                p.serverLevel().addFreshEntity(mob);
+                mob.setTarget(p);
+                three.add(mob);
+                return null;
+            })).during(from + 1, from + 158, () -> t.server(p -> {
+                FoeMove move = FoeMove.of(three.getLast());
+                if (move != null && !move.staggered() && move.elapsed(three.getLast(), 0) == 3) {
+                    did.merge(type.toShortString(), 1, Integer::sum);
+                }
+                return null;
+            })).at(from + 100, () -> t.shot(type.toShortString()));
+        }
+        return scene.at(151 + 160 * types.size(), () -> {
+            t.server(p -> {
+                p.getAttribute(Attributes.KNOCKBACK_RESISTANCE).removeModifier(rooted.id());
+                return null;
+            });
+            t.check("the group keeps away", kept[0] > 5, kept[0]);
+            t.check("a skeleton goes on shooting", did.getOrDefault("skeleton", 0) > 1, did);
+            t.check("a spider climbs and bites", did.getOrDefault("spider", 0) > 0, did);
+            t.check("whoever is up there too strikes", did.getOrDefault("zombie", 0) > 1, did);
+            roof(Blocks.AIR);
+        }).at(153 + 160 * types.size(), () -> { });
+    }
+
+    /** Five by nine, three blocks up, with the player near one end. */
+    private void roof(Block block) {
+        t.server(p -> {
+            BlockPos feet = BlockPos.containing(t.x, t.y, t.z);
+            for (int x = -2; x <= 2; x++) {
+                for (int z = -2; z <= 6; z++) {
+                    for (int y = 0; y < 3; y++) {
+                        p.level().setBlockAndUpdate(feet.offset(x, y, z), block.defaultBlockState());
+                    }
+                }
+            }
+            p.teleportTo(p.serverLevel(), t.x, t.y + (block == Blocks.AIR ? 0 : 3), t.z, 0, 0);
+            return null;
+        });
+    }
+
+    /** From one block up a high sweep would pass over the head of whoever only stands there: it strikes as it used to. */
+    private Scene lower() {
+        Map<Who, String> did = new LinkedHashMap<>();
+        Map<Who, Boolean> all = new LinkedHashMap<>();
+        Scene scene = scene("lower", true).at(-9, () -> {
+            did.clear();
+            all.clear();
+            step(Blocks.STONE);
+            t.orbit(60, 25, 5);
+        });
+        int at = 0;
+        for (Who who : List.of(Who.WITHER, Who.VINDICATOR)) {
+            scene.at(at, () -> {
+                gone();
+                place(0);
+                seen = 0;
+                hits = 0;
+                fights(who, CLOSE);
+            }).during(at + 1, at + 100, () -> {
+                t.server(p -> {
+                    foe.setPos(t.x, t.y + 1, t.z + CLOSE); // Or it would come down into the hole.
+                    return null;
+                });
+                watch();
+            }).at(at + 50, () -> t.shot(who.toString().toLowerCase())).at(at + 101, () -> {
+                boolean busy = t.server(p -> Strikes.of(foe).busy());
+                did.put(who, hits + " hits with " + made);
+                all.put(who, hits > 1 && hits >= made.size() - (busy ? 1 : 0));
+            });
+            at += 103;
+        }
+        return scene.at(at, () -> {
+            did.forEach((who, what) -> t.check("every blow of a " + who.toString().toLowerCase() + " one block up hurts whoever stands", all.get(who), what));
+            gone();
+            step(Blocks.AIR);
+        }).at(at + 2, () -> { });
+    }
+
+    /** A floor one block higher all around the player. */
+    private void step(Block block) {
+        t.server(p -> {
+            BlockPos feet = BlockPos.containing(t.x, t.y, t.z);
+            for (int x = -4; x <= 4; x++) {
+                for (int z = -4; z <= 4; z++) {
+                    if (x != 0 || z != 0) {
+                        p.level().setBlockAndUpdate(feet.offset(x, 0, z), block.defaultBlockState());
+                    }
+                }
+            }
+            return null;
+        });
     }
 
     /** One of ours whose table has something for whoever stands high: it answers, and the others stay. */

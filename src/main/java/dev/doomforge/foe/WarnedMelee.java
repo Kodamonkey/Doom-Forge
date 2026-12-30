@@ -171,7 +171,7 @@ final class WarnedMelee extends Goal {
         }
         FoeKind kind = kind();
         if (attack == null || kind != attackOf) {
-            attack = VanillaFoes.attack(mob, kind, wide.next());
+            attack = VanillaFoes.attack(mob, kind, wide.next(), player);
             attackOf = kind;
         }
         boolean near = Strikes.inReach(mob, attack, player);
@@ -191,12 +191,13 @@ final class WarnedMelee extends Goal {
         }
         if (strikes.ready() && canPlant()) {
             if (kind == FoeKind.SPIDER_BITE && leaps(player, distance)) {
-                strike(strikes, VanillaFoes.attack(mob, FoeKind.SPIDER_LEAP, false), player);
+                strike(strikes, VanillaFoes.attack(mob, FoeKind.SPIDER_LEAP, false, player), player);
                 return;
             }
             if (near) {
-                strike(strikes, attack, player);
-                attack = null; // Its weapon or the configuration may be different the next time.
+                // Its weapon, the configuration or the ground may be different by now.
+                strike(strikes, VanillaFoes.attack(mob, kind, wide.next(), player), player);
+                attack = null;
                 return;
             }
         }

@@ -2,6 +2,8 @@ package dev.doomforge.foe.core;
 
 /** The small rules of Minecraft's monsters when they fight a player. */
 public final class FoeRules {
+    /** How tall a player is. */
+    private static final double STANDING = 1.8;
     /** Blocks around its body that Minecraft lets a mob reach. */
     public static final double VANILLA_REACH = 0.83;
     /** Monsters that take more than this from a player in Normal are strong enough already. */
@@ -40,4 +42,7 @@ public final class FoeRules {
 
     /** Far enough to jump, near enough to get there. */
     public static boolean leaps(double distance) { return distance >= LEAP_FROM && distance <= LEAP_UP_TO; }
+
+    /** Whether a high sweep meets somebody who only stands there, with their feet so far above those of the attacker. */
+    public static boolean sweepMeets(double up) { return up + STANDING > BlowShape.HIGH_SWEEP; }
 }

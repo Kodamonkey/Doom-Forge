@@ -37,11 +37,11 @@ public final class WaitTurnGoal extends Goal {
     @Nullable
     private ServerPlayer waitsFor(double slack) {
         if (!(mob.getTarget() instanceof ServerPlayer player) || mob.isPassenger() || Strikes.of(mob).busy()
-                || !Turns.mustWait(mob, player) && !Turns.covers(player) && !stepsBack(player)) {
+                || !Turns.mustWait(mob, player) && !Turns.covers(mob, player) && !stepsBack(player)) {
             return null;
         }
         GroupTurns turns = Turns.of(player);
-        if (Turns.covers(player) || stepsBack(player)) {
+        if (Turns.covers(mob, player) || stepsBack(player)) {
             return Turns.distance(mob, player) <= RingRule.COVERS_WITHIN + slack ? player : null;
         }
         return turns.reachable(mob.level().getGameTime())
@@ -88,13 +88,15 @@ public final class WaitTurnGoal extends Goal {
         if (!(mob.getTarget() instanceof ServerPlayer player)) {
             return;
         }
-        Turns.ask(mob, player, false); // Nobody else does it for the ones whose goal of striking gives way to this one.
+        boolean covers = Turns.covers(mob, player);
+        if (!covers) { // Or it would keep the turn from whoever can do something up there.
+            Turns.ask(mob, player, false); // Nobody else does it for the ones whose goal of striking gives way to this one.
+        }
         mob.getLookControl().setLookAt(player, 30, 30);
         mob.setXxa(0); // Minecraft leaves the last sideways step on.
         mob.setZza(0);
         float yaw = (float) (Mth.atan2(player.getZ() - mob.getZ(), player.getX() - mob.getX()) * Mth.RAD_TO_DEG) - 90;
         mob.setYRot(Mth.approachDegrees(mob.getYRot(), yaw, Strikes.turnPerTick(mob, TURN)));
-        boolean covers = Turns.covers(player);
         if (covers && --lookUp <= 0) {
             lookUp = LOOKS_UP_EVERY;
             Turns.lookUp(mob, player);

@@ -56,7 +56,6 @@ public final class Alertness {
     private static final int PLAYERS = 4;
     private static final double SEEN_FROM = Bulk.FARTHEST * Bulk.MOST;
     private static final double TOUCHES = 0.05;
-    /** More health than this and it is no common enemy. */
     /** What Minecraft takes from whoever crouches, which is in the posture already. */
     private static final double DISCRETE = 0.8;
 
