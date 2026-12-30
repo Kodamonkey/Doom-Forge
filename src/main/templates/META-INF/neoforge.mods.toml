@@ -15,7 +15,7 @@ loaderVersion="${loader_version_range}" #mandatory
 license="${mod_license}"
 
 # A URL to refer people to when problems occur with this mod
-#issueTrackerURL="https://change.me.to.your.issue.tracker.example.invalid/" #optional
+issueTrackerURL="https://github.com/Kodamonkey/Doom-Forge/issues" #optional
 
 # A list of mods - how many allowed here is determined by the individual mod loader
 [[mods]] #mandatory
@@ -33,20 +33,27 @@ displayName="${mod_name}" #mandatory
 #updateJSONURL="https://change.me.example.invalid/updates.json" #optional
 
 # A URL for the "homepage" for this mod, displayed in the mod UI
-#displayURL="https://change.me.to.your.mods.homepage.example.invalid/" #optional
+displayURL="https://github.com/Kodamonkey/Doom-Forge" #optional
 
 # A file name (in the root of the mod JAR) containing a logo for display
-#logoFile="examplemod.png" #optional
+# Drawn by tools/art/icon.py
+logoFile="doomforge.png" #optional
+# Without this the game smooths it, and pixel art turns blurry
+logoBlur=false #optional
 
 # A text field displayed in the mod UI
 #credits="" #optional
 
 # The authors of the mod, displayed in the mod UI (optional)
-#authors=""
+authors="Kodamonkey"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-DoomForge: souls-like fights won with movement, sword and magic.
+Win fights by parrying, dashing and casting spells instead of trading blows.
+Relight cold forges, learn seventeen abilities and brave the Murk, a fog that eats your breath.
+Defeat three guardians and go down to the Deep Forge, where the last smith is still hammering.
+
+Start with the Guide Ember you wake up with: its spark shows the way.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
