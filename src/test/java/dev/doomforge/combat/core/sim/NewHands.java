@@ -306,7 +306,7 @@ final class NewHands extends Hands {
         sim.tally.actions++;
         sim.tally.timed += combo.timed() ? 1 : 0;
         body.endIFrames(sim.now);
-        feet.struck(e.move());
+        feet.struck(e.move(), sim.now);
         held = false;
         if (e.critical()) {
             sim.tally.criticals++;

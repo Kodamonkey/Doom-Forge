@@ -29,4 +29,13 @@ class StreakStateTest {
         s.tick(141, T);
         assertEquals(0, s.hits());
     }
+
+    @Test void aPerfectLandingRollStartsTheClockOverAndNoMore() {
+        s.keep(100);
+        assertEquals(0, s.hits());
+        s.connect(100, T); s.keep(140); s.tick(180, T);
+        assertEquals(1, s.hits());
+        s.tick(181, T);
+        assertEquals(0, s.hits());
+    }
 }

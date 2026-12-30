@@ -24,7 +24,8 @@ class ArenaClipsTest {
     static final double GROUND = 24;
 
     @ParameterizedTest @CsvSource({"doomforge:roll_forward,10,6,1", "doomforge:roll_back,10,6,1", "doomforge:roll_left,10,6,1",
-            "doomforge:roll_right,10,6,1", "doomforge:dash_hit,11,3,1.5", "doomforge:roll_hit,10,3,2.5"})
+            "doomforge:roll_right,10,6,1", "doomforge:dash_hit,11,3,1.5", "doomforge:roll_hit,10,3,2.5", "doomforge:slide_hit,10,2,1",
+            "doomforge:launch,13,4,1", "doomforge:air_slash_1,7,3,1", "doomforge:air_slash_2,8,3,1", "doomforge:slam,12,4,1"})
     void ownTheBodyAndKeepTheTimesOfTheTable(String id, int length, int contact, float blend) throws Exception {
         Clip clip = SwordClipsTest.clip(id);
         assertEquals(Layer.FULL, clip.layer());
@@ -60,14 +61,15 @@ class ArenaClipsTest {
     }
 
     @Test void theFeetOfTheHitsNeitherSinkNorSlide() throws Exception {
-        for (String id : List.of(CombatClips.DASH_HIT, CombatClips.ROLL_HIT)) {
+        for (String id : List.of(CombatClips.DASH_HIT, CombatClips.ROLL_HIT, CombatClips.LAUNCH)) {
             Clip clip = SwordClipsTest.clip(id);
-            double[] planted = foot(clip, 3, -1);
+            int contact = clip.contactTick();
+            double[] planted = foot(clip, contact, -1);
             for (float tick = 0; tick <= clip.lengthTicks(); tick += 0.25f) {
                 double[] right = foot(clip, tick, -1);
                 double lowest = Math.max(right[1], foot(clip, tick, 1)[1]);
                 assertTrue(lowest < GROUND + 1 && lowest > GROUND - 1.2, id + " " + tick + ": " + lowest);
-                if (tick >= 3 && tick <= 6) {
+                if (tick >= contact && tick <= 6) {
                     assertTrue(Math.hypot(right[0] - planted[0], right[2] - planted[2]) <= 0.6, id + " slides at " + tick);
                 }
             }

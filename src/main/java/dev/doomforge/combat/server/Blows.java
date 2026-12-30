@@ -107,9 +107,13 @@ public final class Blows {
     }
 
     static void shake(LivingEntity target, int ticks) {
-        if (target instanceof Mob && !(target instanceof ReactsToBlows)) {
+        if (shakes(target)) {
             Stagger.apply(target, ticks);
         }
+    }
+
+    static boolean shakes(LivingEntity target) {
+        return target instanceof Mob && !(target instanceof ReactsToBlows);
     }
 
     /** Someone who fights the player: the streak counts only these, and only these are struck without being aimed at. */

@@ -155,7 +155,8 @@ class LayeredClipsTest {
     @ParameterizedTest @EnumSource
     void theWeaponIsInItsPlaceAtTheContact(HandsShare share) throws Exception {
         List<String> strikes = List.of(CombatClips.hit(0), CombatClips.hit(1), CombatClips.hit(2), CombatClips.hit(ComboState.CRITICAL),
-                CombatClips.DASH_HIT, CombatClips.ROLL_HIT, TwinBladesClips.twin(0), TwinBladesClips.twin(1), TwinBladesClips.twin(2));
+                CombatClips.DASH_HIT, CombatClips.ROLL_HIT, CombatClips.LAUNCH, CombatClips.air(0), CombatClips.air(1), CombatClips.SLAM,
+                TwinBladesClips.twin(0), TwinBladesClips.twin(1), TwinBladesClips.twin(2));
         String feet = share == HandsShare.ROLL ? MobilityClips.roll(Heading.FORWARD)
                 : share == HandsShare.GLIDE ? MobilityClips.GLIDE : MobilityClips.dash(Heading.FORWARD);
         for (String before : strikes) {
@@ -240,13 +241,14 @@ class LayeredClipsTest {
         Set<String> feet = clips().keySet().stream().filter(id -> BodyClips.half(id) == BodyHalf.FEET)
                 .map(id -> id.substring("doomforge:".length())).collect(Collectors.toCollection(TreeSet::new));
         assertEquals("[dash_back, dash_forward, dash_jump, dash_left, dash_right, double_jump, glide, hard_landing, plunge, "
-                + "plunge_landing, roll_back, roll_forward, roll_left, roll_right, wall_jump_back, wall_jump_forward, "
+                + "plunge_landing, roll_back, roll_forward, roll_left, roll_right, slide, slide_low, slide_up, wall_jump_back, wall_jump_forward, "
                 + "wall_jump_left, wall_jump_right]", feet.toString());
         assertEquals(Blend.STRIKE, BodyClips.blend(CombatClips.hit(2)));
         assertEquals(Blend.STRIKE, BodyClips.blend(CombatClips.DASH_HIT));
         assertEquals(Blend.LIGHT_STRIKE, BodyClips.blend(TwinBladesClips.twin(1)));
         assertEquals(Blend.LEAP, BodyClips.blend(MobilityClips.roll(Heading.LEFT)));
         assertEquals(Blend.STANCE, BodyClips.blend(MobilityClips.GLIDE));
+        assertEquals(Blend.LEAP, BodyClips.blend(MobilityClips.SLIDE_UP));
         assertEquals(Blend.REACTION, BodyClips.blend(CombatClips.BOUNCE));
         assertEquals(Blend.DEFENSE, BodyClips.blend("doomforge:bolt_cast"));
     }

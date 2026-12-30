@@ -10,7 +10,9 @@ import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.gear.GearItems;
+import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.MobilityKeys;
+import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.rival.RuneKnight;
 import dev.doomforge.rival.core.KnightBlows;
 import dev.doomforge.rival.core.Stance;
@@ -84,7 +86,7 @@ final class ArenaRoomScenes {
     }
 
     List<Scene> all() {
-        return Scene.tagged("core", "c1", List.of(panel(), levers(), post(), postNow(), master(), falls(false), falls(true)));
+        return Scene.tagged("core", "c1", List.of(panel(), levers(), post(), postNow(), master(), platform(), falls(false), falls(true)));
     }
 
     // Helpers.
@@ -155,7 +157,7 @@ final class ArenaRoomScenes {
 
     // Scenes.
 
-    /** The room as it is built, and its five buttons one after another. */
+    /** The room as it is built, and its buttons one after another. */
     private Scene panel() {
         Scene scene = scene(PREFIX).at(4, () -> {
             t.check("24 by 24 blocks between walls of five, without a roof", t.server(p -> built(p.serverLevel())), "");
@@ -207,6 +209,8 @@ final class ArenaRoomScenes {
                 && level.getBlockState(room.block(12, 4, 0)).is(Blocks.STONE_BRICKS)
                 && level.getBlockState(room.block(0, 4, 12)).is(Blocks.STONE_BRICKS)
                 && level.getBlockState(room.block(0, 4, -13)).is(Blocks.STONE_BRICKS)
+                && level.getBlockState(room.block(8, 3, -3)).is(Blocks.SMOOTH_QUARTZ) && level.getBlockState(room.block(8, 4, -3)).isAir()
+                && level.getBlockState(room.block(11, 3, -4)).is(Blocks.STONE_BRICK_STAIRS)
                 && level.getBlockState(room.block(-13, 5, 0)).isAir() && level.canSeeSky(room.block(0, 0, 0));
     }
 
@@ -216,7 +220,7 @@ final class ArenaRoomScenes {
             case EMPTY -> foes.isEmpty();
             case POST -> foes.size() == 1 && foes.getFirst() instanceof ArenaPost;
             case MASTER -> foes.size() == 1 && foes.getFirst() instanceof MasterKnight;
-            case ZOMBIES -> foes.size() == 3 && foes.stream().allMatch(m -> m.getType() == EntityType.ZOMBIE);
+            case ZOMBIES, AIR -> foes.size() == 3 && foes.stream().allMatch(m -> m.getType() == EntityType.ZOMBIE);
             case KNIGHT -> foes.size() == 1 && foes.getFirst().getClass() == RuneKnight.class;
         };
     }
@@ -316,6 +320,45 @@ final class ArenaRoomScenes {
                             && master.getHealth() == master.getMaxHealth()), master.stance() + " " + t.health(master));
                     t.shot("broken");
                 }).at(428, this::leave);
+    }
+
+    /** Up its stairs on foot, off its edge and a roll at the bottom. */
+    private Scene platform() {
+        boolean[] rolled = new boolean[1];
+        return scene(PREFIX + "-platform").at(0, () -> {
+            rolled[0] = false;
+            begin(ArenaStation.AIR);
+        }).at(2, () -> stand(10, -9, 0, 0)).at(3, () -> t.film(game.room.place(0, 5, -10), game.room.place(9, 2, -2)))
+                .at(5, () -> t.server(p -> {
+                    p.setInvulnerable(true); // Not of the zombies, this time.
+                    game.foes().forEach(foe -> foe.setNoAi(true));
+                    return null;
+                })).at(6, () -> t.press(t.mc.options.keyUp)).at(24, () -> t.shot("stairs")).at(50, () -> {
+                    t.release(t.mc.options.keyUp);
+                    double up = t.player().getY() - game.room.place(0, 0, 0).y;
+                    t.check("the stairs go up to it", up == ArenaRoom.PLATFORM_HEIGHT, up);
+                    t.shot("up");
+                }).at(52, () -> t.server(p -> {
+                    Vec3 at = game.room.place(9.5, ArenaRoom.PLATFORM_HEIGHT, 0);
+                    p.teleportTo(p.serverLevel(), at.x, at.y, at.z, 90, 0);
+                    p.setInvulnerable(false);
+                    return null;
+                })).at(54, () -> t.press(t.mc.options.keyUp)).during(55, 90, () -> {
+                    if (!rolled[0] && t.player().getDeltaMovement().y < -0.2
+                            && ArenaAirScenes.fallsIn(t.player(), game.room.place(0, 0, 0).y) == 1) {
+                        rolled[0] = true;
+                        t.tap(t.mc.options.keyShift);
+                        t.shot("falling");
+                    } else if (rolled[0] && t.player().getBbHeight() < 1) {
+                        t.shot("rolling");
+                    }
+                }).at(91, () -> {
+                    t.release(t.mc.options.keyUp);
+                    // Four blocks hurt by one, and a fifth of that is still one.
+                    t.check("and whoever falls from it can roll", rolled[0] && MobilityAttachments.state(t.player()).lastMove() == MobilityMove.ROLL,
+                            MobilityAttachments.state(t.player()).lastMove());
+                    t.shot("after");
+                }).at(93, this::leave);
     }
 
     private void watchLesson() {

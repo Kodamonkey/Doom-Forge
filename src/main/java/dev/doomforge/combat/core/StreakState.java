@@ -23,6 +23,15 @@ public final class StreakState {
 
     public void lose() { hits = 0; }
 
+    /** What there is lasts as long from now as if it had just come. */
+    public void keep(long now) { lastAt = Math.max(lastAt, now); }
+
+    /** A critical that was never given leaves them as they were. */
+    public void giveBack(int spent, long now) {
+        hits = Math.max(hits, spent);
+        keep(now);
+    }
+
     /** Forgets it after too long without connecting. */
     public void tick(long now, CriticalTuning t) {
         if (now - lastAt > t.streakTicks()) lose();

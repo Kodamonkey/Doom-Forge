@@ -4,7 +4,9 @@ import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.server.ServerPlunge;
 import dev.doomforge.mobility.core.Landing;
+import dev.doomforge.mobility.core.Tumble.Kind;
 import dev.doomforge.mobility.server.ServerMobility;
+import dev.doomforge.mobility.server.ServerTumble;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
@@ -21,7 +23,7 @@ public final class MobilityTicker {
         boolean grounded = FactsReader.groundedForTick(player);
         MobilityAttachments.state(player).tickGround(grounded);
         if (grounded) {
-            CombatAttachments.data(player).feet.landed();
+            CombatAttachments.data(player).landed();
         }
         if (player instanceof ServerPlayer serverPlayer) {
             QuickFeet.tick(serverPlayer);
@@ -39,7 +41,11 @@ public final class MobilityTicker {
             if (plunged) {
                 event.setDamageMultiplier(0);
             }
-            recordLanding(player, event.getDistance(), event.getDamageMultiplier(), plunged);
+            Kind roll = plunged ? Kind.NONE : ServerTumble.land(player, event.getDistance(), event.getDamageMultiplier());
+            if (roll != Kind.NONE) {
+                event.setDamageMultiplier(event.getDamageMultiplier() * roll.damage());
+            }
+            recordLanding(player, event.getDistance(), event.getDamageMultiplier(), plunged || roll != Kind.NONE);
         }
     }
 
@@ -49,10 +55,10 @@ public final class MobilityTicker {
         }
     }
 
-    private static void recordLanding(ServerPlayer player, float distance, float multiplier, boolean plunged) {
+    private static void recordLanding(ServerPlayer player, float distance, float multiplier, boolean ownGesture) {
         MobilityAttachments.state(player).land();
         MobilityAttachments.landing(player).time = player.level().getGameTime();
-        if (!plunged && Landing.isHard(distance, multiplier)) {
+        if (!ownGesture && Landing.isHard(distance, multiplier)) {
             AnimNetwork.show(player, MobilityClips.HARD_LANDING, false);
         }
     }

@@ -3,6 +3,7 @@ package dev.doomforge.combat.client;
 import dev.doomforge.DoomForge;
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.anim.client.PlayerAnimations;
+import dev.doomforge.combat.AirStrikes;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatFacts;
@@ -11,6 +12,7 @@ import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.Forms;
 import dev.doomforge.combat.Openings;
 import dev.doomforge.combat.StrikeTargets;
+import dev.doomforge.combat.core.AirString;
 import dev.doomforge.combat.core.Click;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboFlag;
@@ -22,6 +24,7 @@ import dev.doomforge.combat.core.ImpactKind;
 import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.PressResult;
+import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.combat.net.ComboCorrectedPayload;
 import dev.doomforge.combat.net.ComboPressPayload;
@@ -52,6 +55,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -75,6 +79,8 @@ public final class ClientCombat {
     private static int nextSeq;
     /** The attack button was down at the end of the last tick. */
     private static boolean attackWasDown;
+    /** How many ticks it has been down since its last click. */
+    private static int heldFor;
     /** The button is still down since the last hit, which was not a critical. */
     private static boolean heldSinceHit;
     /** When the last hit ran its course. */
@@ -164,6 +170,7 @@ public final class ClientCombat {
         pendingPresses = 0;
         Minecraft mc = Minecraft.getInstance();
         attackWasDown = mc.options.keyAttack.isDown();
+        heldFor = attackWasDown && !pressed ? heldFor + 1 : 0;
         LocalPlayer player = mc.player;
         if (player == null || mc.isPaused()) {
             return;
@@ -203,7 +210,10 @@ public final class ClientCombat {
                     } else {
                         heldSinceHit = attackWasDown;
                     }
-                    data.feet.struck(e.move());
+                    data.feet.struck(e.move(), now);
+                    if (e.move() == Move.SLAM) {
+                        setFall(player, Math.min(player.getDeltaMovement().y, -AirString.SLAM_FALL));
+                    }
                     HitSpec spec = data.combo.hit();
                     data.shownStrike = Forms.strikeClip(player, data, e.move(), e.hit());
                     PlayerAnimations.play(player.getId(), data.shownStrike, spec.impactTick(),
@@ -246,7 +256,7 @@ public final class ClientCombat {
             EdgeGlow.glint(now);
         }
         ClientGuard.update(player, data, now);
-        if (data.striking() || data.guard.stance()) {
+        if (data.striking() || data.guard.stance() || data.feet.plunges(now)) {
             data.feet.fought(now);
         }
     }
@@ -277,19 +287,37 @@ public final class ClientCombat {
         data.openFoe = open == null ? CriticalPayload.NOBODY : open.getId();
         data.openSince = open == null ? 0 : FoeMove.of(open).toldAt();
         MoveTable table = CombatWeapons.moves(player);
-        Click click = Click.of(data.strikeFacts(table, open != null,
-                Stamina.state(player).covers(GuardConfig.critical(data.seenKind).cost()), now));
-        if (!pressed) {
+        StrikeChoice.Facts facts = AirStrikes.facts(player, data, table, open != null,
+                Stamina.state(player).covers(GuardConfig.critical(data.seenKind).cost()), 0, now);
+        boolean slams = !pressed && slams(data, now);
+        facts.held = slams || !pressed && data.combo.buffered() && data.combo.waitingSeq() == data.slamSeq;
+        Click click = Click.of(facts);
+        if (!pressed && !slams) {
             data.combo.choose(click.strike().move());
-        } else if (!click.critical() && click.strike().move() == Move.CHAIN && ClientPlunge.tryStart(player, data, flags)) {
+        } else if (!click.critical() && (click.strike().move() == Move.CHAIN || click.strike().move() == Move.AIR)
+                && !data.combo.air().struck() && ClientPlunge.tryStart(player, data, flags)) {
             heldSinceHit = false;
         } else {
             int seq = nextSeq();
+            if (slams) {
+                data.slamSeq = seq;
+            }
             if (click.press(data.combo, now, seq, flags, table, tuning)) {
                 tell(player, new ComboPressPayload(seq, data.combo.order(), click.strike().row(), now, data.combo.follows()));
             }
         }
         return clicked && click.critical();
+    }
+
+    /** The button is still down after a strike of the air, and it is time for what comes next. */
+    private static boolean slams(CombatData data, long now) {
+        return heldFor >= AirString.HOLD_TICKS && data.combo.active() && data.combo.move() == Move.AIR && !data.combo.buffered()
+                && data.combo.spec().onBeat(now - data.combo.hitStart(), 0);
+    }
+
+    private static void setFall(LocalPlayer player, double y) {
+        Vec3 v = player.getDeltaMovement();
+        player.setDeltaMovement(v.x, y, v.z);
     }
 
     /** Before a guard, a dash or a spell cuts the strike in progress, and before the server is told of it. */
@@ -328,9 +356,17 @@ public final class ClientCombat {
     private static void touch(LocalPlayer player, CombatData data, ComboTuning tuning) {
         ComboState combo = data.combo;
         ImpactKind kind = ImpactKind.of(data.seenKind, combo.move().likeHit(combo.hitIndex()));
-        for (LivingEntity e : StrikeTargets.reached(player, combo.spec(), tuning, ClientCombat::isRival)) {
+        boolean first = !combo.connected();
+        for (LivingEntity e : StrikeTargets.reached(player, combo.spec(), combo.move().taller(), tuning, ClientCombat::isRival)) {
             if (combo.strikes(e.getId())) {
                 Impact.landed(kind, e);
+            }
+        }
+        if (first && combo.connected()) {
+            data.feet.hit();
+            if (combo.move() == Move.AIR) {
+                setFall(player, AirString.lift(combo.hitIndex(), player.getDeltaMovement().y));
+                player.resetFallDistance();
             }
         }
     }
@@ -355,7 +391,8 @@ public final class ClientCombat {
         if (!attackWasDown) {
             heldSinceHit = false;
         } else if (data.combo.active()) {
-            heldSinceHit = data.combo.hitIndex() != ComboState.CRITICAL;
+            // In the air the button that stays down is for the slam.
+            heldSinceHit = data.combo.hitIndex() != ComboState.CRITICAL && !data.combo.move().ofTheAir();
         }
         CriticalTuning critical = GuardConfig.critical(data.seenKind);
         boolean full = streakFull(player, data, now);
@@ -423,7 +460,7 @@ public final class ClientCombat {
         if (!data.combo.correct(payload.seq(), payload.move(), payload.place(), CombatWeapons.moves(player))) {
             return;
         }
-        data.feet.struck(payload.move());
+        data.feet.struck(payload.move(), AnimClock.ticks());
         if (data.combo.landed()) {
             return;
         }
@@ -443,5 +480,6 @@ public final class ClientCombat {
         ClientGuard.forget();
         ClientForms.forget();
         ClientPlunge.forget();
+        ClientLift.forget();
     }
 }

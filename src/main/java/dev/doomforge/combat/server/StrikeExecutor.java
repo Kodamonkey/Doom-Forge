@@ -8,6 +8,7 @@ import dev.doomforge.combat.core.ComboTuning;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.StrikeMath;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.path.Deeds;
@@ -66,7 +67,8 @@ public final class StrikeExecutor {
         HitSpec spec = combo.hit();
         boolean finisher = hit == ComboState.CRITICAL;
         boolean again = combo.connected();
-        List<LivingEntity> targets = StrikeTargets.reached(player, combo.spec(), tuning, e -> Blows.isRival(player, e));
+        List<LivingEntity> targets = StrikeTargets.reached(player, combo.spec(), combo.move().taller(), tuning,
+                e -> Blows.isRival(player, e));
         targets.removeIf(e -> !combo.strikes(e.getId()));
         if (targets.isEmpty()) {
             return Landed.NOTHING;
@@ -113,9 +115,13 @@ public final class StrikeExecutor {
             if (finisher && target instanceof ServerPlayer defender) {
                 ServerGuard.breakBeforeCritical(defender, player, source);
             }
+            boolean moves = ServerConfig.newCore() && ServerLift.moves(combo.move(), target, principal);
             float yaw = player.getYRot() * Mth.DEG_TO_RAD;
             float taken = wound(player, target, source, amount, spec.knockback(), Mth.sin(yaw), -Mth.cos(yaw),
-                    finisher ? critical.staggerTicks() : 0, true);
+                    finisher ? critical.staggerTicks() : combo.move().topples(), !moves);
+            if (moves && taken >= 0) {
+                ServerLift.move(combo, target);
+            }
             if (taken < 0) {
                 if (swinging && !combo.active()) {
                     turnedBack = true; // By another player's guard or parry.

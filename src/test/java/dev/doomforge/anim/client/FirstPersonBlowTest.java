@@ -14,6 +14,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * What a player sees of their own blows: a blade edge-on is a black line, and one at the edge of the view is not there. The
@@ -63,7 +64,7 @@ class FirstPersonBlowTest {
     }
 
     @ParameterizedTest @CsvSource({"sword_slash_1,false,3", "sword_slash_2,false,3", "sword_slash_3,false,5", "sword_critical,false,6",
-            "dash_hit,false,3", "roll_hit,false,3", "twin_slash_1,false,2", "twin_slash_1,true,4", "twin_slash_2,false,2",
+            "dash_hit,false,3", "roll_hit,false,3", "launch,false,4", "air_slash_1,false,3", "air_slash_2,false,3", "slam,false,4", "twin_slash_1,false,2", "twin_slash_1,true,4", "twin_slash_2,false,2",
             "twin_slash_2,true,4", "twin_slash_3,false,3", "twin_slash_3,true,5"})
     void aBlowLandsWithItsBladeInTheMiddleOfTheViewAndItsFaceToTheEye(String name, boolean second, int contact) throws Exception {
         Clip clip = SwordClipsTest.clip("doomforge:" + name);
@@ -117,6 +118,26 @@ class FirstPersonBlowTest {
                 }
             }
         }
+    }
+
+    /** After the last strike of two blades they are crossed, and go through each other slowly enough to be followed. */
+    @ParameterizedTest @ValueSource(strings = {"twin_slash_3", "sword_slash_3"})
+    void twoBladesGoBackToTheirRestWithoutHaste(String name) throws Exception {
+        Clip clip = SwordClipsTest.clip("doomforge:" + name);
+        HandView view = new HandView();
+        view.play(new ClipPlayback(clip, 0, 3, 8, null), 1.5f, 0); // As long as the daggers take.
+        for (int now = 1; now < 6; now++) view.tick(now, true);
+        Seen before = null;
+        for (float tick = 6; tick <= 12; tick += 0.25f) {
+            if (tick == (int) tick) view.tick(tick, true);
+            Seen point = see(view.of(FpPart.RIGHT_ARM, tick).add(), view.of(FpPart.ITEM, tick).add(), false, DAGGER, DAGGER.point);
+            if (before != null) {
+                double went = Math.hypot(point.x - before.x, point.y - before.y) / 0.25;
+                assertTrue(went < 0.65, "at " + tick + " it goes at " + went);
+            }
+            before = point;
+        }
+        assertTrue(view.still(12));
     }
 
     private static ClipPlayback played(Clip clip, int start) {

@@ -342,7 +342,7 @@ public final class ServerForms {
             return;
         }
         HitSpec spec = echo.spec();
-        strike(player, data, StrikeTargets.reached(player, data.secondOf, tuning, e -> Blows.isRival(player, e)),
+        strike(player, data, StrikeTargets.reached(player, data.secondOf, 0, tuning, e -> Blows.isRival(player, e)),
                 new Cut(BlowKind.SECOND_EDGE, echo.hit(), spec.damageFraction(), spec.knockback(), null, echo.since(), false),
                 false);
     }

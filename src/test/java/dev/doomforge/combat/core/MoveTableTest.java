@@ -28,7 +28,7 @@ class MoveTableTest {
                 List.of(s.windup(), s.active(), s.recovery(), s.link(), s.posture()));
         assertEquals(damage, s.damage());
         assertEquals(3.0, s.reach());
-        assertEquals(100.0, s.arc());
+        assertEquals(move == Move.SLIDE ? 180.0 : 100.0, s.arc());
     }
     @Test void theSwordKeepsTheComboAndTheCriticalOfToday() {
         for (int i = 0; i < 3; i++) assertEquals(ComboTuning.defaults().hit(i), SWORD.spec(Move.CHAIN, i).hit());

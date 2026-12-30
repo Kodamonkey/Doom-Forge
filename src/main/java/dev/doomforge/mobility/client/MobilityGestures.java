@@ -44,6 +44,10 @@ public final class MobilityGestures {
         PlayerAnimations.play(player.getId(), MobilityClips.roll(Heading.of(player.getYRot(), dir)), false);
     }
 
+    static void slide(LocalPlayer player) {
+        PlayerAnimations.play(player.getId(), MobilityClips.SLIDE, false);
+    }
+
     static void rollRefused(LocalPlayer player) {
         for (Heading heading : Heading.values()) {
             PlayerAnimations.stop(player.getId(), MobilityClips.roll(heading));
@@ -92,6 +96,7 @@ public final class MobilityGestures {
     private static void land(LivingEntity entity, float distance, float multiplier) {
         // In single player the server's copy of the player comes through here as well.
         if (entity == Minecraft.getInstance().player && entity.level().isClientSide()
+                && !ClientTumble.lands(Minecraft.getInstance().player, distance, multiplier)
                 && !MobilityAttachments.state(Minecraft.getInstance().player).plunging() // It has a landing of its own.
                 && Landing.isHard(distance, multiplier)) {
             PlayerAnimations.play(entity.getId(), MobilityClips.HARD_LANDING, false);

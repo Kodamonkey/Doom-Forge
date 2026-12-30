@@ -6,7 +6,8 @@ import java.util.Set;
 /** Which strike a click gives: the first of thirteen rows that holds. */
 public final class StrikeChoice {
     /** What the Arena brings. The rows of the others do not hold yet. */
-    public static final Set<Move> ARENA = Set.of(Move.CHAIN, Move.CRITICAL, Move.DASH, Move.ROLL);
+    public static final Set<Move> ARENA = Set.of(Move.CHAIN, Move.CRITICAL, Move.DASH, Move.ROLL,
+            Move.SLIDE, Move.LAUNCH, Move.AIR, Move.SLAM);
 
     /** What the critical on somebody open steps forward by itself, which is also how much further it may be asked for. */
     public static final double OPEN_STEP = 1.5;
@@ -42,13 +43,14 @@ public final class StrikeChoice {
         public int sinceDash = StrikeWindow.NEVER;
         /** Falling, looking down, with room below: {@link PlungeTuning#starts}. */
         public boolean plunging;
+        /** With some strike of the air still to give. */
         public boolean airborne;
         /** Some strike of the air came out in this flight. */
         public boolean airStruck;
-        /** All of them did. */
+        /** All but the slam did. */
         public boolean airSpent;
-        /** With its strike still to give. */
-        public boolean sliding;
+        /** See {@link StrikeWindow#since}. Its strike comes only while it lasts. */
+        public int sinceSlide = StrikeWindow.NEVER;
         /** See {@link StrikeWindow#since}. */
         public int sinceRoll = StrikeWindow.NEVER;
         /** The jump key came right after the click. */
@@ -77,7 +79,7 @@ public final class StrikeChoice {
         if (f.airborne && can(f, Move.AIR)) {
             return new Strike(9, f.airSpent || f.airStruck && f.held ? Move.SLAM : Move.AIR);
         }
-        if (f.sliding && can(f, Move.SLIDE)) return new Strike(10, Move.SLIDE);
+        if (f.sinceSlide == 0 && can(f, Move.SLIDE)) return new Strike(10, Move.SLIDE);
         if (f.sinceRoll <= MOVEMENT_TICKS && can(f, Move.ROLL)) return new Strike(11, Move.ROLL);
         if (f.launching && can(f, Move.LAUNCH)) return new Strike(12, Move.LAUNCH);
         if (f.held && f.streakFull && can(f, Move.CRITICAL)) return new Strike(13, Move.CRITICAL);
@@ -105,11 +107,14 @@ public final class StrikeChoice {
     /** The same with its row. */
     public static Strike strike(Facts f, int offset) {
         int dash = f.sinceDash;
+        int slide = f.sinceSlide;
         int roll = f.sinceRoll;
         f.sinceDash = shifted(dash, offset);
+        f.sinceSlide = shifted(slide, offset);
         f.sinceRoll = shifted(roll, offset);
         Strike strike = choose(f);
         f.sinceDash = dash;
+        f.sinceSlide = slide;
         f.sinceRoll = roll;
         return strike;
     }

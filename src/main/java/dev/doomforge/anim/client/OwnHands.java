@@ -8,6 +8,7 @@ import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.FpPart;
 import dev.doomforge.anim.core.HandView;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.gear.client.SecondDagger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
@@ -81,18 +82,21 @@ final class OwnHands {
         double now = AnimClock.ticks();
         LayeredBody body = PlayerAnimations.body(player.getId());
         Playing moves = body == null ? null : body.weapon().orElse(null);
-        turn(weapon, moves, now);
-        turn(second, moves, now - lateBefore);
+        boolean pair = SecondDagger.held(player);
+        turn(weapon, moves, pair, now);
+        turn(second, moves, pair, now - lateBefore);
         turn(offer, body == null ? null : body.gesture().filter(Playing::offHand)
-                .filter(p -> p.clip().clip().firstPerson().containsKey(FpPart.ITEM)).orElse(null), now);
+                .filter(p -> p.clip().clip().firstPerson().containsKey(FpPart.ITEM)).orElse(null), false, now);
     }
 
-    private static void turn(HandView view, Playing to, double now) {
+    private static void turn(HandView view, Playing to, boolean pair, double now) {
         if (to == null) {
             view.rest(now);
         } else if (view.playing().orElse(null) != to.clip()) {
             Blend blend = BodyClips.blend(to.id());
             view.play(to.clip(), blend.ticks(to.clip().clip()), now);
+        } else {
+            view.tick(now, pair);
         }
     }
 

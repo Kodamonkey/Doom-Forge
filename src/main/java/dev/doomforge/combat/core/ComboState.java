@@ -88,6 +88,9 @@ public final class ComboState {
     private int criticalSeq;
     private int stops;
     private int begun;
+    private final AirString air = new AirString();
+    /** The jump after a lift lets go of it from this tick on. */
+    private long leapFrom = Long.MAX_VALUE;
 
     private record Behind(int seq, StrikeOrder order, MoveTable table) {}
 
@@ -141,6 +144,32 @@ public final class ComboState {
      */
     public boolean landedAlready(int seq, long now, int slack, Set<ComboFlag> flags) {
         return activeSeq == seq && !flags.contains(ComboFlag.NO_WEAPON) && !flags.contains(ComboFlag.BAD_STATE) && touched(now, slack);
+    }
+
+    /** The strikes of this flight. */
+    public AirString air() { return air; }
+
+    /** The player is on the ground. */
+    public void grounded() { air.landed(); }
+
+    /**
+     * With the new core, the player jumps. After the contact of a lift that is what goes on with it: the next strike may
+     * come from the following tick on.
+     */
+    public void jumped(long now) {
+        if (landed() && move == Move.LAUNCH) leapFrom = now + 1;
+    }
+
+    /**
+     * With the new core, the jump key came right after the click: the strike in progress is a lift, begun when it did.
+     *
+     * @return false if it cannot be: it has landed, or this weapon has none
+     */
+    public boolean launch(MoveTable table) {
+        if (!active || !newRules || impactDone || !table.moves().contains(Move.LAUNCH)) return false;
+        int place = Math.max(0, hitIndex);
+        become(Move.LAUNCH, place, numbers(Move.LAUNCH, place, table));
+        return true;
     }
 
     /** It came out on the beat of the one before. */
@@ -569,6 +598,7 @@ public final class ComboState {
             return false;
         }
         if (!active || activeSeq != seq || hitIndex == CRITICAL || move == other && hitIndex == place) return false;
+        air.corrected(move, other, place);
         become(other, place, numbers(other, place, table));
         if (impactDone) lastMove = other;
         return true;
@@ -589,14 +619,14 @@ public final class ComboState {
 
     /** Whether the hit in progress gives way before its end to what was asked for. */
     private boolean leavesEarly(long now) {
-        return buffered && bufferedTimed && now - hitStart >= spec.link();
+        return buffered && (bufferedTimed && now - hitStart >= spec.link() || now >= leapFrom);
     }
 
     private void start(long now, int seq, StrikeOrder order, MoveTable table, boolean onBeat, ComboTuning t,
             boolean server) {
         places = table == null ? t.hitCount() : table.places();
         nextHit = now - lastEnd <= t.chainWindow(server) ? nextHit % places : 0;
-        int place = Math.min(order.place(), nextHit);
+        int place = order.move() == Move.AIR ? air.next() : Math.min(order.place(), nextHit);
         memory = t.chainWindowTicks();
         MoveSpec numbers = table == null ? MoveSpec.of(t.hit(place)) : numbers(order.move(), place, table);
         begin(now, seq, order.move(), order.move() == Move.CRITICAL ? CRITICAL : place, numbers, table != null);
@@ -604,7 +634,7 @@ public final class ComboState {
     }
 
     private static MoveSpec numbers(Move kind, int place, MoveTable table) {
-        MoveSpec numbers = table.spec(kind, kind == Move.CHAIN ? place : 0);
+        MoveSpec numbers = table.spec(kind, kind == Move.CHAIN || kind == Move.AIR ? place : 0);
         return kind.harderThird() && place == THIRD ? numbers.harder(THIRD_BONUS) : numbers;
     }
 
@@ -631,6 +661,8 @@ public final class ComboState {
         previousEnd = hit == null ? now : hitStart + hit.durationTicks();
         previousLink = hit == null ? now : hitStart + spec.link();
         become(kind, index, numbers);
+        air.gave(kind);
+        leapFrom = Long.MAX_VALUE;
         newRules = newCore;
         timed = false;
         cutShort = false;

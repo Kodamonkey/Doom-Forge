@@ -50,7 +50,7 @@ final class LayeredBody {
                 giveWay(b, now);
             }
         }
-        start(half, next, b, now);
+        start(half, next, BodyClips.blend(id), b, now);
     }
 
     /** The one gesture that needs all of the body. A bolt may be held through it, and is still in the hand on the ground. */
@@ -71,8 +71,8 @@ final class LayeredBody {
         mix.stop(BodyHalf.HANDS, now, b.walk);
     }
 
-    private void start(BodyHalf half, Playing next, Bearing b, double now) {
-        mix.play(half, next.clip(), b.leftHanded != next.offHand(), BodyClips.blend(next.id()).ticks(next.clip().clip()), share(b), now, b.walk);
+    private void start(BodyHalf half, Playing next, Blend blend, Bearing b, double now) {
+        mix.play(half, next.clip(), b.leftHanded != next.offHand(), blend.ticks(next.clip().clip()), share(b), now, b.walk);
     }
 
     private void keepLoop(String id, Clip clip, double now) {
@@ -124,7 +124,7 @@ final class LayeredBody {
         if (hands == null && waiting != null && !plunging()) {
             hands = new Playing(waiting.id(), waiting.clip().resumed(now, null, false), waiting.offHand());
             waiting = null;
-            start(BodyHalf.HANDS, hands, b, now);
+            start(BodyHalf.HANDS, hands, Blend.STANCE, b, now); // The arm comes from wherever the body has thrown it.
         }
         mix.tick(share(b), now, b.walk);
     }
@@ -140,10 +140,13 @@ final class LayeredBody {
         if (feet != null) {
             if (MobilityClips.isDash(feet.id())) return HandsShare.DASH;
             if (MobilityClips.isRoll(feet.id())) return HandsShare.ROLL;
+            if (MobilityClips.isSlide(feet.id())) return HandsShare.SLIDE;
             if (feet.id().equals(MobilityClips.GLIDE)) return HandsShare.GLIDE;
         }
         return HandsShare.of(b.stance);
     }
+
+    boolean handsFree() { return hands == null && waiting == null; }
 
     HalfMix mix() { return mix; }
 

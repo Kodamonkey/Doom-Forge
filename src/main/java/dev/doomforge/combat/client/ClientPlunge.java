@@ -20,6 +20,7 @@ import dev.doomforge.mobility.client.ClientMobility;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.MobilityState;
+import dev.doomforge.mobility.core.PlungeLanding;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
@@ -69,7 +70,7 @@ public final class ClientPlunge {
 
     /** The server says no: a fall like any other. */
     public static void refused(LocalPlayer player) {
-        MobilityAttachments.state(player).endPlunge();
+        Plunge.giveUp(player);
         PlayerAnimations.stop(player.getId(), CombatClips.PLUNGE);
     }
 
@@ -92,20 +93,15 @@ public final class ClientPlunge {
         if (Plunge.broken(player)) {
             giveUp(player);
         } else if (player.onGround()) {
-            land(player, state);
+            land(player);
         } else if (state.plungeStuck(player.getY(), PATIENCE)) {
             giveUp(player);
         }
     }
 
-    private static void land(LocalPlayer player, MobilityState state) {
-        int recovery = PlungeConfig.tuning().recoveryTicks();
+    private static void land(LocalPlayer player) {
         long now = AnimClock.ticks();
-        CombatData data = CombatAttachments.data(player);
-        state.endPlunge();
-        state.recoverUntil(player.level().getGameTime() + recovery);
-        data.combo.interrupt(now, recovery);
-        data.guard.breakFor(now, recovery);
+        Plunge.land(player, CombatAttachments.data(player), now);
         player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
         PlayerAnimations.stop(player.getId(), CombatClips.PLUNGE);
         PlayerAnimations.play(player.getId(), CombatClips.PLUNGE_LANDING, false);
@@ -117,7 +113,7 @@ public final class ClientPlunge {
         player.playSound(cue.sound(), cue.volume(), cue.pitch());
     }
 
-    /** Neither steps nor jumps while falling and while getting up. After {@link ClientMobility}. */
+    /** Neither steps nor jumps while falling and while getting up, or, with the new core, only short steps at the end. After {@link ClientMobility}. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onMovementInput(MovementInputUpdateEvent event) {
         if (!(event.getEntity() instanceof LocalPlayer player)) {
@@ -129,6 +125,11 @@ public final class ClientPlunge {
             input.leftImpulse = 0;
             input.forwardImpulse = 0;
             input.jumping = false;
+            player.setSprinting(false);
+        } else if (CombatAttachments.data(player).feet.slowed(AnimClock.ticks())) {
+            Input input = event.getInput();
+            input.leftImpulse *= PlungeLanding.WALK;
+            input.forwardImpulse *= PlungeLanding.WALK;
             player.setSprinting(false);
         }
     }

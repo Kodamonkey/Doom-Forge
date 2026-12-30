@@ -14,13 +14,14 @@ import net.minecraft.world.item.component.WrittenBookContent;
  */
 final class ArenaTexts {
     private static final int QUESTIONS_PER_PAGE = 2;
-    /** With the numbers of the design, where 6 and 7 belong to the second arena. */
     private static final List<String> QUESTIONS = List.of(
             "1. ¿Quieres otra ronda?",
             "2. ¿Tu cuerpo hizo siempre lo que pediste?",
             "3. ¿«Ahora» se siente más ágil que «antes»?",
             "4. ¿Rodar y dash se distinguen en las manos?",
             "5. ¿Mayús para rodar sale natural?",
+            "6. ¿Levantar sale solo cuando quieres?",
+            "7. ¿En el aire te sientes sostenido y no flotando?",
             "8. ¿Notas el compás sin pensar en él?",
             "9. ¿El parry justo se oye y se ve distinto?",
             "10. ¿El crítico tras el parry es el mejor momento?",
@@ -80,7 +81,15 @@ final class ArenaTexts {
             case KNIGHT -> List.of(
                     "Cubre, esquiva y castiga",
                     "Una ronda con ANTES y otra con AHORA: primera palanca del panel",
-                    "Al acabar: libro de la ranura 9 y {key.use}. Son once preguntas");
+                    "Al acabar: libro de la ranura 9 y {key.use}. Son trece preguntas");
+            case AIR -> now ? List.of(
+                    "{key.attack} a un zombi y enseguida {key.jump}: lo levantas",
+                    "Con {key.jump} pulsado subes tú también. Arriba, {key.attack} dos veces",
+                    "Tras el segundo, mantén {key.attack}: azote",
+                    "Cae de la plataforma y pulsa {key.sneak} justo antes del suelo: ruedas",
+                    "Si pulsas {key.jump} para saltar, ¿saltas siempre?") : List.of(
+                    "Golpea saltando, y cae de la plataforma: lo de hoy",
+                    "{key.attack} al caer, mirando hacia abajo: picada");
         };
     }
 
@@ -107,11 +116,11 @@ final class ArenaTexts {
 
     static WrittenBookContent questions() {
         List<Filterable<Component>> pages = new ArrayList<>();
-        pages.add(page("Once preguntas\n\nContesta sí o no a cada una, con su número.\n\nFaltan la 6 y la 7: son de la segunda sala.\n\nSi 1, 2, 3 y 10 son sí, se sigue."));
+        pages.add(page("Trece preguntas\n\nContesta sí o no a cada una, con su número.\n\nSi 1, 2, 3 y 10 son sí, se sigue."));
         for (int i = 0; i < QUESTIONS.size(); i += QUESTIONS_PER_PAGE) {
             pages.add(page(String.join("\n\n\n", QUESTIONS.subList(i, Math.min(QUESTIONS.size(), i + QUESTIONS_PER_PAGE)))));
         }
-        return new WrittenBookContent(Filterable.passThrough("Once preguntas"), "DoomForge", 0, pages, true);
+        return new WrittenBookContent(Filterable.passThrough("Trece preguntas"), "DoomForge", 0, pages, true);
     }
 
     private static Filterable<Component> page(String text) {

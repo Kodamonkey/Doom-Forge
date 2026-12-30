@@ -1,6 +1,9 @@
 package dev.doomforge.mobility;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityState;
 import dev.doomforge.mobility.core.Stance;
 import java.util.function.Supplier;
@@ -37,7 +40,7 @@ public final class MobilityAttachments {
 
     /**
      * How this player's feet hold them, for everyone who sees them, also those who come later. The player's own client
-     * does not get it: it goes ahead of the server. Nothing sets it yet, so it is always {@link Stance#NONE}.
+     * does not get it: it goes ahead of the server. Always {@link Stance#NONE} without the new core.
      */
     public static final Supplier<AttachmentType<Stance>> STANCE =
             REGISTRY.register("stance", () -> AttachmentType.builder(() -> Stance.NONE)
@@ -60,6 +63,19 @@ public final class MobilityAttachments {
         return player.getData(STANCE);
     }
 
+    /**
+     * How the feet of this player hold them now, by what this side counts. Not for the others that a client sees.
+     *
+     * @param now by the clock of the combo on this side
+     */
+    public static Stance count(Player player, long now) {
+        if (!ServerConfig.newCore()) {
+            return Stance.NONE;
+        }
+        Stance stance = CombatAttachments.data(player).feet.stance(now);
+        return stance == Stance.NONE && state(player).gliding() ? Stance.GLIDE : stance;
+    }
+
     /** On the server, which tells everyone else; on the player's own client, only for that client. */
     public static void stand(Player player, Stance stance) {
         if (stance(player) != stance) {
@@ -71,8 +87,9 @@ public final class MobilityAttachments {
         return player.getData(LANDING);
     }
 
-    /** Small mutable holder for the last landing time. */
+    /** Small mutable holder for the last landing, and for where the next one rolls to. */
     public static final class LandingMark {
         public long time = -1L;
+        public Dir roll = Dir.ZERO;
     }
 }

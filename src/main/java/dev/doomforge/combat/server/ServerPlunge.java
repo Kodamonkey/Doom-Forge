@@ -15,6 +15,7 @@ import dev.doomforge.combat.core.PlungeTuning;
 import dev.doomforge.combat.core.StrikeMath;
 import dev.doomforge.config.PlungeConfig;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.mobility.MobilityAttachments;
@@ -61,7 +62,8 @@ public final class ServerPlunge {
         SorceryAttachments.charge(player).clear();
         long now = player.level().getGameTime();
         PlungeTuning tuning = PlungeConfig.tuning();
-        return ServerConfig.combat().enabled()
+        boolean struck = ServerConfig.newCore() && CombatAttachments.data(player).combo.air().struck();
+        return ServerConfig.combat().enabled() && !struck // A flight gives strikes or a plunge.
                 && !Plunge.busy(CombatFacts.read(player, ServerCombat.holdingSpell(player, now), now))
                 && tuning.allows(player.getXRot(), Plunge.clearBelow(player, tuning.clearanceFor(true)));
     }
@@ -115,20 +117,21 @@ public final class ServerPlunge {
             }
             return true;
         }
-        return state.recovering(player.level().getGameTime()); // Already seen by tick(), a moment before the packet.
+        long now = player.level().getGameTime();
+        return state.recovering(now) || CombatAttachments.data(player).feet.plunges(now); // Already seen by tick(), a moment before the packet.
     }
 
     /** Network entry point: the client was held by something and has given it up. The fall itself stays as it is. */
     public static void onGivenUp(ServerPlayer player) {
         MobilityState state = MobilityAttachments.state(player);
         if (state.plunging()) {
-            state.endPlunge();
+            Plunge.giveUp(player);
             AnimNetwork.stop(player, CombatClips.PLUNGE);
         }
     }
 
     private static void giveUp(ServerPlayer player) {
-        MobilityAttachments.state(player).endPlunge();
+        Plunge.giveUp(player);
         player.resetFallDistance();
         AnimNetwork.stop(player, CombatClips.PLUNGE);
     }
@@ -140,12 +143,9 @@ public final class ServerPlunge {
         long now = player.level().getGameTime();
         strikeThrough(player);
         float share = tuning.share(state.plungeFallen(player.getY()));
-        state.endPlunge();
-        state.recoverUntil(now + tuning.recoveryTicks());
+        Plunge.land(player, data, now);
         player.resetFallDistance();
         player.setDeltaMovement(Vec3.ZERO);
-        data.combo.interrupt(now, tuning.recoveryTicks());
-        data.guard.breakFor(now, tuning.recoveryTicks());
         AnimNetwork.stop(player, CombatClips.PLUNGE);
         AnimNetwork.show(player, CombatClips.PLUNGE_LANDING, false);
         Plunge.LANDING.forEach(cue -> soundToOthers(player, cue));
@@ -212,6 +212,9 @@ public final class ServerPlunge {
                     player.getX() - target.getX(), player.getZ() - target.getZ(), tuning.staggerTicks(), true);
             if (taken < 0) {
                 continue;
+            }
+            if (Blows.shakes(target)) {
+                Stagger.open(target);
             }
             rival |= Blows.isRival(player, target);
             healthTaken += taken;

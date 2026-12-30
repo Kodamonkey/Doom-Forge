@@ -10,6 +10,11 @@ final class Seams<K extends Enum<K>> {
     /** Between the two moments that tell how fast a part goes, in ticks. */
     private static final float MOMENT = 0.05f;
 
+    /** How long a part takes. */
+    interface Lengths<K> {
+        float of(K part);
+    }
+
     /** Where a part is at some moment. */
     interface Poses<K> {
         Seen at(K part, double when);
@@ -47,7 +52,7 @@ final class Seams<K extends Enum<K>> {
      * @param before what the clips did, without what was still fading out
      * @param after  what they do now
      */
-    void change(double now, float ticks, Poses<K> seen, Poses<K> before, Poses<K> after) {
+    void change(double now, Lengths<K> ticks, Poses<K> seen, Poses<K> before, Poses<K> after) {
         Map<K, Seam> next = new EnumMap<>(type);
         for (K part : type.getEnumConstants()) {
             Seen to = after.at(part, now);
@@ -56,7 +61,7 @@ final class Seams<K extends Enum<K>> {
             Seen from = seen.at(part, now);
             // How it went until now, and not how it would have gone on: a clip may have ended just now.
             Seen soon = changed == now ? seen.at(part, now + MOMENT) : onwards(seen.at(part, now - MOMENT), from);
-            next.put(part, Seam.between(from, soon, to, toSoon, MOMENT, now, ticks));
+            next.put(part, Seam.between(from, soon, to, toSoon, MOMENT, now, ticks.of(part)));
         }
         joined.putAll(next);
         changed = now;

@@ -56,10 +56,14 @@ public final class ClientGuard {
     private static final float WALKING_IMPULSE = 0.79F;
     /** What is left of the steps of someone whose hit was parried. */
     private static final float HELD_IMPULSE = 0.15F;
+    /** As long as any other press. */
+    private static final int KEPT_TICKS = 6;
 
     /** The press belongs to the guard until the button is let go. */
     private static boolean claimed;
     private static boolean pendingPress;
+    /** How long the feet have held that press back. */
+    private static int waited;
     /** The button was down at the end of the last tick. */
     private static boolean useWasDown;
     /** The hands were busy at the end of the last tick. */
@@ -145,9 +149,14 @@ public final class ClientGuard {
         pendingPress = false;
         boolean down = claimed && useWasDown && CombatWeapons.isComboWeapon(player.getMainHandItem());
         boolean newCore = ServerConfig.newCore();
-        // The first moment of a roll: the press waits, and tells the server nothing yet.
+        // The first moment of a roll, or a plunge: the press waits, and tells the server nothing yet.
         boolean waits = pressed && (newCore && data.feet.holds(Action.GUARD, now) || !ClientForms.lets(player));
-        pendingPress = waits;
+        waited = waits ? waited + 1 : 0;
+        if (waited > KEPT_TICKS) {
+            pressed = false; // The guard still goes up later, if the button is down.
+            waited = 0;
+        }
+        pendingPress = waits && pressed;
         if (pressed && newCore && !waits) {
             ClientSorcery.giveWay(player);
         }
@@ -284,6 +293,7 @@ public final class ClientGuard {
     static void forget() {
         claimed = false;
         pendingPress = false;
+        waited = 0;
         useWasDown = false;
         wasBusy = false;
         toldDown = false;

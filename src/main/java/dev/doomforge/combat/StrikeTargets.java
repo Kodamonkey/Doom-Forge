@@ -31,10 +31,15 @@ public final class StrikeTargets {
     private StrikeTargets() {
     }
 
-    /** Whoever the strike with these numbers reaches now: the principal first, then the secondaries. */
-    public static List<LivingEntity> reached(Player player, MoveSpec spec, ComboTuning tuning, Predicate<LivingEntity> rival) {
+    /**
+     * Whoever the strike with these numbers reaches now: the principal first, then the secondaries.
+     *
+     * @param taller blocks above and below somebody that also count as them
+     */
+    public static List<LivingEntity> reached(Player player, MoveSpec spec, double taller, ComboTuning tuning,
+            Predicate<LivingEntity> rival) {
         double reach = spec.reach() > 0 ? reach(player, spec.reach()) : player.entityInteractionRange() + tuning.reachBonus();
-        return find(player, reach, spec.arc() > 0 ? spec.arc() : tuning.arcDegrees(), rival);
+        return find(player, reach, spec.arc() > 0 ? spec.arc() : tuning.arcDegrees(), taller, rival, e -> true);
     }
 
     /** What a strike that says it reaches this far reaches in the hands of this player. */
@@ -47,21 +52,27 @@ public final class StrikeTargets {
      * @param rival whether this one fights the player: only these may be struck without being aimed at
      */
     public static List<LivingEntity> find(Player player, double reach, double arc, Predicate<LivingEntity> rival) {
-        return find(player, reach, arc, rival, e -> true);
+        return find(player, reach, arc, 0, rival, e -> true);
     }
 
     /** @param counts whoever does not is as if they were not there */
     static List<LivingEntity> find(Player player, double reach, double arc, Predicate<LivingEntity> rival,
             Predicate<LivingEntity> counts) {
+        return find(player, reach, arc, 0, rival, counts);
+    }
+
+    private static List<LivingEntity> find(Player player, double reach, double arc, double taller,
+            Predicate<LivingEntity> rival, Predicate<LivingEntity> counts) {
         Vec3 eye = LowBody.strikesFrom(player);
         Vec3 look = player.getLookAngle();
         Map<Integer, LivingEntity> byId = new HashMap<>();
         List<TargetFacts> facts = new ArrayList<>();
         for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach + 1),
                 e -> canStrike(player, e) && counts.test(e))) {
-            AABB box = e.getBoundingBox();
+            AABB box = e.getBoundingBox().inflate(0, taller, 0);
             Vec3 aim = aimPoint(box, eye, look, reach);
-            boolean visible = player.hasLineOfSight(e) || clear(player, eye, aim);
+            boolean visible = player.hasLineOfSight(e)
+                    || clear(player, eye, taller == 0 ? aim : aimPoint(e.getBoundingBox(), eye, look, reach));
             byId.put(e.getId(), e);
             facts.add(new TargetFacts(e.getId(), vec(aim.subtract(eye)), Math.sqrt(box.distanceToSqr(eye)), visible,
                     !isFriend(player, e) && rival.test(e)));

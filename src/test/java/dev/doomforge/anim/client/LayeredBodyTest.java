@@ -119,6 +119,8 @@ class LayeredBodyTest {
         assertEquals("none", hands());
         ticks(28, 28);
         assertEquals(BOLT, hands());
+        double late = body.mix().of(Part.LEFT_ARM, 32, 0).set().from(body.mix().of(Part.LEFT_ARM, 29.75, 0).set());
+        assertTrue(late > 5, "the hand goes back to it without haste: " + late);
     }
 
     /** The player may strike before the getting up has been drawn to its end: their own view shows the blow too. */
@@ -149,7 +151,7 @@ class LayeredBodyTest {
         play(GUARD, false, 0);
         play(MobilityClips.ROLL_FORWARD, false, 5);
         assertEquals(MobilityClips.ROLL_FORWARD, body.weapon().orElseThrow().id());
-        ticks(5, 12);
+        ticks(5, 7);
         assertEquals(GUARD, body.weapon().orElseThrow().id());
     }
 

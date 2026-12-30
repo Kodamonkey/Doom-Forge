@@ -459,4 +459,30 @@ class ComboStringTest {
         run(pressed, due - 1);
         assertEquals(1, c.activeSeq()); run(due, due); assertEquals(2, c.activeSeq());
     }
+
+    // The air.
+
+    /** Two strikes with their own numbers and a slam, and the combo on the ground goes on where it was. */
+    @Test void theStringOfTheAirKeepsThePlaceOnTheGround() {
+        press(0, Move.CHAIN); run(0, 8);
+        press(9, Move.AIR); run(9, 13);
+        assertEquals(6, c.spec().link());
+        press(14, Move.AIR); run(14, 15);
+        assertEquals(15, c.hitStart()); assertEquals(1, c.hitIndex()); assertEquals(7, c.spec().link());
+        run(16, 20); press(21, Move.SLAM); run(21, 22);
+        assertEquals(Move.SLAM, c.move()); assertEquals(22, c.hitStart());
+        c.grounded(); run(23, 34);
+        press(35, Move.CHAIN); run(35, 35);
+        assertEquals(1, c.hitIndex());
+    }
+    @Test void theServerPutsTheCountOfTheAirRight() {
+        press(0, Move.AIR); run(0, 0);
+        assertTrue(c.correct(1, Move.CHAIN, 0, SWORD));
+        assertFalse(c.air().struck());
+        assertTrue(c.correct(1, Move.AIR, 1, SWORD));
+        assertEquals(2, c.air().next());
+        assertTrue(c.correct(1, Move.SLAM, 0, SWORD));
+        assertTrue(c.air().struck());
+        assertEquals(1, c.air().next());
+    }
 }

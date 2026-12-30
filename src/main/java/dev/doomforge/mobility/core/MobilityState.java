@@ -4,6 +4,8 @@ package dev.doomforge.mobility.core;
 public final class MobilityState {
     /** A plunge that falls less than this in a tick is not falling. */
     private static final double STUCK_FALL = 0.3;
+    /** How long after a perfect landing roll the jump is a longer one: the roll and a moment more. */
+    public static final int TUMBLE_JUMP_TICKS = Roll.TICKS + 10;
 
     private int airJumpsUsed;
     private int airDashesUsed;
@@ -20,16 +22,20 @@ public final class MobilityState {
     private long dashStart;
     private int dashIFrames;
     private boolean dashFromGround;
-    private boolean hasRoll;
-    private long rollStart;
+    /** From when the next roll or slide may start. */
+    private long stanceFrom = Long.MIN_VALUE;
     /** The last dash dodged a blow at the last moment. */
     private boolean perfectStep;
     private boolean momentum;
+    /** Of the last landing roll that came at the last moment: the ground dash needs no rest, and a jump keeps more speed. */
+    private boolean dashRested;
+    private long leapUntil = Long.MIN_VALUE;
     private boolean plunging;
     private double plungeTop;
     private double plungeLastY;
     private int plungeStuck;
     private long recoverUntil = Long.MIN_VALUE;
+    private final Tumble tumble = new Tumble();
 
     public MobilityState() {}
 
@@ -45,7 +51,7 @@ public final class MobilityState {
             case DOUBLE_JUMP -> airJumpsUsed;
             case DASH -> airDashesUsed;
             case WALL_JUMP -> wallJumpsUsed;
-            case GLIDE, PLUNGE, ROLL -> 0;
+            case GLIDE, PLUNGE, ROLL, SLIDE -> 0;
         };
     }
 
@@ -123,11 +129,13 @@ public final class MobilityState {
                 if (!grounded) {
                     airDashesUsed++;
                 }
+                plunging = false;
                 hasDash = true;
                 dashStart = gameTime;
                 dashIFrames = tuning.dashIFrameTicks();
                 dashFromGround = grounded;
                 perfectStep = false;
+                dashRested = false;
             }
             case WALL_JUMP -> {
                 wallJumpsUsed++;
@@ -138,10 +146,7 @@ public final class MobilityState {
                 return; // Wings hold nothing else back.
             }
             case PLUNGE -> momentum = false;
-            case ROLL -> {
-                hasRoll = true;
-                rollStart = gameTime;
-            }
+            case ROLL, SLIDE -> waitsAfter(move.stance(), gameTime);
         }
         lastMove = move;
         lastMoveTime = gameTime;
@@ -152,6 +157,11 @@ public final class MobilityState {
      * after it, and only once per dash. Then its speed is kept until landing.
      */
     public boolean jumped(long gameTime, MobilityTuning tuning, int slack) {
+        if (offTumble(gameTime, slack)) {
+            leapUntil = Long.MIN_VALUE;
+            momentum = true;
+            return true;
+        }
         int window = tuning.dashTicks() + tuning.moves().dashJumpTicks() + slack;
         if (!hasDash || !dashFromGround || gameTime < dashStart || gameTime - dashStart >= window) {
             return false;
@@ -159,6 +169,23 @@ public final class MobilityState {
         dashFromGround = false;
         momentum = true;
         return true;
+    }
+
+    /** The key that may turn the next landing into a roll. */
+    public Tumble tumble() { return tumble; }
+
+    /** A fall ends in a roll now. Call after {@link #land}. */
+    public void tumbled(long gameTime, boolean perfect) {
+        waitsAfter(Stance.ROLL, gameTime);
+        lastMove = MobilityMove.ROLL;
+        lastMoveTime = gameTime;
+        dashRested = perfect;
+        leapUntil = perfect ? gameTime + TUMBLE_JUMP_TICKS : Long.MIN_VALUE;
+    }
+
+    /** Whether a jump now would come out of a perfect landing roll. */
+    public boolean offTumble(long gameTime, int slack) {
+        return leapUntil != Long.MIN_VALUE && gameTime <= leapUntil + slack;
     }
 
     public void tickGround(boolean grounded) {
@@ -195,14 +222,17 @@ public final class MobilityState {
      * (minus slack, never below 0) after the last dash of either kind.
      */
     public boolean groundDashTooSoon(long gameTime, MobilityTuning tuning, int slack) {
-        if (!hasDash || perfectStep) return false;
+        if (!hasDash || perfectStep || dashRested) return false;
         return gameTime - dashStart < Math.max(0, tuning.groundDashCooldownTicks() - slack);
     }
 
-    /** The same for a roll, which waits for the one before it whatever came in between. */
-    public boolean rollTooSoon(long gameTime, int slack) {
-        return hasRoll && gameTime - rollStart < Math.max(0, Roll.WAIT_TICKS - slack);
-    }
+    private void waitsAfter(Stance stance, long gameTime) { stanceFrom = gameTime + StanceRules.of(stance).waitTicks(); }
+
+    /** The same for a roll or a slide, which waits for the one before it whatever came in between. */
+    public boolean stanceTooSoon(long gameTime, int slack) { return gameTime + slack < stanceFrom; }
+
+    /** With the new core, the last move holds nothing back: a dash may come right out of a plunge. */
+    public void rested() { lastMove = null; }
 
     public boolean invulnerableAt(long gameTime) {
         return hasDash && dashStart <= gameTime && gameTime <= dashStart + dashIFrames;

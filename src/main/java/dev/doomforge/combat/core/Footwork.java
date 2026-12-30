@@ -2,8 +2,11 @@ package dev.doomforge.combat.core;
 
 import dev.doomforge.combat.core.CutMatrix.Action;
 import dev.doomforge.combat.core.CutMatrix.Doing;
+import dev.doomforge.mobility.core.MobilityFacts;
 import dev.doomforge.mobility.core.MobilityMove;
-import dev.doomforge.mobility.core.Roll;
+import dev.doomforge.mobility.core.PlungeLanding;
+import dev.doomforge.mobility.core.Stance;
+import dev.doomforge.mobility.core.StanceRules;
 import java.util.EnumSet;
 
 /**
@@ -15,11 +18,21 @@ public final class Footwork {
 
     private final StrikeWindow dash = new StrikeWindow();
     private final StrikeWindow roll = new StrikeWindow();
+    private final StrikeWindow slide = new StrikeWindow();
     private long dashAt = LONG_AGO;
     private int dashTicks;
     /** The last dash dodged a blow at the last moment. */
     private boolean perfect;
-    private long rollAt = LONG_AGO;
+    /** The last one that began: {@link #stance} says whether it still lasts. */
+    private Stance stance = Stance.NONE;
+    private long stanceAt = LONG_AGO;
+    private int stanceTicks;
+    /** Of a landing: the first tick of its strike, and the one for whoever asks later. */
+    private int strikesAt;
+    private int strikesLateAt;
+    /** When the last strike came out of a landing before its end. */
+    private long hurriedAt = LONG_AGO;
+    private long squeezesUntil = LONG_AGO;
     /** In the air because of a jump, and not of a fall. */
     private boolean jumping;
     private long foughtAt = LONG_AGO;
@@ -35,12 +48,13 @@ public final class Footwork {
                 dashed(now, dashTicks);
                 combo.cutByFeet(now);
             }
-            case ROLL -> {
-                rolled(now);
+            case ROLL, SLIDE -> {
+                stands(move.stance(), now);
                 combo.cutByRoll(now, early);
             }
+            case PLUNGE -> stands(Stance.PLUNGE, now);
             case DOUBLE_JUMP, WALL_JUMP -> jumped();
-            case GLIDE, PLUNGE -> {}
+            case GLIDE -> {}
         }
     }
 
@@ -51,7 +65,7 @@ public final class Footwork {
 
     /** @param ticks how long its push lasts */
     public void dashed(long now, int ticks) {
-        endRoll();
+        endStance();
         dash.open(now, ticks);
         dashAt = now;
         dashTicks = ticks;
@@ -61,31 +75,85 @@ public final class Footwork {
     /** The dash in progress is a {@link dev.doomforge.mobility.core.PerfectStep}: it lets go of the hands sooner. */
     public void steppedPerfectly() { perfect = true; }
 
-    public void rolled(long now) {
+    public void rolled(long now) { stands(Stance.ROLL, now); }
+
+    /** The feet go into this stance, out of whatever they were doing. */
+    private void stands(Stance next, long now) {
         endDash();
-        roll.open(now, Roll.TICKS);
-        rollAt = now;
+        endStance();
+        stance = next;
+        stanceAt = now;
+        stanceTicks = StanceRules.of(next).ticks();
+        if (next == Stance.ROLL) roll.open(now, stanceTicks);
+        if (next == Stance.SLIDE) slide.open(now, stanceTicks);
+    }
+
+    /**
+     * A plunge touches the ground.
+     *
+     * @param ticks how long getting up takes
+     * @param slack ticks that this side may count more than the player's own; 0 there
+     */
+    public void plungeLands(long now, int ticks, int slack, boolean heavy) {
+        stands(Stance.PLUNGE_LANDING, now);
+        stanceTicks = ticks;
+        boolean charged = now - hurriedAt >= PlungeLanding.RECHARGE - slack;
+        strikesAt = !charged ? ticks : heavy ? PlungeLanding.HEAVY : CutMatrix.of(Doing.PLUNGE_LANDING, Action.STRIKE).ticks();
+        strikesLateAt = !charged ? ticks : heavy ? PlungeLanding.HEAVY_LATE : PlungeLanding.LATE;
+    }
+
+    /**
+     * A fall ends in a roll: it begins on the next tick, and the strike in progress stops as for any other.
+     *
+     * @param early ticks that it may be heard of before its time; 0 on the player's own side
+     */
+    public void tumbles(long now, int early, ComboState combo) {
+        rolled(now + 1);
+        combo.cutByRoll(now, early);
     }
 
     /** A jump of any kind. The push of a dash goes on, but its strike is gone. */
     public void jumped() {
-        endRoll();
+        endStance();
         dash.close();
         jumping = true;
     }
 
     public void landed() { jumping = false; }
 
-    /** The server did not let the player dash or roll. */
+    /**
+     * On the server: the player's own side is in it. Whether it lets them or not, and also if it ends sooner here, they may
+     * be in a gap already and hear of it only later.
+     *
+     * @param slack ticks that this side may count more than the player's own
+     */
+    public void asked(Stance stance, long now, int slack) {
+        if (StanceRules.of(stance).fitsGaps()) squeezesUntil = now + StanceRules.of(stance).ticks() + slack;
+    }
+
+    /** Whoever asked for it may still be where only the low body fits. */
+    public boolean squeezes(long now) { return now < squeezesUntil; }
+
+    /** The server did not let the player do it. */
     public void refused() {
-        endRoll();
+        endStance();
         endDash();
     }
 
     /** This strike came out: each movement gives only one. */
-    public void struck(Move move) {
+    public void struck(Move move, long now) {
+        if (stance(now) == Stance.PLUNGE_LANDING) {
+            hurriedAt = now;
+            endStance();
+        }
+        if (move == Move.SLIDE) slide.close();
         if (move == Move.DASH) dash.close();
         if (move == Move.ROLL) roll.close();
+    }
+
+    /** The strike in progress reached somebody. */
+    public void hit() {
+        if (StanceRules.of(stance).endsOnHit()) endStance();
     }
 
     /** Every tick with a strike in progress or the guard up. */
@@ -97,18 +165,50 @@ public final class Footwork {
 
     public boolean jumping() { return jumping; }
 
-    public boolean rolling(long now) { return now - rollAt < Roll.TICKS; }
+    public boolean rolling(long now) { return stance(now) == Stance.ROLL; }
 
-    /** The body is curled up. */
-    public boolean low(long now) { return now - rollAt < Roll.LOW_TICKS; }
+    /** How the feet hold the player, of those that have a row in {@link StanceRules}. */
+    public Stance stance(long now) { return now - stanceAt < stanceTicks ? stance : Stance.NONE; }
+
+    /** The body is curled up, or down on the floor. */
+    public boolean low(long now) { return stance != Stance.NONE && now - stanceAt < StanceRules.of(stance).lowTicks(); }
 
     /** The place in the combo is remembered from the end of all this. */
-    public boolean moving(long now) { return jumping || now - dashAt <= dashTicks || now - rollAt <= Roll.TICKS; }
+    public boolean moving(long now) {
+        return jumping || now - dashAt <= dashTicks
+                || (stance == Stance.ROLL || stance == Stance.SLIDE) && now - stanceAt <= stanceTicks;
+    }
 
-    /** Whether a dash or a roll still holds this back. A press meanwhile is kept, up to whoever asks. */
+    /** Whether what the feet do still holds this back. A press meanwhile is kept, up to whoever asks. */
     public boolean holds(Action action, long now) {
-        if (rolling(now)) return now - rollAt < CutMatrix.of(Doing.ROLL, action).ticks();
+        if (stance(now) != Stance.NONE) {
+            long since = now - stanceAt;
+            if (stance == Stance.PLUNGE_LANDING && (action == Action.STRIKE || action == Action.JUMP)) {
+                return since != strikesAt && since < strikesLateAt; // What was kept is out by the next tick: the rest came late.
+            }
+            Cut cut = CutMatrix.of(StanceRules.of(stance).doing(), action);
+            return cut.lost() || since < cut.from(0, 0, stanceTicks);
+        }
         return dashing(now) && now - dashAt < CutMatrix.of(perfect ? Doing.PERFECT_DASH : Doing.GROUND_DASH, action).from(0, 0, dashTicks);
+    }
+
+    /** A press of this does nothing now, not even later. */
+    public boolean loses(Action action, long now) { return CutMatrix.of(StanceRules.of(stance(now)).doing(), action).lost(); }
+
+    /** How long the feet do not move at all after the ground, as they get up from a plunge. */
+    public int rootedTicks() { return Math.min(CutMatrix.of(Doing.PLUNGE_LANDING, Action.DASH).ticks(), stanceTicks); }
+
+    public boolean rooted(long now) { return stance(now) == Stance.PLUNGE_LANDING && now - stanceAt < rootedTicks(); }
+
+    /** The rest of it: the steps are short. */
+    public boolean slowed(long now) { return stance(now) == Stance.PLUNGE_LANDING && !rooted(now); }
+
+    /** From the fall to the end of the landing. */
+    public boolean plunges(long now) { return stance(now) == Stance.PLUNGE || stance(now) == Stance.PLUNGE_LANDING; }
+
+    /** Every tick on both sides: something around the player may put an end to the stance. */
+    public void check(MobilityFacts facts, int airTicks, long now) {
+        if (StanceRules.of(stance(now)).endedBy(facts, airTicks)) endStance();
     }
 
     /** The same for the guard proper: in a dash its parry goes ahead of it. */
@@ -129,6 +229,7 @@ public final class Footwork {
     public void read(StrikeChoice.Facts facts, long now) {
         facts.sinceDash = dash.since(now);
         facts.sinceRoll = roll.since(now);
+        facts.sinceSlide = slide.since(now);
     }
 
     /**
@@ -154,8 +255,11 @@ public final class Footwork {
         dashAt = LONG_AGO;
     }
 
-    private void endRoll() {
+    /** Whatever stance it was, it is over. */
+    public void endStance() {
         roll.close();
-        rollAt = LONG_AGO;
+        slide.close();
+        stance = Stance.NONE;
+        stanceAt = LONG_AGO;
     }
 }

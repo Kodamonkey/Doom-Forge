@@ -17,9 +17,10 @@ public enum HandsShare {
     /** Sitting, swimming, asleep: Minecraft has the legs, and no clip moves them. */
     CARRIED(1, true, false);
 
-    /** Ticks into a roll until the arms come out of it: for a strike, and for anything else. */
+    /** Ticks into a roll until the arms come out of it: for the guard, for a strike and for a spell. */
+    private static final float GUARD_OPENS = 2;
     private static final float STRIKE_OPENS = 3;
-    private static final float OPENS = 7;
+    private static final float SPELL_OPENS = 7;
 
     private final float torso;
     private final boolean freeArm;
@@ -33,7 +34,7 @@ public enum HandsShare {
 
     public static HandsShare of(Stance stance) {
         return switch (stance) {
-            case NONE -> GROUND;
+            case NONE, PLUNGE, PLUNGE_LANDING -> GROUND;
             case GLIDE -> GLIDE;
             case LEDGE, CLIMB_UP, VAULT, CHAIN -> LEDGE;
             case SLIDE -> SLIDE;
@@ -54,8 +55,10 @@ public enum HandsShare {
     /**
      * Whether what the hands do shows yet.
      *
-     * @param into   ticks since what the feet do began
-     * @param strike it is a strike, which opens a roll sooner
+     * @param into ticks since what the feet do began
+     * @param does what the hands do. The guard shows as soon as it may stop a blow
      */
-    boolean opens(float into, boolean strike) { return this != ROLL || into >= (strike ? STRIKE_OPENS : OPENS); }
+    boolean opens(float into, Clip does) {
+        return this != ROLL || into >= (does.contactTick() >= 0 ? STRIKE_OPENS : does.gesture() ? SPELL_OPENS : GUARD_OPENS);
+    }
 }

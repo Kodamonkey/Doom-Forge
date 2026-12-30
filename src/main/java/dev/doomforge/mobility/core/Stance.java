@@ -20,7 +20,11 @@ public enum Stance {
     WALL_LEFT,
     WALL_RIGHT,
     /** Flying on the ember chain. */
-    CHAIN;
+    CHAIN,
+    /** Falling weapon first. */
+    PLUNGE,
+    /** Getting up from it. */
+    PLUNGE_LANDING;
 
     private static final Stance[] ALL = values();
 

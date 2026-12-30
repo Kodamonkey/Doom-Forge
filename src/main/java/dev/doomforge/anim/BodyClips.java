@@ -19,7 +19,7 @@ public final class BodyClips {
 
     /** How the body goes from whatever it was doing to this clip. */
     public static Blend blend(String clip) {
-        if (clip.equals(MobilityClips.GLIDE)) return Blend.STANCE;
+        if (clip.equals(MobilityClips.GLIDE) || MobilityClips.isSlide(clip)) return Blend.STANCE;
         if (half(clip) == BodyHalf.FEET) return Blend.LEAP;
         if (clip.equals(CombatClips.REELING) || clip.equals(CombatClips.BOUNCE)) return Blend.REACTION;
         for (int hit = 0; hit < 3; hit++) {
