@@ -414,6 +414,11 @@ public class Gorm extends Rival implements Guardian {
         return TURN;
     }
 
+    @Override
+    protected float turnsBy() {
+        return TURN;
+    }
+
     // His blows.
 
     @Override

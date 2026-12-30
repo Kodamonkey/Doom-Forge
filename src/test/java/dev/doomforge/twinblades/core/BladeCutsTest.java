@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import dev.doomforge.anim.core.Clip;
 import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.Layer;
+import dev.doomforge.combat.core.WeaponKind;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -36,6 +37,17 @@ class BladeCutsTest {
         assertEquals(0f, BladeCuts.plain("sword_slash_1", blow, 103.5, 0));
         assertEquals(0f, BladeCuts.plain("sword_slash_1", blow, 105, 0));
         assertEquals(0f, BladeCuts.plain("sword_slash_1", blow, 105, 2));
+    }
+    @Test void onlyAWeaponLeavesATrail() {
+        for (WeaponKind kind : WeaponKind.values()) {
+            assertTrue(BladeCuts.leaves("sword_slash_1", true, kind), "a blow with a weapon: " + kind);
+            assertFalse(BladeCuts.leaves("sword_slash_1", false, kind), "the same with empty hands");
+            assertFalse(BladeCuts.leaves("wind_blade", false, kind));
+            assertFalse(BladeCuts.leaves("sword_bounce", true, kind), "this one has none");
+        }
+        assertTrue(BladeCuts.leaves("wind_blade", true, WeaponKind.LIGHT));
+        assertFalse(BladeCuts.leaves("wind_blade", true, WeaponKind.NORMAL), "the violet light is of two blades");
+        assertFalse(BladeCuts.leaves("twin_slash_1", true, WeaponKind.HEAVY));
     }
     @Test void itLightsUpAndGoesOutLittleByLittle() {
         float before = 0;

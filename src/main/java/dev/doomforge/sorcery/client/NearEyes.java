@@ -1,5 +1,6 @@
 package dev.doomforge.sorcery.client;
 
+import dev.doomforge.sorcery.core.SpeckSize;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
@@ -11,6 +12,6 @@ final class NearEyes {
     /** {@code size}, or less if from the camera of this game it would look wider than {@code share} of how far it is. */
     static float cap(float size, double x, double y, double z, float share) {
         Vec3 eyes = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        return Math.min(size, share * (float) Math.sqrt(eyes.distanceToSqr(x, y, z)));
+        return SpeckSize.cap(size, Math.sqrt(eyes.distanceToSqr(x, y, z)), share);
     }
 }

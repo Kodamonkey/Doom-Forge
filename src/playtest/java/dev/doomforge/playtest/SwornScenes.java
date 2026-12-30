@@ -607,9 +607,18 @@ final class SwornScenes {
             tough();
             watchBlink();
             if (clockOf() > 80 && clockOf() % 30 == 0) {
-                change(p -> p.teleportTo(p.serverLevel(), foe.getX(), foe.getY(), foe.getZ() - 2, 0, 0));
+                // On the far side of her, so that she backs off towards her place: driven too far from it she gives up
+                // and begins again, which is not what is looked at here.
+                change(p -> {
+                    Vec3 home = foe.home() == null ? foe.position() : foe.home();
+                    Vec3 out = foe.position().subtract(home).multiply(1, 0, 1);
+                    Vec3 beside = foe.position().add((out.length() < 0.1 ? new Vec3(0, 0, -1) : out.normalize()).scale(2));
+                    p.teleportTo(p.serverLevel(), beside.x, foe.getY(), beside.z, 0, 0);
+                });
             }
+            flag |= t.server(p -> foe.mood() == Mood.RETURNING);
         }).at(941, () -> {
+            t.check("nobody has driven her away from her place", !flag, foe.position());
             t.check("she goes from place to place", blinks >= 2, blinks);
             t.check("with room, and where the light said", notes.isEmpty(), notes);
         });
@@ -983,12 +992,23 @@ final class SwornScenes {
                 }).at(277, () -> enter(8)).at(310, () -> {
                     tough();
                     t.check("and not for whoever comes back", Blackout.shown(1) == 1, Blackout.shown(1));
-                }).at(311, t::leaveAndComeBack).until(312, "in the world again", 1200, t::loaded).at(340, () -> {
-                    tough();
+                }).at(311, t::leaveAndComeBack).until(312, "in the world again", 1200, t::loaded).at(339, () -> {
+                    since = 0;
+                    flag = false;
                     foe = out();
+                }).until(340, "she has made up her mind, and the light with her", 400, () -> {
+                    tough();
+                    foe = foe == null ? out() : foe;
+                    boolean dark = foe != null && ((Ysra) shown()).dark();
+                    // She was put away in the dark, walks home and begins again: from then on the light takes 24 ticks.
+                    since = foe != null && dark == flag ? since + 1 : 0;
+                    flag = dark;
+                    return since > 26;
+                }).at(340, () -> {
+                    tough();
                     t.check("the world opens again, and she is there", foe != null, foe);
                     notes.add("after coming back: " + Blackout.shown(1) + " and she says " + ((Ysra) shown()).dark());
-                    t.check("it is dark only if she says so", (Blackout.shown(1) > 0) == ((Ysra) shown()).dark(), notes);
+                    t.check("it is dark only if she says so", Blackout.shown(1) == (((Ysra) shown()).dark() ? 1 : 0), notes);
                 }).at(341, () -> change(p -> {
                     mortal(p);
                     p.hurt(p.damageSources().genericKill(), 1000);
