@@ -106,7 +106,7 @@ final class PathScenes {
     }
 
     List<Scene> all() {
-        return List.of(earned(), past(), tab(), marks(), hints(), queue(), answers(), keys(), experimental(), road(), everything(), again(), standing(), leave());
+        return Scene.tagged("historia", "c0", List.of(earned(), past(), tab(), marks(), hints(), queue(), answers(), keys(), experimental(), road(), everything(), again(), standing(), leave()));
     }
 
     // ---- What the scenes share

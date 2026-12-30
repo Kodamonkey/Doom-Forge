@@ -39,7 +39,7 @@ final class SpellScenes {
     }
 
     List<Scene> all() {
-        return List.of(bolt("hand-bolt"), body(bolt("hand-bolt-body"), 140), tap("hand-aegis", SorceryKeys.AEGIS, Spell.AEGIS, 20),
+        return Scene.tagged("cuerpo", "c0", List.of(bolt("hand-bolt"), body(bolt("hand-bolt-body"), 140), tap("hand-aegis", SorceryKeys.AEGIS, Spell.AEGIS, 20),
                 body(tap("hand-aegis-body", SorceryKeys.AEGIS, Spell.AEGIS, 20), 140),
                 tap("hand-repulsion", SorceryKeys.REPULSION, Spell.REPULSION, 14),
                 body(tap("hand-repulsion-body", SorceryKeys.REPULSION, Spell.REPULSION, 14), 140),
@@ -54,7 +54,7 @@ final class SpellScenes {
                 leftHanded(convergence("hand-left")), leftHanded(holding(bolt("hand-left-sword"), Items.IRON_SWORD,
                         Items.AIR, true)),
                 slim(convergence("hand-slim")), walking(), invisible(), cutShort(), boltRefused(),
-                dashWhileCharging("hand-dash-charging"), body(dashWhileCharging("hand-dash-charging-body"), 90));
+                dashWhileCharging("hand-dash-charging"), body(dashWhileCharging("hand-dash-charging-body"), 90)));
     }
 
     private int me() {

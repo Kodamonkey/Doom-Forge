@@ -77,13 +77,13 @@ final class NewSpellScenes {
     }
 
     List<Scene> all() {
-        return List.of(farnessArrows("farness-arrows", false), farnessArrows("farness-arrows-orbit", true),
+        return Scene.tagged("core", "c0", List.of(farnessArrows("farness-arrows", false), farnessArrows("farness-arrows-orbit", true),
                 farnessFireball(), farnessHusks(), farnessWolf(), farnessRunsOut(), farnessFall(), farnessExplosion(),
                 farnessStuck(), farnessDeath(), farnessBlocksSword(), farnessBlocksSpells(), farnessOther(),
                 farnessSeenLate(), farnessAgainstRepulsion(), farnessAndCrossbow(), farnessFromAbove(),
                 farnessHidesNoCharge(), convergenceTap(), convergenceLine(), convergenceFull(),
                 convergenceSide(), convergenceCharge(), convergenceCancelled(), convergenceBlocksSword(),
-                convergenceBlocksSpells(), convergenceLeftHanded(), convergencePassesBy(), convergenceCarves(), convergenceOther(), convergenceHits(), convergenceAgainstAegis(), convergenceAgainstFarness(), convergenceBystander(), convergenceOtherAfterHit());
+                convergenceBlocksSpells(), convergenceLeftHanded(), convergencePassesBy(), convergenceCarves(), convergenceOther(), convergenceHits(), convergenceAgainstAegis(), convergenceAgainstFarness(), convergenceBystander(), convergenceOtherAfterHit()));
     }
 
     private float hp() {

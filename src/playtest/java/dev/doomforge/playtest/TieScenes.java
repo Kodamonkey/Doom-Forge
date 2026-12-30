@@ -33,7 +33,7 @@ final class TieScenes {
     }
 
     List<Scene> all() {
-        return List.of(parry(), death(), forgeInTheMurk());
+        return Scene.tagged("mundo", "c0", List.of(parry().tags("core"), death(), forgeInTheMurk()));
     }
 
     /** A real zombie, its own warned blow, a parry in time and the critical that it earns. */

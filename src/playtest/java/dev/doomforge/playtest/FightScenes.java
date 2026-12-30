@@ -78,10 +78,10 @@ final class FightScenes {
     }
 
     List<Scene> all() {
-        return List.of(boltAfterHit(), guardAfterClick(), guardAfterClickInDash(), turnedBack("fight-parried-third", true),
+        return Scene.tagged("core", "c0", List.of(boltAfterHit(), guardAfterClick(), guardAfterClickInDash(), turnedBack("fight-parried-third", true),
                 turnedBack("fight-blocked-third", false), wave("fight-wave-guarded", false), wave("fight-wave-parried", true),
-                refusedCritical(), plungeInWeb(), sentinelTurns(), plungeThroughWraith(), plungeThrough(), waveAndWall(),
-                messages(), boltInTheFace());
+                refusedCritical(), plungeInWeb(), sentinelTurns().tags("enemigos"), plungeThroughWraith(), plungeThrough(), waveAndWall(),
+                messages(), boltInTheFace()));
     }
 
     // Helpers.

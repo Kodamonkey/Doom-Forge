@@ -68,8 +68,8 @@ final class GuardScenes {
                 case LIGHT -> GearItems.VESPERITE_DAGGERS.get();
             };
             String name = kind.name().toLowerCase(java.util.Locale.ROOT);
-            out.add(pose("guard-" + name, weapon));
-            out.add(view("guard-" + name + "-1st", weapon));
+            out.add(pose("guard-" + name, weapon).tags("cuerpo"));
+            out.add(view("guard-" + name + "-1st", weapon).tags("cuerpo"));
             out.add(parry("parry-" + name, weapon).at(-9, () -> t.orbit(150, 10, 3.6)));
         }
         out.addAll(List.of(rules(), table(), block(), blockOutside(), breaks(), breaksOutside(), parry("parry-1st", Items.IRON_SWORD),
@@ -78,7 +78,7 @@ final class GuardScenes {
                 critical("critical-1st", Items.IRON_SWORD), critical("critical-heavy", GearItems.VESPERITE_GREATSWORD.get())
                         .at(-9, () -> t.orbit(210, 14, 5)), criticalWithoutStamina(), criticalCutByDash(), streakLost(),
                 bounces("blow-bounces", -1), bounces("blow-bounces-outside", 150), parried(), spellsAsk(), late(), slack()));
-        return out;
+        return Scene.tagged("core", "c0", out);
     }
 
     // Helpers.

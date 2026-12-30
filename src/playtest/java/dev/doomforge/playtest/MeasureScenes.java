@@ -92,7 +92,7 @@ final class MeasureScenes {
             all.add(phrase(newCore, true));
             all.add(mashed(newCore));
         }
-        return all;
+        return Scene.tagged("core", "c0", all);
     }
 
     private void onClientTick(ClientTickEvent.Post event) {
@@ -144,7 +144,7 @@ final class MeasureScenes {
     }
 
     private Scene scene(String name, boolean newCore, int last) {
-        return new Scene("measure-" + name + (newCore ? "-new" : "")).at(-10, () -> {
+        return new Scene("measure-" + name + (newCore ? "-new" : "")).tags(newCore ? "c1" : "c0").at(-10, () -> {
             ArenaSettings.newCore(newCore);
             int id = t.player().getId(); // A guard from the scene before goes on for ever.
             PlayerAnimations.get(id).ifPresent(left -> PlayerAnimations.stop(id, left.id()));

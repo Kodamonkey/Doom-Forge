@@ -114,9 +114,9 @@ final class RivalScenes {
     }
 
     List<Scene> all() {
-        return List.of(knightPoses(), knightEyes(), arcanistPoses(), meets(), knightStrikes(), whiteGuard(), arcanistCasts(),
+        return Scene.tagged("enemigos", "c0", List.of(knightPoses(), knightEyes(), arcanistPoses(), meets(), knightStrikes(), whiteGuard(), arcanistCasts(),
                 arcanistFar(), ownBolt(), undoes(), aegisNear(2.1), aegisNear(2.5), punishes(), farness(), lowFloor(), unreachable(), leash(), backsAway(false), backsAway(true), leavesIt(), shotFromAfar(), firstBlow(), killsFarOff(), revenge(), fall(),
-                peaceful(), saved(), comes(), bar(), sharedBar(), items(), config(), duel("rival-duel-knight", false), duel("rival-duel-arcanist", true));
+                peaceful(), saved(), comes(), bar(), sharedBar(), items(), config(), duel("rival-duel-knight", false), duel("rival-duel-arcanist", true)));
     }
 
     // What every scene needs.

@@ -78,16 +78,19 @@ final class ArmsScenes {
     }
 
     List<Scene> all() {
-        return List.of(plungeFirstPerson(), plungeSeen("plunge-side", 90, 4, GearItems.VESPERITE_GREATSWORD),
+        return Scene.tagged("core", "c0", List.of(plungeFirstPerson(), plungeSeen("plunge-side", 90, 4, GearItems.VESPERITE_GREATSWORD),
                 plungeSeen("plunge-front", 150, 8, Items.IRON_SWORD), plungeSeen("plunge-daggers", 40, 8, GearItems.VESPERITE_DAGGERS),
                 plungeShoulder(), plungeHeight("plunge-low", 3.6), plungeHeight("plunge-high", 40), plungeAround(), plungeBlocked(),
                 plungeNot(), plungeUnknown(), plungeWings(), plungeGetsUp(), plungeWater(),
                 edgeFirstPerson(), edgeSeen("edge-front", 155, 6), edgeSeen("edge-side", 235, 6), edgeLeftHanded(), edgeRefused(),
                 edgeCombo(), edgeComboSeen(), edgeCritical(), edgeWall(), edgeBlocked(), edgeWithoutBlade(), edgeRunsOut(),
                 edgeDeath(), edgeOthers(), edgeDaggers(), cutBySomebodyElse(), cutTurnedBack(),
-                held(), heldFirstPerson(), icons(), swings("arms-anvilbreaker", GearItems.ANVILBREAKER),
-                swings("arms-last-blade", GearItems.LAST_BLADE), swings("arms-needle", GearItems.VEILED_NEEDLE),
-                facts(), oath(), needle(), waveOnCritical(), waveOnPlunge(), lastBlade());
+                held().tags("cuerpo"), heldFirstPerson().tags("cuerpo"), icons().tags("cuerpo"),
+                swings("arms-anvilbreaker", GearItems.ANVILBREAKER).tags("cuerpo"),
+                swings("arms-last-blade", GearItems.LAST_BLADE).tags("cuerpo"),
+                swings("arms-needle", GearItems.VEILED_NEEDLE).tags("cuerpo"),
+                facts().tags("poder"), oath().tags("poder"), needle().tags("poder"), waveOnCritical().tags("poder"),
+                waveOnPlunge().tags("poder"), lastBlade().tags("poder")));
     }
 
     // Helpers

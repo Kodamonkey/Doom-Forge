@@ -42,7 +42,7 @@ final class TwinBladesTreeScenes {
     }
 
     List<Scene> all() {
-        return List.of(sizes(), texts("en_us"), texts("es_es"), mouse(), keys(), hint(), vhal(), oldState());
+        return Scene.tagged("poder", "c0", List.of(sizes(), texts("en_us"), texts("es_es"), mouse(), keys(), hint(), vhal(), oldState()));
     }
 
     // ---- What the scenes share

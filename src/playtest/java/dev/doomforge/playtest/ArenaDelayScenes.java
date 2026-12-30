@@ -104,7 +104,7 @@ final class ArenaDelayScenes {
                 cutOnContact("food-key", 1, Items.BREAD, () -> t.tap(keys.keyHotbarSlots[1])),
                 falseLanding(),
                 impatient(false), impatient(true), keptParries(), taken(5), bounced(5)));
-        return all;
+        return Scene.tagged("red", "c1", all);
     }
 
     private Scene scene(String name, int late, int last) {

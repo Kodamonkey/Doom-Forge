@@ -139,8 +139,9 @@ final class ArenaMoveScenes {
                 CombatClips.DASH_HIT, 11, 3, 6));
         all.add(feet("roll-hit", () -> PlayerAnimations.play(t.player().getId(), MobilityClips.ROLL_FORWARD, false), CombatClips.ROLL_HIT, 10, 3, 6));
         all.addAll(cuts());
-        all.addAll(List.of(edgeJump(), earlyJump(), heavyWaits(), off(), offDash(), offParry(), offShift()));
-        return all;
+        all.addAll(List.of(edgeJump(), earlyJump(), heavyWaits(), off().tags("c0"), offDash().tags("c0"), offParry().tags("c0"),
+                offShift().tags("c0")));
+        return Scene.tagged("core", "c1", all);
     }
 
     // What is written down in each tick.
@@ -395,7 +396,7 @@ final class ArenaMoveScenes {
 
     /** @param before the gesture it always comes out of, a few ticks earlier */
     private Scene feet(String name, Runnable before, String clip, int length, float from, float to) {
-        return scene("feet-" + name, length + 6).at(-9, () -> t.orbit(90, 3, 3.4)).at(-3, before).at(0, () -> {
+        return scene("feet-" + name, length + 6).tags("cuerpo").at(-9, () -> t.orbit(90, 3, 3.4)).at(-3, before).at(0, () -> {
             lowest = 0;
             slid = 0;
             planted = null;

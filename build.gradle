@@ -89,10 +89,24 @@ neoForge {
             gameDirectory = file('build/playtest' + (share ? '-' + share.split('/')[0] : ''))
             systemProperty 'doomforge.playtest.share', share
             systemProperty 'doomforge.playtest.scenes', providers.gradleProperty('scenes').getOrElse('')
+            // -Ptags=altura,c1 plays only the scenes about that (core/SceneTags).
+            systemProperty 'doomforge.playtest.tags', providers.gradleProperty('tags').getOrElse('')
             // -Pterrain=7 plays the scenes for real landscapes (Scene.inTerrain) in a normal world with that seed.
             systemProperty 'doomforge.playtest.terrain', providers.gradleProperty('terrain').getOrElse('')
             def world = providers.gradleProperty('world').getOrElse('')
             systemProperty 'doomforge.playtest.world', world ? file(world).absolutePath : ''
+        }
+
+        // Two games at once: this one opens its world to the other, which it starts itself (Pair). Plays the scenes
+        // marked "pair". Everything the second game is started with comes from here.
+        playtestPair {
+            client()
+            sourceSet = sourceSets.playtest
+            gameDirectory = file('build/playtest-pair')
+            jvmArgument '-Xmx2G' // Of each: both have to fit.
+            systemProperty 'doomforge.playtest.pair', 'host'
+            systemProperty 'doomforge.playtest.scenes', providers.gradleProperty('scenes').getOrElse('')
+            systemProperty 'doomforge.playtest.tags', providers.gradleProperty('tags').getOrElse('')
         }
 
         // The arena, for a person: one room to try the combat in (ArenaHost). Its options last from one time to the next.
@@ -156,7 +170,7 @@ neoForge {
 
     // By default every run would load every mod above.
     runs.configureEach {
-        loadedMods = name in ['playtest', 'arena'] ? [mods.doomforge, mods.doomforge_playtest] : [mods.doomforge]
+        loadedMods = name in ['playtest', 'playtestPair', 'arena'] ? [mods.doomforge, mods.doomforge_playtest] : [mods.doomforge]
     }
     addModdingDependenciesTo(sourceSets.playtest)
 }
@@ -186,6 +200,8 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.junit.jupiter:junit-jupiter-params'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // The rules of the playtest that need no game.
+    testImplementation sourceSets.playtest.output
     // The version Minecraft 1.21.1 ships. Only to read the shipped clip files in a test.
     testImplementation 'com.google.code.gson:gson:2.10.1'
 

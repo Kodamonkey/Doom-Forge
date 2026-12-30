@@ -21,7 +21,7 @@ final class StaminaScenes {
     }
 
     List<Scene> all() {
-        return List.of(dash(), empty(), refused(), doubleJump(), armor());
+        return Scene.tagged("core", "c0", List.of(dash(), empty(), refused(), doubleJump(), armor()));
     }
 
     private Scene dash() {

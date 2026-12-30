@@ -42,7 +42,7 @@ final class TwinBladesBodyScenes {
         all.add(airCut("eyes", 0, 0, 0));
         all.add(leftHanded());
         all.add(outOfTheGuard());
-        return all;
+        return Scene.tagged("cuerpo", "c0", all);
     }
 
     private Scene scene(String name) {

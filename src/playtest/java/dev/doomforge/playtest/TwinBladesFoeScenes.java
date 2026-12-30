@@ -40,14 +40,14 @@ final class TwinBladesFoeScenes {
         for (boolean core : new boolean[] {false, true}) {
             all.add(each("knight", RivalEntities.RUNE_KNIGHT, core));
             all.add(each("arcanist", RivalEntities.RENEGADE_ARCANIST, core));
-            all.add(each("oren", RivalEntities.OREN, core));
-            all.add(each("ysra", RivalEntities.YSRA, core));
-            all.add(each("gorm", GormEntities.GORM, core));
+            all.add(each("oren", RivalEntities.OREN, core).tags("jefes"));
+            all.add(each("ysra", RivalEntities.YSRA, core).tags("jefes"));
+            all.add(each("gorm", GormEntities.GORM, core).tags("jefes"));
             all.add(each("sentinel", BestiaryEntities.SLAG_SENTINEL, core, true));
             all.add(each("stalker", BestiaryEntities.STALKER, core));
             all.add(duel(core));
         }
-        return all;
+        return Scene.tagged("enemigos", "c0", all);
     }
 
     private Scene each(String name, Supplier<? extends EntityType<? extends Mob>> type, boolean core) {

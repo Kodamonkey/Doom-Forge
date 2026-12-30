@@ -9,6 +9,8 @@ import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.grave.Graves;
 import dev.doomforge.path.PlayerPath;
 import dev.doomforge.path.core.Hint;
+import dev.doomforge.playtest.core.SceneTags;
+import dev.doomforge.playtest.core.Share;
 import dev.doomforge.progress.PlayerProgress;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.client.ClientProgress;
@@ -39,6 +41,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Camera;
@@ -49,11 +52,17 @@ import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.BackupConfirmScreen;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
@@ -88,6 +97,9 @@ import org.slf4j.Logger;
  * <p>With {@code -Pterrain=<seed>} it opens a normal world of that seed instead, with its structures, and plays only
  * the scenes marked with {@link Scene#inTerrain}: {@code runPlaytest -Pterrain=7 -Pscenes=ruin-land}. There
  * {@link #travel} and {@link #loaded} go to a place and wait for it, and {@link #watch} looks at it from anywhere.
+ *
+ * <p>With {@code runPlaytestPair} there is a second player, in a game of their own ({@link Pair}), and only the scenes
+ * marked {@code pair} are played. That second game has one of these too, for its keys, its camera and its pictures.
  */
 final class Playtest {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -154,12 +166,16 @@ final class Playtest {
     private boolean terrain;
     private int failures;
     private String wantedShot;
+    /** The same in the second game, which has no scenes: the first one says where it goes. */
+    private Path wantedFile;
     /** Where the player starts every scene. */
     double x;
     double y;
     double z;
     float pitch;
     private int closing;
+    /** Whether the second player was still in at the end of the scene before is already known. */
+    private boolean secondSeen;
     private boolean orbiting;
     private float orbitYaw;
     private float orbitPitch;
@@ -168,6 +184,18 @@ final class Playtest {
     private Vec3 filmFrom;
     private Vec3 filmAt;
     boolean holdLook = true;
+    /** Only in the first game of two. */
+    private final Pair pair = Pair.FIRST ? new Pair(this, out) : null;
+    private final Other other = pair == null ? null : new Other(this, pair);
+
+    /** As soon as the game loads: if this one dies, nobody takes the report of the last one for its own. */
+    void forgetReport() {
+        try {
+            Files.deleteIfExists(out.resolve("report.txt"));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     void tick() {
         if (mc.level != null && !mc.isPaused()) {
@@ -177,6 +205,12 @@ final class Playtest {
             if (closing > 0 && --closing == 0) {
                 close();
             }
+            return;
+        }
+        String trouble = pair == null ? null : pair.tick();
+        if (trouble != null) {
+            check("both games keep going", false, trouble);
+            finish();
             return;
         }
         try {
@@ -231,11 +265,11 @@ final class Playtest {
                 .filter(Objects::nonNull).forEach(Callback::free);
     }
 
-    private void start() throws IOException {
+    /** As soon as the game has opened: from now on it is ours. */
+    boolean takeOver() {
         if (mc.getOverlay() != null || mc.screen == null) {
-            return;
+            return false;
         }
-        started = true;
         ignorePeople();
         mc.options.onboardAccessibility = false;
         mc.options.pauseOnLostFocus = false;
@@ -243,6 +277,14 @@ final class Playtest {
         mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
         mc.options.renderDistance().set(4);
         interfaceScale(USUAL_SCALE);
+        return true;
+    }
+
+    private void start() throws IOException {
+        started = takeOver();
+        if (!started) {
+            return;
+        }
         FreshWorld.deleteOld(out, "saves");
         FreshWorld.deleteOld(out, "shots");
         Files.createDirectories(out.resolve("shots"));
@@ -257,6 +299,10 @@ final class Playtest {
             } else {
                 scenes.add(new OldWorldScenes(this).sample(sample));
                 sample.unpack(copy);
+            }
+            if (!allTagged(scenes)) {
+                finish();
+                return;
             }
             mc.createWorldOpenFlows().openWorld("playtest", () -> {
                 check("the world opens", false, "refused");
@@ -301,17 +347,38 @@ final class Playtest {
         all.addAll(new ArenaDelayScenes(this).all());
         all.addAll(new ArenaRoomScenes(this).all());
         all.addAll(new TwinBladesBodyScenes(this).all());
+        all.addAll(new PairScenes(this).all());
         all.addAll(new GuideScenes(this).all()); // Last: its ending turns the Murk golden.
+        if (!allTagged(all)) {
+            finish();
+            return;
+        }
+        Set<String> tags = SceneTags.asked(System.getProperty("doomforge.playtest.tags", ""));
         String seed = System.getProperty("doomforge.playtest.terrain", "");
         terrain = !seed.isBlank();
         for (Scene s : all) {
-            if (s.terrain == terrain && (only.isBlank() || Stream.of(only.split(",")).anyMatch(s.name::contains))) {
+            if (s.terrain == terrain && s.tags.has("pair") == Pair.FIRST && s.tags.fit(tags) && (only.isBlank() || Stream.of(only.split(",")).anyMatch(s.name::contains))) {
                 scenes.add(s);
             }
         }
-        keepShare(System.getProperty("doomforge.playtest.share", ""));
+        Share share = Share.of(System.getProperty("doomforge.playtest.share", ""));
+        List<Scene> mine = share.of(scenes, s -> s.lastTick() + SETTLE);
+        scenes.clear();
+        scenes.addAll(mine);
+        if (scenes.isEmpty()) {
+            check("there is a scene with these names and tags for " + (Pair.FIRST ? "two games" : "one game"), false,
+                    "names '" + only + "', tags " + tags + ", share " + share.mine() + " of " + share.shares());
+            finish(); // Nothing played is not everything right.
+            return;
+        }
+        LOGGER.info("PLAYTEST plays {} of {} scenes: {}", scenes.size(), all.size(),
+                scenes.stream().map(s -> s.name + " [" + s.tags + "]").collect(Collectors.joining(", ")));
         giveUpAfter = SPARE_TICKS + scenes.stream().mapToLong(s -> 2L * (s.lastTick() + SETTLE)
                 + s.waits.values().stream().mapToLong(Scene.Wait::atMostTicks).sum()).sum();
+        if (pair != null) {
+            giveUpAfter += Pair.COMES_WITHIN_TICKS;
+            pair.start();
+        }
         if (terrain) {
             FreshWorld.landscape(mc, "playtest", FreshWorld.quietRules(), Long.parseLong(seed));
         } else {
@@ -319,21 +386,14 @@ final class Playtest {
         }
     }
 
-    /** "2/3" keeps the second third of the scenes, measured by how long they take. */
-    private void keepShare(String share) {
-        if (share.isBlank()) {
-            return;
+    /** Nothing is played while a scene does not say what it is about: whoever asks for a system would miss it. */
+    private boolean allTagged(List<Scene> all) {
+        List<String> without = all.stream().filter(s -> !s.tags.missing().isEmpty())
+                .map(s -> s.name + " lacks " + String.join(" and ", s.tags.missing())).toList();
+        if (!without.isEmpty()) {
+            check("every scene has a system and a chapter", false, without);
         }
-        int mine = Integer.parseInt(share.split("/")[0]);
-        int shares = Integer.parseInt(share.split("/")[1]);
-        long all = scenes.stream().mapToLong(s -> s.lastTick() + SETTLE).sum();
-        long before = 0;
-        for (Scene s : List.copyOf(scenes)) {
-            if (before * shares / Math.max(1, all) != mine - 1) {
-                scenes.remove(s);
-            }
-            before += s.lastTick() + SETTLE;
-        }
+        return without.isEmpty();
     }
 
     /** Plays on a copy: the original is only read. */
@@ -401,17 +461,14 @@ final class Playtest {
         if (current >= 0 && !mc.isPaused() && played - (server - serverStart) > MAY_LEAD) {
             return;
         }
-        // After standing still, Minecraft plays up to ten ticks in a row and listens to the server only before the first.
-        while (mc.pollTask()) {
-            // What the server has said is heard before each of them.
-        }
-        tapped.forEach(k -> KeyMapping.set(k.getKey(), false));
-        tapped.clear();
-        mc.getToasts().clear();
+        beforeSteps();
         if (current < 0 || tick > scenes.get(current).lastTick()) {
             if (mc.player.isDeadOrDying()) {
                 mc.player.respawn(); // The scene before ended with a death, and nobody plays from a grave.
                 mc.setScreen(null);
+                return;
+            }
+            if (pair != null && !secondReady()) {
                 return;
             }
             if (++current >= scenes.size()) {
@@ -428,10 +485,7 @@ final class Playtest {
                 reset();
             }
         }
-        if (holdLook && mc.player != null) {
-            mc.player.setYRot(0);
-            mc.player.setXRot(pitch);
-        }
+        lookAhead();
         Scene.Wait wait = scenes.get(current).waits.get(tick);
         if (wait != null && !wait.happened().getAsBoolean()) {
             if (++waited <= wait.atMostTicks()) {
@@ -446,6 +500,36 @@ final class Playtest {
             steps.forEach(Runnable::run);
         }
         tick++;
+    }
+
+    private void beforeSteps() {
+        // After standing still, Minecraft plays up to ten ticks in a row and listens to the server only before the first.
+        while (mc.pollTask()) {
+            // What the server has said is heard before each of them.
+        }
+        tapped.forEach(k -> KeyMapping.set(k.getKey(), false));
+        tapped.clear();
+        mc.getToasts().clear();
+    }
+
+    private void lookAhead() {
+        if (holdLook && mc.player != null) {
+            mc.player.setYRot(0);
+            mc.player.setXRot(pitch);
+        }
+    }
+
+    /** Between two scenes: says so if the second player was thrown out of the last one, and waits until they are back. */
+    private boolean secondReady() {
+        if (current >= 0 && !secondSeen) {
+            other.stillIn();
+        }
+        secondSeen = true;
+        if (current + 1 < scenes.size() && !pair.ready()) {
+            return false;
+        }
+        secondSeen = false;
+        return true;
     }
 
     /** The scene being played now is one of those whose names begin like this. */
@@ -483,18 +567,7 @@ final class Playtest {
 
     /** Same place, same state, nothing left over from the scene before. */
     private void reset() {
-        for (KeyMapping k : mc.options.keyMappings) {
-            KeyMapping.set(k.getKey(), false);
-        }
-        mc.setScreen(null);
-        ClientProgress.clear();
-        ArenaSettings.standard();
-        view(CameraType.FIRST_PERSON);
-        mainHand(HumanoidArm.RIGHT);
-        interfaceScale(USUAL_SCALE);
-        renderDistance(terrain ? 10 : 4);
-        pitch = 10;
-        holdLook = true;
+        ownReset();
         server(p -> {
             ServerLevel level = p.server.overworld(); // The scene before may have ended somewhere else.
             if (y == 0) {
@@ -518,11 +591,31 @@ final class Playtest {
             }
             p.setGameMode(GameType.SURVIVAL);
             asNew(p);
+            canBeHurt(p);
             p.setRespawnPosition(level.dimension(), null, 0, false, false);
             p.teleportTo(level, x, y, z, 0, 0);
             return null;
         });
         ownAsNew(mc.player);
+        if (other != null) {
+            other.reset(x, y, z);
+        }
+    }
+
+    /** The part of it that each game does by itself. */
+    void ownReset() {
+        for (KeyMapping k : mc.options.keyMappings) {
+            KeyMapping.set(k.getKey(), false);
+        }
+        mc.setScreen(null);
+        ClientProgress.clear();
+        ArenaSettings.standard();
+        view(CameraType.FIRST_PERSON);
+        mainHand(HumanoidArm.RIGHT);
+        interfaceScale(USUAL_SCALE);
+        renderDistance(terrain ? 10 : 4);
+        pitch = 10;
+        holdLook = true;
     }
 
     /** On the server: whole, with empty hands and nothing left of what they were doing. */
@@ -549,6 +642,20 @@ final class Playtest {
         p.setData(PlayerPath.DATA, PlayerPath.veteran().with(Hint.GUIDE).with(Hint.FORMS)); // No advice over the pictures, and no place on the map.
     }
 
+    /**
+     * Minecraft spares whoever has just come in or back from a death for three seconds, and the scene before may have
+     * been one. Not in {@link #asNew}: the arena uses it too, and a person who gets up there keeps those seconds.
+     */
+    static void canBeHurt(ServerPlayer p) {
+        try {
+            var spared = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            spared.setAccessible(true);
+            spared.setInt(p, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** The same on the client, for what only it knows. */
     static void ownAsNew(LocalPlayer player) {
         player.removeData(CombatAttachments.DATA);
@@ -556,12 +663,25 @@ final class Playtest {
     }
 
     void frame() {
+        if (wantedFile != null) {
+            save(wantedFile);
+            wantedFile = null;
+        }
         if (wantedShot == null || current < 0 || current >= scenes.size()) {
             return;
         }
         String scene = scenes.get(current).name;
         Path file = picture(wantedShot);
         wantedShot = null;
+        save(file);
+        taken.put(file, AnimClock.ticks());
+        shots.computeIfAbsent(scene, s -> new ArrayList<>()).add(file);
+        if (orbiting) {
+            closeUps.add(file);
+        }
+    }
+
+    private void save(Path file) {
         NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget());
         darkroom.execute(() -> {
             try (image) {
@@ -570,11 +690,6 @@ final class Playtest {
                 LOGGER.error("Could not save {}", file, e);
             }
         });
-        taken.put(file, AnimClock.ticks());
-        shots.computeIfAbsent(scene, s -> new ArrayList<>()).add(file);
-        if (orbiting) {
-            closeUps.add(file);
-        }
     }
 
     /** On which tick of {@link AnimClock} this picture of the scene was taken; -1 if no frame was drawn in time for it. */
@@ -649,12 +764,91 @@ final class Playtest {
 
     /** Runs on the server thread and waits for the answer. */
     <T> T server(Function<ServerPlayer, T> job) {
-        if (mc.getSingleplayerServer().isSameThread()) {
+        onlyFirst();
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server.isSameThread()) {
             // One job that asks for another would wait for itself.
-            return job.apply(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0));
+            return job.apply(own(server));
         }
-        return mc.getSingleplayerServer()
-                .submit(() -> job.apply(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0))).join();
+        return server.submit(() -> job.apply(own(server))).join();
+    }
+
+    /** The player of this game. Whoever comes back from the dead is last on the list. */
+    private static ServerPlayer own(MinecraftServer server) {
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+        return players.stream().filter(p -> server.isSingleplayerOwner(p.getGameProfile())).findFirst().orElseGet(players::getFirst);
+    }
+
+    private static void onlyFirst() {
+        if (Pair.SECOND) {
+            throw new IllegalStateException("the second game has neither the server nor the report: ask from the first one");
+        }
+    }
+
+    /** The second player. Only in scenes marked {@code pair}. */
+    Other other() {
+        if (other == null) {
+            throw new IllegalStateException("there is one only in the scenes marked \"pair\" (runPlaytestPair)");
+        }
+        return other;
+    }
+
+    /**
+     * What the second player does reaches the server this many ticks late, and what happens there reaches them as late:
+     * twice this, there and back. Every scene starts at 0. The first player plays where the server is: no delay.
+     */
+    void delay(int ticks) {
+        DelayedPipe.set(other().server(p -> p.connection.getConnection().channel()), ticks);
+    }
+
+    // What the second game does by itself. The first one asks for the rest with Other.play and Other.ask.
+
+    /** The beginning of each of its ticks. */
+    void follow() {
+        beforeSteps();
+        lookAhead();
+    }
+
+    /** What it has in front: {@link PairLine#IN_THE_WORLD} when its player can play. */
+    String where() {
+        if (mc.player != null && mc.level != null && mc.screen == null) {
+            return PairLine.IN_THE_WORLD;
+        }
+        return mc.screen == null ? "nothing" : mc.screen.getClass().getSimpleName() + " '" + mc.screen.getTitle().getString()
+                + "' " + thrownOutFor();
+    }
+
+    /** Into the world that the first game has opened, or out of the grave if they are already there. */
+    void join(int port) {
+        if (mc.level != null) {
+            if (mc.player.isDeadOrDying()) {
+                mc.player.respawn();
+            }
+            mc.setScreen(null);
+        } else if (!(mc.screen instanceof ConnectScreen)) {
+            String address = "localhost:" + port;
+            ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address),
+                    new ServerData("playtest", address, ServerData.Type.OTHER), false, null);
+        }
+    }
+
+    /** The reason on the screen of whoever has been thrown out, by its key; empty on any other screen. */
+    String thrownOutFor() {
+        if (!(mc.screen instanceof DisconnectedScreen)) {
+            return "";
+        }
+        try {
+            var details = DisconnectedScreen.class.getDeclaredField("details");
+            details.setAccessible(true);
+            Component reason = ((DisconnectionDetails) details.get(mc.screen)).reason();
+            return reason.getContents() instanceof TranslatableContents words ? words.getKey() : reason.getString();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    void shotTo(String file) {
+        wantedFile = Path.of(file);
     }
 
     /** Down for one tick, with its click, as a person would. */
@@ -883,7 +1077,13 @@ final class Playtest {
         wantedShot = name;
     }
 
+    /** The name of the scene being played. */
+    String scene() {
+        return scenes.get(current).name;
+    }
+
     void check(String what, boolean ok, Object got) {
+        onlyFirst();
         String line = (ok ? "PASS " : "FAIL ") + (current >= 0 && current < scenes.size() ? scenes.get(current).name : "-")
                 + " | " + what + " | got " + got;
         report.add(line);
@@ -896,6 +1096,10 @@ final class Playtest {
     private void finish() {
         finished = true;
         develop();
+        if (pair != null) {
+            gatherOthers();
+            pair.end();
+        }
         shots.forEach((scene, files) -> {
             try {
                 sheet(scene, files);
@@ -917,6 +1121,45 @@ final class Playtest {
         } else {
             Runtime.getRuntime().halt(1); // So that Gradle fails. The world is thrown away anyway.
         }
+    }
+
+    /** Puts the pictures of the second game after ours, and closes it. */
+    private void gatherOthers() {
+        if (pair.tick() == null) {
+            try {
+                other.ask(o -> {
+                    o.develop();
+                    return null;
+                });
+            } catch (IllegalStateException e) {
+                check("the second game saves its pictures", false, e.getMessage());
+            }
+            pair.tick(); // By now it has answered to everything: what went wrong at the very end counts too.
+        }
+        other.shots().forEach((scene, files) -> {
+            List<Path> there = files.stream().filter(Files::exists).toList();
+            if (there.size() < files.size()) {
+                check("the second game takes its pictures of " + scene, false, there);
+            }
+            if (!there.isEmpty()) {
+                shots.computeIfAbsent(scene, s -> new ArrayList<>()).addAll(there);
+            }
+        });
+    }
+
+    /** From any thread, when this game no longer listens: says why in the report and ends at once. */
+    void giveUp(String what, String why) {
+        String line = "FAIL - | " + what + " | got " + why;
+        LOGGER.error("PLAYTEST {}", line);
+        try {
+            List<String> all = new ArrayList<>(List.copyOf(report));
+            all.add(line);
+            all.add("PLAYTEST FAILED: it had to be cut short");
+            Files.write(out.resolve("report.txt"), all);
+        } catch (IOException | RuntimeException e) {
+            LOGGER.error("Could not write the report", e);
+        }
+        Runtime.getRuntime().halt(1);
     }
 
     /**

@@ -53,13 +53,13 @@ final class ImpactScenes {
         all.add(cutRoll());
         all.add(moving("roll", MobilityClips.ROLL_FORWARD));
         all.add(moving("dash-hit", CombatClips.DASH_HIT));
-        all.add(pause("none", 0));
-        all.add(pause("critical", 1));
-        all.add(struckFoe());
-        all.add(view());
-        all.add(whistle(true));
-        all.add(whistle(false));
-        return all;
+        all.add(pause("none", 0).tags("core"));
+        all.add(pause("critical", 1).tags("core"));
+        all.add(struckFoe().tags("core"));
+        all.add(view().tags("core"));
+        all.add(whistle(true).tags("core"));
+        all.add(whistle(false).tags("core", "c0"));
+        return Scene.tagged("cuerpo", "c1", all);
     }
 
     private Scene scene(String name) {

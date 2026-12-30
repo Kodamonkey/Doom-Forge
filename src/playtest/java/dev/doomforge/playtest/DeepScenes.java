@@ -58,8 +58,9 @@ final class DeepScenes {
     }
 
     List<Scene> all() {
-        return List.of(hall(), enter(), wake(), hammer(), parry(), slag(), lit(), drawn(), chains(), judgement(), channels(), death(), fall(), rules(),
-                relog(), win(), echo(), brawl(), hides(), hidesFromTheBlade(), gate(), anvilParried(), lastParried(), echoSeen(), leavesEarly(), lingers(), forms(false), forms(true), stepped(), rim(), bars());
+        return Scene.tagged("jefes", "c0", List.of(hall(), enter(), wake(), hammer(), parry(), slag(), lit(), drawn(), chains(), judgement(), channels(), death(), fall(), rules(),
+                relog(), win(), echo(), brawl(), hides(), hidesFromTheBlade(), gate(), anvilParried(), lastParried(),
+                echoSeen(), leavesEarly(), lingers(), forms(false), forms(true).tags("c1"), stepped().tags("c1"), rim(), bars()));
     }
 
     // ---- What the scenes share

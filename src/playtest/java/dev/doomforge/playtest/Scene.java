@@ -1,5 +1,6 @@
 package dev.doomforge.playtest;
 
+import dev.doomforge.playtest.core.SceneTags;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.function.BooleanSupplier;
 /** One situation to play: what to do at which tick after the world was put back in order. */
 final class Scene {
     final String name;
+    final SceneTags tags = new SceneTags();
     final TreeMap<Integer, List<Runnable>> steps = new TreeMap<>();
 
     /** The world is looked at just as it was opened, not put in order first. */
@@ -19,6 +21,26 @@ final class Scene {
 
     Scene(String name) {
         this.name = name;
+    }
+
+    /**
+     * What it is about: its system, its chapter and perhaps some marks, all from {@link SceneTags}. While a scene lacks
+     * one of the first two, nothing is played.
+     */
+    Scene tags(String... tags) {
+        for (String tag : tags) {
+            this.tags.add(tag);
+        }
+        return this;
+    }
+
+    /** All of them are about this, but for what each says of itself with {@link #tags}. */
+    static List<Scene> tagged(String system, String chapter, List<Scene> scenes) {
+        for (Scene scene : scenes) {
+            scene.tags.fillIn(system);
+            scene.tags.fillIn(chapter);
+        }
+        return scenes;
     }
 
     Scene at(int tick, Runnable step) {

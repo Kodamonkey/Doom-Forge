@@ -55,8 +55,8 @@ final class MurkScenes {
     }
 
     List<Scene> all() {
-        return List.of(field(), edge(), inside(), night(), climb(), lantern(), breath(), death(), heart(),
-                heartLeftAlone(), heartNotWon(), heartSaves(), heartWither(), settings(), early(), dwellers(), golden());
+        return Scene.tagged("mundo", "c0", List.of(field(), edge(), inside(), night(), climb(), lantern(), breath(), death(), heart(),
+                heartLeftAlone(), heartNotWon(), heartSaves(), heartWither(), settings(), early(), dwellers().tags("enemigos"), golden()));
     }
 
     private Scene scene(String name) {
@@ -335,6 +335,7 @@ final class MurkScenes {
             breathe(5);
             t.server(p -> {
                 p.setHealth(1);
+                p.getFoodData().setFoodLevel(10); // Well fed, it would heal as fast as it is hurt.
                 return null;
             });
         }).at(50, () -> {

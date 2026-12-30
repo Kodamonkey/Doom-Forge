@@ -51,7 +51,7 @@ final class OldWorldScenes {
     }
 
     Scene open() {
-        return new Scene("old-world-open").asLoaded().at(0, () -> {
+        return new Scene("old-world-open").tags("mundo", "c0").asLoaded().at(0, () -> {
             ItemStack sword = item(0);
             int sharpness = t.server(p -> sword.getEnchantmentLevel(p.registryAccess()
                     .registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SHARPNESS)));
@@ -98,7 +98,7 @@ final class OldWorldScenes {
      */
     Scene sample(SampleWorld sample) {
         CompoundTag saved = sample.saved();
-        Scene scene = new Scene("sample-" + sample.name()).asLoaded().at(-10, () -> t.holdLook = false).until(0, "the land is there", 2400, t::loaded)
+        Scene scene = new Scene("sample-" + sample.name()).tags("mundo", "c0").asLoaded().at(-10, () -> t.holdLook = false).until(0, "the land is there", 2400, t::loaded)
                 .at(0, () -> compare("opened", saved)).at(1, () -> t.shot("opened"))
                 .at(2, () -> t.film(t.player().position().add(7, 9, 9), t.player().position())).at(5, () -> t.shot("home"))
                 .at(12, () -> t.view(CameraType.FIRST_PERSON))

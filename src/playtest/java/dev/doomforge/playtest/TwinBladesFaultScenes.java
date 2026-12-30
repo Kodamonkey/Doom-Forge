@@ -93,7 +93,7 @@ final class TwinBladesFaultScenes {
         all.add(breaks("offhand", false, 5, () -> t.tap(keys.keySwapOffhand)));
         all.add(breaks("empty", false, 5, () -> t.player().getInventory().selected = 2));
         all.add(breaks("held", false, 5, () -> { }));
-        return all;
+        return Scene.tagged("core", "c0", all);
     }
 
     private static ItemStack worn() {

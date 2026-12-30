@@ -79,7 +79,7 @@ final class TwinBladesArenaScenes {
             all.addAll(List.of(formThenCritical(late), oneStorm(late), parryCounterCritical(late)));
         }
         all.addAll(List.of(counterAfterRefused(), bouncedAsItIsCut()));
-        return all;
+        return Scene.tagged("core", "c0", all);
     }
 
     private static Ability[] known(Ability... more) {
@@ -166,7 +166,7 @@ final class TwinBladesArenaScenes {
 
     /** The new core with a slow connection, writing down what each side plays. */
     private Scene late(String name, int late, int last) {
-        return forms.scene("join-" + name + (late > 0 ? "-late-" + late : ""), true, TwinBladesScenes.ALL).at(-10, () -> {
+        return forms.scene("join-" + name + (late > 0 ? "-late-" + late : ""), true, TwinBladesScenes.ALL).tags("red").at(-10, () -> {
             foe = forms.husk(2, 0);
             mine.clear();
             served.clear();
