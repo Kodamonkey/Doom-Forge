@@ -132,7 +132,7 @@ final class FolkScenes {
             nearest = 99;
         }).at(0, () -> t.press(SorceryKeys.FARNESS)).at(4, () -> t.server(p ->
                 folk.getNavigation().moveTo(p.getX(), p.getY(), p.getZ() - 3, 1))).during(5, 60, () ->
-                nearest = Math.min(nearest, t.server(p -> FarnessField.gap(folk, p)))).shots(t, 20, 30, 40).at(60, () -> {
+                nearest = Math.min(nearest, t.server(p -> FarnessField.gap(folk, p)))).shots(t, 6, 9, 12, 15).at(60, () -> {
                     t.check("it is up", FarnessField.isUp(t.player()), "");
                     t.check("a neighbour walks through the barrier", nearest < 0.4, nearest);
                     t.release(SorceryKeys.FARNESS);

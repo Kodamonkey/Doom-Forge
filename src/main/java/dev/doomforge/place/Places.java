@@ -169,6 +169,7 @@ public final class Places {
         PlaceId place = in.map(PlacePlan::place).orElse(PlaceId.SMALL_ANVIL);
         burst(player);
         carry(player, wayOut(player, place));
+        player.displayClientMessage(Component.empty(), true); // How to leave, if they have only just gone in.
         tooMuch.forEach(stack -> player.drop(stack, false));
         if (is(player.level())) {
             return; // Another mod did not let them. Their way back stays.

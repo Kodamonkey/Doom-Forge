@@ -34,7 +34,9 @@ public final class DeepRegistry {
     public static final DeferredBlock<HallBlock> BRICK = hall("hall_brick", 0);
     public static final DeferredBlock<HallBlock> RIB = hall("hall_rib", 0);
     public static final DeferredBlock<HallBlock> ANVIL = hall("hall_anvil", 7);
-    public static final DeferredBlock<HallBlock> EMBERS = hall("hall_embers", 13);
+    /** The way out of a place: the map has to show it. */
+    public static final DeferredBlock<HallBlock> EMBERS =
+            BLOCKS.registerBlock("hall_embers", HallBlock::new, iron().mapColor(MapColor.COLOR_ORANGE).lightLevel(s -> 13));
     /** The metal under the floor: cold, running, about to burst or burning. */
     public static final DeferredBlock<HallBlock> CHANNEL =
             BLOCKS.registerBlock("hall_channel", HallBlock::new, iron().lightLevel(s -> HallBlock.light(s, 6, 9, 12, 15)));

@@ -311,6 +311,8 @@ final class StoryScenes {
             if (foe == null) {
                 foe = EntityType.HUSK.create(scene.level());
                 foe.moveTo(t.x + 1.5, t.y, t.z + 5, 180, 0);
+                foe.setYHeadRot(180);
+                foe.setYBodyRot(180);
                 foe.setNoAi(true);
                 foe.setTarget(scene.here().getFirst());
                 scene.level().addFreshEntity(foe);
