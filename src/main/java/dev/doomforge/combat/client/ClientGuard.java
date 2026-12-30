@@ -17,11 +17,13 @@ import dev.doomforge.combat.core.GuardTuning;
 import dev.doomforge.combat.core.ImpactKind;
 import dev.doomforge.combat.core.UnheardParries;
 import dev.doomforge.combat.core.UseOrder;
+import dev.doomforge.combat.core.UseTap;
 import dev.doomforge.combat.net.GuardOutcomePayload;
 import dev.doomforge.combat.net.GuardPayload;
 import dev.doomforge.combat.net.ParryHeardPayload;
 import dev.doomforge.config.GuardConfig;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.folk.FolkBody;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.sorcery.client.ClientSorcery;
 import java.util.ArrayList;
@@ -31,6 +33,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
@@ -64,6 +68,8 @@ public final class ClientGuard {
     private static boolean pendingPress;
     /** How long the feet have held that press back. */
     private static int waited;
+    /** A press on a neighbour, until it is known whether it talks or guards. */
+    private static final UseTap tap = new UseTap();
     /** The button was down at the end of the last tick. */
     private static boolean useWasDown;
     /** The hands were busy at the end of the last tick. */
@@ -84,16 +90,33 @@ public final class ClientGuard {
     /** True when a press of the use button now would raise the guard and not do something of Minecraft's. */
     static boolean claimsUse(Minecraft mc) {
         LocalPlayer player = mc.player;
-        if (player == null || mc.level == null || mc.gameMode == null || mc.screen != null
-                || !GuardConfig.guard().enabled() || !CombatWeapons.isComboWeapon(player.getMainHandItem())
-                || player.isSpectator() || player.isPassenger() || player.isUnderWater() || player.isUsingItem()) {
+        if (!canGuard(mc, player)) {
             return false;
         }
-        boolean offHand = usesOffHand(player);
         if (ServerConfig.newCore()) {
-            return UseOrder.choose(UseFacts.read(mc, player, offHand, isForMinecraft(mc))) == UseOrder.Does.GUARD;
+            return choice(mc, player) == UseOrder.Does.GUARD;
         }
-        return !player.isSecondaryUseActive() && !offHand && !isForMinecraft(mc);
+        return !player.isSecondaryUseActive() && !usesOffHand(player) && !isForMinecraft(mc);
+    }
+
+    private static boolean canGuard(Minecraft mc, LocalPlayer player) {
+        return player != null && mc.level != null && mc.gameMode != null && mc.screen == null
+                && GuardConfig.guard().enabled() && CombatWeapons.isComboWeapon(player.getMainHandItem())
+                && !player.isSpectator() && !player.isPassenger() && !player.isUnderWater() && !player.isUsingItem();
+    }
+
+    private static UseOrder.Does choice(Minecraft mc, LocalPlayer player) {
+        return UseOrder.choose(UseFacts.read(mc, player, usesOffHand(player), isForMinecraft(mc)));
+    }
+
+    /** With the new core, a press on a neighbour waits to be a tap or the guard: Minecraft does not get it. */
+    private static boolean claimsTap(Minecraft mc) {
+        if (!ServerConfig.newCore() || !canGuard(mc, mc.player) || choice(mc, mc.player) != UseOrder.Does.NEIGHBOUR) {
+            return false;
+        }
+        tap.begin(((EntityHitResult) mc.hitResult).getEntity().getId());
+        claimed = true;
+        return true;
     }
 
     /** Whether the crosshair is on something that the button uses. */
@@ -117,6 +140,14 @@ public final class ClientGuard {
 
     /** Before Minecraft reads its keys. */
     static void takeClicks(Minecraft mc) {
+        if (!claimed && mc.options.keyUse.isDown() && !useWasDown && claimsTap(mc)) {
+            while (mc.options.keyUse.consumeClick()) {
+                // It is the one that waits.
+            }
+        }
+        if (tap.waiting()) {
+            return;
+        }
         if (claimed || claimsUse(mc)) {
             while (mc.options.keyUse.consumeClick()) {
                 pendingPress = true;
@@ -145,6 +176,19 @@ public final class ClientGuard {
     static void readButton(Minecraft mc, LocalPlayer player, CombatData data, long now) {
         GuardTuning tuning = GuardConfig.guard();
         useWasDown = mc.options.keyUse.isDown();
+        if (tap.waiting()) {
+            switch (tap.tick(useWasDown)) {
+                case WAITS -> {
+                    return;
+                }
+                case TALK -> {
+                    claimed = false;
+                    talk(mc, player);
+                    return;
+                }
+                case GUARD -> pendingPress = true;
+            }
+        }
         boolean pressed = pendingPress;
         pendingPress = false;
         boolean down = claimed && useWasDown && CombatWeapons.isComboWeapon(player.getMainHandItem());
@@ -180,6 +224,13 @@ public final class ClientGuard {
             }
         }
         wasBusy = busy;
+    }
+
+    private static void talk(Minecraft mc, LocalPlayer player) {
+        Entity to = mc.level.getEntity(tap.whom());
+        if (to instanceof FolkBody && mc.gameMode != null) {
+            mc.gameMode.interact(player, to, InteractionHand.MAIN_HAND);
+        }
     }
 
     private static void tell(GuardPayload.Change change) {
@@ -294,6 +345,7 @@ public final class ClientGuard {
         claimed = false;
         pendingPress = false;
         waited = 0;
+        tap.forget();
         useWasDown = false;
         wasBusy = false;
         toldDown = false;

@@ -8,6 +8,7 @@ import dev.doomforge.anim.core.BodyHalf;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.deep.DeepAttachments;
+import dev.doomforge.folk.Folk;
 import dev.doomforge.grave.Graves;
 import dev.doomforge.path.PlayerPath;
 import dev.doomforge.path.core.Hint;
@@ -350,6 +351,7 @@ final class Playtest {
         all.addAll(new PathScenes(this).all());
         all.addAll(new SagaScenes(this).all());
         all.addAll(new FolkScenes(this).all());
+        all.addAll(new PeopleScenes(this).all());
         all.addAll(new StoryScenes(this).all());
         all.addAll(new PlaceScenes(this).all());
         all.addAll(new ImpactScenes(this).all());
@@ -588,6 +590,7 @@ final class Playtest {
         ownReset();
         server(p -> {
             StoryRunner.reset(); // Before anybody is taken away: it goes on if it never sees the saga off.
+            Folk.reset(p.server);
             ServerLevel level = p.server.overworld(); // The scene before may have ended somewhere else.
             if (y == 0) {
                 BlockPos spawn = level.getSharedSpawnPos();
