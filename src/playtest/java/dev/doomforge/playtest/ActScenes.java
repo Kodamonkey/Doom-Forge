@@ -302,19 +302,24 @@ final class ActScenes {
 
     /** So many ticks after the server has the guard up, a blow. Negative for none. */
     private void guard(Scene scene, int at, int after) {
+        guard(scene, at, after, 21);
+    }
+
+    /** @param down ticks that the button stays down */
+    private void guard(Scene scene, int at, int after, int down) {
         int[] held = {-1};
         scene.at(at, () -> {
             held[0] = -1;
             t.press(keys.keyUse);
         }).during(at + 1, at + 20, () -> on(p -> {
-            if (after < 0 || !CombatAttachments.data(p).guard.held()) {
+            if (after < 0 || held[0] < 0 && !CombatAttachments.data(p).guard.held()) {
                 return;
             }
             if (++held[0] == after) {
                 p.invulnerableTime = 0;
                 foes.getFirst().doHurtTarget(p);
             }
-        })).at(at + 21, () -> t.release(keys.keyUse));
+        })).at(at + down, () -> t.release(keys.keyUse));
     }
 
     /** Parried at once, parried, held on the guard twice in one press, and pressed for nothing. */
@@ -331,11 +336,14 @@ final class ActScenes {
             foes.getFirst().doHurtTarget(p);
         }));
         guard(scene, 150, -1);
-        return ends(scene.shots(t, 3, 6, 54, 58, 110, 119, 155).at(189, () -> {
-            tells("each blow once, and the press that stopped nothing", "JUST_PARRY+ 1", "PARRY+ 1", "GUARD+ 1", "GUARD+ 1", "GUARD- 0");
+        guard(scene, 190, 4, 1);
+        guard(scene, 240, -1, 1);
+        return ends(scene.shots(t, 3, 6, 54, 58, 110, 119, 155, 194, 197).at(289, () -> {
+            tells("each blow once, also with a tap of the button, and each press that stopped nothing", "JUST_PARRY+ 1", "PARRY+ 1", "GUARD+ 1",
+                    "GUARD+ 1", "GUARD- 0", "PARRY+ 1", "GUARD- 0");
             float health = t.server(ServerPlayer::getHealth);
             t.check("nothing has hurt", health == 20, health);
-        }), 190);
+        }), 290);
     }
 
     private Scene answer() {

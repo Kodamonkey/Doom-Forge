@@ -64,7 +64,6 @@ public final class ServerGuard {
         CombatData data = CombatAttachments.data(player);
         if (payload.change() == GuardPayload.Change.RELEASE) {
             data.guard.hold(false);
-            Doing.over(player, What.GUARD);
             return;
         }
         data.strikeAfterBlow();
@@ -75,7 +74,7 @@ public final class ServerGuard {
         if (payload.change() == GuardPayload.Change.PRESS && !GuardState.busy(flags(player), GuardConfig.guard())) {
             ServerForms.cutShort(player);
             GuardPress.apply(player, data, now, ServerDelay.made(player, payload.tick()));
-            Doing.begins(player, What.GUARD, Act.Kind.GUARD, false);
+            Doing.guards(player, GuardConfig.guard().parryTicks() + steady(player));
         }
         update(player, now);
     }

@@ -124,7 +124,15 @@ public final class Doing {
     /** A form begins. The guard was up for it, and not for a blow. */
     public static void forms(ServerPlayer player) {
         over(player, What.FORM);
-        of(player, What.GUARD).end();
+        if (CombatAttachments.data(player).guard.held()) {
+            of(player, What.GUARD).end();
+        }
+    }
+
+    /** The guard goes up. With the button already up again, a blow may still be parried for so many ticks. */
+    public static void guards(ServerPlayer player, int parries) {
+        begins(player, What.GUARD, Act.Kind.GUARD, false);
+        of(player, What.GUARD).waitUntil(now(player) + parries + late());
     }
 
     /** It has begun, and is paid. */
@@ -220,6 +228,7 @@ public final class Doing {
             step.waitUntil(now + late());
         }
         overUnless(player, What.STEP, !step.due(now));
+        overUnless(player, What.GUARD, data.guard.held() || !of(player, What.GUARD).due(now));
     }
 
     private static void overUnless(ServerPlayer player, What what, boolean goesOn) {
