@@ -41,8 +41,17 @@ final class PlaceRules implements GraveRule {
         bus.addListener(EventPriority.LOWEST, PlaceRules::onDamage);
     }
 
+    /**
+     * Since 1.21 a pearl brings whoever threw it from any dimension: one thrown before going in would take them out by a way
+     * that is not one, and one thrown inside would bring them back.
+     */
     private static void onPearl(EntityTeleportEvent.EnderPearl event) {
-        keepInside(event);
+        Level pearl = event.getPearlEntity().level();
+        if (pearl != event.getEntity().level() && (Places.is(pearl) || Places.is(event.getEntity().level()))) {
+            event.setCanceled(true);
+        } else {
+            keepInside(event);
+        }
     }
 
     private static void onChorus(EntityTeleportEvent.ChorusFruit event) {

@@ -6,13 +6,16 @@ import dev.doomforge.deep.Hall;
 import dev.doomforge.place.core.AnvilRoom;
 import dev.doomforge.place.core.Box;
 import dev.doomforge.place.core.Drawing;
+import dev.doomforge.place.core.LeftThings;
 import dev.doomforge.place.core.PlaceId;
 import dev.doomforge.place.core.PlacePlan;
 import dev.doomforge.place.core.WayBack;
 import dev.doomforge.progress.Forges;
 import dev.doomforge.progress.ProgressRegistry;
 import dev.doomforge.progress.net.NoticePayload;
+import dev.doomforge.saga.Pages;
 import dev.doomforge.saga.SagaRecord;
+import dev.doomforge.saga.core.Page;
 import dev.doomforge.saga.core.Section;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,6 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -35,12 +39,16 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
@@ -60,6 +68,10 @@ public final class Places {
 
     /** See {@link AnvilRoom#onRim}. */
     private static final Map<UUID, Integer> ON_RIM = new HashMap<>();
+    /** Those who opened the world inside a place, and for how many ticks they have been waiting to be taken out of it. */
+    private static final Map<UUID, Integer> RETURNING = new HashMap<>();
+    /** Whatever happens. Fewer than it takes to fall from a place to where the void hurts. */
+    private static final int LONGEST_WAIT = 60;
 
     private Places() {
     }
@@ -126,6 +138,7 @@ public final class Places {
         PlaceBlocks.restore(held, room);
         clear(held, room);
         ON_RIM.remove(player.getUUID());
+        RETURNING.remove(player.getUUID());
         SagaRecord.change(player, saga -> saga.page(Section.TRAVEL, page -> from.to(page, place)));
         burst(player);
         carry(player, new Way(held, new Vec3(room.middleX() + 0.5, AnvilRoom.FLOOR + 1, room.middleZ() + 0.5 + AnvilRoom.ARRIVAL),
@@ -150,7 +163,9 @@ public final class Places {
         }
         ServerLevel held = player.serverLevel();
         Optional<PlacePlan> in = Drawing.around(player.getX(), player.getZ());
-        List<ItemStack> tooMuch = in.map(plan -> pickUp(held, plan, player)).orElse(List.of());
+        // Somebody else may have gone into the room of whoever left the game in it. Then nothing there is theirs.
+        Optional<PlacePlan> own = in.filter(plan -> alone(held, plan, player));
+        List<ItemStack> tooMuch = own.map(plan -> pickUp(held, plan, player)).orElse(List.of());
         PlaceId place = in.map(PlacePlan::place).orElse(PlaceId.SMALL_ANVIL);
         burst(player);
         carry(player, wayOut(player, place));
@@ -158,9 +173,11 @@ public final class Places {
         if (is(player.level())) {
             return; // Another mod did not let them. Their way back stays.
         }
-        in.ifPresent(plan -> clear(held, plan));
+        own.ifPresent(plan -> clear(held, plan));
         ON_RIM.remove(player.getUUID());
+        RETURNING.remove(player.getUUID());
         SagaRecord.change(player, saga -> saga.page(Section.TRAVEL, page -> WayBack.forget(page, place)));
+        giveLeft(player);
         burst(player);
     }
 
@@ -229,24 +246,69 @@ public final class Places {
         return new AABB(box.minX(), Drawing.MIN_Y, box.minZ(), box.maxX() + 1, Drawing.MIN_Y + Drawing.HEIGHT, box.maxZ() + 1);
     }
 
+    private static boolean alone(ServerLevel held, PlacePlan plan, ServerPlayer player) {
+        return held.players().stream().noneMatch(other -> other != player && plan.bounds().column(other.getX(), other.getZ()));
+    }
+
+    /** Only what has already been read from the disk: see {@link #onJoin}. */
     private static void clear(ServerLevel held, PlacePlan plan) {
         held.getEntities((Entity) null, all(plan), entity -> !(entity instanceof Player)).forEach(Entity::discard);
     }
 
-    /** Everything on the floor goes to their pack. Returns what does not fit. */
+    /** Everything on the floor goes to their pack. Returns what does not fit: all of it, if they are dead. */
     private static List<ItemStack> pickUp(ServerLevel held, PlacePlan plan, ServerPlayer player) {
         List<ItemStack> tooMuch = new ArrayList<>();
-        if (player.isAlive()) {
-            for (ItemEntity item : held.getEntitiesOfClass(ItemEntity.class, all(plan))) {
-                ItemStack stack = item.getItem().copy();
-                item.discard();
+        for (ItemEntity item : held.getEntitiesOfClass(ItemEntity.class, all(plan))) {
+            ItemStack stack = item.getItem().copy();
+            item.discard();
+            if (player.isAlive()) {
                 player.getInventory().add(stack);
-                if (!stack.isEmpty()) {
-                    tooMuch.add(stack);
-                }
+            }
+            if (!stack.isEmpty()) {
+                tooMuch.add(stack);
             }
         }
         return tooMuch;
+    }
+
+    /** They will not be here to pick it up: what does not fit in their pack waits in their record, saved together with it. */
+    private static void putAway(ServerPlayer player) {
+        if (!is(player.level())) {
+            return;
+        }
+        ServerLevel held = player.serverLevel();
+        Drawing.around(player.getX(), player.getZ()).filter(plan -> alone(held, plan, player)).ifPresent(plan -> {
+            List<ItemStack> tooMuch = pickUp(held, plan, player);
+            if (tooMuch.isEmpty()) {
+                return;
+            }
+            if (!SagaConfig.enabled()) { // Nothing can be written: it waits on the floor.
+                tooMuch.forEach(stack -> held.addFreshEntity(new ItemEntity(held, player.getX(), player.getY(), player.getZ(), stack)));
+                return;
+            }
+            List<Page> things = tooMuch.stream().map(stack -> Pages.read((CompoundTag) stack.save(player.registryAccess()))).toList();
+            SagaRecord.change(player, saga -> saga.page(Section.TRAVEL, page -> LeftThings.and(page, things)));
+        });
+    }
+
+    /** Once, for it is taken from their record first. With the saga off it cannot be, so it waits. */
+    private static void giveLeft(ServerPlayer player) {
+        List<Page> left = LeftThings.of(SagaRecord.of(player).page(Section.TRAVEL));
+        if (left.isEmpty() || !SagaConfig.enabled()) {
+            return;
+        }
+        List<ItemStack> things = new ArrayList<>();
+        List<Page> unknown = new ArrayList<>(); // Of a mod that is not here now.
+        for (Page thing : left) {
+            ItemStack.parse(player.registryAccess(), Pages.write(thing)).ifPresentOrElse(things::add, () -> unknown.add(thing));
+        }
+        SagaRecord.change(player, saga -> saga.page(Section.TRAVEL, page -> LeftThings.only(page, unknown)));
+        for (ItemStack stack : things) {
+            player.getInventory().add(stack);
+            if (!stack.isEmpty()) {
+                player.drop(stack, false);
+            }
+        }
     }
 
     // Looking after them.
@@ -259,6 +321,14 @@ public final class Places {
     }
 
     private static void watch(ServerPlayer player) {
+        Integer waited = RETURNING.get(player.getUUID());
+        if (waited != null && player.isAlive()) {
+            if (waited >= LONGEST_WAIT || allRead(player)) {
+                leave(player);
+            }
+            RETURNING.computeIfPresent(player.getUUID(), (who, ticks) -> ticks + 1);
+            return;
+        }
         if (!player.isAlive() || player.isSpectator() || player.getAbilities().flying) {
             ON_RIM.remove(player.getUUID());
             return;
@@ -275,23 +345,80 @@ public final class Places {
         }
     }
 
+    /**
+     * Minecraft reads what lies in a piece of ground after the ground itself, some ticks later. If the game died with things
+     * of theirs on the floor, they are not there yet when the player is.
+     */
+    private static boolean allRead(ServerPlayer player) {
+        Box box = Drawing.around(player.getX(), player.getZ()).map(PlacePlan::bounds).orElse(null);
+        if (box == null) {
+            return true;
+        }
+        for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
+            for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
+                if (!player.serverLevel().areEntitiesLoaded(ChunkPos.asLong(x, z))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /** Whoever left the game from inside, or was inside when it stopped. Also with the saga off by now. */
     static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.isAlive()) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive()) {
+            return;
+        }
+        if (!is(player.level())) {
+            giveLeft(player);
+        } else if (Drawing.around(player.getX(), player.getZ()).filter(plan -> alone(player.serverLevel(), plan, player)).isPresent()) {
+            RETURNING.put(player.getUUID(), 0);
+        } else {
             leave(player);
+        }
+    }
+
+    /**
+     * No creature of a room outlives a game that died: it would come back from the disk among whoever is there by then. Things
+     * may, for whoever left them.
+     */
+    static void onJoin(EntityJoinLevelEvent event) {
+        Entity who = event.getEntity();
+        if (event.loadedFromDisk() && is(event.getLevel()) && !(who instanceof Player) && !(who instanceof ItemEntity)
+                && Drawing.around(who.getX(), who.getZ()).filter(plan -> plan instanceof AnvilRoom).isPresent()) {
+            event.setCanceled(true);
         }
     }
 
     /** Before they are saved: the next one in this room would find their things. */
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && is(player.level())) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            putAway(player);
             ON_RIM.remove(player.getUUID());
-            Drawing.around(player.getX(), player.getZ()).ifPresent(plan -> pickUp(player.serverLevel(), plan, player)
-                    .forEach(stack -> player.drop(stack, false)));
+            RETURNING.remove(player.getUUID());
+        }
+    }
+
+    /** Before anybody is saved. A server that stops does not wait for those who are thrown out to have left. */
+    static void onServerStopping(ServerStoppingEvent event) {
+        event.getServer().getPlayerList().getPlayers().forEach(Places::putAway);
+    }
+
+    static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            putAway(player);
+            RETURNING.remove(player.getUUID());
+        }
+    }
+
+    static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            giveLeft(player);
         }
     }
 
     static void onServerStopped(ServerStoppedEvent event) {
         ON_RIM.clear();
+        RETURNING.clear();
     }
 }

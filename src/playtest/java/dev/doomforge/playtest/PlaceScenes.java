@@ -14,6 +14,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
@@ -24,13 +25,17 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 
 /** The held days: into the Small Anvil, what cannot be done there, and every way out of it. */
 final class PlaceScenes {
@@ -50,7 +55,7 @@ final class PlaceScenes {
     }
 
     List<Scene> all() {
-        return List.of(look(), sealed(), edge(), menu(), spared(), again(), shut(), relog());
+        return List.of(look(), sealed(), edge(), menu(), spared(), again(), shut(), relog(), left());
     }
 
     private void server(Consumer<ServerPlayer> job) {
@@ -173,7 +178,18 @@ final class PlaceScenes {
         }).at(68, () -> t.tap(t.mc.options.keyUse)).at(150, () -> {
             Vec3 at = t.server(ServerPlayer::position);
             t.check("no pearl leaves the room", at.distanceTo(MIDDLE.add(0, 0, -9)) < 0.5, at);
-        });
+            t.check("nor does one that was thrown before going in", t.server(p -> pearl(p, p.server.overworld()).isCanceled()), "");
+            t.check("one thrown inside moves them inside", !t.server(p -> pearl(p, p.serverLevel()).isCanceled()), "");
+            server(Places::leave);
+        }).until(152, "they are out", 200, this::out).at(156, () -> t.check("one that stayed inside does not bring them back",
+                t.server(p -> pearl(p, p.server.getLevel(Places.HELD)).isCanceled()), ""));
+    }
+
+    /** What Minecraft asks when a pearl of this player falls in the middle of the room, in that dimension. */
+    private static EntityTeleportEvent.EnderPearl pearl(ServerPlayer player, ServerLevel where) {
+        ThrownEnderpearl pearl = new ThrownEnderpearl(where, player);
+        return EventHooks.onEnderPearlLand(player, MIDDLE.x, MIDDLE.y, MIDDLE.z, pearl, 5,
+                BlockHitResult.miss(MIDDLE, Direction.DOWN, BlockPos.containing(MIDDLE)));
     }
 
     private Scene edge() {
@@ -314,6 +330,39 @@ final class PlaceScenes {
                     t.shot("back");
                 }).at(44, this::enter).until(45, "they are in again", 200, this::ready).at(64, () -> ArenaSettings.sagaForGood(false))
                 .at(66, t::leaveAndComeBack).until(68, "outside again", 1200, this::out).at(82, () -> back("closing it with the saga off"));
+    }
+
+    /** Closed with a full pack and things of theirs on the floor, twice, and a monster that nobody took away. */
+    private Scene left() {
+        return inside("place-left").at(2, () -> ArenaSettings.sagaForGood(true)).at(20, () -> server(p -> {
+            for (int i = 0; i < p.getInventory().items.size(); i++) {
+                p.getInventory().items.set(i, new ItemStack(Items.WOODEN_SWORD));
+            }
+            ServerLevel held = p.serverLevel();
+            held.addFreshEntity(new ItemEntity(held, MIDDLE.x - 6, MIDDLE.y, MIDDLE.z, new ItemStack(Items.DIAMOND, 3)));
+            Zombie zombie = EntityType.ZOMBIE.create(held);
+            zombie.setNoAi(true);
+            zombie.setPersistenceRequired();
+            zombie.moveTo(MIDDLE.add(5, 0, 0));
+            held.addFreshEntity(zombie);
+        })).at(24, t::leaveAndComeBack).until(26, "outside again", 1200, this::out).at(46, () -> {
+            t.check("what did not fit is given to them outside, once", diamonds() == 3, diamonds());
+            server(p -> p.getInventory().clearContent());
+        }).at(50, t::leaveAndComeBack).until(52, "the world is there again", 1200, this::out).at(100, () -> {
+            t.check("and not again", diamonds() <= 3, diamonds());
+            ArenaSettings.saga(true);
+            t.check("they go in", t.server(p -> Places.enter(p, PlaceId.SMALL_ANVIL)), "");
+        }).until(102, "they are in the room", 200, this::ready).at(150, () -> {
+            t.check("no monster was waiting", t.server(p -> p.serverLevel().getEntities((Entity) null,
+                    new AABB(p.blockPosition()).inflate(40), e -> !(e instanceof Player)).isEmpty()), "");
+            ArenaSettings.sagaForGood(false);
+        });
+    }
+
+    /** Theirs or on the ground around them. */
+    private int diamonds() {
+        return t.server(p -> p.getInventory().countItem(Items.DIAMOND) + p.serverLevel().getEntitiesOfClass(ItemEntity.class,
+                p.getBoundingBox().inflate(12), i -> i.getItem().is(Items.DIAMOND)).stream().mapToInt(i -> i.getItem().getCount()).sum());
     }
 
     // ---- The samples

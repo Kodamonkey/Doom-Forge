@@ -30,7 +30,7 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 
 /**
  * Makes the ground of the held days: what is in the {@link Drawing}, and nothing else. Its name and its one field are
- * written in every world. A world that has it cannot be opened without it.
+ * written in every world. Without it a world opens all the same, but has no held days: NeoForge leaves out what it cannot read.
  */
 public final class DrawnGenerator extends ChunkGenerator {
     public static final MapCodec<DrawnGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
