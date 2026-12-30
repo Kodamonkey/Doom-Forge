@@ -1,22 +1,19 @@
 package dev.doomforge.playtest;
 
+import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.DelayMeter;
 import dev.doomforge.config.RivalConfig;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.MakesBlows;
 import dev.doomforge.foe.Strikes;
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowResult;
-import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.gear.GearItems;
-import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.MobilityKeys;
-import dev.doomforge.mobility.core.Dir;
-import dev.doomforge.mobility.core.MobilityMove;
-import dev.doomforge.mobility.server.ServerMobility;
 import dev.doomforge.murk.MurkAttachments;
 import dev.doomforge.murk.MurkWorld;
 import dev.doomforge.murk.client.ClientBreath;
@@ -36,10 +33,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
@@ -49,6 +49,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** Each thing that a player does is told once by {@link Acts}, however many it reaches and however late it is heard of. */
@@ -252,7 +253,7 @@ final class ActScenes {
 
     private Scene sweep(boolean core) {
         return ends(scene("sweep" + (core ? "" : "-old"), core, GearItems.VESPERITE_GREATSWORD.get()).at(-9, () -> {
-            t.orbit(150, 25, 6);
+            t.orbit(40, 30, 7); // From behind: in front of them the five would cover the blade.
             five(0);
         }).at(0, click()).shots(t, 2, 4, 6, 8, 12).at(29, () -> {
             float least = foes.stream().map(one -> WHOLE - t.health(one)).min(Float::compare).orElse(0F);
@@ -362,16 +363,26 @@ final class ActScenes {
         }).shots(t, 18, 20, 21, 22, 24, 27, 31).at(59, () -> tells("a parry and its answer", "JUST_PARRY+ 1", "ANSWER+ 1")), 60);
     }
 
-    /** On the server, where the ticks are exact: a dash for nothing, one that protects, a perfect one and one into a red blow. */
+    /** With the keys: a dash for nothing, one that protects, a perfect one and one into a red blow. */
     private Scene steps() {
-        Scene scene = scene("steps", true, Items.IRON_SWORD).at(-9, () -> t.orbit(120, 12, 5));
-        scene.at(0, () -> on(p -> dash(p, new Dir(0, -1))));
+        Scene scene = scene("steps", true, Items.IRON_SWORD).at(-9, () -> fromTheRight(4.6, -0.8)).at(0, () -> dash(keys.keyDown))
+                .at(3, () -> t.release(keys.keyDown)).shots(t, 2, 5, 8);
+        int[] since = new int[1];
         int at = 40;
-        for (int early : new int[] {4, 2, -2}) {
+        // What protects lasts for eight ticks, and it is perfect in the first three. The key takes up to two to get there.
+        for (int early : new int[] {6, 2, -3}) {
             boolean red = early < 0;
+            KeyMapping way = red ? keys.keyUp : keys.keyDown;
+            String picture = red ? "red" : early > 3 ? "early" : "perfect";
             scene.at(at, () -> {
                 clear();
+                since[0] = 0;
+                fromTheRight(4.6, red ? 1.8 : -0.8);
                 on(p -> {
+                    // So early a dash would be out of reach by then, and protect from nothing: a wall behind them stops it.
+                    BlockPos wall = BlockPos.containing(t.x, t.y, t.z - 2);
+                    List.of(wall, wall.above()).forEach(b -> p.serverLevel().setBlockAndUpdate(b,
+                            (early > 3 ? Blocks.STONE_BRICKS : Blocks.AIR).defaultBlockState()));
                     p.setHealth(20);
                     p.invulnerableTime = 0;
                     p.removeData(CombatAttachments.DATA);
@@ -380,14 +391,25 @@ final class ActScenes {
                 put(new ArenaDefenceScenes.Doll(level()), 2, 0);
             }).at(at + 8, () -> on(p -> {
                 Attack attack = red ? KnightBlows.thrust(RivalConfig.knight()) : KnightBlows.jab(RivalConfig.knight());
-                ArenaDefenceScenes.Doll doll = (ArenaDefenceScenes.Doll) foes.getFirst();
-                doll.eachTick = elapsed -> {
-                    if (elapsed == attack.firstImpact() - Math.abs(early)) {
-                        dash(p, new Dir(0, red ? 1 : -1));
+                Strikes.of(foes.getFirst()).start(attack, p);
+            })).during(at + 9, at + 50, () -> {
+                if (since[0] == 0) {
+                    if (t.server(p -> Strikes.of(foes.getFirst()).busy()
+                            && Strikes.of(foes.getFirst()).blow().windup() - Strikes.of(foes.getFirst()).elapsed() <= Math.abs(early))) {
+                        since[0] = 1;
+                        dash(way);
+                        t.shot(picture + "-0");
                     }
-                };
-                Strikes.of(doll).start(attack, p);
-            })).shots(t, at + 14, at + 18, at + 22, at + 30);
+                    return;
+                }
+                if (since[0] == 3) {
+                    t.release(way);
+                }
+                if (List.of(2, 4, 6, 9).contains(since[0])) {
+                    t.shot(picture + "-" + since[0]);
+                }
+                since[0]++;
+            });
             at += 55;
         }
         return ends(scene.at(at, () -> {
@@ -397,34 +419,59 @@ final class ActScenes {
         }), at + 1);
     }
 
-    private static void dash(ServerPlayer player, Dir dir) {
-        ServerMobility.request(player, MobilityMove.DASH, dir, MobilityAttachments.state(player).flight());
+    private void dash(KeyMapping way) {
+        t.press(way);
+        t.tap(MobilityKeys.DASH);
+    }
+
+    /** From the player's right, a camera that stays: whoever dashes or rolls does not take it away from the others. */
+    private void fromTheRight(double far, double ahead) {
+        t.film(new Vec3(t.x - far, t.y + 1.7, t.z + ahead), new Vec3(t.x, t.y + 1, t.z + ahead));
     }
 
     private void up(double height) {
         on(p -> p.teleportTo(p.serverLevel(), t.x, t.y + height, t.z, 0, t.pitch));
     }
 
-    /** A fall that ends in a roll, and one with the wings open. */
-    /** One roll with nothing over it, and one under a high sweep. */
+    /** Forward. */
+    private void roll() {
+        t.press(keys.keyUp);
+        t.tap(keys.keyShift);
+    }
+
+    /** One roll with nothing over it, and one under the high sweep of a knight. */
     private Scene under() {
-        Scene scene = scene("under", true, Items.IRON_SWORD).at(-9, () -> t.orbit(120, 12, 5))
-                .at(0, () -> on(p -> ServerMobility.request(p, MobilityMove.ROLL, new Dir(0, 1), 0)));
+        int[] since = new int[1];
+        Scene scene = scene("under", true, Items.IRON_SWORD).at(-9, () -> fromTheRight(4.2, 1.2))
+                .at(-1, () -> CombatAttachments.data(t.player()).feet.fought(AnimClock.ticks())) // Out of a fight the key only crouches.
+                .at(0, this::roll).at(2, () -> t.release(keys.keyUp)).shots(t, 1, 3, 5, 7);
         int at = 40;
         scene.at(at, () -> {
             clear();
+            since[0] = 0;
             on(p -> p.teleportTo(p.serverLevel(), t.x, t.y, t.z, 0, 0));
             put(new ArenaDefenceScenes.Doll(level()), 2, 0);
-        }).at(at + 8, () -> on(p -> {
-                Attack attack = Attack.of(CUT.shape(BlowShape.cone(3.4, 130).above(BlowShape.HIGH_SWEEP)));
-                ArenaDefenceScenes.Doll doll = (ArenaDefenceScenes.Doll) foes.getFirst();
-                doll.eachTick = elapsed -> {
-                    if (elapsed == attack.firstImpact() - 3) {
-                        ServerMobility.request(p, MobilityMove.ROLL, new Dir(0, 1), 0);
+        }).at(at + 8, () -> on(p -> Strikes.of(foes.getFirst()).start(Attack.of(KnightBlows.chain(RivalConfig.knight(), 3).blows().get(1)), p)))
+                .during(at + 9, at + 50, () -> {
+                    if (since[0] == 0) {
+                        LivingEntity by = (LivingEntity) t.mc.level.getEntity(foes.getFirst().getId());
+                        FoeMove move = FoeMove.of(by);
+                        // Low from the tick after it is asked for, and for four.
+                        if (move != null && move.windup() - move.elapsed(by, 0) - 1 <= 2) {
+                            since[0] = 1;
+                            roll();
+                            t.shot("sweep-0");
+                        }
+                        return;
                     }
-                };
-                Strikes.of(doll).start(attack, p);
-            })).shots(t, 2, 4, 6, 60, 62, 64, 66, 68, 70);
+                    if (since[0] == 2) {
+                        t.release(keys.keyUp);
+                    }
+                    if (since[0] <= 8) {
+                        t.shot("sweep-" + since[0]);
+                    }
+                    since[0]++;
+                });
         return ends(scene.at(100, () -> tells("only the roll that a blow went over has served", "TUMBLE- 0", "TUMBLE+ 1")), 101);
     }
 
@@ -444,6 +491,7 @@ final class ActScenes {
                 .at(69, () -> tells("each breath once", "BLOW+ 2", "BLOW- 0")), 70);
     }
 
+    /** A fall that ends in a roll, and one with the wings open. */
     private Scene falls() {
         return ends(scene("falls", true, Items.IRON_SWORD).at(-9, () -> t.orbit(90, 6, 6)).at(-1, () -> up(9)).at(0, () -> t.press(keys.keyUp))
                 .during(3, 40, () -> {
@@ -475,12 +523,13 @@ final class ActScenes {
     /** A bolt that hits, one that does not, a repulsion among five and a sphere through three. */
     private Scene spells() {
         return ends(scene("spells", true, Items.IRON_SWORD).at(-9, () -> {
-            t.orbit(120, 14, 6);
+            t.film(new Vec3(t.x - 5, t.y + 2, t.z + 2.5), new Vec3(t.x, t.y + 1, t.z + 2.5));
             t.pitch = 2;
             post(5, 0);
         }).at(0, () -> t.press(SorceryKeys.BOLT)).at(16, () -> t.release(SorceryKeys.BOLT)).at(40, this::clear).at(41, this::fresh)
                 .at(44, () -> t.pitch = 60).at(45, () -> t.press(SorceryKeys.BOLT)).at(61, () -> t.release(SorceryKeys.BOLT))
-                .at(90, () -> t.pitch = 2).at(90, () -> five(0)).at(91, this::fresh).at(95, () -> t.tap(SorceryKeys.REPULSION)).at(120, this::clear).at(121, () -> {
+                .at(90, () -> t.pitch = 2).at(90, () -> t.orbit(50, 25, 7)).at(90, () -> five(0)).at(91, this::fresh).at(95, () -> t.tap(SorceryKeys.REPULSION)).at(120, this::clear).at(121, () -> {
+                    t.film(new Vec3(t.x - 6.4, t.y + 2.4, t.z + 5), new Vec3(t.x, t.y + 1, t.z + 5));
                     post(4, 0);
                     post(7, 0.3);
                     post(10, -0.3);
@@ -551,7 +600,7 @@ final class ActScenes {
         return ends(scene("wind", true, GearItems.VESPERITE_DAGGERS.get()).at(-9, () -> {
             t.knowOnly(Ability.DOUBLE_EDGE, Ability.WIND_BLADE);
             t.pitch = 0;
-            t.orbit(130, 12, 6);
+            t.film(new Vec3(t.x - 5.4, t.y + 2, t.z + 4), new Vec3(t.x, t.y + 1, t.z + 4));
             post(6, 0);
             post(8, 0.3);
         }).at(0, () -> t.press(keys.keyUse)).at(4, click()).at(30, () -> t.release(keys.keyUse)).shots(t, 6, 9, 11, 13, 15, 20).at(49, () -> tells("one that flies through two", "WIND_BLADE+ 2")), 50);
