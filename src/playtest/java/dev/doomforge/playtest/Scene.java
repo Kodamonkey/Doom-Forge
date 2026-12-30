@@ -83,6 +83,11 @@ final class Scene {
         return this;
     }
 
+    /** Those that count milliseconds, or have a slow connection. */
+    boolean byTheClock() {
+        return name.startsWith("measure") || name.startsWith("pair") || name.contains("late") || tags.has("red");
+    }
+
     record Wait(String what, int atMostTicks, BooleanSupplier happened) {
     }
 
