@@ -56,7 +56,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-046 | 2026-12-21 | Combate propio: Epic Fight callado mientras se reemplaza, sin modo batalla, combo con clic izquierdo, guardia y parry con el derecho, crítico ganado con racha, cámara detrás del hombro; Epic Fight se quita antes de la guardia y el parry; el ensayo del gesto se descarta | Dueño | Vigente; diseño `2026-12-21-combate-propio-design.md` aprobado el 2026-12-21 |
 | D-047 | 2026-12-24 | Combo: el cliente avisa si volvió al primer golpe; perder el arma a mitad de golpe no salta su recuperación | Asistente | Vigente; pendiente de ver por el dueño |
 | D-048 | 2026-12-24 | Combo: mascotas, aldeanos y animales pacíficos solo reciben el golpe si la mira les apunta | Asistente | Vigente; pendiente de ver por el dueño |
-| D-049 | 2026-12-24 | Todo lo que se ve o se juega lo prueba el agente jugando (`runPlaytest`) | Dueño | Vigente |
+| D-049 | 2026-12-24 | Todo lo que se ve o se juega lo prueba el agente jugando (`runPlaytest`) | Dueño | Vigente; cuándo corre completa, cambiado por D-078 |
 | D-050 | 2026-12-24 | Combate propio, paso 1: detalles que el diseño no fijaba | Asistente | Vigente; pendiente de ver por el dueño |
 | D-051 | 2026-12-24 | Aprobado todo lo de cuerpo, dos hechizos y equipo, con los detalles delegados; se trabaja con varios agentes a la vez | Dueño | Vigente |
 | D-052 | 2026-12-24 | El corazón del mod son las peleas estilo souls, ganadas con movilidad y habilidad; es la etapa que sigue | Dueño (la dirección); asistente (el orden) | Vigente; falta el diseño |
@@ -81,6 +81,12 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-071 | 2026-12-27 | Arena A: lo que se decidió al construirla (crítico que se pide, trucos cerrados al Caballero, qué cuenta un parry con retraso) | Asistente (delegado, D-069) | Vigente; espera el juicio del dueño |
 | D-072 | 2026-12-27 | Guía rápida dentro del juego, en una pestaña de la pantalla de la tecla K | Dueño (la pidió); asistente (detalle) | Vigente; la claridad, pendiente de ver por el dueño |
 | D-073 | 2026-12-27 | Una embestida solo la corta lo que tiene delante, no lo que roza | Asistente | Vigente |
+| D-074 | 2026-12-27 | Un rival solo se va y se cura si huyes tú | Dueño (la regla); asistente (detalle) | Vigente |
+| D-075 | 2026-12-28 | La saga se construye entera antes de que el dueño la juegue | Dueño | Vigente |
+| D-076 | 2026-12-28 | Dash a mitad de precio; jugadores, rivales y Vhal, un 20 % más rápidos | Dueño (lo pidió); asistente (números) | Vigente; espera el juicio del dueño |
+| D-077 | 2026-12-29 | Golpes de espada visibles en primera persona, y estela de acero en las armas de combo | Dueño (lo pidió); asistente (cómo) | Vigente; espera el juicio del dueño |
+| D-078 | 2026-12-29 | La partida completa del robot corre al cerrar cada entrega; en cada cambio, las escenas tocadas | Dueño | Reemplazada el mismo día por D-079 |
+| D-079 | 2026-12-29 | Primero se construye la saga entera, solo con código; después se prueba y se mejora en rondas | Dueño | Vigente |
 
 ---
 
@@ -674,7 +680,7 @@ El dueño eligió el 2026-12-25 el orden de la etapa de peleas: "Parry y zombi q
 
 DoomForge ya no usa ni necesita Epic Fight. Es la Parte 1 de las peleas (D-062) y los pasos 2 y 3 de D-046. Plan: `docs/superpowers/plans/2026-12-25-peleas-parte-1.md`, aprobado por el dueño el 2026-12-25.
 
-1. **Estamina propia:** 15 de máximo; el dash cuesta 3 y el doble salto 2; vuelve a 3 por segundo después de 20 ticks sin gastar. Se guarda con el mundo y se llena al morir. La armadura no encarece nada.
+1. **Estamina propia:** 15 de máximo; el dash cuesta 3 (1,5 desde D-076) y el doble salto 2; vuelve a 3 por segundo después de 20 ticks sin gastar. Se guarda con el mundo y se llena al morir. La armadura no encarece nada.
 2. **Defensas:** solo `DefenseListener` decide, en este orden: Lejanía, Égida, dash. La Égida va antes para que un golpe en el escudo se vea y se oiga también en medio de un dash. La guardia y el parry se suman ahí.
 3. **Etiquetas propias:** `doomforge:bypass_dodge` (el dash no lo evita) y `doomforge:unblockable` (la Égida no lo para; reúne `unblockable` y `guard_puncture`, que eran de Epic Fight). Están vacías hasta que haya golpes así.
 4. **Se va el modo batalla:** la opción `requireBattleMode`, sus reglas y el motivo de rechazo `WRONG_MODE`. `showStaminaOutsideBattleMode` pasa a llamarse `showStaminaBar`; quien la tuviera cambiada vuelve al valor por defecto.
@@ -896,7 +902,7 @@ El dueño pidió historia, misiones, aliados, parkour, duelos de espada, sigilo,
 - La mano izquierda (poción, escudo) sigue ganando al clic derecho, como hoy.
 - **El diseño completo está cerrado** (2026-12-25): portada en `docs/superpowers/specs/saga/README.md` y orden de obra en `docs/superpowers/plans/2026-12-25-saga-hoja-de-ruta.md`. Tres críticos hallaron 78 fallos y se corrigieron antes de guardarlo.
 - **Siete entregas** (E1 a E7), cada una jugable sola. Los números de las partes son cálculo: se confirman al construir.
-- **D-049 sigue igual** (dueño, 2026-12-25). Se le propuso correr la partida completa solo al cerrar cada entrega y contestó: "No, en cada cambio". Ninguna tarea se da por terminada sin ella.
+- **D-049 sigue igual** (dueño, 2026-12-25; cambiado por D-078 el 2026-12-29). Se le propuso correr la partida completa solo al cerrar cada entrega y contestó: "No, en cada cambio". Ninguna tarea se da por terminada sin ella.
 
 ## D-070 · La rama Hojas gemelas
 
@@ -961,6 +967,59 @@ El dueño, el 2026-12-28: "sigue entonces hasta terminarlo, pq lo probare al fin
 - **Cambia D-069 y la hoja de ruta de la saga:** los altos ("juegas tú") ya no detienen la obra. Tampoco la Arena A, que sigue sin juicio de nadie.
 - **Lo que juzgaba el dueño en cada alto queda anotado,** sin darlo por aprobado, en la lista de pruebas de esa entrega. Lo que se puede medir lo mide el robot.
 - **En la tabla "Lo que decides tú" de la hoja de ruta vale la columna "Elijo"** mientras el dueño no diga otra cosa. Son elecciones del asistente, no respuestas suyas.
-- **No cambia:** la partida completa en cada cambio (D-049), `main` sin tocar y nada subido a GitHub hasta que lo pida.
+- **No cambia:** la partida completa en cada cambio (D-049; sí cambió después, en D-078), `main` sin tocar y nada subido a GitHub hasta que lo pida.
 
 **Riesgo que se acepta:** si el combate de la Arena no gusta, habrá que retocar también lo construido encima.
+
+## D-076 · Dash a mitad de precio y todos los que duelan, más rápidos
+
+El dueño, el 2026-12-28: "el dash consume demasiada energia, y los movimientos de steve son lentos, se puede hacer mas rapido a steve ?". Los números los eligió el asistente, midiendo con el simulador; el dueño aún no los ha probado.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Dash | 3 de estamina: 5 con la barra llena | 1,5: 10 con la barra llena |
+| Rodar (núcleo nuevo) | 2,5 | 1,5 |
+| Andar y correr | 4,3 y 5,6 bloques por segundo | 5,2 y 6,7 (+20 %) |
+| Rivales y Vhal: andar y paso de cada golpe | El suyo | El suyo, +20 %. Ysra, +38 % al andar |
+
+- **Por qué corren también los rivales:** con solo Steve más rápido, retroceder con dash y pegar ganaba al Caballero en el 77 % de los duelos, y dispararle corriendo en el 100 %, sin un rasguño. Con el mismo aumento para ambos quedan en 8 % y 1 %.
+- **Por qué Ysra más:** igual de rápida que los demás, quien solo machaca el botón le ganaba en el 44 %. Con un 15 % más al andar, en el 7 %.
+- **Por qué rodar no cuesta menos que el dash:** a 1, rodar y pegar sin mirar ganaba el 21 %. La meta es 10 % como mucho.
+- **Los mobs corrientes no cambian.** Contra ellos Steve sí gana ventaja.
+- **El campo de visión no cambia** (`SteadyView`): Minecraft lo abre con la velocidad, y aquí sería para siempre.
+- **Claves nuevas,** `dashCost` y `moveSpeedBonus`, en `doomforge-server.toml`. La vieja `airDashCost` deja de leerse, para que ningún mundo guardado se quede con el precio de antes. Los rivales siguen a `moveSpeedBonus`: a 0, todo anda como en Minecraft.
+
+**Precio que se acepta:** pegado al Caballero, a menos de 2,5 bloques, su cadena de tres ya no se esquiva entera solo con dash hacia atrás si se empieza tarde. La guardia la para siempre, y cada tajo suelto se sigue esquivando. **Con el núcleo nuevo, que sigue apagado, Vhal queda demasiado fácil para quien vive del dash:** 86 % (era 58 %), y la meta es 35 % como mucho. Con las reglas de hoy, 7 %. Hay que ajustarlo antes de encender ese núcleo.
+
+Quien pulsa dash siempre que puede y pega gana algo más que antes al Caballero: 52 % con las reglas de hoy (era 46 %) y 70 % con el núcleo nuevo (era 62 %).
+
+## D-077 · La espada se ve en primera persona, con una estela de acero
+
+El dueño, el 2026-12-28: "en primera persona, o sea en el pov, no se ve mucho la animacion de las espadas...". En las láminas la hoja llegaba de canto, tapada por la barra de objetos, y el corte duraba una imagen.
+
+- **La hoja enseña la cara y cruza el centro de la vista** en los golpes de espada, crítico, dash, rodar, rebote y Hojas gemelas. Solo cambian las pistas de primera persona: ni tiempos, ni daño, ni alcance, ni la tercera persona.
+- **Las armas de combo dejan una estela pálida de 2 ticks,** en las dos vistas, siempre más débil que la violeta de las Hojas gemelas, que sigue distinguiendo a esa rama.
+- **Se ve con `combat.newCore` encendido o apagado:** es solo dibujo.
+- **Un hacha corriente no es arma de combo** y conserva el golpe de Minecraft.
+
+## D-078 · La partida completa, al cerrar cada entrega
+
+El dueño, el 2026-12-29, al preguntar cómo agilizar la obra, eligió: "Partida por entrega. Pruebo lo tocado en cada cambio y juego todo al cerrar cada entrega". Reemplaza su "No, en cada cambio" del 2026-12-25.
+
+- **En cada cambio:** `build` en verde, las comprobaciones de `AGENTS.md`, las escenas tocadas y las de su mismo sistema sin fallos, con sus láminas miradas, y `runServer` salvo que el cambio toque solo `core` o documentación.
+- **Al cerrar cada entrega (E1 a E7):** la partida completa sin fallos, el mundo con terreno, los mundos de muestra y todas las láminas miradas. Sin eso la entrega no está terminada.
+- **Un cambio que toca a todos** (velocidad, estamina, dibujo del cuerpo, red) cuenta como tocar todos los sistemas que lo usan: se juegan sus escenas, no solo las nuevas.
+- **Se sabe lo que cuesta:** un fallo entre sistemas puede verse más tarde y costar más encontrarlo.
+- **El primer paquete** (dash, velocidad, espadas, simulador y mundos de muestra) ya tuvo su partida completa el 2026-12-29: 15 fallos de 3134. Tras corregirlos se repiten solo las escenas tocadas.
+
+## D-079 · Primero construir todo, después probar y mejorar
+
+El dueño, el 2026-12-29: "no quiero que pruebas de inmediato en cada entrega solo termina el mod, a base de codigo, y cada vez que lo termines, lo pruebas y ahi evalues que cosas deben mejorar o solucionarlo, necesito primero, desarrollo principio a fin, y luego testeo de las distintas cosas implementadas, ahi una mejora continua". Reemplaza a D-078 y, mientras se construye, suspende lo que D-049 pide en cada cambio.
+
+- **Mientras se construye (E1 a E7) nadie abre el juego.** Ni `runPlaytest`, ni `runPlaytestPair`, ni láminas.
+- **Sí siguen:** compilar, las pruebas unitarias, las comprobaciones de `AGENTS.md` y la lectura del código por un agente que no lo escribió. Son parte de escribir código y duran minutos (elección del asistente).
+- **Cada función trae su escena escrita y compilada,** aunque no se juegue: es lo que permitirá probar todo de una vez.
+- **Lo no jugado se anota** en `docs/context/pendientes-prueba-final.md`. Nada construido así se da por probado.
+- **Al terminar:** partida completa, corregir, repetir, y otra vez, hasta que salga limpia; luego juega el dueño y sigue el mismo ciclo.
+- **Lo que cuesta, dicho al dueño:** los fallos aparecerán juntos al final, y algunos obligarán a rehacer cosas construidas encima.
+- `main` sigue sin tocar y nada se sube sin que lo pida.

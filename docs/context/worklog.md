@@ -17,6 +17,25 @@ Plantilla:
 
 ---
 
+## 2026-12-28 · Dash barato y todos más rápidos (en pausa, sin unir)
+
+**Quién:** Claude Code, con un agente revisor
+**Qué se hizo:** D-076, en la rama `feat/swift`, que parte de `e1/sim`. El dueño pidió parar un rato con el trabajo a medias; nada de esto está en `saga`.
+**Comprobado** (compilado o visto correr):
+- `./gradlew build` en verde: 1815 pruebas unitarias, 0 fallos, 4 omitidas. Las cuatro comprobaciones de las reglas, limpias antes de los arreglos de la revisión.
+- Escenas de dash, estamina, rodar y rival que retrocede: 91 comprobaciones; el único fallo era la cifra vieja de `dash-jump`, que después pasó. Miradas 6 de las 22 láminas.
+**Falló o quedó raro:** una partida se cayó porque se recompiló en la misma carpeta con el juego abierto (`NoClassDefFoundError: OrenModel$1`). No es del mod: no compilar en una carpeta mientras se juega en ella.
+- Rivales y guardianes jugados: 583 comprobaciones, 3 fallos. Uno era del mod (se inclinaba como quien corre al saltar hacia atrás), corregido; dos eran de la escena `deep-enter`, que cruzaba la luz sin quedarse dentro. Jugadas otra vez, pasan.
+- Una vez, tras `deep-enter`, el mundo no terminó de cerrarse; no se repitió en cuatro intentos (`roadmap.md`, pendientes menores).
+**Sigue** (segunda pausa, 2026-12-29):
+- `feat/swift`: servidor dedicado, partida completa y mirar las láminas (de la última partida casi ninguna se miró).
+- Listas y revisadas, sin unir: `e1/sim`, `e1/samples` y `feat/fp-swords`.
+- `e1/pair`: la 1.04 está en commit; su revisión quedó a medias, con cambios sin commit en la carpeta.
+- `e1/layers`: segunda mitad de la 1.07 a medias; último commit provisional, para rehacer, y cambios sin commit.
+- Al unir `e1/sim` con `feat/swift`, medir de nuevo la tabla de `GuardiansTest`.
+
+---
+
 ## 2026-12-27 · Un rival solo se va si huyes tú
 
 **Quién:** Claude Code, con agentes revisores

@@ -71,7 +71,7 @@ class DuelGoalsTest {
     }
 
     /**
-     * Both references. {@code Duel} brakes whoever strikes and the game does not: without the brake a masher stays in
+     * Both references. {@link Rules#DUEL} brakes whoever strikes and the game does not: without the brake a masher stays in
      * the way of the whole chain and falls sooner, but one with daggers wins a duel in four. The reader does not notice.
      */
     @Test
@@ -156,6 +156,14 @@ class DuelGoalsTest {
     @EnumSource(value = Player.class, names = {"MASHER", "NOVICE", "READER", "MASTER", "ONLY_PARRY", "DANCER"})
     void almostNoPressIsLost(Player player) {
         assertTrue(play(player).unanswered() <= 2, play(player).toString());
+    }
+
+    /** The same with the rules of today, for whoever does not live off the dash. */
+    @ParameterizedTest
+    @EnumSource(value = Player.class, names = {"MASHER", "NOVICE", "READER", "MASTER", "ONLY_PARRY"})
+    void almostNoPressIsLostToday(Player player) {
+        DuelReport today = DuelReport.of(KnightRival.defaults(), Weapon.IRON, Rules.TODAY, 300, player.style);
+        assertTrue(today.unanswered() <= 2, today.toString());
     }
 
     @Test

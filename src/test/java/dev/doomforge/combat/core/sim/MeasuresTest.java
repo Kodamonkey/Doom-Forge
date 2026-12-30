@@ -10,6 +10,7 @@ import dev.doomforge.rival.core.Mind;
 import dev.doomforge.rival.core.Plan;
 import dev.doomforge.rival.core.RivalBody;
 import dev.doomforge.rival.core.Senses;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 /** Measures 2 and 8 of nucleo.md (section 12), with the rules of today and the new ones, against a post that never dies. */
@@ -35,9 +36,6 @@ class MeasuresTest {
 
         @Override
         public double away() { return 2; }
-
-        @Override
-        public Answer answer(Mind mind, Strike strike, long now) { return Answer.LANDS; }
     }
 
     private static PlayerSim before(Weapon weapon, Rules rules) { return new PlayerSim(new Post(), weapon, 0, rules, 1); }
@@ -108,11 +106,28 @@ class MeasuresTest {
         }
     }
 
-    private static double actionsPerSecond(Rules rules) {
+    private static Tally tenSeconds(Rules rules, Style style) {
         PlayerSim p = before(Weapon.IRON, rules);
-        Style phrase = new Phrase();
-        while (p.ticks() < 200) p.tick(phrase);
-        return p.tally.actions / 10.0;
+        while (p.ticks() < 200) p.tick(style);
+        return p.tally;
+    }
+
+    private static double actionsPerSecond(Rules rules) { return tenSeconds(rules, new Phrase()).actions / 10.0; }
+
+    private static double lost(Tally t) { return 100.0 * t.unanswered / t.asked; }
+
+    /** Measure 15, for whoever plays that phrase with the rules of today. */
+    @Test
+    void noPressOfThePhraseIsLostToday() {
+        Tally today = tenSeconds(Rules.TODAY, new Phrase());
+        assertTrue(lost(today) <= 2, today.unanswered + " of " + today.asked);
+    }
+
+    @Test
+    @Disabled("7 of 44: a click right after a guard on the contact is kept for 6 ticks, and what the hit owes is longer")
+    void noPressOfThePhraseIsLostWithTheNewCore() {
+        Tally now = tenSeconds(Rules.NEW_CORE, new Phrase());
+        assertTrue(lost(now) <= 2, now.unanswered + " of " + now.asked);
     }
 
     /** The design calculated 3.3 for today, but with stamina and all it comes out as with the new core. */

@@ -15,6 +15,7 @@ import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.Toll;
 import dev.doomforge.foe.core.Blow;
+import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.mobility.core.DashRun;
@@ -35,7 +36,6 @@ import dev.doomforge.mobility.core.Side;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.rival.core.Answer;
 import dev.doomforge.rival.core.Hit;
-import dev.doomforge.rival.core.Stance;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -274,7 +274,7 @@ final class NewHands extends Hands {
     /** True for a critical on somebody open. */
     private boolean choose() {
         clicked = blades.press(clicked, feet.holds(Action.STRIKE, sim.now));
-        boolean open = open() && sim.faces(StrikeChoice.OPEN_CONE) && sim.distance() - BlowShape.PLAYER_HALF_WIDTH
+        boolean open = open() && sim.faces(StrikeChoice.OPEN_CONE) && sim.distance() - sim.foe.half()
                 <= PlayerSim.REACH + sim.combos.reachBonus() + StrikeChoice.OPEN_STEP;
         Click click = Click.of(feet.facts(table, open, breath.covers(sim.criticals.cost()), sim.now));
         boolean asks = click.critical() && (clicked || combo.buffered());
@@ -330,15 +330,14 @@ final class NewHands extends Hands {
 
     private void strike(ComboEvent e) {
         MoveSpec spec = combo.spec();
-        if (combo.connected() || sim.distance() > spec.reach() + BlowShape.PLAYER_HALF_WIDTH || !sim.faces(spec.arc())) return;
+        if (combo.connected() || sim.distance() > spec.reach() + sim.foe.half() || !sim.faces(spec.arc())) return;
         combo.strikes(FOE);
         if (e.critical()) opened = false; // Before it answers: losing its posture to this one opens it again.
-        boolean stood = sim.mind.stance() != Stance.BROKEN;
+        boolean stood = !sim.foe.broken();
         long reeled = sim.staggeredUntil;
-        Answer answer = sim.rival.answer(sim.mind, new Rival.Strike(e.move(), sim.weapon.kind(), Math.max(0, e.hit()),
-                sim.front(), (int) (sim.now - combo.hitStart()), Toll.of(combo)), sim.now);
-        sim.apply(answer);
-        opened = opened && sim.staggeredUntil == reeled || stood && sim.mind.stance() == Stance.BROKEN;
+        BlowKind kind = BlowKind.of(e.move());
+        Answer answer = sim.foe.answer(sim.hit(kind, Math.max(0, e.hit()), (int) (sim.now - combo.hitStart()), Toll.of(combo)));
+        opened = opened && sim.staggeredUntil == reeled || stood && sim.foe.broken();
         if (answer.result() != BlowResult.LANDS) {
             sim.tally.blocked++;
             boolean parried = answer.result() == BlowResult.PARRIED;
@@ -351,24 +350,24 @@ final class NewHands extends Hands {
         }
         if (answer.dodges()) return;
         sim.tally.landed++;
-        sim.hurtFoe(sim.weapon.damage() * spec.damage());
-        sim.pushFoe(spec.knockback());
+        sim.foe.hurt(sim.weapon.damage() * spec.damage(), kind);
+        sim.foe.push(spec.knockback());
         if (!e.critical()) streak.connect(sim.now, sim.criticals);
     }
 
     @Override
     Answer struck(Hit hit) {
-        boolean stood = sim.mind.stance() != Stance.BROKEN;
+        boolean stood = !sim.foe.broken();
         long reeled = sim.staggeredUntil;
         Answer answer = super.struck(hit);
-        opened = opened && sim.staggeredUntil == reeled || stood && sim.mind.stance() == Stance.BROKEN;
+        opened = opened && sim.staggeredUntil == reeled || stood && sim.foe.broken();
         return answer;
     }
 
     /** Where the body goes on this tick. */
     private void carry() {
         double d = Math.max(1e-6, sim.distance());
-        double gap = Math.max(0, d - BlowShape.PLAYER_HALF_WIDTH);
+        double gap = Math.max(0, d - sim.foe.half());
         if (run.active() || roll.active() || lunge.active()) sim.shoved.stop(); // Its speed takes the place of any other.
         boolean dashes = run.step() == DashStep.PUSH;
         boolean rolls = roll.step() == DashStep.PUSH;
@@ -397,16 +396,15 @@ final class NewHands extends Hands {
     boolean parries() { return guard.judge(sim.now, 0, sim.guards) != Parry.NONE; }
 
     @Override
-    void parried() {
+    void parried(Blow blow) {
         Parry how = guard.judge(sim.now, 0, sim.guards);
         sim.tally.answer(how == Parry.PERFECT ? Tally.Answered.PERFECT_PARRY : Tally.Answered.PARRY);
         guard.markParried(how);
         blades.defended();
         combo.parried(sim.now);
-        sim.stagger(sim.guards.staggerTicks());
-        sim.stagger(sim.rival.parried(sim.mind, how, sim.now));
+        sim.foe.parried(blow, how);
         give(DefenseAward.of(how));
-        opened = true;
+        opened = sim.staggered();
     }
 
     private void give(DefenseAward award) {
@@ -418,7 +416,7 @@ final class NewHands extends Hands {
     void dodged(Blow blow, long ago) {
         if (ago > mobility.dashIFrameTicks() || !wouldHaveHit(blow)) return;
         boolean just = PerfectStep.dodged(body.lastDashStart(), sim.now, blow.shape(),
-                sim.spot(dashFromX, dashFromZ, PlayerSim.TALL), PlayerSim.RIVAL_TALL);
+                sim.spot(dashFromX, dashFromZ, 0, PlayerSim.TALL), sim.foe.tall());
         sim.tally.answer(just ? Tally.Answered.PERFECT_STEP : Tally.Answered.DASH);
         if (!just) return;
         blades.defended();
@@ -429,8 +427,7 @@ final class NewHands extends Hands {
         body.steppedPerfectly();
         feet.steppedPerfectly();
         if (award.opens() == 0) return;
-        sim.stagger(award.opens());
-        sim.stagger(sim.rival.stepped(sim.mind, award.posture(), sim.now));
-        opened = true;
+        sim.foe.stepped(award);
+        opened = sim.staggered();
     }
 }

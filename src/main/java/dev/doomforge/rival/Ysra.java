@@ -108,6 +108,11 @@ public class Ysra extends RenegadeArcanist implements Guardian {
     }
 
     @Override
+    protected double walkingPace() {
+        return super.walkingPace() * YsraTuning.LIGHTNESS;
+    }
+
+    @Override
     protected Mind createMind(long now) {
         YsraMind mind = new YsraMind(SwornConfig.ysra(), random::nextFloat, now);
         if (wasDark) {

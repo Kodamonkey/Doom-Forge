@@ -18,7 +18,7 @@ class RollTest {
         for (Side side : Side.values()) {
             Decision d = MobilityRules.decide(ROLL, new MobilityState(), knowing(facts(15f, 100, GROUNDED)), T, side);
             assertTrue(d.accepted());
-            assertEquals(2.5f, d.staminaCost());
+            assertEquals(1.5f, d.staminaCost());
         }
     }
     @Test void itTravelsAtTheEndOfTheList() {

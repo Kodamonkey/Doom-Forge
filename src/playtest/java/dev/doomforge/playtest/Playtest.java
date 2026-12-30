@@ -251,8 +251,15 @@ final class Playtest {
         String only = System.getProperty("doomforge.playtest.scenes", "");
         String world = System.getProperty("doomforge.playtest.world", "");
         if (!world.isBlank()) {
-            scenes.add(new OldWorldScenes(this).open());
-            copyWorld(Path.of(world), out.resolve("saves").resolve("playtest"));
+            Path copy = out.resolve("saves").resolve("playtest");
+            SampleWorld sample = SampleWorld.in(Path.of(world));
+            if (sample == null) {
+                scenes.add(new OldWorldScenes(this).open());
+                copyWorld(Path.of(world), copy);
+            } else {
+                scenes.add(new OldWorldScenes(this).sample(sample));
+                sample.unpack(copy);
+            }
             mc.createWorldOpenFlows().openWorld("playtest", () -> {
                 check("the world opens", false, "refused");
                 finish();
@@ -291,6 +298,7 @@ final class Playtest {
         all.addAll(new PathScenes(this).all());
         all.addAll(new ImpactScenes(this).all());
         all.addAll(new LayerScenes(this).all());
+        all.addAll(new MeasureScenes(this).all());
         all.addAll(new ArenaMoveScenes(this).all());
         all.addAll(new ArenaDefenceScenes(this).all());
         all.addAll(new ArenaDelayScenes(this).all());
@@ -921,7 +929,7 @@ final class Playtest {
 
     /**
      * Leaves the world as a player would. Minecraft can spin for ever if it is still generating chunks by then
-     * ({@code ChunkMap.scheduleUnload}), so it is given a moment before, and is not waited for without end.
+     * ({@code ChunkMap.scheduleUnload}), so nothing may be half loaded by then, and it is not waited for without end.
      */
     private void close() {
         Thread watch = new Thread(() -> {
@@ -941,6 +949,7 @@ final class Playtest {
         }, "playtest-close");
         watch.setDaemon(true);
         watch.start();
+        settle();
         mc.stop();
     }
 

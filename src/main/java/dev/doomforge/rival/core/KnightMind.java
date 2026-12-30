@@ -34,7 +34,7 @@ public class KnightMind extends Mind {
     /** So long without being able to begin an attack, it thinks of another one. */
     private static final int IMPATIENT_TICKS = 80;
     /** What somebody who runs gains on it while its first slash warns, and a little more: it begins that much nearer. */
-    private static final double HEAD_START = 3.2;
+    private static final double HEAD_START = 3.3;
     private static final int CRITICAL_STAGGER = 10;
     /** A blow that lands sooner than this after it began is quicker than its eyes: daggers. */
     private static final int REACTION_TICKS = 3;

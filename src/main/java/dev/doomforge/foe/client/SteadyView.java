@@ -2,6 +2,8 @@ package dev.doomforge.foe.client;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.foe.Stagger;
+import dev.doomforge.mobility.QuickFeet;
+import dev.doomforge.mobility.core.Swiftness;
 import java.util.OptionalDouble;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -13,7 +15,10 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 
-/** Minecraft narrows the view of whoever is slow. Being held in place by a stagger is not that: the view stays as it was. */
+/**
+ * Minecraft narrows the view of whoever is slow and widens that of whoever is fast. Being held in place by a stagger is
+ * not the first, nor are the quick feet that every player has the second: the view stays as it was.
+ */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class SteadyView {
     private SteadyView() {
@@ -25,12 +30,12 @@ public final class SteadyView {
         Player player = event.getPlayer();
         float walking = player.getAbilities().getWalkingSpeed();
         OptionalDouble free = Stagger.speedIfFree(player);
-        if (free.isEmpty() || walking == 0) {
+        double quick = QuickFeet.of(player);
+        if (free.isEmpty() && quick == 0 || walking == 0) {
             return;
         }
-        // Minecraft's own sum: the modifier goes with half of the speed.
-        double held = player.getAttributeValue(Attributes.MOVEMENT_SPEED) / walking + 1;
-        float view = (float) (event.getFovModifier() * (free.getAsDouble() / walking + 1) / held);
+        double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        float view = (float) Swiftness.view(event.getFovModifier(), speed, free.orElse(speed), quick, walking);
         event.setNewFovModifier(Mth.lerp(Minecraft.getInstance().options.fovEffectScale().get().floatValue(), 1, view));
     }
 }

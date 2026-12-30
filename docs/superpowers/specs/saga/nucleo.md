@@ -201,7 +201,7 @@ PIES Y MANOS JUNTOS   Quiebre (28) · Golpe callado (9)
 | Ticks · bloques | 6 · 4,8 (hoy) | 6 · 2,7 | 14 · 4,4 |
 | Protege | Ticks 0 a 8 (hoy); golpear **o pulsar guardia** lo termina en ese tick | Nunca; caja baja en ticks 1 a 4 | Nunca; caja baja en ticks 1 a 13 |
 | Entra en huecos de 1 bloque | No | No | Sí |
-| Estamina, de 15 | 3 (hoy) | 2,5; al caer, gratis | 1,5 |
+| Estamina, de 15 | 1,5 (D-076; era 3) | 1,5; al caer, gratis (D-076; era 2,5) | 1,5 |
 | Frena la recuperación 20 ticks | Sí (hoy) | Sí | No |
 | Espera en suelo | 15 (hoy) | 10 | 10 |
 
@@ -227,7 +227,7 @@ Levantar tampoco la frena; el crítico sí, como hoy.
 | Postura | 35 (Oren 13) | Igual | 42 (Oren 16) | 0 | 25 |
 | Abre al rival | No: aturde 30 | 30 | 30 | No | 20; 30 si vas hacia una estocada |
 | Calor | Lleno | Lleno | Lleno | +1 | Lleno |
-| Estamina · esencia | 0 | +1 · +5 | +3 · +10 | Devuelve 3 | Devuelve 3 |
+| Estamina · esencia | 0 | +1 · +5 | +3 · +10 | Devuelve lo que costó el dash | Igual |
 | Además | – | – | Chispa blanca, tono agudo | Dash sin espera; golpe desde el tick 2 | Igual |
 
 - **Paso justo** exige que el golpe te hubiera dado donde empezaste. Hoy solo da un logro. Oren queda abierto 18 ticks, lo que hoy dura su aturdido.
@@ -353,7 +353,7 @@ Cada medida, secuencia y arma se exige desde la entrega en que entra lo que mide
 | 20 | `runServer` | – | `Done (` | Igual |
 | 21 | Bucles de la sección 9, cada arma | T | – | Un gesto suelto ≤ 20 % sobre el compás |
 
-**Cuánto corre el robot.** Cada escena lleva etiqueta de sistema y de capítulo. Mientras se construye, las del sistema tocado; **la partida completa, en cada cambio** (D-049).
+**Cuánto corre el robot.** Cada escena lleva etiqueta de sistema y de capítulo. En cada cambio, las del sistema tocado; **la partida completa, al final, con todo construido** (D-079).
 
 **Duelos contra el Caballero, armadura de hierro; espada salvo donde se diga.** Los juega el simulador único del paso 0; hoy `Duel` frena al jugador al 60 % al golpear, cosa que el juego no hace.
 
@@ -375,12 +375,12 @@ Cada medida, secuencia y arma se exige desde la entrega en que entra lo que mide
 | Paso de los tajos 2 y 3 y de la respuesta a su parry | 0,8 | 1,6 |
 | Descanso tras una cadena o esa respuesta | 16 ticks | 12 |
 | Deja de girar antes del contacto (la estocada, 4, igual) | 2 | 1 |
-| Tras un hechizo que le llega de más de 4,6 bloques | Anda, a 4,8 bloques por segundo | 200 ticks a 7,5, más que quien corre (5,6); no brilla y empieza el golpe más cerca |
+| Tras un hechizo que le llega de más de 4,6 bloques | Anda, a 4,8 bloques por segundo | 200 ticks a 7,5, más que quien corre (5,6). Desde D-076, 9 y 6,7; no brilla y empieza el golpe más cerca |
 
 - **Sigue parando a 1,3 bloques.** En esos golpes su sitio se envía en cada tick y las piernas dibujan una zancada: antes, en el contacto, se le veía más de un bloque atrás.
 - **Justicia,** golpe a golpe (`FairnessTest`): la guardia vale desde cualquier tick del aviso; el dash, en los 9 últimos; rodar bajo el tajo alto, con 1 a 4 ticks por delante; un paso al lado de la estocada, hasta 4 antes. A quien tarda 7 ticks en responder le da tiempo a todo. **Avisar 12 ticks no se cumple** en los tajos (11 y 10) ni en el castigo (9), hoy tampoco: con 12 ganan el Solo dash (43 %), el Novato (62 %) y los rayos de lejos (100 %).
 - **Queda abierto.**
-  - Dash pulsando siempre: 62 % (era 91 %), perdiendo 19,6 de vida. Con un paso justo que no devolviera estamina, 37 %, pero el Bailarín caería del 27 % al 2 %.
+  - Dash pulsando siempre: 62 % (era 91 %; 70 % desde D-076), perdiendo 19,6 de vida. Con un paso justo que no devolviera estamina, 37 %, pero el Bailarín caería del 27 % al 2 %.
   - Mandoble tras la guardia: 44 %, como hoy.
   - Un dash **de lado**, de cerca y 2 o 3 ticks antes, protege pero no cuenta como justo: el Caballero ya ha girado y el tajo no habría dado donde empezaste. Contra la cadena entera deja sin dash para el tajo 2; hay que parar. Contarlo como justo es más fiel a la sección 8, pero sube el Solo dash al 63 % y el Bailarín al 42 %: lo decide el dueño.
   - Maestro: 73 % del tiempo del Lector y no 70 %.

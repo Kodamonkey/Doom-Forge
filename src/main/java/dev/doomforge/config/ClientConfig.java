@@ -50,7 +50,7 @@ public final class ClientConfig {
         b.pop();
         b.push("movement");
         RESPONSIVE_GROUND_MOVEMENT = b
-                .comment("Start and stop walking at once on normal ground, at vanilla's top speed.",
+                .comment("Start and stop walking at once on normal ground, at full speed.",
                         "Off: vanilla acceleration and sliding.")
                 .define("responsiveGroundMovement", DEFAULT_RESPONSIVE_GROUND);
         RESPONSIVE_AIR_MOVEMENT = b

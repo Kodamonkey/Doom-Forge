@@ -18,14 +18,14 @@ class MobilityRulesTest {
         assertTrue(d.accepted()); assertEquals(2.0f, d.staminaCost());
     }
     @Test void acceptsAirDashInAir() {
-        assertEquals(3.0f, MobilityRules.decide(DASH, airborne(5), facts(15f, 100), T, CLIENT).staminaCost());
+        assertEquals(1.5f, MobilityRules.decide(DASH, airborne(5), facts(15f, 100), T, CLIENT).staminaCost());
     }
     @Test void costIsTheTunedOne() {
         assertEquals(NO_STAMINA, MobilityRules.decide(DOUBLE_JUMP, airborne(5), facts(1.9f, 100), T, SERVER).reason());
         assertEquals(2f, MobilityRules.decide(DOUBLE_JUMP, airborne(5), facts(2f, 100), T, SERVER).staminaCost());
     }
     @Test void aCrumbOfRoundingDoesNotRefuseTheDash() {
-        assertTrue(MobilityRules.decide(DASH, airborne(5), facts(2.9995f, 100), T, SERVER).accepted());
+        assertTrue(MobilityRules.decide(DASH, airborne(5), facts(1.4995f, 100), T, SERVER).accepted());
     }
     @ParameterizedTest @EnumSource(value = Flag.class,
         names = {"IN_FLUID","CLIMBING","RIDING","FLYING","GLIDING","SPECTATOR"})
@@ -51,7 +51,7 @@ class MobilityRulesTest {
     @Test void groundDashAllowed() {
         for (Side side : Side.values()) {
             Decision d = MobilityRules.decide(DASH, new MobilityState(), facts(15f, 100, GROUNDED), T, side);
-            assertTrue(d.accepted()); assertEquals(3.0f, d.staminaCost());
+            assertTrue(d.accepted()); assertEquals(1.5f, d.staminaCost());
         }
     }
     @Test void groundDashIgnoresAirCharges() {

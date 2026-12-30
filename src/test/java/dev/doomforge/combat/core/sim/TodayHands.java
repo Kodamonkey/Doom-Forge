@@ -4,14 +4,13 @@ import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Defense;
 import dev.doomforge.combat.core.DefenseRule;
+import dev.doomforge.combat.core.Parry;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
-import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.rival.core.Answer;
-import dev.doomforge.rival.core.Hit;
 
-/** The rules of today, step by step as {@code Duel} plays them. */
+/** The rules of today, step by step. */
 final class TodayHands extends Hands {
     /** {@code ClientCombat} still takes a held button for the critical this long after a hit. */
     private static final int CRITICAL_GRACE = 5;
@@ -137,12 +136,11 @@ final class TodayHands extends Hands {
     }
 
     private void strike(int index) {
-        if (sim.distance() > PlayerSim.REACH + sim.combos.reachBonus() + BlowShape.PLAYER_HALF_WIDTH
+        if (sim.distance() > PlayerSim.REACH + sim.combos.reachBonus() + sim.foe.half()
                 || !sim.faces(sim.combos.arcDegrees())) return;
         boolean critical = index == ComboState.CRITICAL;
-        Answer answer = sim.mind.answer(new Hit(critical ? BlowKind.CRITICAL : BlowKind.COMBO, sim.weapon.kind(),
-                Math.max(0, index), sim.front(), (int) (sim.now - combo.hitStart())), sim.now);
-        sim.apply(answer);
+        BlowKind kind = critical ? BlowKind.CRITICAL : BlowKind.COMBO;
+        Answer answer = sim.foe.answer(sim.hit(kind, Math.max(0, index), (int) (sim.now - combo.hitStart()), null));
         if (answer.result() != BlowResult.LANDS) {
             sim.tally.blocked++;
             boolean parried = answer.result() == BlowResult.PARRIED;
@@ -154,8 +152,8 @@ final class TodayHands extends Hands {
         }
         if (answer.dodges()) return;
         sim.tally.landed++;
-        sim.hurtFoe(sim.weapon.damage() * (critical ? sim.criticals.hit() : sim.combos.hit(index)).damageFraction());
-        sim.pushFoe((critical ? sim.criticals.hit() : sim.combos.hit(index)).knockback());
+        sim.foe.hurt(sim.weapon.damage() * (critical ? sim.criticals.hit() : sim.combos.hit(index)).damageFraction(), kind);
+        sim.foe.push((critical ? sim.criticals.hit() : sim.combos.hit(index)).knockback());
         if (!critical) streak.connect(sim.now, sim.criticals);
     }
 
@@ -166,13 +164,12 @@ final class TodayHands extends Hands {
     boolean parries() { return guard.parries(sim.now, sim.guards.parryTicks()); }
 
     @Override
-    void parried() {
+    void parried(Blow blow) {
         sim.tally.answer(Tally.Answered.PARRY);
         guard.markParried();
         blades.defended();
         streak.charge(sim.now, sim.criticals);
-        sim.stagger(sim.guards.staggerTicks());
-        sim.stagger(sim.mind.parried(sim.now));
+        sim.foe.parried(blow, Parry.NONE);
     }
 
     @Override

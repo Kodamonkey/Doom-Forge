@@ -183,7 +183,7 @@ Todos configurables en la configuración de servidor, que se sincroniza a los cl
 | `minAirTicks` | 3 | 0–10 | Solo doble salto, solo en el cliente. 0 lo desactiva |
 | `serverTimingSlack` | 2 | 0–10 | Ticks de tolerancia del servidor en la regla 6 |
 | `doubleJumpCost` | 2.0 | 0–100 | La estamina máxima por defecto es 15 |
-| `airDashCost` | 3.0 | 0–100 | Costo de todo dash, en el suelo o en el aire (D-033) |
+| `dashCost` | 1.5 | 0–100 | Costo de todo dash, en el suelo o en el aire (D-033). Era `airDashCost`, 3.0, hasta D-076 |
 | `doubleJumpVelocity` | 0.42 | 0.2–1.0 | Igual que un salto normal |
 | `dashSpeed` | 0.8 bloques/tick | 0.2–2.0 | |
 | `dashTicks` | 6 | 1–10 | Duración del impulso sostenido. Era 4 (D-034) |

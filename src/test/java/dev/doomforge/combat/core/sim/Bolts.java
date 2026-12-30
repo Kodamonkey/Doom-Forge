@@ -66,7 +66,7 @@ final class Bolts {
     }
 
     boolean incoming() {
-        return sim.front() && flying.stream().anyMatch(b -> b.left <= SEEN_FROM && b.left / tuning.boltSpeed() < SOON_TICKS);
+        return sim.foe.front() && flying.stream().anyMatch(b -> b.left <= SEEN_FROM && b.left / tuning.boltSpeed() < SOON_TICKS);
     }
 
     void tick() {
@@ -75,10 +75,9 @@ final class Bolts {
             b.left -= tuning.boltSpeed();
             if (b.left > 0) continue;
             flying.remove(b);
-            Answer answer = sim.mind.answer(new Hit(b.full ? BlowKind.CHARGED_BOLT : BlowKind.BOLT, WeaponKind.NORMAL, 0,
-                    sim.front(), 0), sim.now);
-            sim.apply(answer);
-            if (answer.result() == BlowResult.LANDS && !answer.dodges()) sim.hurtFoe(b.damage);
+            BlowKind kind = b.full ? BlowKind.CHARGED_BOLT : BlowKind.BOLT;
+            Answer answer = sim.foe.answer(new Hit(kind, WeaponKind.NORMAL, 0, sim.foe.front(), 0));
+            if (answer.result() == BlowResult.LANDS && !answer.dodges()) sim.foe.hurt(b.damage, kind);
         }
     }
 }

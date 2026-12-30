@@ -26,24 +26,24 @@ final class StaminaScenes {
 
     private Scene dash() {
         return new Scene("stamina-dash").at(0, () -> t.tap(MobilityKeys.DASH))
-                .at(1, () -> t.check("the bar drops at once", t.staminaShown() == 12, t.staminaShown()))
-                .at(15, () -> t.check("the server agrees and waits", t.stamina() == 12, t.stamina()))
-                .at(30, () -> t.check("then it comes back little by little", t.stamina() > 12.1 && t.stamina() < 14.9,
+                .at(1, () -> t.check("the bar drops at once", t.staminaShown() == 13.5F, t.staminaShown()))
+                .at(15, () -> t.check("the server agrees and waits", t.stamina() == 13.5F, t.stamina()))
+                .at(26, () -> t.check("then it comes back little by little", t.stamina() > 13.6 && t.stamina() < 14.9,
                         t.stamina()))
                 .at(60, () -> t.check("up to the top, on both sides", t.stamina() == 15 && t.staminaShown() == 15,
                         t.stamina() + " " + t.staminaShown()))
-                .shots(t, 2, 15, 30, 60);
+                .shots(t, 2, 15, 26, 60);
     }
 
     private Scene empty() {
-        return new Scene("stamina-empty").at(-10, () -> t.server(p -> Stamina.spend(p, 13))).at(0, () -> {
-            t.check("the bar shows what is left", t.staminaShown() == 2, t.staminaShown());
+        return new Scene("stamina-empty").at(-10, () -> t.server(p -> Stamina.spend(p, 14))).at(0, () -> {
+            t.check("the bar shows what is left", t.staminaShown() == 1, t.staminaShown());
             from = t.player().position();
             t.tap(MobilityKeys.DASH);
         }).shots(t, 3).at(8, () -> {
             double gone = t.player().position().subtract(from).horizontalDistance();
             t.check("without enough there is no dash", gone < 0.3 && playing().equals("none"), gone + " " + playing());
-            t.check("and nothing is taken", t.stamina() == 2, t.stamina());
+            t.check("and nothing is taken", t.stamina() == 1, t.stamina());
         });
     }
 
@@ -71,7 +71,7 @@ final class StaminaScenes {
             p.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.NETHERITE_BOOTS));
             return null;
         })).at(0, () -> t.tap(MobilityKeys.DASH))
-                .at(10, () -> t.check("armor does not make a dash dearer", t.stamina() == 12, t.stamina()));
+                .at(10, () -> t.check("armor does not make a dash dearer", t.stamina() == 13.5F, t.stamina()));
     }
 
     private String playing() {

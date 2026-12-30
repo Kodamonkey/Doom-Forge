@@ -1,11 +1,11 @@
 package dev.doomforge.combat.core.sim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
-import dev.doomforge.rival.core.Answer;
 import dev.doomforge.rival.core.Chance;
 import dev.doomforge.rival.core.KnightBlows;
 import dev.doomforge.rival.core.KnightMind;
@@ -62,9 +62,6 @@ class FairnessTest {
 
         @Override
         public RivalBody body() { return KNIGHT.body(); }
-
-        @Override
-        public Answer answer(Mind mind, Strike strike, long now) { return KnightRival.newCore().answer(mind, strike, now); }
     }
 
     private static List<Blow> blows() {
@@ -134,7 +131,7 @@ class FairnessTest {
     /** It stops turning 4 ticks before, whatever the others do. */
     @Test
     void aStepAsideIsEnoughForTheRedOne() {
-        assertEquals(ticks(0, 16), works(KnightBlows.thrust(KNIGHT), Defence.STEP_ASIDE));
+        assertEquals(ticks(0, 17), works(KnightBlows.thrust(KNIGHT), Defence.STEP_ASIDE));
     }
 
     /** Somebody who takes {@link #PERSON} ticks to answer is in time for everything, with every defence it allows. */
@@ -148,11 +145,15 @@ class FairnessTest {
         assertTrue(works(Attack.of(KnightBlows.chain(KNIGHT, 3).blows().get(1)), Defence.ROLL).contains(PERSON));
     }
 
-    /** All three in a row, with the guard and with one dash back after another. */
+    /** All three in a row, with the guard from anywhere, and with one dash back after another unless it is on top of them. */
     @Test
     void theWholeChainCanBeAnswered() {
         assertEquals(ticks(0, 10), works(KnightBlows.chain(KNIGHT, 3), Defence.GUARD));
-        assertTrue(works(KnightBlows.chain(KNIGHT, 3), Defence.DASH_BACK).containsAll(ticks(0, 9)));
+        for (double away : DISTANCES) {
+            for (int late : ticks(0, away < 2.5 ? 5 : 9)) {
+                assertFalse(hurts(KnightBlows.chain(KNIGHT, 3), Defence.DASH_BACK, late, away), late + " at " + away);
+            }
+        }
     }
 
     @Test

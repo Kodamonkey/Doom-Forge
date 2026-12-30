@@ -24,6 +24,7 @@ public final class MobilityTicker {
             CombatAttachments.data(player).feet.landed();
         }
         if (player instanceof ServerPlayer serverPlayer) {
+            QuickFeet.tick(serverPlayer);
             ServerMobility.tick(serverPlayer);
         }
     }

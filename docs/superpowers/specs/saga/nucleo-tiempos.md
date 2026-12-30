@@ -126,7 +126,7 @@ Hay cadena si pasan 40 ticks o menos entre parrys y nadie te hiere.
 
 | Premio | Golpe normal, verde o violeta | Golpe rojo (no se puede parar) |
 |---|---|---|
-| Estamina | Devuelve los 3 del dash | Igual |
+| Estamina | Devuelve lo que costó el dash | Igual |
 | Espera del dash en suelo | 15 → 0 | Igual |
 | Golpe desde el dash | Desde el tick 2, no el 4 | Igual |
 | Calor | +1 | Lleno |
@@ -258,7 +258,7 @@ Ejemplo con el Caballero (100): parry 35 + crítico 30 = 65. El segundo parry lo
 
 La ganancia grande no está en el total. Está en que ningún enlace obliga a esperar más de 5 ticks y el camino vistoso es el más rápido.
 
-**Lo que no se acelera:** correr (0,28 bloques por tick), dash (0,8 durante 6 ticks) ni el contacto de los golpes. Más velocidad ahí rompería la lectura en primera persona.
+**Lo que no se acelera:** correr (0,28 bloques por tick; 0,336 desde D-076), dash (0,8 durante 6 ticks) ni el contacto de los golpes. Más velocidad ahí rompería la lectura en primera persona.
 
 ## 7. Mala conexión
 

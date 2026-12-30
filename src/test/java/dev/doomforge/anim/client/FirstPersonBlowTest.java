@@ -1,0 +1,116 @@
+package dev.doomforge.anim.client;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import dev.doomforge.anim.core.Clip;
+import dev.doomforge.anim.core.ClipSampler;
+import dev.doomforge.anim.core.FpPart;
+import dev.doomforge.anim.core.PartPose;
+import dev.doomforge.anim.core.Rot;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+/**
+ * What a player sees of their own blows: a blade edge-on is a black line, and one at the edge of the view is not there. The
+ * blade is put where {@link FirstPersonCombat} draws it, in blocks from the eyes: x right, y up, z towards the player.
+ */
+class FirstPersonBlowTest {
+    private static final double PIXEL = 1.0 / 16;
+    /** FirstPersonCombat holds the hand here. */
+    private static final double[] HAND = {0.56, -0.52, -0.72};
+    /** Minecraft draws the hand with 70 degrees from top to bottom, whatever the options say. */
+    private static final double HALF_HEIGHT = Math.tan(Math.toRadians(35));
+    private static final double HALF_WIDTH = HALF_HEIGHT * 16 / 9;
+    /** How a weapon is turned in the hand; all of them are (FirstPersonGripTest). */
+    private static final Rot HELD = Rot.ofDegrees(0, -90, 0).times(Rot.ofDegrees(0, 0, 25));
+
+    /** Height, depth and size of its "firstperson_righthand", and the middle and the point of its blade on the picture, 0 to 1. */
+    private record Weapon(double up, double back, double size, double middle, double point) {}
+
+    private static final Weapon SWORD = new Weapon(3.2, 1.13, 0.68, 0.62, 0.95);
+    private static final Weapon GREATSWORD = new Weapon(5.71, 2.04, 1.15, 0.62, 0.95);
+    private static final Weapon DAGGER = new Weapon(3.2, 1.13, 0.68, 0.5, 0.7);
+
+    /** The face of the blade at some moment, 1 if it is turned right to the eye, and a point of it on the screen, from -1 to 1. */
+    private record Seen(double face, double x, double y) {}
+
+    private static Seen see(Clip clip, boolean second, float tick, Weapon weapon, double along) {
+        PartPose arm = pose(clip, second ? FpPart.LEFT_ARM : FpPart.RIGHT_ARM, tick);
+        PartPose item = pose(clip, second ? FpPart.LEFT_ITEM : FpPart.ITEM, tick);
+        double corner = (along - 0.5) * weapon.size;
+        double[] v = HELD.apply(corner, corner, 0);
+        v = moved(item, v[0] + 1.13 * PIXEL, v[1] + weapon.up * PIXEL, v[2] + weapon.back * PIXEL);
+        v = moved(arm, v[0], v[1], v[2]);
+        for (int i = 0; i < 3; i++) {
+            v[i] += HAND[i];
+        }
+        double[] flat = HELD.apply(0, 0, 1);
+        flat = turn(item).apply(flat[0], flat[1], flat[2]);
+        flat = turn(arm).apply(flat[0], flat[1], flat[2]);
+        double far = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        assertTrue(v[2] < -0.3, "in front of the eyes: " + v[2]);
+        // A second hand is written as if it were a right one, and seen in a mirror.
+        return new Seen(Math.abs(flat[0] * v[0] + flat[1] * v[1] + flat[2] * v[2]) / far,
+                (second ? -1 : 1) * v[0] / -v[2] / HALF_WIDTH, v[1] / -v[2] / HALF_HEIGHT);
+    }
+
+    @ParameterizedTest @CsvSource({"sword_slash_1,false,3", "sword_slash_2,false,3", "sword_slash_3,false,5", "sword_critical,false,6",
+            "dash_hit,false,3", "roll_hit,false,3", "twin_slash_1,false,2", "twin_slash_1,true,4", "twin_slash_2,false,2",
+            "twin_slash_2,true,4", "twin_slash_3,false,3", "twin_slash_3,true,5"})
+    void aBlowLandsWithItsBladeInTheMiddleOfTheViewAndItsFaceToTheEye(String name, boolean second, int contact) throws Exception {
+        Clip clip = SwordClipsTest.clip("doomforge:" + name);
+        if (!second) {
+            assertEquals(contact, clip.contactTick());
+        }
+        for (Weapon weapon : name.startsWith("twin") ? List.of(DAGGER) : List.of(SWORD, GREATSWORD, DAGGER)) {
+            Seen middle = see(clip, second, contact, weapon, weapon.middle);
+            assertTrue(middle.face > 0.6, name + " edge-on: " + middle + " " + weapon);
+            assertTrue(Math.abs(middle.x) < 0.35 && Math.abs(middle.y) < 0.45, name + " out of the middle: " + middle + " " + weapon);
+        }
+    }
+
+    /** From the wind-up to the end of the follow-through. */
+    @ParameterizedTest @CsvSource({"sword_slash_1,1,7", "sword_slash_2,1,7", "sword_slash_3,1,9", "sword_critical,1,11", "dash_hit,0.5,8",
+            "roll_hit,0.5,7", "sword_bounce,0,6"})
+    void theBladeNeitherTurnsItsEdgeNorLeavesTheView(String name, float from, float to) throws Exception {
+        Clip clip = SwordClipsTest.clip("doomforge:" + name);
+        for (float tick = from; tick <= to; tick += 0.25f) {
+            Seen middle = see(clip, false, tick, SWORD, SWORD.middle);
+            assertTrue(middle.face > 0.5, name + " edge-on at " + tick + ": " + middle);
+            assertTrue(Math.abs(middle.x) < 0.9 && Math.abs(middle.y) < 0.9, name + " out of the view at " + tick + ": " + middle);
+        }
+    }
+
+    /** Right to left, back, and from above down: the point goes from one side of the view to the other. */
+    @Test void theChainCrossesTheView() throws Exception {
+        assertCrosses("sword_slash_1", 1.75f, 4.5f, -1.2, 0);
+        assertCrosses("sword_slash_2", 1.75f, 4.5f, 1.2, 0);
+        assertCrosses("sword_slash_3", 3.5f, 6.5f, 0, -1.2);
+        assertCrosses("dash_hit", 1.5f, 4.5f, -1.2, 0);
+        assertCrosses("sword_critical", 4.75f, 7.5f, -1.2, 0);
+    }
+
+    /** @param x how much of the half of the view it covers at least, to the right if above 0; {@code y} upwards; 0 is any */
+    private static void assertCrosses(String name, float from, float to, double x, double y) throws Exception {
+        Clip clip = SwordClipsTest.clip("doomforge:" + name);
+        Seen before = see(clip, false, from, SWORD, SWORD.point);
+        Seen after = see(clip, false, to, SWORD, SWORD.point);
+        assertTrue(x == 0 || (after.x - before.x) / x > 1 && after.x * before.x < 0, name + ": " + before + " to " + after);
+        assertTrue(y == 0 || (after.y - before.y) / y > 1 && after.y * before.y < 0, name + ": " + before + " to " + after);
+    }
+
+    private static PartPose pose(Clip clip, FpPart part, float tick) {
+        return ClipSampler.sample(clip.firstPerson().get(part), tick);
+    }
+
+    private static Rot turn(PartPose p) {
+        return Rot.ofDegrees(p.rotX(), p.rotY(), p.rotZ());
+    }
+
+    private static double[] moved(PartPose p, double x, double y, double z) {
+        double[] v = turn(p).apply(x, y, z);
+        return new double[] {v[0] + p.offX() * PIXEL, v[1] + p.offY() * PIXEL, v[2] + p.offZ() * PIXEL};
+    }
+}

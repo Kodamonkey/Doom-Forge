@@ -62,7 +62,7 @@ final class MoveScenes {
                 glide("glide-behind", 0, 12, 6), glide("glide-side", 90, 5, 6), glide("glide-front", 200, 5, 6),
                 glide("glide-above", 30, 60, 6), glideFirstPerson(), glideTurns(), glideLetGo(), glideCatch(),
                 glideDash(), glideHit(), glideHurt(), glideLong(), glideStamina(), glideRefused(), glideOthers(), heldFromTheGround(),
-                dashJump(), dashJumpEarly(), dashJumpStanding(), chain("move-chain", 90, 8, 9), chain("move-chain-behind", 0, 14, 8),
+                quickFeet(), dashJump(), dashJumpEarly(), dashJumpStanding(), chain("move-chain", 90, 8, 9), chain("move-chain-behind", 0, 14, 8),
                 elytra(), creative(), water(), ladder(),
                 shoulder(), shoulderWall(), shoulderFront(), aim("aim-near", 3), aim("aim-far", 14), aimBlock());
     }
@@ -459,6 +459,24 @@ final class MoveScenes {
                 .at(41, () -> t.check("hopping with the key held opens nothing", !seen, seen));
     }
 
+    // Speed
+
+    /** A fifth faster than in Minecraft, with the view of Minecraft. */
+    private Scene quickFeet() {
+        return new Scene("quick-feet").at(-10, () -> {
+            t.press(keys.keyUp);
+            t.press(keys.keySprint);
+        }).at(10, () -> from = t.player().position()).at(30, () -> {
+            double far = t.player().position().subtract(from).horizontalDistance();
+            t.check("runs at 6.7 blocks per second", Math.abs(far - 6.73) < 0.15, f(far));
+            t.check("the view is that of any run", Math.abs(t.player().getFieldOfViewModifier() - 1.15) < 0.01,
+                    f(t.player().getFieldOfViewModifier()));
+            t.release(keys.keySprint);
+            t.release(keys.keyUp);
+        }).at(45, () -> t.check("and the view is still when standing", Math.abs(t.player().getFieldOfViewModifier() - 1) < 0.01,
+                f(t.player().getFieldOfViewModifier()))).shots(t, 5, 28, 45);
+    }
+
     // Dash jump
 
     private Scene leap(Scene s) {
@@ -473,7 +491,7 @@ final class MoveScenes {
                 }).at(7, () -> t.tap(keys.keyJump))).at(9, () -> {
                     t.check("the leap shows", playing().equals(MobilityClips.DASH_JUMP), playing());
                     t.check("both sides know", state().momentum() && serverState().momentum(), serverState().momentum());
-                }).at(15, () -> t.check("a third faster than running (0.28)", pace() > 0.36 && pace() < 0.39, f(pace())))
+                }).at(15, () -> t.check("a third faster than running (0.336)", pace() > 0.42 && pace() < 0.46, f(pace())))
                 .shots(t, 6, 7, 8, 9, 10, 12, 14, 16, 18, 19, 20, 22).at(23, () -> t.check("over on landing",
                         !state().momentum() && t.player().onGround(), state().momentum()));
     }

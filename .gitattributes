@@ -3,3 +3,6 @@
 # are changed when only line endings change.
 src/generated/**/.cache/* text eol=lf
 src/generated/**/*.json text eol=lf
+# The sample worlds stay byte for byte as they were packed.
+samples/worlds/*/world.zip binary
+samples/worlds/*/saved.snbt text eol=lf

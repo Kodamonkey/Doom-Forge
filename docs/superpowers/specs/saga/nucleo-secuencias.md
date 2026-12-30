@@ -83,12 +83,12 @@ Regla pura de `core`. Se mira de arriba abajo y sale la **primera** fila que se 
 | Distancia | 4,8 bloques de empuje | 2,7 bloques |
 | Invulnerable | Ticks 0 a 8, como hoy; golpear lo termina | **Nunca** |
 | Alto del cuerpo | 1,8 | **0,6** en los ticks 1 a 4 |
-| Costo | 3 de estamina | El de `nucleo.md`, sección 7; al caer, gratis |
+| Costo | 1,5 de estamina (D-076) | El de `nucleo.md`, sección 7; al caer, gratis |
 | Espera en el suelo | 15 ticks | 10 ticks |
 | En el aire | Una carga | No |
 | Golpe | Desde el tick 4 (2 tras un paso justo) | Desde el tick 3 |
 | Guardia | Desde el tick 4 | Desde el tick 2 |
-| Mal uso | Tarde te hieren; pronto gastas 3 | Contra un golpe bajo o normal te dan de lleno |
+| Mal uso | Tarde te hieren; pronto gastas 1,5 | Contra un golpe bajo o normal te dan de lleno |
 | Premio | Paso justo | Rodar justo, al caer |
 
 **Deslizarse:** corriendo y Mayús. 14 ticks, 4,4 bloques, de 0,42 a 0,22 por tick. Cuerpo de 0,6 en los ticks 1 a 13. Cuesta 1,5. Se corta con salto, dash o golpe desde el tick 3.
@@ -355,7 +355,7 @@ Aporrear no recibe castigo directo: es como empieza todo el mundo. Rinde lo de h
 | **Cuerpo descubierto** | La cadena sin compás quita 0 de postura; un golpe de movimiento, la mitad de su tabla |
 | **Repetir** | El mismo golpe de movimiento dos veces seguidas: mitad de postura y nada de Calor. El daño no baja |
 | **Escarmiento** (desde el II) | La misma jugada tres veces seguidas recibe respuesta |
-| **Estamina** | Dash, golpe, dash, golpe cuesta 6 de 15. Cinco dashes la vacían |
+| **Estamina** | Dash, golpe, dash, golpe cuesta 3 de 15. Diez dashes la vacían (D-076) |
 
 **Lo que no hay:** golpes que fallen al azar, daño reducido por cansancio ni secuencias escritas que haya que memorizar. Las doce salen de la tabla de la sección 3.
 

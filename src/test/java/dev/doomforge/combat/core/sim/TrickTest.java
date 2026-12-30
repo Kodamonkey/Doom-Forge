@@ -159,7 +159,7 @@ class TrickTest {
     }
 
     @Test
-    @Disabled("61.8 %, losing 19.6 of health on the way, and 91 % before the longer steps. A perfect step that gave no "
+    @Disabled("70 % since a dash costs half, 62 % before, and 91 % before the longer steps. A perfect step that gave no "
             + "stamina back leaves it at 37 %, and whoever fights by moving at 2 %")
     void theDashThatPressesIsNotEnough() { atMost(ONE_ANSWER, "pressing dash", Weapon.IRON, Style::pressingDash); }
 

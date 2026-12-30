@@ -9,14 +9,14 @@ import java.util.Set;
  * @param damage  of the item, before what each strike makes of it
  * @param doubled its other blade repeats each hit of the chain; {@code forms}, those of the twin blades branch that its owner knows
  */
-public record Weapon(WeaponKind kind, float damage, boolean doubled, Set<Form> forms) {
+public record Weapon(WeaponKind kind, double damage, boolean doubled, Set<Form> forms) {
     public static final Weapon STONE = new Weapon(WeaponKind.NORMAL, 5);
     public static final Weapon IRON = new Weapon(WeaponKind.NORMAL, 6);
     public static final Weapon DIAMOND = new Weapon(WeaponKind.NORMAL, 7);
     public static final Weapon DAGGERS = new Weapon(WeaponKind.LIGHT, 5);
-    public static final Weapon GREATSWORD = new Weapon(WeaponKind.HEAVY, 9.5f);
+    public static final Weapon GREATSWORD = new Weapon(WeaponKind.HEAVY, 9.5);
 
-    public Weapon(WeaponKind kind, float damage) { this(kind, damage, false, Set.of()); }
+    public Weapon(WeaponKind kind, double damage) { this(kind, damage, false, Set.of()); }
 
     /** The daggers of whoever has learnt so many abilities of the twin blades branch, from 0 to 5. */
     public static Weapon twinBlades(int learnt) {
