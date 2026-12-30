@@ -28,6 +28,9 @@ final class FoeSounds {
             Map.entry(EntityType.WITHER_SKELETON, new Voice(SoundEvents.WITHER_SKELETON_AMBIENT, 1.3f)),
             Map.entry(EntityType.SPIDER, new Voice(SoundEvents.SPIDER_AMBIENT, 1.6f)),
             Map.entry(EntityType.CAVE_SPIDER, new Voice(SoundEvents.SPIDER_AMBIENT, 1.9f)),
+            Map.entry(EntityType.CREEPER, new Voice(SoundEvents.CREEPER_HURT, 1.4f)),
+            Map.entry(EntityType.WITCH, new Voice(SoundEvents.WITCH_AMBIENT, 1.4f)),
+            Map.entry(EntityType.PILLAGER, new Voice(SoundEvents.PILLAGER_AMBIENT, 1.4f)),
             Map.entry(EntityType.VINDICATOR, new Voice(SoundEvents.VINDICATOR_AMBIENT, 1.4f)),
             Map.entry(EntityType.PIGLIN, new Voice(SoundEvents.PIGLIN_ANGRY, 1.2f)),
             Map.entry(EntityType.PIGLIN_BRUTE, new Voice(SoundEvents.PIGLIN_BRUTE_ANGRY, 0.9f)),
@@ -57,6 +60,24 @@ final class FoeSounds {
             case UNSTOPPABLE -> play(mob, SoundEvents.BELL_BLOCK, 1.4f, 1.9f);
             case MAGIC -> play(mob, SoundEvents.ILLUSIONER_PREPARE_MIRROR, 1.1f, 1.5f);
             default -> { }
+        }
+    }
+
+    /** It has just found somebody out. */
+    static void breathesIn(Mob mob) {
+        speak(mob, 1.2f, 0.25f);
+    }
+
+    static void shouts(Mob mob) {
+        speak(mob, 2, -0.6f);
+    }
+
+    private static void speak(Mob mob, float volume, float higher) {
+        Voice voice = VOICES.get(mob.getType());
+        if (voice == null) {
+            mob.playAmbientSound();
+        } else {
+            play(mob, voice.sound, volume, voice.pitch + higher + (mob.isBaby() ? YOUNGER : 0));
         }
     }
 

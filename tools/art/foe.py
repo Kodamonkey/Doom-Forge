@@ -187,6 +187,36 @@ ICONS = {
 }
 
 
+AMBER = [(52, 22, 6), (190, 104, 22), (255, 178, 54), (255, 236, 176)]
+
+
+def eye(open_by, palette, wide=14.0):
+    """An eye that opens: how far each lid is from the middle, in pixels."""
+    size = 32
+    x, y = grid(size, size)
+    lid = open_by * np.clip(1 - (x / wide) ** 2, 0, 1) ** (0.75 if open_by < wide else 0.5)
+    inside = (np.abs(y) < lid) & (np.abs(x) < wide)
+    rim = np.zeros_like(inside)
+    for dy in (-2, -1, 0, 1, 2):
+        for dx in (-1, 0, 1):
+            rim |= np.roll(np.roll(inside, dy, 0), dx, 1)
+    img = canvas(size, size)
+    level = np.zeros((size, size), int)
+    level[rim] = 1
+    level[inside] = 2
+    level[(np.abs(y) < lid - 1.2) & inside] = 3
+    paint(img, level, palette)
+    r = np.hypot(x, y)
+    img[inside & (r < 5.6)] = (*palette[3], 255)
+    img[inside & (np.abs(x) < 1.6) & (r < 5.2)] = (*palette[0], 255)
+    return img
+
+
+def eyelid():
+    """Side by side: five steps of doubt, being found out, and somebody who will not know what killed them."""
+    return np.concatenate([eye(h, AMBER) for h in (1.6, 3.4, 5.2, 7.2, 9.2)] + [eye(13, RED, 13.01), eye(9.2, WHITE)], axis=1)
+
+
 def icon(rows):
     solid = np.array([[c == "#" for c in row] for row in rows])
     img = canvas(16, 16)
@@ -235,6 +265,7 @@ def main():
     save("glint", star(16, 4, [7.9], 2.4, WHITE))
     save("dazed", star(16, 5, [7.5], 2.9, GOLD))
     save("threat_arc", arc())
+    save("eyelid", eyelid())
     for name, rows in ICONS.items():
         save(f"threat_{name}", icon(rows))
     for i, heights in enumerate(CREST):

@@ -2,6 +2,7 @@ package dev.doomforge.playtest;
 
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.core.Stealth;
 import dev.doomforge.saga.core.Gift;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -14,6 +15,7 @@ final class ArenaSettings {
     private static final String SAGA = "saga.enabled";
     private static final String GIFTS = "saga.gifts.";
     private static final String STORY = "story.scenes";
+    private static final String STEALTH = "stealth.world";
     private static final String IMPACT_PAUSE = "camera.impactPause";
 
     private ArenaSettings() {
@@ -41,6 +43,10 @@ final class ArenaSettings {
 
     static void story(boolean on) {
         ArenaSettings.<Boolean>setting(ServerConfig.SPEC, STORY).set(on);
+    }
+
+    static void stealth(Stealth where) {
+        ArenaSettings.<Stealth>setting(ServerConfig.SPEC, STEALTH).set(where);
     }
 
     /**
@@ -73,6 +79,7 @@ final class ArenaSettings {
         restore(setting(ServerConfig.SPEC, MURK));
         restore(setting(ServerConfig.SPEC, SAGA));
         restore(setting(ServerConfig.SPEC, STORY));
+        restore(setting(ServerConfig.SPEC, STEALTH));
         for (Gift gift : Gift.values()) {
             restore(setting(ServerConfig.SPEC, GIFTS + gift.id()));
         }

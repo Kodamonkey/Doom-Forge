@@ -8,6 +8,8 @@ import dev.doomforge.combat.core.Toll;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.config.RivalConfig;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.Alertness;
+import dev.doomforge.foe.HasSenses;
 import dev.doomforge.foe.MakesBlows;
 import dev.doomforge.foe.ReactsToBlows;
 import dev.doomforge.foe.Stagger;
@@ -86,7 +88,7 @@ import net.minecraft.world.phys.Vec3;
  * blows and this is the body: it walks, answers, waits for whoever it has killed and tells the clients what they need
  * to draw it.
  */
-public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows {
+public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows, HasSenses {
     private static final EntityDataAccessor<Byte> STANCE = SynchedEntityData.defineId(Rival.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> POSTURE = SynchedEntityData.defineId(Rival.class, EntityDataSerializers.FLOAT);
     /** The weapon is out, or the hands are up: it fights. */
@@ -412,6 +414,21 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         return waiting();
     }
 
+    @Override
+    public final boolean keepsItsFight() {
+        return true;
+    }
+
+    @Override
+    public final boolean staysPut() {
+        return keepsStill();
+    }
+
+    @Override
+    public final boolean attends() {
+        return moods.mood() != Mood.RETURNING;
+    }
+
     private boolean notices(LivingEntity who) {
         double sight = waiting() ? WAITING_SIGHT : SIGHT;
         return distanceToSqr(who) < sight * sight && (home == null || leash() > who.position().distanceTo(home));
@@ -605,7 +622,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         if (keepsHome() && getHealth() < getMaxHealth() && moods.age(now) > MENDS_AFTER && !struck) {
             recover(); // The fight in which it was wounded ended with the world.
         }
-        if (watches != null) {
+        if (watches != null && Alertness.calm(this)) {
             getLookControl().setLookAt(watches.x, watches.y + 0.5, watches.z, 10, 30);
             setYRot(Mth.approachDegrees(getYRot(), feet.yawTo(watches), 8));
         }

@@ -245,6 +245,7 @@ public final class ServerConfig {
                 .defineInRange("vesperiteSetRegen", DEFAULT_SET_REGEN, 0.0, 10.0);
         b.pop();
         FoeConfig.define(b);
+        StealthConfig.define(b);
         GraveConfig.define(b);
         ProgressConfig.define(b);
         MurkConfig.define(b);

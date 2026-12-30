@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:zombie_villager",
+    "minecraft:drowned",
+    "minecraft:skeleton",
+    "minecraft:stray",
+    "minecraft:bogged",
+    "minecraft:wither_skeleton",
+    "minecraft:creeper",
+    "minecraft:witch",
+    "minecraft:vindicator",
+    "minecraft:pillager",
+    "doomforge:cinderling",
+    "doomforge:lantern_wraith",
+    "doomforge:slag_sentinel",
+    "doomforge:rune_knight",
+    "doomforge:renegade_arcanist"
+  ]
+}

@@ -6,7 +6,9 @@ import dev.doomforge.combat.core.Defense;
 import dev.doomforge.combat.core.DefenseRule;
 import dev.doomforge.combat.core.Parry;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.SenseHooks;
 import dev.doomforge.foe.Strikes;
+import dev.doomforge.foe.core.Noise;
 import dev.doomforge.mobility.server.DashInvulnerability;
 import dev.doomforge.path.Deeds;
 import dev.doomforge.path.core.Deed;
@@ -66,6 +68,9 @@ public final class DefenseListener {
             return;
         }
         event.setCanceled(true);
+        if (defense == Defense.PARRY || defense == Defense.GUARD) {
+            SenseHooks.noise(player, Noise.STEEL);
+        }
         switch (defense) {
             case FARNESS -> ServerFarness.showBlock(player, source);
             case AEGIS -> AegisDefense.showBlock(player, source);

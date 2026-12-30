@@ -56,7 +56,7 @@ final class FoeCues {
         }
     }
 
-    private static float size(LivingEntity entity) {
+    static float size(LivingEntity entity) {
         return Mth.clamp(0.55f + entity.getBbHeight() * 0.25f, 0.7f, 2);
     }
 
@@ -84,8 +84,16 @@ final class FoeCues {
         }
     }
 
-    /** @param at to the right of the body, up and ahead */
     private static void draw(LivingEntity entity, Vector3f at, ResourceLocation texture, float size, float turn,
+            float partialTick, PoseStack pose, MultiBufferSource buffers) {
+        draw(entity, at, texture, 0, 1, size, turn, partialTick, pose, buffers);
+    }
+
+    /**
+     * @param at    to the right of the body, up and ahead
+     * @param left  of the texture, from 0 to 1, like {@code right}
+     */
+    static void draw(LivingEntity entity, Vector3f at, ResourceLocation texture, float left, float right, float size, float turn,
             float partialTick, PoseStack pose, MultiBufferSource buffers) {
         if (size <= 0.01f) {
             return;
@@ -101,10 +109,10 @@ final class FoeCues {
         pose.scale(size, size, size);
         VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucentEmissive(texture));
         PoseStack.Pose last = pose.last();
-        corner(out, last, -0.5f, -0.5f, 0, 1);
-        corner(out, last, 0.5f, -0.5f, 1, 1);
-        corner(out, last, 0.5f, 0.5f, 1, 0);
-        corner(out, last, -0.5f, 0.5f, 0, 0);
+        corner(out, last, -0.5f, -0.5f, left, 1);
+        corner(out, last, 0.5f, -0.5f, right, 1);
+        corner(out, last, 0.5f, 0.5f, right, 0);
+        corner(out, last, -0.5f, 0.5f, left, 0);
         pose.popPose();
     }
 

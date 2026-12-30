@@ -61,6 +61,7 @@ public final class FoeLook {
             FoeCues.draw(event.getEntity(), move, event.getRenderer().getModel(), event.getPartialTick(),
                     event.getPoseStack(), event.getMultiBufferSource());
         }
+        SenseCues.draw(event.getEntity(), event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource());
     }
 
     private static boolean leans(FoeMove move, RenderLivingEvent<?, ?> event) {

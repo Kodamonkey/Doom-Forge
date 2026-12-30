@@ -3,6 +3,8 @@ package dev.doomforge.mobility;
 import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.server.ServerPlunge;
+import dev.doomforge.foe.SenseHooks;
+import dev.doomforge.foe.core.Noise;
 import dev.doomforge.mobility.core.Landing;
 import dev.doomforge.mobility.server.ServerMobility;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +40,7 @@ public final class MobilityTicker {
             boolean plunged = ServerPlunge.landed(player);
             if (plunged) {
                 event.setDamageMultiplier(0);
+                SenseHooks.noise(player, Noise.PLUNGE);
             }
             recordLanding(player, event.getDistance(), event.getDamageMultiplier(), plunged);
         }
