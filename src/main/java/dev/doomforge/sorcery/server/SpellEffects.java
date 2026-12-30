@@ -3,6 +3,7 @@ package dev.doomforge.sorcery.server;
 import dev.doomforge.combat.server.Blows;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.folk.FolkBody;
 import dev.doomforge.sorcery.ArcaneBolt;
 import dev.doomforge.sorcery.ConvergenceSphere;
 import dev.doomforge.sorcery.FarnessField;
@@ -276,11 +277,11 @@ public final class SpellEffects {
     }
 
     /**
-     * Not the caster, spectators, armor stands, the caster's pets, villagers or iron golems, nor the
+     * Not the caster, spectators, armor stands, neighbours, the caster's pets, villagers or iron golems, nor the
      * caster's mount or anything riding along with the caster.
      */
     private static boolean canRepulse(LivingEntity caster, LivingEntity target) {
-        if (target == caster || !target.isAlive() || target.isSpectator() || SorceryDamage.spares(caster, target)) {
+        if (target == caster || !target.isAlive() || target.isSpectator() || FolkBody.passes(target) || SorceryDamage.spares(caster, target)) {
             return false;
         }
         if (target == caster.getVehicle() || target.hasPassenger(caster)

@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public record NoticePayload(Kind kind, Component title, Component detail) implements CustomPacketPayload {
     /** Sent by ordinal: only ever append values. */
-    public enum Kind { EMBER, SEAL, FORGE, PATH, REFUSED, HINT }
+    public enum Kind { EMBER, SEAL, FORGE, PATH, REFUSED, HINT, GIFT }
 
     public static final Type<NoticePayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "progress_notice"));

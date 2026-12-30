@@ -14,7 +14,7 @@ report() { # title, offending files
 }
 
 # The only files that may name client code: a lambda passed to playToClient (D-028).
-networks='/(Mobility|Sorcery|Combat|Anim|Murk|Progress|Ruin|Deep)Network\.java$'
+networks='/(Mobility|Sorcery|Combat|Anim|Murk|Progress|Ruin|Deep|Story)Network\.java$'
 
 [ -d "$main" ] || { echo "$main not found"; exit 1; }
 

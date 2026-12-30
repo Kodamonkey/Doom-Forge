@@ -4,40 +4,21 @@ import dev.doomforge.config.DeepConfig;
 import dev.doomforge.grave.GraveRule;
 import dev.doomforge.grave.GraveRules;
 import dev.doomforge.grave.GraveSpot;
+import dev.doomforge.place.Sealed;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorStandItem;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.BoatItem;
-import net.minecraft.world.item.BucketItem;
-import net.minecraft.world.item.EndCrystalItem;
-import net.minecraft.world.item.FireChargeItem;
-import net.minecraft.world.item.FlintAndSteelItem;
-import net.minecraft.world.item.HangingEntityItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.MinecartItem;
-import net.minecraft.world.item.SpawnEggItem;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
-import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /** What can and cannot be done in the hall. Nobody builds there, nobody leaves through the air and nobody is lost. */
@@ -50,60 +31,12 @@ final class HallRules implements GraveRule {
 
     static void register(IEventBus bus) {
         GraveRules.register(new HallRules());
-        bus.addListener(HallRules::onBreak);
-        bus.addListener(HallRules::onPlace);
-        bus.addListener(HallRules::onUseOnBlock);
-        bus.addListener(HallRules::onUse);
-        bus.addListener(HallRules::onExplosion);
+        Sealed.seal(bus, Hall::is);
         bus.addListener(HallRules::onPearl);
         bus.addListener(HallRules::onChorus);
         bus.addListener(HallRules::onPlayerTick);
         bus.addListener(HallRules::onLogin);
-        bus.addListener(HallRules::onSpawn);
         bus.addListener(HallRules::onDamage);
-    }
-
-    private static boolean inHall(Object level) {
-        return level instanceof Level l && Hall.is(l);
-    }
-
-    private static void onBreak(BlockEvent.BreakEvent event) {
-        if (inHall(event.getLevel())) {
-            event.setCanceled(true);
-        }
-    }
-
-    private static void onPlace(BlockEvent.EntityPlaceEvent event) {
-        if (inHall(event.getLevel())) {
-            event.setCanceled(true);
-        }
-    }
-
-    /** Asked on both sides, so that the client does not show what is not going to happen. */
-    private static void onUseOnBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (inHall(event.getLevel()) && changesThePlace(event.getItemStack().getItem())) {
-            event.setUseItem(TriState.FALSE);
-        }
-    }
-
-    private static void onUse(PlayerInteractEvent.RightClickItem event) {
-        Item item = event.getItemStack().getItem();
-        if (inHall(event.getLevel()) && (item instanceof BucketItem || item instanceof BoatItem)) {
-            event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.FAIL);
-        }
-    }
-
-    private static boolean changesThePlace(Item item) {
-        return item instanceof BlockItem || item instanceof BucketItem || item instanceof HangingEntityItem
-                || item instanceof ArmorStandItem || item instanceof EndCrystalItem || item instanceof FlintAndSteelItem
-                || item instanceof FireChargeItem || item instanceof MinecartItem || item instanceof SpawnEggItem;
-    }
-
-    private static void onExplosion(ExplosionEvent.Detonate event) {
-        if (inHall(event.getLevel())) {
-            event.getAffectedBlocks().clear();
-        }
     }
 
     private static void onPearl(EntityTeleportEvent.EnderPearl event) {
@@ -115,16 +48,8 @@ final class HallRules implements GraveRule {
     }
 
     private static void keepInside(EntityTeleportEvent event) {
-        if (inHall(event.getEntity().level()) && !Hall.holds(event.getTarget())) {
+        if (Hall.is(event.getEntity().level()) && !Hall.holds(event.getTarget())) {
             ((ICancellableEvent) event).setCanceled(true);
-        }
-    }
-
-    /** Whatever comes by itself has no place here. */
-    private static void onSpawn(FinalizeSpawnEvent event) {
-        if (inHall(event.getLevel().getLevel()) && event.getEntity() instanceof Mob
-                && event.getSpawnType() == MobSpawnType.NATURAL) {
-            event.setSpawnCancelled(true);
         }
     }
 

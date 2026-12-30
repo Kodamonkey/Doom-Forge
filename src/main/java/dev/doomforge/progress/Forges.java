@@ -8,8 +8,11 @@ import dev.doomforge.progress.core.ForgeName;
 import dev.doomforge.progress.net.NoticePayload;
 import dev.doomforge.progress.net.OpenForgePayload;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -40,7 +43,14 @@ public final class Forges {
     private static final Set<MobSpawnType> BY_THEMSELVES = EnumSet.of(MobSpawnType.NATURAL, MobSpawnType.PATROL,
             MobSpawnType.REINFORCEMENT, MobSpawnType.JOCKEY);
 
+    private static final List<BiConsumer<ServerPlayer, BlockPos>> RESTS = new CopyOnWriteArrayList<>();
+
     private Forges() {
+    }
+
+    /** For other parts of the mod: somebody has rested at this forge, and all of it is done. Register once, while the mod loads. */
+    public static void onRest(BiConsumer<ServerPlayer, BlockPos> listener) {
+        RESTS.add(listener);
     }
 
     /** The right click. */
@@ -88,6 +98,7 @@ public final class Forges {
         if (isNew) {
             Deeds.look(player);
         }
+        RESTS.forEach(listener -> listener.accept(player, pos));
         return isNew;
     }
 
@@ -144,7 +155,7 @@ public final class Forges {
     }
 
     /** Whether some enemy near is after this player. Only on request, never every tick. */
-    static boolean chased(ServerPlayer player) {
+    public static boolean chased(ServerPlayer player) {
         int radius = ProgressConfig.travelEnemyRadius();
         AABB around = player.getBoundingBox().inflate(radius);
         return !player.serverLevel().getEntitiesOfClass(Mob.class, around,

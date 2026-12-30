@@ -2,6 +2,7 @@ package dev.doomforge.sorcery;
 
 import com.google.common.collect.MapMaker;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.folk.FolkBody;
 import dev.doomforge.sorcery.core.Box;
 import dev.doomforge.sorcery.core.FarnessRules;
 import dev.doomforge.sorcery.core.Vec;
@@ -81,13 +82,13 @@ public final class FarnessField {
         return holders.stream().filter(p -> p.level() == level && !p.isRemoved() && p.isAlive() && isUp(p)).toList();
     }
 
-    /** Allies, own pets and whatever rides along with the holder pass freely; so do their projectiles. */
+    /** Neighbours, allies, own pets and whatever rides along with the holder pass freely; so do their projectiles. */
     public static boolean stops(Player holder, Entity comer) {
         Entity who = comer instanceof Projectile projectile ? projectile.getOwner() : comer;
         if (who == null) {
             return true;
         }
-        if (who == holder || who.isSpectator() || holder.isAlliedTo(who)
+        if (who == holder || who.isSpectator() || FolkBody.passes(who) || holder.isAlliedTo(who)
                 || who.getRootVehicle() == holder.getRootVehicle()) {
             return false;
         }

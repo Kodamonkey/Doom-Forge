@@ -17,6 +17,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class PlaytestMod {
     public PlaytestMod(IEventBus modBus) {
         StandIn.register(modBus);
+        Passerby.register(modBus);
         if (ArenaHost.WANTED) {
             new ArenaHost();
         } else {

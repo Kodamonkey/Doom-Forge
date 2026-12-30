@@ -1,0 +1,7 @@
+{
+  "type": "doomforge:held_days",
+  "generator": {
+    "type": "doomforge:drawn",
+    "biome": "doomforge:held_days"
+  }
+}
