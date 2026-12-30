@@ -4,7 +4,7 @@ Lo que se pega al crear el proyecto, en orden. Los textos que ven los jugadores 
 
 Este archivo no publica nada. El proyecto y la clave los crea el dueño.
 
-> **Estado, 29 de diciembre de 2026:** el proyecto ya existe en CurseForge, con el número `1917930` y la dirección `minecraft/mc-mods/doomforge`. Tiene los textos de este archivo, el icono, las seis imágenes y los enlaces. GitHub tiene la variable `CURSEFORGE_ID` y el secreto `CURSEFORGE_TOKEN`, que guardó el dueño; la clave funciona. El primer archivo, `0.1.0-beta.1`, está subido y en revisión. Un moderador tiene que aprobarlo; hasta entonces solo lo ve el dueño. Si cambias un texto aquí, cámbialo también en la página.
+> **Estado, 30 de diciembre de 2026:** el proyecto ya existe en CurseForge, con el número `1917930` y la dirección `minecraft/mc-mods/doomforge`. Tiene los textos de este archivo, el icono, las seis imágenes y los enlaces. GitHub tiene la variable `CURSEFORGE_ID` y el secreto `CURSEFORGE_TOKEN`, que guardó el dueño; la clave funciona. El primer archivo, `0.1.0-beta.1`, está aprobado y a la vista de todos. El aviso de que sigue en desarrollo lo pidió el dueño el 30 de diciembre: se quita cuando salga una versión estable. Si cambias un texto aquí, cámbialo también en la página.
 
 ## 1. Datos del proyecto
 
@@ -34,6 +34,10 @@ Replaces sword fighting with combos, parries, dashes and spells, and adds ruins,
 Pega todo lo que hay dentro del recuadro. Si el editor no acepta Markdown, elige Markdown como formato o pon los títulos a mano. No añadas enlaces de descarga a otros sitios: la moderación los rechaza.
 
 ```markdown
+**DoomForge is still in development.** This is a beta: you can play it from beginning to end, and more is on the way. If something breaks or feels unfair, tell us in an issue.
+
+**DoomForge sigue en desarrollo.** Esta es una beta: se puede jugar de principio a fin y vienen más cosas. Si algo falla o te parece injusto, dilo en un aviso.
+
 DoomForge replaces Minecraft's sword fighting with one of its own and adds an adventure with a beginning and an end. You wake up with an ember that does not cool. Its spark leads you to the first cold forge, and from there to three guardians and a last fight.
 
 ## What it changes

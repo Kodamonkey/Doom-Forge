@@ -21,6 +21,7 @@ Plantilla:
 
 **Quién:** Claude Code, por decisión del dueño
 **Qué se hizo:** D-092: al cerrar cada entrega de la saga se publica como beta sin volver a preguntar. `AGENTS.md` y el roadmap lo recogen. Hoy no se publicó nada.
+**También:** CurseForge aprobó la beta. A petición del dueño, su página empieza con el aviso de que el mod sigue en desarrollo (`docs/store/curseforge.md`).
 **Sigue:** unir la tercera tanda (cornisas, reglas de la espada, enemigos).
 
 ## 2026-12-30 · Segunda tanda de la saga: aire, retraso, sentidos y vecinos
