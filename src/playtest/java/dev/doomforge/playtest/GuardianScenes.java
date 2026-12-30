@@ -703,7 +703,7 @@ final class GuardianScenes {
             }
             // A walk past him from one side of the hall to the other, between him and the pillars, without running. Not around
             // him: a lap is short, and whoever comes back to where they were finds the embers of what fell there.
-            if (n > 20) {
+            if (n > 20 && n < 110) {
                 t.player().setYRot(yaw(t.player().position(), in(14, -1.8)));
                 t.press(keys.keyUp);
             }

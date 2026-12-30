@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Última actualización: 2026-12-28.
+Última actualización: 2026-12-29.
 
 ## Estado general
 
@@ -13,6 +13,7 @@
 | Cuerpo, dos hechizos y equipo | Steve articulado con gestos para cada habilidad; Lejanía y Convergencia con la mano en primera persona; vesperita: herramientas, armas y armadura (D-051, D-053 a D-057) | Construido, revisado y probado por agentes (2026-12-24); falta la opinión del dueño | `docs/superpowers/specs/2026-12-24-cuerpo-hechizos-equipo-design.md` | `docs/superpowers/plans/2026-12-24-cuerpo-hechizos-equipo.md` |
 | Peleas estilo souls | Quitar Epic Fight (hecho); guardia, parry y crítico; enemigos que avisan; lápida; Caballero y Arcanista con revancha (D-052, D-058 a D-062) | Construida dentro de la primera versión (2026-12-25). Falta el juicio del dueño | `docs/superpowers/specs/2026-12-25-peleas-design.md` | Uno por parte. Parte 1: `docs/superpowers/plans/2026-12-25-peleas-parte-1.md` |
 | **Primera versión completa** | Camino con principio y final: fraguas, árbol, Bruma, mobs, rivales, ruinas, mazmorra, tres guardianes y Vhal (D-064) | **Construida**, jugada y revisada por agentes (2026-12-25). Falta el juicio del dueño: `docs/context/pruebas-primera-version.md`. Tabla abajo | `docs/superpowers/specs/2026-12-25-primera-version-design.md` | `docs/superpowers/plans/2026-12-25-primera-version.md` |
+| **Beta pública 0.1.0-beta.1** | La primera versión, más Hojas gemelas, la guía, el dash barato, más velocidad y la espada visible en primera persona (D-081) | **Probada** por el robot (2026-12-29) y pedida por el dueño. Falta el juicio del dueño y que un moderador de CurseForge apruebe el proyecto | | |
 | **La saga** | Combate y movimiento rehechos, historia en seis capítulos, aliados, sigilo, parkour y duelos, en siete entregas (D-069) | Diseño y plan hechos (2026-12-25). **Arena A construida**, revisada y jugada por agentes (2026-12-27), en la rama `saga`. Falta el juicio del dueño: `docs/context/pruebas-arena-a.md` | `docs/superpowers/specs/saga/README.md` | `docs/superpowers/plans/2026-12-25-saga-hoja-de-ruta.md` |
 | Hojas gemelas | Rama del árbol para armas ligeras: cinco habilidades con un solo gesto (D-070) | **Construida** (2026-12-27), en la rama `saga`. Falta el juicio del dueño | `docs/superpowers/specs/2026-12-25-hojas-gemelas-design.md` | El diseño trae el orden |
 | Guía rápida | Seis capítulos dentro del juego, tecla K (D-072) | **Construida** (2026-12-27), en la rama `saga`. Falta el juicio del dueño | `docs/superpowers/specs/2026-12-26-guia-rapida-design.md` | El diseño trae el orden |

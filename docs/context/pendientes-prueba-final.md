@@ -14,17 +14,15 @@ Regla: D-080. Cada rama juega sus escenas al unirse. Lo que aun así quede sin j
 | Tarea | Escenas | Qué hay que mirar |
 |---|---|---|
 
-## Fallos de la partida completa del 2026-12-29 (15 de 3134)
+## Fallos de la partida completa
 
-Partida de dash, velocidad, espadas, simulador y mundos de muestra juntos. Servidor: llegó a `Done (`. Se corrigen en código; falta volver a jugar estas escenas: `gorm-blows`, `gorm-leaves`, `sworn-without-pillars`, `sworn-tower-dark`, `fight-bolt-face`, `measure-phrase`, `arena-knight-steps`, `arena-room-falls` y, con terreno, `path-all`.
+Ninguno abierto. La del 2026-12-29 por la noche, con la beta `0.1.0-beta.1`, dio 2 fallos de 3165, los dos de la escena y ya corregidos. Los 15 de la partida anterior pasan.
 
-## Visto en las 755 láminas de esa partida
+## Visto en las láminas
 
 **Por corregir**
-- La estela pálida sale con las manos vacías (`body-others`, `body-horse-gesture`): `BladeTrail.OnBody` no mira si hay arma. Falta saber si pasa jugando.
 - La estela cruza la cara en tercera persona (`gear-daggers-3rd`, `gear-left`) y a veces queda como una línea suelta lejos de la hoja, sobre todo en críticos y golpes de dash (`arena-dash-hit-side`, `arena-critical-far`).
 - El mandoble en primera persona cruza la mira y tapa al enemigo en el contacto (`measure-contact-greatsword`).
-- `arena-room-falls`: un zombi normal de más, en llamas, tapa el tablero.
 - La sala: el mapa redondo tapa el final de las líneas; el cartel «Maestro» y la cabeza del poste tapan el tablero.
 - Tras un golpe de dash o un crítico, el jugador queda metido en el cuerpo del enemigo (`arena-cuts-dash-hit`, `arena-string`); al rodar atraviesa las piernas del Caballero (`arena-sweep-roll`). Ya pasaba antes.
 - La onda verde del Filo arcano vuelve transparentes partes del enemigo (`arms-last-blade-cut`, `edge-combo`). Ya pasaba antes.
@@ -34,12 +32,20 @@ Partida de dash, velocidad, espadas, simulador y mundos de muestra juntos. Servi
 - `deep-slag`: la embestida de Vhal quizá no arrancó o se cortó.
 - `arena-knight-follows`: quien retrocede andando recibe 16 de daño, antes 8.
 - `rival-white-guard`: tras desviar, el Caballero queda más cerca y su hoja llega a la cabeza del jugador.
-- Un tronco delante de la puerta del bastión (`sworn-land-bastion`, `ruin-land-fallen-bastion-0`): comprobar que un árbol no pueda taparla.
 - `gorm-loses` t130: huecos de cielo en los muros de la sala; parecen trozos sin dibujar aún.
-- La caída de Oren no se ve en `sworn-land-bastion`.
 - Contactos dibujados uno o dos ticks más tarde que antes en varias `arena-*`, con el mismo daño.
 - Fotos perdidas en `bolt-tap` (t02) y `twin-body-back-eyes` (t08 a t10).
 - `rival-poses-knight`: la cámara de la escena debe alejarse, por el paso más largo.
+
+**Visto en la beta: detalles del mod, ninguno impide jugar**
+- El Contrafilo, en primera persona, cruza la cabeza del enemigo: unos 2 ticks de pantalla tapada (`twin-form-counter-eyes`).
+- La cabeza entra en la pared al acabar contra ella un dash en el aire o un salto de pared (`wall-dash`, `wall-shaft`).
+- El eco de Vhal pegado a la cámara tapa la vista un momento (`deep-echo-eyes`). Podría verse más tenue de cerca.
+- Dentro de un chorro de fuego las llamas tapan la vista (`foundry-jets`). Quizá sea lo justo.
+- El fuego de la onda del Centinela sale uno o dos ticks antes de que el martillo toque el suelo (`bestiary-wave`).
+- Un árbol puede crecer delante de la puerta de una ruina. En las tres miradas se entra sin romper nada, y en la torre estorba la vista.
+
+**Escenas por afinar:** `map-cave` y `gorm-poses` (foto tardía), `ruin-blocks` (esperar más de 20 ticks a que sea de noche), `impact-struck` (el zombi arde: ponerle casco), `sworn-story-bastion` (Oren cae después de la foto; su caída se ve bien en `sworn-dies-oren`), `arena-dash-hit-11` (fotos después del clic), `deep-slag` (esperar a que se dibuje la sala).
 
 ## Lo que juzga el dueño
 

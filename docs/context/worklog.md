@@ -17,6 +17,22 @@ Plantilla:
 
 ---
 
+## 2026-12-29 · La primera beta: 0.1.0-beta.1
+
+**Quién:** Claude Code
+**Qué se hizo:** la rama `release/0.1.0-beta` (D-081) junta `join/e1-first` (dash a mitad de precio, velocidad, espadas en primera persona, simulador y mundos de muestra), los arreglos de `fix/join-rivals` y `fix/join-arena`, y la ficha de `ci/store-page`.
+- **Gorm no volvía a su sitio** ni reponía sus pilares: gira despacio y, más rápido, daba vueltas alrededor de su camino. Ahora acorta el paso hasta mirar hacia allí (`Turning`).
+- **El golpe que el jugador ve dar ya no se pierde** si justo después se cubre, hace un dash, lanza un hechizo, cambia de arma o la guarda. El cliente avisa (`StrikeLandedPayload`) y el servidor solo lo cree del tajo en curso y dentro de 2 ticks. El clic hecho detrás de otro que esperaba tampoco se pierde.
+- **El rayo en la cara ya no tapa la vista,** tampoco el que devuelve la égida de otro (`SpeckSize`, `BoltMath.leaves`).
+- **Sin nada en la mano no hay estela de acero** (`BladeCuts.leaves`).
+- **CurseForge:** proyecto `1917930` creado con el navegador del dueño; el dueño guardó la clave en GitHub. Los textos decían 17 habilidades en cuatro ramas; son 22 en cinco.
+**Comprobado** (compilado o visto correr): `./gradlew build` en verde, 1896 pruebas, 0 fallos. Partida completa: 3165 comprobaciones, 2 fallos, los dos de la escena (`body-empty-hands` contaba el blanco de los ojos; `sworn-tower-blinks` miraba menos tiempo del que Ysra tarda en trasladarse dos veces); corregidas y jugadas, pasan. Mundo con terreno: 131 de 131. Servidor: `Done (`. Miradas las 459 láminas que cambiaron: nada que impida publicar.
+**Leído, sin comprobar:** el paso 111 a 115 de `gorm-blows` caminaba solo; corregido, y la escena pasa.
+**Falló o quedó raro:** lo visto en las láminas está en `pendientes-prueba-final.md`. Nadie ha jugado con varias personas.
+**Sigue:** etiqueta `v0.1.0-beta.1`, página de CurseForge al día y esperar a la moderación; después, unir las ramas de la saga.
+
+---
+
 ## 2026-12-29 · La automatización también sube a CurseForge
 
 **Quién:** Claude Code

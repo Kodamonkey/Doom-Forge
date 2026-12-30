@@ -436,7 +436,8 @@ final class BodyScenes {
                     int empty = pale("empty");
                     int sword = pale("sword");
                     t.check("a sword gleams", sword > 0, sword);
-                    t.check("a hand with nothing in it does not", empty < sword / 10, empty + " against " + sword);
+                    // The whites of the eyes are always there.
+                    t.check("a hand with nothing in it does not", empty < sword / 4, empty + " against " + sword);
                 });
     }
 

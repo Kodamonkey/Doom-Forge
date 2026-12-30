@@ -939,7 +939,8 @@ final class SwornScenes {
                 }
             }));
             arena = new Arena(arena.trap(), arena.centre(), arena.radius(), arena.entrance(), arena.pillars().subList(2, 5));
-        }).during(61, 760, () -> {
+            // She goes for the first time after 300 ticks, and again within 420 more, once her hands are free.
+        }).during(61, 960, () -> {
             tough();
             lookAt(shown());
             watchBlink();
@@ -949,7 +950,7 @@ final class SwornScenes {
                     p.teleportTo(p.serverLevel(), beside.x, beside.y, beside.z, p.getYRot(), p.getXRot());
                 });
             }
-        }).at(761, () -> {
+        }).at(961, () -> {
             t.check("she goes from pillar to pillar", blinks >= 2, blinks);
             t.check("with room, where the light said, and only to those that stand", notes.isEmpty(), notes);
         });
