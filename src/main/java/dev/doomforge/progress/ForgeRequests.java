@@ -14,6 +14,7 @@ import dev.doomforge.progress.net.ForgeRequestPayload;
 import dev.doomforge.progress.net.NextStepPayload;
 import dev.doomforge.progress.net.NoticePayload;
 import dev.doomforge.saga.Gifts;
+import dev.doomforge.sorcery.QuickChoice;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -71,6 +72,11 @@ public final class ForgeRequests {
             case TEMPER -> temper(player, payload.arg());
             case TRAVEL -> payload.target().ifPresent(target -> travel(player, payload.forge(), target));
             case DESCEND -> descend(player);
+            case QUICK_SPELL -> {
+                if (QuickChoice.choose(player, payload.arg())) {
+                    sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.2F);
+                }
+            }
             case LEARN_ALL, FORGET_ALL, WHAT_NEXT -> throw new IllegalStateException("Not tied to a forge: " + payload.action());
         }
     }

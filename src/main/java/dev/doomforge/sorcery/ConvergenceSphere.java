@@ -3,6 +3,7 @@ package dev.doomforge.sorcery;
 import dev.doomforge.combat.server.Blows;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.ReactsToBlows;
+import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.sorcery.core.Box;
@@ -131,11 +132,17 @@ public class ConvergenceSphere extends PiercingShot {
             }
             return;
         }
+        // Whoever is helpless stays there for the blow that comes behind.
+        boolean stays = ServerConfig.newCore() && target instanceof LivingEntity living && Stagger.active(living);
+        Vec3 motion = target.getDeltaMovement();
         if (!target.hurt(SorceryDamage.convergence(level(), this, getOwner()), damage)) {
             return; // Dodged, blocked or not to be hurt: it goes by without a trace.
         }
         Vec3 direction = getDeltaMovement().normalize();
-        if (target instanceof LivingEntity living) {
+        if (stays) {
+            target.setDeltaMovement(motion); // Any damage pushes a little by itself.
+            target.hurtMarked = true;
+        } else if (target instanceof LivingEntity living) {
             living.knockback(MIN_SHOVE + (MAX_SHOVE - MIN_SHOVE) * power(), -direction.x, -direction.z);
             living.hurtMarked = true;
         }

@@ -28,17 +28,30 @@ class MoveTableTest {
                 List.of(s.windup(), s.active(), s.recovery(), s.link(), s.posture()));
         assertEquals(damage, s.damage());
         assertEquals(3.0, s.reach());
-        assertEquals(move == Move.SLIDE ? 180.0 : 100.0, s.arc());
+        assertEquals(move == Move.SLIDE ? 180.0 : move == Move.ANSWER ? 90.0 : 100.0, s.arc());
+        assertEquals(1, s.cuts());
     }
     @Test void theSwordKeepsTheComboAndTheCriticalOfToday() {
         for (int i = 0; i < 3; i++) assertEquals(ComboTuning.defaults().hit(i), SWORD.spec(Move.CHAIN, i).hit());
         assertEquals(CriticalTuning.defaults().hit(), SWORD.spec(Move.CRITICAL, 0).hit());
     }
-    @Test void onlyTheDashStrikeAndTheCriticalPush() {
+    /** The low cut of the others: nucleo-secuencias.md, 6.4. */
+    @ParameterizedTest
+    @CsvSource({"HEAVY,4,3,8,12,1.00,22,4,220,1,0", "LIGHT,2,3,3,7,0.90,8,2.25,160,2,40"})
+    void theLowCutOfTheOthers(WeaponKind kind, int windup, int active, int recovery, int link, float damage, int posture,
+            double reach, double arc, int cuts, int slow) {
+        MoveSpec s = table(kind).spec(Move.SLIDE, 0);
+        assertEquals(List.of(windup, active, recovery, link, posture, cuts, slow),
+                List.of(s.windup(), s.active(), s.recovery(), s.link(), s.posture(), s.cuts(), s.slow()));
+        assertEquals(damage, s.damage());
+        assertEquals(reach, s.reach(), 1e-6);
+        assertEquals(arc, s.arc());
+        assertEquals(damage / cuts, s.hit().damageFraction(), 1e-6, "between its cuts");
+    }
+    @Test void onlyWhatWalksUpToSomebodyPushes() {
         assertEquals(List.of(0.8, 0.8, 0.8, 0.6), SWORD.spec(Move.DASH, 0).push());
         assertEquals(1.5, SWORD.spec(Move.CRITICAL, 0).push().stream().mapToDouble(d -> d).sum(), 1e-9);
         assertEquals(List.of(), SWORD.spec(Move.ROLL, 0).push());
-        assertEquals(List.of(), SWORD.spec(Move.CHAIN, 0).push());
     }
 
     /** Measure 2: from the click to the contact, as today. */
@@ -52,7 +65,7 @@ class MoveTableTest {
     void theOtherWeaponsPlayAsToday(WeaponKind kind) {
         ComboTuning t = WeaponProfile.defaults(kind).apply(ComboTuning.defaults());
         MoveTable table = table(kind);
-        assertEquals(EnumSet.of(Move.CHAIN, Move.CRITICAL), table.moves());
+        assertEquals(EnumSet.of(Move.CHAIN, Move.CRITICAL, Move.SLIDE), table.moves());
         assertEquals(t.hitCount(), table.places());
         for (int i = 0; i < t.hitCount(); i++) {
             assertEquals(t.hit(i), table.spec(Move.CHAIN, i).hit());

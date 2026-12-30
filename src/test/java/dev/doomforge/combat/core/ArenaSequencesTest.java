@@ -20,6 +20,13 @@ class ArenaSequencesTest {
         assertEquals(List.of("DASH 7", "CHAIN 16", "CHAIN 25", "CRITICAL 36"), f.contacts);
         assertEquals(46, f.end); assertEquals(31.2, f.damage * SWORD, 0.05); assertEquals(44, f.posture);
     }
+    /** "Columpio": under the group, a lift, two strikes up there and the slam. */
+    @Test void theSwing() {
+        ArenaFighter f = new ArenaFighter().press(0, SLIDE).press(2, CLICK).press(10, CLICK).press(12, JUMP).press(17, CLICK)
+                .press(23, CLICK).press(30, HOLD).play(60);
+        assertEquals(List.of("SLIDE 5", "LAUNCH 15", "AIR 21", "AIR 27", "SLAM 35"), f.contacts);
+        assertEquals(43, f.end); assertEquals(26.3, f.damage * SWORD, 0.05);
+    }
     /** "Trueno en la hoja". The bolt grows in the other hand and goes out with the edge: here only the sword is played. */
     @Test void thunderOnTheBlade() {
         ArenaFighter f = new ArenaFighter().press(17, DASH).press(20, CLICK).press(28, CLICK).press(36, CLICK).play(60);
@@ -54,6 +61,22 @@ class ArenaSequencesTest {
         ArenaFighter f = new ArenaFighter().press(0, GUARD).blow(1).press(2, CLICK).press(14, CLICK).play(40);
         assertEquals(List.of("CRITICAL 8", "CHAIN 19"), f.contacts);
     }
+    /** From the click after a parry that opens nobody to its contact there are 2 ticks, and the combo goes on where it was. */
+    @Test void theAnswerToSomebodyWhoIsNotOpened() {
+        ArenaFighter f = new ArenaFighter().opensNobody().press(0, CLICK).press(6, GUARD).blow(8).press(9, CLICK).press(16, CLICK).play(40);
+        assertEquals(List.of("CHAIN 3", "ANSWER 11", "CHAIN 19"), f.contacts);
+        assertEquals(0.75 + 1.10 + 0.75, f.damage, 1e-6); assertEquals(11 + 4, f.posture, "the third strike is on the beat");
+        assertEquals(1, f.combo.hitIndex());
+    }
+    @ParameterizedTest
+    @CsvSource({"20,ANSWER 22", "21,CHAIN 24"})
+    void theAnswerIsThereForTwelveTicks(int click, String contact) {
+        assertEquals(List.of(contact), new ArenaFighter().opensNobody().press(6, GUARD).blow(8).press(click, CLICK).play(40).contacts);
+    }
+    @Test void aParryGivesOneAnswer() {
+        ArenaFighter f = new ArenaFighter().opensNobody().press(0, GUARD).blow(0).press(1, CLICK).press(8, CLICK).play(40);
+        assertEquals(List.of("ANSWER 3", "CHAIN 11"), f.contacts);
+    }
     /** What fits in the 30 ticks of a parry is worth what it is worth today: 3.5 times the weapon. */
     @Test void aParryIsWorthThreeAndAHalfWeapons() {
         ArenaFighter f = new ArenaFighter().press(0, GUARD).blow(0).press(1, CLICK).press(14, CLICK).press(20, CLICK).play(30);
@@ -82,38 +105,40 @@ class ArenaSequencesTest {
 
     /**
      * Measure 21, with the strikes of the Arena: one of them over and over is worth at most a fifth more than the
-     * beat. The design found 9 % for the dash and 12 % for the roll, as the third of the combo.
+     * beat. The design found 9 % for the dash and 12 % for the roll, as the third of the combo. The heavy and the light
+     * weapon only have their low cut.
      */
     @ParameterizedTest
-    @CsvSource({"DASH,1.10", "ROLL,1.12"})
-    void noLoopBeatsTheBeatByMoreThanAFifth(ArenaFighter.Key movement, double found) {
-        double beat = beat();
-        assertEquals(140.1, beat * SWORD, 0.05);
+    @CsvSource({"NORMAL,DASH,1.10", "NORMAL,ROLL,1.12", "NORMAL,SLIDE,1.07", "HEAVY,SLIDE,1.13", "LIGHT,SLIDE,1.15"})
+    void noLoopBeatsTheBeatByMoreThanAFifth(WeaponKind kind, ArenaFighter.Key movement, double found) {
+        MoveTable table = MoveTableTest.table(kind);
+        double beat = beat(table);
+        if (kind == WeaponKind.NORMAL) assertEquals(140.1, beat * SWORD, 0.05);
         double best = 0;
-        for (int chains = 0; chains <= 5; chains++) best = Math.max(best, loop(movement, chains) / beat);
+        for (int chains = 0; chains <= 5; chains++) best = Math.max(best, loop(table, movement, chains) / beat);
         assertEquals(found, best, 0.02);
         assertTrue(best <= 1.20);
     }
 
     /** Damage of the combo on the beat in 200 ticks. */
-    private static double beat() {
-        ArenaFighter f = new ArenaFighter();
+    private static double beat(MoveTable table) {
+        ArenaFighter f = new ArenaFighter(table);
         for (int t = 0, place = 0; t <= 200; place++) {
             f.press(t, CLICK);
-            t += MoveTable.SWORD.spec(Move.CHAIN, place).link();
+            t += table.spec(Move.CHAIN, place).link();
         }
         return f.play(200).damage;
     }
 
     /** The same of this many hits on the beat and then a movement with its strike, again and again. Stamina is not counted. */
-    private static double loop(ArenaFighter.Key movement, int chains) {
+    private static double loop(MoveTable table, ArenaFighter.Key movement, int chains) {
         boolean dash = movement == DASH;
-        ArenaFighter f = new ArenaFighter();
+        ArenaFighter f = new ArenaFighter(table);
         int t = 0, place = 0, ready = 0;
         while (t <= 200) {
             int moves = t, strikes = t;
             for (int i = 0; i < chains; i++) {
-                MoveSpec chain = MoveTable.SWORD.spec(Move.CHAIN, place++);
+                MoveSpec chain = table.spec(Move.CHAIN, place++);
                 f.press(strikes, CLICK);
                 moves = strikes + chain.windup();
                 strikes += chain.link();
@@ -122,7 +147,7 @@ class ArenaSequencesTest {
             ready = moves + (dash ? 15 : 10);
             strikes = Math.max(strikes, moves + (dash ? 4 : 3));
             f.press(moves, movement).press(strikes, CLICK);
-            t = strikes + MoveTable.SWORD.spec(dash ? Move.DASH : Move.ROLL, 0).link();
+            t = strikes + table.spec(Move.valueOf(movement.name()), 0).link();
             place++;
         }
         return f.play(200).damage;

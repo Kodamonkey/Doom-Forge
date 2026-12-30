@@ -27,6 +27,8 @@ final class ClientLunge {
     @Nullable
     private static LivingEntity foe;
     private static boolean flat;
+    /** It does not carry the player over a drop. */
+    private static boolean careful;
 
     private ClientLunge() {
     }
@@ -42,6 +44,13 @@ final class ClientLunge {
         Dir to = foe == null ? Dir.ZERO : towards(player, foe);
         PUSH.start(to.isZero() ? DashMath.direction(player.getYRot(), 1, 0) : to, speeds);
         flat = level;
+        careful = false;
+    }
+
+    /** The one of a critical, which the player did not steer. */
+    static void startCarefully(LocalPlayer player, LivingEntity one, List<Double> speeds) {
+        start(player, one, speeds, false);
+        careful = true;
     }
 
     static boolean active() {
@@ -64,6 +73,9 @@ final class ClientLunge {
         if (step == DashStep.PUSH) {
             ClientRoll.holdStill(input);
             double speed = foe == null ? PUSH.speed() : Push.upTo(PUSH.speed(), distance(player, foe));
+            if (careful && ClientAdvance.overEdge(player, new Vec3(PUSH.dir().x() * speed, 0, PUSH.dir().z() * speed))) {
+                speed = 0;
+            }
             player.setDeltaMovement(PUSH.dir().x() * speed, flat ? 0 : v.y, PUSH.dir().z() * speed);
         } else if (step == DashStep.EXIT) {
             Dir c = DashMath.clampHorizontal(v.x, v.z, exitSpeed);
@@ -95,7 +107,7 @@ final class ClientLunge {
     }
 
     /** From the middle of the player to the body of the other one, along the floor. */
-    private static double distance(LocalPlayer player, LivingEntity one) {
+    static double distance(LocalPlayer player, LivingEntity one) {
         AABB box = one.getBoundingBox();
         return Math.hypot(player.getX() - Mth.clamp(player.getX(), box.minX, box.maxX),
                 player.getZ() - Mth.clamp(player.getZ(), box.minZ, box.maxZ));

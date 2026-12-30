@@ -33,7 +33,6 @@ import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.combat.net.StrikeLandedPayload;
 import dev.doomforge.config.GuardConfig;
 import dev.doomforge.config.ServerConfig;
-import dev.doomforge.foe.FoeMove;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.ClientMobility;
 import dev.doomforge.sorcery.client.ClientSorcery;
@@ -179,8 +178,9 @@ public final class ClientCombat {
         ComboTuning tuning = CombatWeapons.tuning(player);
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data, now);
-        ClientGuard.hearParries(data, now);
+        ClientGuard.hearParries(player, data, now);
         ClientGuard.readButton(mc, player, data, now);
+        ParrySight.look(player, data, now);
         Set<ComboFlag> flags = CombatFacts.read(player, ClientSorcery.holdingSpell(), now);
         ClientForms.tick(player, data, flags, now);
         pressed = ClientForms.press(player, data, flags, pressed, now);
@@ -223,6 +223,11 @@ public final class ClientCombat {
                     } else if (e.critical() && ServerConfig.newCore()
                             && player.level().getEntity(data.openFoe) instanceof LivingEntity open) {
                         ClientMobility.lungeAt(player, open, data.combo.spec().push());
+                    } else if ((e.move() == Move.CHAIN || e.move() == Move.ANSWER) && ServerConfig.newCore()) {
+                        ClientMobility.advance(player, data.combo.spec());
+                    }
+                    if (e.move() == Move.ANSWER) {
+                        ParrySight.spent(data);
                     }
                 }
                 case IMPACT -> {
@@ -285,10 +290,11 @@ public final class ClientCombat {
         boolean clicked = pressed || data.combo.buffered();
         LivingEntity open = clicked || attackWasDown ? Openings.aimed(player, ClientCombat::isRival) : null;
         data.openFoe = open == null ? CriticalPayload.NOBODY : open.getId();
-        data.openSince = open == null ? 0 : FoeMove.of(open).toldAt();
+        data.openSince = open == null ? 0 : Openings.since(open);
         MoveTable table = CombatWeapons.moves(player);
         StrikeChoice.Facts facts = AirStrikes.facts(player, data, table, open != null,
                 Stamina.state(player).covers(GuardConfig.critical(data.seenKind).cost()), 0, now);
+        facts.sinceParry = data.parryGuess.since(now);
         boolean slams = !pressed && slams(data, now);
         facts.held = slams || !pressed && data.combo.buffered() && data.combo.waitingSeq() == data.slamSeq;
         Click click = Click.of(facts);
@@ -424,6 +430,9 @@ public final class ClientCombat {
         }
         if (ServerConfig.newCore()) {
             data.askedOpenings.ask(data.openFoe, data.openSince, seq);
+            if (data.openFoe == data.parryGuess.foe()) {
+                ParrySight.spent(data);
+            }
             holdSameWeapon(player);
         }
         data.spentStreak.spend(AnimClock.ticks(), seq);
@@ -457,10 +466,19 @@ public final class ClientCombat {
             return;
         }
         CombatData data = CombatAttachments.data(player);
+        boolean critical = data.combo.hitIndex() == ComboState.CRITICAL;
         if (!data.combo.correct(payload.seq(), payload.move(), payload.place(), CombatWeapons.moves(player))) {
             return;
         }
         data.feet.struck(payload.move(), AnimClock.ticks());
+        ClientMobility.stopLunge();
+        if (critical) { // The parry that it was for opened nobody. The server says what stamina there is.
+            data.askedOpenings.refused(payload.seq());
+            data.spentStreak.refused(payload.seq());
+        }
+        if (payload.move() == Move.ANSWER) {
+            ParrySight.spent(data);
+        }
         if (data.combo.landed()) {
             return;
         }

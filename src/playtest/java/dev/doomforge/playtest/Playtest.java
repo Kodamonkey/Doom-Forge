@@ -361,6 +361,7 @@ final class Playtest {
         all.addAll(new ArenaAirScenes(this).all());
         all.addAll(new StanceScenes(this).all());
         all.addAll(new ArenaDefenceScenes(this).all());
+        all.addAll(new SwordScenes(this).all());
         all.addAll(new ArenaDelayScenes(this).all());
         all.addAll(new ArenaRoomScenes(this).all());
         all.addAll(new TwinBladesBodyScenes(this).all());

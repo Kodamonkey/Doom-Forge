@@ -2,6 +2,7 @@ package dev.doomforge.combat.server;
 
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatData;
+import dev.doomforge.combat.core.AfterParry;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.DefenseAward;
@@ -34,7 +35,10 @@ public final class DefenseRewards {
     static void parried(ServerPlayer player, LivingEntity attacker, Parry how) {
         give(player, DefenseAward.of(how));
         Strikes.settle(attacker, player);
-        Stagger.open(attacker);
+        Stagger.open(attacker, true);
+        long now = player.level().getGameTime();
+        CombatAttachments.data(player).afterParry.parried(now, attacker.getId(),
+                Stagger.openedByParry(attacker) ? now : AfterParry.SHUT);
     }
 
     /** This player dashed out of the blow at the last moment. */

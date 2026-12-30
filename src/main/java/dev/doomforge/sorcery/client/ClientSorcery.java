@@ -9,6 +9,7 @@ import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.CutMatrix.Action;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.sorcery.ArcaneBolt;
+import dev.doomforge.sorcery.QuickChoice;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryFacts;
 import dev.doomforge.sorcery.SorceryParticles;
@@ -19,6 +20,7 @@ import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.CastDecision;
 import dev.doomforge.sorcery.core.CastReject;
 import dev.doomforge.sorcery.core.CastRules;
+import dev.doomforge.sorcery.core.QuickSpells;
 import dev.doomforge.sorcery.core.SorceryTuning;
 import dev.doomforge.sorcery.core.Spell;
 import dev.doomforge.sorcery.net.SorceryAction;
@@ -56,14 +58,14 @@ public final class ClientSorcery {
     private static final double CIRCLE_MIN_RADIUS = 0.05;
     private static final double CIRCLE_MAX_RADIUS = 0.3;
 
-    private static final Trigger REPULSION = new Trigger(SorceryKeys.REPULSION, SorceryKeys.QUICK_2);
-    private static final Trigger AEGIS = new Trigger(SorceryKeys.AEGIS);
-    private static final Trigger ARCANE_EDGE = new Trigger(SorceryKeys.ARCANE_EDGE);
+    private static final Trigger REPULSION = new Trigger(SorceryKeys.REPULSION, Spell.REPULSION);
+    private static final Trigger AEGIS = new Trigger(SorceryKeys.AEGIS, Spell.AEGIS);
+    private static final Trigger ARCANE_EDGE = new Trigger(SorceryKeys.ARCANE_EDGE, Spell.ARCANE_EDGE);
     /** The spells that last as long as their key, in the order they win when pressed in the same tick. */
     private static final Map<Spell, Trigger> HOLDABLE = new EnumMap<>(Map.of(
-            Spell.BOLT, new Trigger(SorceryKeys.BOLT, SorceryKeys.QUICK_1),
-            Spell.FARNESS, new Trigger(SorceryKeys.FARNESS),
-            Spell.CONVERGENCE, new Trigger(SorceryKeys.CONVERGENCE)));
+            Spell.BOLT, new Trigger(SorceryKeys.BOLT, Spell.BOLT),
+            Spell.FARNESS, new Trigger(SorceryKeys.FARNESS, Spell.FARNESS),
+            Spell.CONVERGENCE, new Trigger(SorceryKeys.CONVERGENCE, Spell.CONVERGENCE)));
 
     /** The spell whose key is being held, or null. One at a time. */
     private static Spell held;
@@ -478,26 +480,32 @@ public final class ClientSorcery {
      */
     private static final class Trigger {
         private final KeyMapping key;
-        /** Another key for the same, only with the new core, or null. */
-        @Nullable
-        private final KeyMapping quick;
+        private final Spell spell;
         private boolean wasDown;
 
-        private Trigger(KeyMapping key) {
-            this(key, null);
+        private Trigger(KeyMapping key, Spell spell) {
+            this.key = key;
+            this.spell = spell;
         }
 
-        private Trigger(KeyMapping key, @Nullable KeyMapping quick) {
-            this.key = key;
-            this.quick = quick;
+        /** Another key for the same, only with the new core: the one that the player has put it on, or null. */
+        @Nullable
+        private KeyMapping quick() {
+            LocalPlayer player = Minecraft.getInstance().player;
+            return switch ((player == null ? QuickSpells.USUAL : QuickChoice.of(player)).keyOf(spell)) {
+                case 0 -> SorceryKeys.QUICK_1;
+                case 1 -> SorceryKeys.QUICK_2;
+                default -> null;
+            };
         }
 
         private boolean isDown() {
-            return key.isDown() || quick != null && quick.isDown() && quickCasts();
+            KeyMapping quick = quick();
+            return key.isDown() || quick != null && quick.isDown() && casts(quick);
         }
 
         /** In creative it does not while it is one of the keys that keep and bring back toolbars: Minecraft comes first. */
-        private boolean quickCasts() {
+        private static boolean casts(KeyMapping quick) {
             Minecraft mc = Minecraft.getInstance();
             return ServerConfig.newCore() && !(mc.player != null && mc.player.isCreative()
                     && (quick.same(mc.options.keySaveHotbarActivator) || quick.same(mc.options.keyLoadHotbarActivator)));
@@ -509,8 +517,9 @@ public final class ClientSorcery {
             while (key.consumeClick()) {
                 clicked = true;
             }
+            KeyMapping quick = quick();
             while (quick != null && quick.consumeClick()) {
-                clicked |= quickCasts();
+                clicked |= casts(quick);
             }
             boolean edge = clicked && !wasDown;
             wasDown = isDown();

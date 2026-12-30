@@ -121,8 +121,11 @@ public final class Book {
         ability(Ability.FARNESS, "key.doomforge.farness");
         ability(Ability.CONVERGENCE, "key.doomforge.convergence");
         if (facts.newCore()) {
-            control("new.quick_1", Ability.BOLT, "key.doomforge.quick_1");
-            control("new.quick_2", Ability.REPULSION, "key.doomforge.quick_2");
+            for (int key = 0; key < facts.quick().size(); key++) {
+                Ability spell = facts.quick().get(key);
+                pieces.add(new Control(name(spell), "book.doomforge.new.quick." + (facts.chooses() ? "chosen" : "about"),
+                        List.of("key.doomforge.quick_" + (key + 1)), facts.known().contains(spell)));
+            }
         }
         heading("controls.rest");
         control("controls.drink", "key.use");
@@ -131,20 +134,16 @@ public final class Book {
     }
 
     private void control(String id, String... keys) {
-        control(id, null, keys);
-    }
-
-    /** @param needs what has to be learnt before, or null */
-    private void control(String id, Ability needs, String... keys) {
-        pieces.add(new Control("book.doomforge." + id, "book.doomforge." + id + ".about", List.of(keys),
-                needs == null || facts.known().contains(needs)));
+        pieces.add(new Control("book.doomforge." + id, "book.doomforge." + id + ".about", List.of(keys), true));
     }
 
     /** With the same words as in the tree. */
     private void ability(Ability ability, String... keys) {
-        String name = "ability.doomforge." + ability.name().toLowerCase(Locale.ROOT);
+        String name = name(ability);
         pieces.add(new Control(name, name + ".about", List.of(keys), facts.known().contains(ability)));
     }
+
+    private static String name(Ability ability) { return "ability.doomforge." + ability.name().toLowerCase(Locale.ROOT); }
 
     // ---- Fighting
 

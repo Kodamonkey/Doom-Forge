@@ -1,5 +1,6 @@
 package dev.doomforge.combat;
 
+import dev.doomforge.combat.core.AskedOpenings;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.foe.FoeMove;
@@ -37,6 +38,12 @@ public final class Openings {
         return first != null && open(player, first) ? first : null;
     }
 
+    /** On the player's own side: what {@link CriticalPayload#since} says of whoever {@link #aimed} found. */
+    public static long since(LivingEntity open) {
+        FoeMove move = FoeMove.of(open);
+        return move != null && move.open() ? move.toldAt() : AskedOpenings.GUESSED;
+    }
+
     /** On the server: whether the player gets the critical that they ask for, as {@link CriticalPayload} says. */
     public static boolean grants(Player player, int id, long since) {
         double reach = player.entityInteractionRange() + CombatWeapons.tuning(player).reachBonus() + StrikeChoice.OPEN_STEP;
@@ -53,6 +60,9 @@ public final class Openings {
     }
 
     private static boolean open(Player player, LivingEntity e) {
+        if (e.getId() == CombatAttachments.data(player).guessedOpen && !StrikeTargets.isFriend(player, e)) {
+            return true;
+        }
         FoeMove move = FoeMove.of(e);
         return move != null && move.open() && !StrikeTargets.isFriend(player, e)
                 && !CombatAttachments.data(player).askedOpenings.has(e.getId(), move.toldAt());

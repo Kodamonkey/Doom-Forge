@@ -44,7 +44,8 @@ class GuideFilesTest {
                 boolean finished = (i & 1) != 0;
                 all.add(new GuideFacts(step, (i & 2) != 0, (i & 4) != 0, finished, 1, 3,
                         (i & 8) != 0 ? EnumSet.allOf(Ability.class) : Set.of(), (i & 16) != 0, (i & 32) != 0,
-                        (i & 128) != 0, (i & 256) != 0, (i & 64) != 0, (i & 2) != 0, finished, Loss.values()[i % 3]));
+                        (i & 128) != 0, (i & 256) != 0, (i & 64) != 0, (i & 2) != 0, finished, Loss.values()[i % 3])
+                        .quick(List.of(Ability.FARNESS, Ability.AEGIS), (i & 4) != 0));
             }
         }
         return all;

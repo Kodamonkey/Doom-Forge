@@ -95,6 +95,11 @@ final class PendingBlow {
         return waited;
     }
 
+    /** It may hurt this one. */
+    boolean asks(LivingEntity who) {
+        return looks.containsKey(who);
+    }
+
     /** Who has to be looked at now. */
     List<LivingEntity> due(long now) {
         return looks.entrySet().stream().filter(e -> e.getValue() <= now && !seen.containsKey(e.getKey()))

@@ -27,7 +27,7 @@ public final class PlayerSim {
     static final double TALL = 1.8;
     private static final long START = 1000;
     private static final double RUN = 0.28;
-    private static final double WALK = 0.216;
+    static final double WALK = 0.216;
     private static final double BACKWARDS = 0.2;
     private static final double GUARDING = 0.3;
     /** How much two bodies in the same place come apart on a tick. */

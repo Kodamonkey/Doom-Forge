@@ -17,6 +17,8 @@ final class Reflex {
 
     private static int foe = -1;
     private static int early;
+    /** Ticks from the blow landing to a click; negative for none. */
+    private static int click;
     private static Move move;
     private static int since;
 
@@ -25,6 +27,12 @@ final class Reflex {
 
     /** @param early 0 for the very tick in which it is seen to land, 1 for the one before; -1 is too late */
     static void to(int foe, Move move, int early) {
+        to(foe, move, early, -1);
+    }
+
+    /** @param click a click so many ticks after it lands, 0 for that very tick; negative for none */
+    static void to(int foe, Move move, int early, int click) {
+        Reflex.click = click;
         Reflex.foe = foe;
         Reflex.move = move;
         Reflex.early = early;
@@ -42,8 +50,14 @@ final class Reflex {
             if (++since == 2 && move != Move.GUARD) {
                 t.release(way);
             }
-            if (since == HOLDS) {
+            boolean clicks = click >= 0 && since == early + click;
+            if (clicks) {
+                t.tap(keys.keyAttack);
+            }
+            if (since == HOLDS || clicks) {
                 t.release(keys.keyUse);
+            }
+            if (since >= Math.max(HOLDS, early + click)) {
                 foe = -1;
             }
             return;

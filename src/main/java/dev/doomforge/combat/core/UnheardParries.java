@@ -36,6 +36,9 @@ public final class UnheardParries {
         return one;
     }
 
+    /** The last one that waits, or 0. */
+    public int newest() { return waiting.isEmpty() ? 0 : waiting.peekLast().number; }
+
     /**
      * The player's own side says that it has heard of that one. The hands are only forgiven what they owed when the blow
      * was parried: whoever keeps the answer for later is forgiven nothing newer.

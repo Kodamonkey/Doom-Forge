@@ -14,14 +14,22 @@ import java.util.List;
  * @param reach    how far it gets
  * @param arc      full width of what it covers, in degrees
  * @param push     blocks forward on each tick from its start; empty if it does not move the player
+ * @param cuts     how many times it reaches each target between those ticks. Damage and posture are of all of them
+ * @param slow     ticks that it leaves whoever it reaches walking slower
  */
 public record MoveSpec(int windup, int active, int recovery, int link, float damage, float knockback, int posture,
-        double reach, double arc, List<Double> push) {
+        double reach, double arc, List<Double> push, int cuts, int slow) {
     /** How long the beat lasts. It ends on the link. */
     private static final int BEAT_TICKS = 4;
 
     public MoveSpec {
         push = List.copyOf(push);
+    }
+
+    /** One that reaches each target once and slows nobody. */
+    public MoveSpec(int windup, int active, int recovery, int link, float damage, float knockback, int posture,
+            double reach, double arc, List<Double> push) {
+        this(windup, active, recovery, link, damage, knockback, posture, reach, arc, push, 1, 0);
     }
 
     /** A hit as it is without the new core: it cuts for one tick and has no beat. */
@@ -45,8 +53,14 @@ public record MoveSpec(int windup, int active, int recovery, int link, float dam
     }
 
     MoveSpec harder(float more) {
-        return new MoveSpec(windup, active, recovery, link, damage + more, knockback, posture, reach, arc, push);
+        return new MoveSpec(windup, active, recovery, link, damage + more, knockback, posture, reach, arc, push, cuts, slow);
     }
 
-    public HitSpec hit() { return new HitSpec(windup, duration(), damage, knockback); }
+    /** Whether a new cut begins this many ticks after the first contact: the last one, on the last tick. */
+    boolean cutsAgain(long tick) {
+        return cuts > 1 && tick > 0 && tick % Math.max(1, (active - 1) / (cuts - 1)) == 0;
+    }
+
+    /** As one of its cuts. */
+    public HitSpec hit() { return new HitSpec(windup, duration(), damage / cuts, knockback); }
 }

@@ -8,6 +8,8 @@ import dev.doomforge.progress.core.Hold;
 import dev.doomforge.progress.core.Purchase;
 import dev.doomforge.progress.core.TreeLayout;
 import dev.doomforge.progress.net.ForgeRequestPayload.Action;
+import dev.doomforge.sorcery.QuickChoice;
+import dev.doomforge.sorcery.core.QuickSpells;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -39,6 +41,8 @@ final class TreeTab extends ForgeTab {
     private static final int TIP_WIDTH = 176;
     /** Room of the sign between two keys. */
     private static final int PLUS = 10;
+
+    private static final List<String> QUICK_KEYS = List.of("quick_1", "quick_2");
 
     private static final int NEAR = 0;
     private static final int OWNED = 1;
@@ -297,6 +301,10 @@ final class TreeTab extends ForgeTab {
             q.end();
         }
         ui.icon(ability.ordinal(), x - 8, y - 8, state != LOCKED);
+        int key = state == OWNED && goesOnKey(ability) ? QuickChoice.of(player()).keyOf(QuickChoice.spell(ability)) : QuickSpells.NONE;
+        if (key != QuickSpells.NONE) {
+            ui.keycap(modKey(QUICK_KEYS.get(key)), x + 5, y + 5, true);
+        }
         if (ability == learnt && learntAgo < 14) {
             float t = (learntAgo + ui.partial) / 14;
             ui.glow(x, y, 60 + (int) (90 * t), 0xC8FFD8, 1 - t);
@@ -350,7 +358,12 @@ final class TreeTab extends ForgeTab {
         Component verdict = verdict(ability, check);
         int verdictLines = ui.font.split(verdict, inner).size();
         int keyRows = 1 + (keysWidth(ui, keys) > inner ? keys.size() - 1 : 0);
-        int h = 9 + 13 + aboutLines * Ui.LINE + 5 + 15 * keyRows + verdictLines * Ui.LINE + 7;
+        boolean quick = goesOnKey(ability) && check == Purchase.OWNED;
+        Component quickly = tr(screen.atForge() ? "quick" : "quick.at_forge");
+        int quickWidth = quick ? inner - keysWidth(ui, QUICK_KEYS.stream().map(TreeTab::modKey).toList()) + 4 : inner;
+        int quickLines = quick ? ui.font.split(quickly, quickWidth).size() : 0;
+        int h = 9 + 13 + aboutLines * Ui.LINE + 5 + 15 * keyRows + verdictLines * Ui.LINE + 7
+                + (quick ? 4 + Math.max(15, quickLines * Ui.LINE) : 0);
 
         int nodeX = screenX(ability);
         int nodeY = screenY(ability, top);
@@ -404,8 +417,39 @@ final class TreeTab extends ForgeTab {
         }
         line += 15;
         int color = owned ? Ui.GREEN : check == Purchase.OK ? Ui.ORANGE : Ui.RED;
-        ui.paragraph(verdict, left, line, inner, Ui.mix(refused, color, 0xFFFFFFFF));
+        line += ui.paragraph(verdict, left, line, inner, Ui.mix(refused, color, 0xFFFFFFFF));
+        if (quick) {
+            int now = QuickChoice.of(player()).keyOf(QuickChoice.spell(ability));
+            int at = left;
+            line += 4;
+            for (int key = 0; key < QUICK_KEYS.size(); key++) {
+                at += ui.keycap(modKey(QUICK_KEYS.get(key)), at, line, key == now) + 4;
+            }
+            ui.paragraph(quickly, at + 2, line + (quickLines > 1 ? -1 : 2), quickWidth, Ui.ASH);
+        }
         ui.graphics.pose().popPose();
+    }
+
+    /** Whether the player may put it on one of the quick keys. */
+    private static boolean goesOnKey(Ability ability) {
+        return QuickChoice.open() && QuickChoice.spell(ability) != null;
+    }
+
+    /** @return whether that was one of the quick keys, with a spell of the player's chosen */
+    private boolean putOnKey(int key) {
+        if (chosen == null || !screen.atForge() || !goesOnKey(chosen) || !Abilities.has(player(), chosen)) {
+            return false;
+        }
+        for (int i = 0; i < QUICK_KEYS.size(); i++) {
+            KeyMapping quick = mapping(QUICK_KEYS.get(i));
+            if (quick != null && quick.matches(key, 0)) {
+                learning.release();
+                byKeys = true;
+                ask(Action.QUICK_SPELL, QuickChoice.pack(i, QuickChoice.spell(chosen)), null);
+                return true;
+            }
+        }
+        return false;
     }
 
     /** How many of the others a panel there would cover, and above all it must not cover the chosen one. */
@@ -468,12 +512,18 @@ final class TreeTab extends ForgeTab {
 
     /** By name, so that nothing here depends on the part of the mod that adds each one. */
     private static Component modKey(String name) {
+        KeyMapping key = mapping(name);
+        return key == null ? Component.literal("H") : key.getTranslatedKeyMessage(); // The Arcane Edge, while nobody has added its key.
+    }
+
+    @Nullable
+    private static KeyMapping mapping(String name) {
         for (KeyMapping key : Minecraft.getInstance().options.keyMappings) {
             if (key.getName().equals("key.doomforge." + name)) {
-                return key.getTranslatedKeyMessage();
+                return key;
             }
         }
-        return Component.literal("H"); // The Arcane Edge, while nobody has added its key.
+        return null;
     }
 
     @Override
@@ -631,6 +681,9 @@ final class TreeTab extends ForgeTab {
 
     @Override
     boolean keyPressed(int key) {
+        if (putOnKey(key)) {
+            return true;
+        }
         TreeLayout.Way way = switch (key) {
             case GLFW.GLFW_KEY_LEFT -> TreeLayout.Way.LEFT;
             case GLFW.GLFW_KEY_RIGHT -> TreeLayout.Way.RIGHT;

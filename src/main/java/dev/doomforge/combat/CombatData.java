@@ -1,5 +1,6 @@
 package dev.doomforge.combat;
 
+import dev.doomforge.combat.core.AfterParry;
 import dev.doomforge.combat.core.AskedOpenings;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Footwork;
@@ -7,6 +8,7 @@ import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.Lift;
 import dev.doomforge.combat.core.MoveSpec;
 import dev.doomforge.combat.core.MoveTable;
+import dev.doomforge.combat.core.ParryGuess;
 import dev.doomforge.combat.core.SpentStreak;
 import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.combat.core.StrikeChoice;
@@ -107,6 +109,17 @@ public final class CombatData {
     /** Server only, with the new core: what a parry gives waits here until the player knows of it. */
     public final UnheardParries unheard = new UnheardParries();
 
+    /** Server only, with the new core: what the last parry still gives. */
+    public final AfterParry afterParry = new AfterParry();
+    /** Server only: a strike asked for after a parry that has not happened here yet, and until when it may wait for it. */
+    @Nullable
+    public Runnable afterBlow;
+    public long afterBlowUntil;
+    /** The same on the player's own side, which does not wait for the server to say so. */
+    public final ParryGuess parryGuess = new ParryGuess();
+    /** On the player's own side: whoever that parry has opened and is not seen open yet, by entity number. */
+    public int guessedOpen = ParryGuess.NOBODY;
+
     /** @param covered the guard was up when it was asked for */
     public record Asked(Form form, int seq, boolean covered, long at) {}
 
@@ -135,8 +148,19 @@ public final class CombatData {
 
     /** Server only, with the new core: see {@link UnheardParries#heard}. The counter still counts from the blow. */
     public void heardOfParry(int number, long now) {
-        unheard.heard(number, now, begun(), combo).filter(parry -> parry.at() >= defendedAt)
-                .ifPresent(parry -> defended(parry.at(), parry.by()));
+        unheard.heard(number, now, begun(), combo).ifPresent(parry -> {
+            afterParry.heard(parry.at(), now);
+            if (parry.at() >= defendedAt) {
+                defended(parry.at(), parry.by());
+            }
+        });
+    }
+
+    /** Server only, with the new core: what the player does now says that they know of their last parry. */
+    public void knowsOfParry(long now) {
+        if (unheard.newest() != 0) {
+            heardOfParry(unheard.newest(), now);
+        }
     }
 
     public void forgetDefence() {

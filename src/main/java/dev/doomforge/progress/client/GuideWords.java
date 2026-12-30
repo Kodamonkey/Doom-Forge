@@ -28,6 +28,7 @@ import dev.doomforge.progress.core.ProgressState;
 import dev.doomforge.progress.core.Seal;
 import dev.doomforge.progress.core.Tempering;
 import dev.doomforge.progress.net.NextStepPayload;
+import dev.doomforge.sorcery.QuickChoice;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -56,7 +57,8 @@ final class GuideWords {
                 ProgressConfig.enabled() ? state.known() : EnumSet.allOf(Ability.class), ProgressConfig.enabled(),
                 ServerConfig.combatEnabled(), GuardConfig.guard().enabled(), FoeConfig.active(), ServerConfig.newCore(),
                 MurkConfig.enabled() && level.getDifficulty() != Difficulty.PEACEFUL, Murk.golden(level),
-                Loss.of(told != null && told.keeps(), GraveConfig.enabled(), level.getLevelData().isHardcore()));
+                Loss.of(told != null && told.keeps(), GraveConfig.enabled(), level.getLevelData().isHardcore()))
+                .quick(QuickChoice.abilities(player), QuickChoice.open());
     }
 
     /** One of ours; the text around it says what it is about. */

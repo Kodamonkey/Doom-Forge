@@ -7,7 +7,7 @@ import java.util.Set;
 public final class StrikeChoice {
     /** What the Arena brings. The rows of the others do not hold yet. */
     public static final Set<Move> ARENA = Set.of(Move.CHAIN, Move.CRITICAL, Move.DASH, Move.ROLL,
-            Move.SLIDE, Move.LAUNCH, Move.AIR, Move.SLAM);
+            Move.SLIDE, Move.LAUNCH, Move.AIR, Move.SLAM, Move.ANSWER);
 
     /** What the critical on somebody open steps forward by itself, which is also how much further it may be asked for. */
     public static final double OPEN_STEP = 1.5;

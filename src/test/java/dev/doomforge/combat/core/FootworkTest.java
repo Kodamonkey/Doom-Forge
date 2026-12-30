@@ -187,7 +187,7 @@ class FootworkTest {
         assertFalse(f.paysCritical);
         assertEquals(StrikeChoice.ARENA, f.moves);
         MoveTable daggers = MoveTable.of(WeaponKind.LIGHT, T, CriticalTuning.defaults().hit());
-        assertEquals(Set.of(Move.CHAIN, Move.CRITICAL), feet.facts(daggers, false, true, 102).moves);
+        assertEquals(Set.of(Move.CHAIN, Move.CRITICAL, Move.SLIDE), feet.facts(daggers, false, true, 102).moves);
     }
 
     /** The feet only know of it as they touch the ground, and it begins on the next tick. */

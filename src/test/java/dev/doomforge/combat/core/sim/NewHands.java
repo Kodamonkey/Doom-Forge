@@ -1,5 +1,6 @@
 package dev.doomforge.combat.core.sim;
 
+import dev.doomforge.combat.core.Advance;
 import dev.doomforge.combat.core.Click;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboFlag;
@@ -51,6 +52,7 @@ final class NewHands extends Hands {
     private static final int DASH_KEPT = 6;
     private static final int ROLL_KEPT = 7;
     private static final int CRITICAL_GRACE = 5;
+    private static final long NOTHING = Long.MIN_VALUE;
     /** {@code ClientLunge}: a dash with a click waiting goes for whoever is this near its way. */
     private static final double AIM_COS = Math.cos(Math.toRadians(30));
 
@@ -78,6 +80,10 @@ final class NewHands extends Hands {
     private boolean replaced;
     /** This loss of balance of the rival's leaves it open to a critical. */
     private boolean opened;
+    /** The last parry, if its strike is still to come. */
+    private long parriedAt = NOTHING;
+    /** What the strike of the chain in progress still steps forward. */
+    private List<Double> steps = List.of();
 
     NewHands(PlayerSim sim) {
         super(sim);
@@ -173,6 +179,7 @@ final class NewHands extends Hands {
                     strike(e);
                 }
                 case CANCELLED -> {
+                    steps = List.of();
                     lunge.stop();
                     blades.cancelEcho();
                 }
@@ -276,7 +283,9 @@ final class NewHands extends Hands {
         clicked = blades.press(clicked, feet.holds(Action.STRIKE, sim.now));
         boolean open = open() && sim.faces(StrikeChoice.OPEN_CONE) && sim.distance() - sim.foe.half()
                 <= PlayerSim.REACH + sim.combos.reachBonus() + StrikeChoice.OPEN_STEP;
-        Click click = Click.of(feet.facts(table, open, breath.covers(sim.criticals.cost()), sim.now));
+        StrikeChoice.Facts facts = feet.facts(table, open, breath.covers(sim.criticals.cost()), sim.now);
+        if (parriedAt != NOTHING && !open()) facts.sinceParry = (int) (sim.now - parriedAt);
+        Click click = Click.of(facts);
         boolean asks = click.critical() && (clicked || combo.buffered());
         if (clicked) {
             if (!combo.buffered()) sim.tally.asked++;
@@ -308,6 +317,10 @@ final class NewHands extends Hands {
         body.endIFrames(sim.now);
         feet.struck(e.move(), sim.now);
         held = false;
+        steps = e.move() == Move.CHAIN || e.move() == Move.ANSWER ? combo.spec().push() : List.of();
+        double far = combo.spec().reach() + steps.stream().mapToDouble(s -> s).sum();
+        if (sim.distance() - sim.foe.half() >= far || !sim.faces(Advance.AIM)) steps = List.of();
+        if (e.move() == Move.ANSWER || e.critical() && open()) parriedAt = NOTHING;
         if (e.critical()) {
             sim.tally.criticals++;
             streak.lose();
@@ -382,7 +395,17 @@ final class NewHands extends Hands {
             push(lunge.dir(), Push.upTo(lunge.speed(), gap), false);
         } else if (!blades.carries()) {
             sim.walkOn(sim.moveX, sim.moveZ);
+            step();
         }
+        if (!steps.isEmpty()) steps = steps.subList(1, steps.size());
+    }
+
+    /** Whoever walks towards the rival gets there sooner. Whoever runs is quick enough. */
+    private void step() {
+        double d = Math.max(1e-6, sim.distance());
+        if (steps.isEmpty() || Math.hypot(sim.moveX, sim.moveZ) > PlayerSim.WALK * sim.rules.pace() + 1e-6 || sim.shoved.aloft() || !sim.faces(Advance.AIM)
+                || sim.moveX * (sim.fx - sim.x) + sim.moveZ * (sim.fz - sim.z) <= 0) return;
+        push(new Dir((sim.fx - sim.x) / d, (sim.fz - sim.z) / d), Push.upTo(steps.getFirst(), Math.max(0, d - sim.foe.half())), false);
     }
 
     private void push(Dir to, double speed, boolean through) { sim.move(to.x() * speed, to.z() * speed, through); }
@@ -405,6 +428,7 @@ final class NewHands extends Hands {
         sim.foe.parried(blow, how);
         give(DefenseAward.of(how));
         opened = sim.staggered();
+        parriedAt = sim.now;
     }
 
     private void give(DefenseAward award) {

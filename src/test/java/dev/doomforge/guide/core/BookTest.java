@@ -147,12 +147,30 @@ class BookTest {
         assertTrue(controls(knowing(all, false)).stream().flatMap(c -> c.keys().stream())
                 .noneMatch(k -> k.contains("quick") || k.equals("key.sneak")));
         List<String> controls = ids(Chapter.CONTROLS, knowing(all, true));
-        assertTrue(controls.containsAll(List.of("book.doomforge.new.roll", "book.doomforge.new.quick_1",
-                "book.doomforge.new.quick_2")), controls.toString());
+        assertTrue(controls.containsAll(List.of("book.doomforge.new.roll")) && controls(knowing(all, true)).stream()
+                .flatMap(c -> c.keys().stream()).filter(k -> k.contains("quick")).count() == 2, controls.toString());
         List<String> fight = ids(Chapter.FIGHT, knowing(all, true));
         assertTrue(fight.containsAll(List.of("new.fight.roll", "new.fight.beat", "new.fight.open")), fight.toString());
-        assertFalse(control(knowing(Set.of(), true), "book.doomforge.new.quick_1").learnt());
-        assertTrue(control(knowing(Set.of(Ability.REPULSION), true), "book.doomforge.new.quick_2").learnt());
+        assertFalse(quick(knowing(Set.of(), true), 1).learnt());
+        assertTrue(quick(knowing(Set.of(Ability.REPULSION), true), 2).learnt());
+    }
+
+    /** The quick keys are named after whatever they cast now, and it is said that they can cast others only where they can. */
+    @Test
+    void theQuickKeysSayWhatTheyCast() {
+        GuideFacts usual = knowing(Set.of(Ability.CONVERGENCE), true);
+        assertEquals("ability.doomforge.bolt", quick(usual, 1).name());
+        assertEquals("ability.doomforge.repulsion", quick(usual, 2).name());
+        assertEquals("book.doomforge.new.quick.about", quick(usual, 2).how());
+        assertFalse(quick(usual, 2).learnt());
+        GuideFacts chosen = usual.quick(List.of(Ability.BOLT, Ability.CONVERGENCE), true);
+        assertEquals("ability.doomforge.convergence", quick(chosen, 2).name());
+        assertEquals("book.doomforge.new.quick.chosen", quick(chosen, 2).how());
+        assertTrue(quick(chosen, 2).learnt());
+    }
+
+    private static Control quick(GuideFacts facts, int key) {
+        return controls(facts).stream().filter(c -> c.keys().equals(List.of("key.doomforge.quick_" + key))).findFirst().orElseThrow();
     }
 
     @Test

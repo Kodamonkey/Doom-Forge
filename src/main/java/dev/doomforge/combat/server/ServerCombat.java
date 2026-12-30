@@ -10,17 +10,21 @@ import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.Forms;
 import dev.doomforge.combat.Openings;
+import dev.doomforge.combat.core.AfterParry;
 import dev.doomforge.combat.core.AirString;
+import dev.doomforge.combat.core.AskedOpenings;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.ComboTuning;
 import dev.doomforge.combat.core.CriticalTuning;
+import dev.doomforge.combat.core.DelayMeter;
 import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.PressResult;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.StrikeOrder;
+import dev.doomforge.combat.core.StrikeWindow;
 import dev.doomforge.combat.core.ToldPresses;
 import dev.doomforge.combat.core.twinblades.SecondEdge;
 import dev.doomforge.combat.net.ComboCorrectedPayload;
@@ -32,6 +36,7 @@ import dev.doomforge.combat.net.ParryHeardPayload;
 import dev.doomforge.combat.net.StrikeLandedPayload;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.Stagger;
+import dev.doomforge.foe.Strikes;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
@@ -46,12 +51,16 @@ import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Server authority over the combo: runs the same rules as the client and lands the hits (design 11.2). */
 public final class ServerCombat {
+    /** From centre to centre, as far as whoever gives a blow that can be parried may be. */
+    private static final double BLOWS_FROM = 6;
+
     private ServerCombat() {
     }
 
@@ -60,9 +69,46 @@ public final class ServerCombat {
         player.resetLastActionTime();
         long now = player.level().getGameTime();
         CombatData data = CombatAttachments.data(player);
+        strikeAfterBlow(data);
+        if (ServerConfig.newCore() && payload.order() != null && payload.order().move() == Move.ANSWER
+                && data.afterParry.since(now, ServerConfig.combat().serverSlackTicks()) == StrikeWindow.NEVER
+                && waitsForBlow(player, data, () -> press(player, data, payload))) {
+            return;
+        }
+        press(player, data, payload);
+    }
+
+    private static void press(ServerPlayer player, CombatData data, ComboPressPayload payload) {
+        long now = player.level().getGameTime();
         applyCuts(player, data);
         if (payload.order() == null || !ServerForms.over(player, data) || press(player, data, payload, now) == PressResult.IGNORED) {
             reject(player, payload.seq());
+        }
+    }
+
+    /**
+     * With the new core: the player's own side saw the parry and the strike that comes after it is here already, but the
+     * blow itself still waits for the furthest of its players. Beginning the strike now would lower the guard.
+     */
+    private static boolean waitsForBlow(ServerPlayer player, CombatData data, Runnable strike) {
+        if (!blowComes(player)) {
+            return false;
+        }
+        data.afterBlow = strike;
+        data.afterBlowUntil = player.level().getGameTime() + DelayMeter.AT_MOST;
+        return true;
+    }
+
+    private static boolean blowComes(ServerPlayer player) {
+        return !player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(BLOWS_FROM),
+                mob -> Strikes.nearlyLands(mob, player, ServerConfig.combat().serverSlackTicks())).isEmpty();
+    }
+
+    private static void strikeAfterBlow(CombatData data) {
+        Runnable strike = data.afterBlow;
+        data.afterBlow = null;
+        if (strike != null) {
+            strike.run();
         }
     }
 
@@ -74,6 +120,10 @@ public final class ServerCombat {
             boolean flew = told.move().ofTheAir();
             StrikeChoice.Facts facts = strikeFacts(player, data, table, told.move(),
                     flew ? tuning.serverSlackTicks() : -tuning.serverSlackTicks(), now);
+            if (told.move() == Move.ANSWER) {
+                data.knowsOfParry(now);
+                facts.sinceParry = data.afterParry.since(now, tuning.serverSlackTicks());
+            }
             int offset = StrikeChoice.offset(told.move(), facts, tuning.serverSlackTicks());
             StrikeChoice.Strike strike = StrikeChoice.strike(facts, offset);
             StrikeOrder order = new StrikeOrder(strike.move(), told.place(), told.timed());
@@ -117,9 +167,29 @@ public final class ServerCombat {
     public static void onCritical(ServerPlayer player, CriticalPayload payload) {
         player.resetLastActionTime();
         CombatData data = CombatAttachments.data(player);
+        strikeAfterBlow(data);
+        if (ServerConfig.newCore() && payload.since() == AskedOpenings.GUESSED
+                && data.afterParry.opening(payload.open()) == AfterParry.SHUT
+                && data.afterParry.since(player.level().getGameTime(), ServerConfig.combat().serverSlackTicks()) == StrikeWindow.NEVER
+                && waitsForBlow(player, data, () -> critical(player, data, payload))) {
+            return;
+        }
+        critical(player, data, payload);
+    }
+
+    private static void critical(ServerPlayer player, CombatData data, CriticalPayload payload) {
         applyCuts(player, data);
         CriticalTuning critical = ServerGuard.critical(player);
-        boolean granted = ServerConfig.newCore() && Openings.grants(player, payload.open(), payload.since());
+        boolean guessed = ServerConfig.newCore() && payload.since() == AskedOpenings.GUESSED;
+        long since = guessed ? data.afterParry.opening(payload.open()) : payload.since();
+        boolean granted = ServerConfig.newCore() && Openings.grants(player, payload.open(), since);
+        if (guessed) {
+            if (!granted) {
+                strikeInstead(player, data, payload);
+                return;
+            }
+            data.knowsOfParry(player.level().getGameTime());
+        }
         if (!ServerForms.nearlyOver(player, data) || unheard(player, data) || !granted && !data.streak.charged(critical)
                 || !Stamina.state(player).covers(critical.cost() - Stamina.late())) {
             if (ServerConfig.newCore()) {
@@ -131,7 +201,7 @@ public final class ServerCombat {
         }
         ServerForms.over(player, data);
         data.openFoe = granted ? payload.open() : CriticalPayload.NOBODY; // Not before: one that was granted may still be waiting to be paid for.
-        data.openSince = payload.since();
+        data.openSince = since;
         if (ServerConfig.newCore()) {
             data.combo.awaitCritical(CombatWeapons.moves(player).spec(Move.CRITICAL, 0), payload.seq(), payload.instead(),
                     granted);
@@ -139,6 +209,33 @@ public final class ServerCombat {
             // This press came earlier and may have started already.
             data.combo.cancelSeq(payload.instead());
             data.combo.requestCritical(critical.hit(), payload.seq());
+        }
+    }
+
+    /**
+     * With the new core: the player struck with a critical whoever they had just parried, before hearing that it had not
+     * opened anybody. The click is still worth a strike, which takes the place of that one there.
+     */
+    private static void strikeInstead(ServerPlayer player, CombatData data, CriticalPayload payload) {
+        long now = player.level().getGameTime();
+        ComboTuning tuning = CombatWeapons.tuning(player);
+        MoveTable table = CombatWeapons.moves(player);
+        data.combo.withdraw(payload.instead());
+        data.knowsOfParry(now);
+        StrikeChoice.Facts facts = strikeFacts(player, data, table, Move.CRITICAL, -tuning.serverSlackTicks(), now);
+        facts.sinceParry = data.afterParry.since(now, tuning.serverSlackTicks());
+        StrikeChoice.Strike strike = StrikeChoice.choose(facts);
+        PressResult result = ServerForms.over(player, data)
+                ? data.combo.press(now, payload.seq(), new StrikeOrder(strike.move(), 0, false),
+                CombatFacts.read(player, holdingSpell(player, now), now), table, tuning, true) : PressResult.IGNORED;
+        Stamina.sync(player); // The client already took the cost off its own bar.
+        if (result == PressResult.IGNORED) {
+            reject(player, payload.seq());
+            return;
+        }
+        data.told.add(payload.seq(), new StrikeOrder(Move.CRITICAL, 0, false), now, 0, strike.row());
+        if (result == PressResult.STARTED) {
+            correct(player, data, payload.seq(), data.combo.move(), data.combo.hitIndex(), false);
         }
     }
 
@@ -216,12 +313,17 @@ public final class ServerCombat {
         ComboTuning tuning = CombatWeapons.tuning(player);
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
+        if (data.afterBlow != null && (now >= data.afterBlowUntil || !blowComes(player))) {
+            strikeAfterBlow(data);
+        }
         ServerForms.tick(player, data, CombatFacts.read(player, holdingSpell(player, now), now), now);
         if (ServerConfig.newCore()) {
             data.keepPlace(now);
             int waiting = data.combo.waitingSeq();
             StrikeChoice.Facts facts = strikeFacts(player, data, CombatWeapons.moves(player), data.told.move(waiting), 0, now);
             facts.launching = waiting != ComboState.NO_PRESS && waiting == data.liftSeq;
+            facts.sinceParry = data.told.move(waiting) == Move.ANSWER ? data.afterParry.since(now, tuning.serverSlackTicks())
+                    : data.afterParry.sinceKnown(now);
             StrikeChoice.Strike strike = StrikeChoice.strike(facts, data.told.offset(waiting));
             data.combo.choose(strike.move());
             data.told.row(waiting, strike.row());
@@ -257,6 +359,10 @@ public final class ServerCombat {
                         break;
                     }
                     data.feet.struck(e.move(), now);
+                    if (e.move() == Move.ANSWER
+                            || e.critical() && data.openFoe >= 0 && data.afterParry.opening(data.openFoe) == data.openSince) {
+                        data.afterParry.spend();
+                    }
                     if (e.move() == Move.SLAM) {
                         setFall(player, Math.min(player.getDeltaMovement().y, -AirString.SLAM_FALL));
                     }

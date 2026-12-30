@@ -47,7 +47,9 @@ public final class ComboState {
     private boolean cutShort;
     /** The last tick in which it cut. */
     private long cutAt;
+    /** By the cut in progress. */
     private final Set<Integer> struck = new HashSet<>();
+    private boolean connected;
     /** The strike that made contact before this one. */
     private Move lastMove;
     private long hitStart;
@@ -178,11 +180,17 @@ public final class ComboState {
     /** It is the same strike of a movement as the one before. */
     public boolean repeated() { return repeated; }
 
-    /** The blade reaches this one, by id. True the first time in each hit: it hurts nobody twice. */
-    public boolean strikes(int id) { return struck.add(id); }
+    /** The blade reaches this one, by id. True the first time in each of its cuts: none hurts anybody twice. */
+    public boolean strikes(int id) {
+        connected = true;
+        return struck.add(id);
+    }
 
     /** The current (or last) hit has reached somebody. */
-    public boolean connected() { return !struck.isEmpty(); }
+    public boolean connected() { return connected; }
+
+    /** The same, of its last cut. */
+    public boolean cutConnected() { return !struck.isEmpty(); }
 
     /** The recovery of something that was cut is not over: no strike may start yet. */
     public boolean owes(long now) { return now < recoverUntil; }
@@ -591,13 +599,14 @@ public final class ComboState {
      * @return whether anything changed in the strike in progress
      */
     public boolean correct(int seq, Move other, int place, MoveTable table) {
-        if (!newRules || other == Move.CRITICAL || !table.moves().contains(other) || place < 0 || place >= places) return false;
+        if (!newRules || other == Move.CRITICAL || !table.moves().contains(other) || place < 0 || place >= table.places()) return false;
         if (buffered && bufferedSeq == seq) {
             bufferedOrder = new StrikeOrder(other, place, bufferedTimed);
             bufferedTold = true;
             return false;
         }
-        if (!active || activeSeq != seq || hitIndex == CRITICAL || move == other && hitIndex == place) return false;
+        if (!active || activeSeq != seq || move == other && hitIndex == place) return false;
+        places = table.places(); // A critical may have been the first of all.
         air.corrected(move, other, place);
         become(other, place, numbers(other, place, table));
         if (impactDone) lastMove = other;
@@ -667,6 +676,7 @@ public final class ComboState {
         timed = false;
         cutShort = false;
         struck.clear();
+        connected = false;
         hitStart = now;
         activeSeq = seq;
         begun++;
@@ -681,6 +691,7 @@ public final class ComboState {
             impact(now);
         } else if (impactDone && now > cutAt && at < spec.windup() + spec.active()) {
             cutAt = now;
+            if (spec.cutsAgain(at - spec.windup())) struck.clear();
             emit(ComboEvent.Type.ACTIVE);
         }
     }

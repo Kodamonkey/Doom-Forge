@@ -9,6 +9,7 @@ public record Toll(float covered, float bare) {
     public static Toll of(int posture) { return new Toll(posture, posture / 2f); }
 
     private static float of(ComboState combo, boolean covered) {
-        return StrikePosture.of(combo.move(), combo.spec(), covered, combo.timed(), combo.repeated());
+        return StrikePosture.of(combo.move(), combo.spec(), covered, combo.timed(), combo.repeated())
+                / combo.spec().cuts();
     }
 }
