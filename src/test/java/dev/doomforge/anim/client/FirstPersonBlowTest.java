@@ -2,9 +2,12 @@ package dev.doomforge.anim.client;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import dev.doomforge.anim.BodyClips;
 import dev.doomforge.anim.core.Clip;
+import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.ClipSampler;
 import dev.doomforge.anim.core.FpPart;
+import dev.doomforge.anim.core.HandView;
 import dev.doomforge.anim.core.PartPose;
 import dev.doomforge.anim.core.Rot;
 import java.util.List;
@@ -37,8 +40,11 @@ class FirstPersonBlowTest {
     private record Seen(double face, double x, double y) {}
 
     private static Seen see(Clip clip, boolean second, float tick, Weapon weapon, double along) {
-        PartPose arm = pose(clip, second ? FpPart.LEFT_ARM : FpPart.RIGHT_ARM, tick);
-        PartPose item = pose(clip, second ? FpPart.LEFT_ITEM : FpPart.ITEM, tick);
+        return see(pose(clip, second ? FpPart.LEFT_ARM : FpPart.RIGHT_ARM, tick), pose(clip, second ? FpPart.LEFT_ITEM : FpPart.ITEM, tick),
+                second, weapon, along);
+    }
+
+    private static Seen see(PartPose arm, PartPose item, boolean second, Weapon weapon, double along) {
         double corner = (along - 0.5) * weapon.size;
         double[] v = HELD.apply(corner, corner, 0);
         v = moved(item, v[0] + 1.13 * PIXEL, v[1] + weapon.up * PIXEL, v[2] + weapon.back * PIXEL);
@@ -81,6 +87,40 @@ class FirstPersonBlowTest {
             assertTrue(middle.face > 0.5, name + " edge-on at " + tick + ": " + middle);
             assertTrue(Math.abs(middle.x) < 0.9 && Math.abs(middle.y) < 0.9, name + " out of the view at " + tick + ": " + middle);
         }
+    }
+
+    /**
+     * With the new core the hand goes to each blow from wherever the one before left it: none of it shows any more on the
+     * contact, and on the way there the blade stays in front of the eyes.
+     */
+    @Test void aBlowCutIntoByAnotherStillLandsInTheMiddle() throws Exception {
+        List<String> blows = List.of("sword_slash_1", "sword_slash_2", "sword_slash_3", "sword_critical", "dash_hit", "roll_hit");
+        for (String before : blows) {
+            for (String after : blows) {
+                Clip first = SwordClipsTest.clip("doomforge:" + before);
+                Clip next = SwordClipsTest.clip("doomforge:" + after);
+                for (int cut = 1; cut <= first.lengthTicks(); cut++) {
+                    String which = before + " cut at " + cut + " by " + after;
+                    HandView view = new HandView();
+                    view.play(played(first, 0), BodyClips.blend("doomforge:" + before).ticks(first), 0);
+                    view.play(played(next, cut), BodyClips.blend("doomforge:" + after).ticks(next), cut);
+                    for (float tick = 0; tick <= next.contactTick(); tick += 0.25f) {
+                        PartPose arm = view.of(FpPart.RIGHT_ARM, cut + tick).add();
+                        PartPose item = view.of(FpPart.ITEM, cut + tick).add();
+                        Seen point = see(arm, item, false, SWORD, SWORD.point);
+                        if (tick == next.contactTick()) {
+                            Seen drawn = see(next, false, tick, SWORD, SWORD.point);
+                            assertEquals(drawn.x, point.x, 1e-3, which);
+                            assertEquals(drawn.y, point.y, 1e-3, which);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static ClipPlayback played(Clip clip, int start) {
+        return new ClipPlayback(clip, start, clip.contactTick(), clip.lengthTicks(), null);
     }
 
     /** Right to left, back, and from above down: the point goes from one side of the view to the other. */
