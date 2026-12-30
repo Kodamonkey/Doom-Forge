@@ -207,9 +207,10 @@ public class ArcaneBolt extends Projectile {
     /** Client only: green dust along this tick's path and a few enchanting glyphs. */
     private void spawnTrail(Vec3 motion) {
         Level level = level();
-        // One's own leaves from the hand and is seen from behind, as always.
-        ParticleOptions dust = getOwner() instanceof Player caster && caster.isLocalPlayer() ? SorceryParticles.ARCANE_DUST_SMALL
-                : SorceryParticles.BOLT_MOTE.get();
+        // One's own leaves from the hand and is seen from behind, as always. Sent back by an aegis it is somebody else's,
+        // but only the server knows.
+        ParticleOptions dust = getOwner() instanceof Player caster && caster.isLocalPlayer() && leaves(caster, motion)
+                ? SorceryParticles.ARCANE_DUST_SMALL : SorceryParticles.BOLT_MOTE.get();
         for (int i = 0; i < TRAIL_POINTS; i++) {
             double f = (double) i / TRAIL_POINTS;
             level.addParticle(dust,
@@ -219,6 +220,11 @@ public class ArcaneBolt extends Projectile {
             level.addParticle(ParticleTypes.ENCHANT, getX(), getY(), getZ(),
                     random.nextGaussian() * 0.3, random.nextGaussian() * 0.3, random.nextGaussian() * 0.3);
         }
+    }
+
+    private boolean leaves(Player caster, Vec3 motion) {
+        Vec3 eyes = caster.getEyePosition();
+        return BoltMath.leaves(new Vec(eyes.x, eyes.y, eyes.z), new Vec(getX(), getY(), getZ()), new Vec(motion.x, motion.y, motion.z));
     }
 
     @Override
