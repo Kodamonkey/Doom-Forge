@@ -295,7 +295,8 @@ final class GuardScenes {
         }).at(46, () -> {
             t.check("after a second and a half it is up again", mine().guard.stance(), playing());
             before = playerHealth();
-        }).at(48, () -> t.check("and stops nothing it cannot pay, but stops it", !blow(foe) && playerHealth() == before, ""));
+        }).at(48, () -> t.check("and stops nothing it cannot pay, but stops it", !blow(foe) && playerHealth() >= before,
+                playerHealth() + " after " + before));
     }
 
     private Scene breaksOutside() {

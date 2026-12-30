@@ -103,6 +103,8 @@ neoForge {
             systemProperty 'doomforge.playtest.core', providers.gradleProperty('core').getOrElse('')
             // -Pterrain=7 plays the scenes for real landscapes (Scene.inTerrain) in a normal world with that seed.
             systemProperty 'doomforge.playtest.terrain', providers.gradleProperty('terrain').getOrElse('')
+            // -Pspeed=2 makes the game live twice as fast (Pace).
+            systemProperty 'doomforge.playtest.speed', providers.gradleProperty('speed').getOrElse('1')
             def world = providers.gradleProperty('world').getOrElse('')
             systemProperty 'doomforge.playtest.world', world ? file(world).absolutePath : ''
         }
