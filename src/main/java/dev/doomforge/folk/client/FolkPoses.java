@@ -83,9 +83,9 @@ final class FolkPoses {
     /** The arms crossed and the head low: nobody turns their back on somebody by accident. */
     static final BodyPose TURNS_BACK =
             pose(8, 0, 0, 20,   -30, -46, 0, 88,   -34, 46, 0, 88,   60, 0, 0,   -0.5F, 0.5F, 2, 0.4F);
-    /** Only the arm. */
+    /** Only the arm. Up there the third number works the other way round. */
     static final BodyPose WAVES =
-            pose(0, 0, 0, 0,   -164, 0, 30, 24,   -160, 0, -30, 24,   60, 0, 0,   0, 0, 2, 0);
+            pose(0, 0, 0, 0,   -164, 0, -30, 24,   -160, 0, 30, 24,   60, 0, 0,   0, 0, 2, 0);
 
     /** Moments of a gesture in ticks, and how the body is in each. */
     private record Track(float[] at, BodyPose[] poses) {

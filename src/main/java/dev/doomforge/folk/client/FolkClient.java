@@ -53,8 +53,8 @@ public final class FolkClient {
     }
 
     private static final class Renderer extends MobRenderer<Neighbour, FolkModel> {
-        /** How near the eyes may come to somebody, in blocks. */
-        private static final double EYES = 0.15;
+        /** How near the eyes may come to somebody, in blocks: as far as a face that leans forward or an arm that waves. */
+        private static final double EYES = 0.45;
         private final ResourceLocation skin;
 
         private Renderer(EntityRendererProvider.Context context, Who who, Look look) {
