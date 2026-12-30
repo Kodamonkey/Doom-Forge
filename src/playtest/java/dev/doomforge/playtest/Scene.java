@@ -17,6 +17,8 @@ final class Scene {
     /** The world is looked at just as it was opened, not put in order first. */
     boolean asLoaded;
     boolean terrain;
+    /** It failed in a hurry and is played again. */
+    boolean unhurried;
     final Map<Integer, Wait> waits = new HashMap<>();
 
     Scene(String name) {
@@ -88,7 +90,7 @@ final class Scene {
      * scenes has to win by reading him: at twice the pace they lost six out of six.
      */
     boolean byTheClock() {
-        return name.startsWith("measure") || name.startsWith("pair") || name.startsWith("gorm-duel") || name.contains("late")
+        return unhurried || name.startsWith("measure") || name.startsWith("pair") || name.startsWith("gorm-duel") || name.contains("late")
                 || tags.has("red");
     }
 
