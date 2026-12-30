@@ -24,7 +24,7 @@ Este archivo no publica nada. El proyecto y la clave los crea el dueño.
 Una sola frase:
 
 ```text
-Turn every fight into a duel of parries, dashes and spells, on a journey from your first cold forge to the smith who never stopped hammering.
+Replaces sword fighting with combos, parries, dashes and spells, and adds ruins, a dungeon, three guardians and a last boss to defeat.
 ```
 
 ## 3. Descripción
@@ -36,32 +36,33 @@ DoomForge replaces Minecraft's sword fighting with one of its own and adds an ad
 
 ## What it changes
 
-- **Sword.** Swords, greatswords and daggers chain three blows, and you can move while you strike. Three hits in a row charge a critical.
-- **Guard and parry.** Hold right click to guard. Raise it just before a blow lands and you turn it back.
-- **Movement.** A dash that nothing can touch as it starts. Later on: double jump, air dash, wall jump, gliding and a plunging attack.
-- **Enemies.** Most of Minecraft's monsters warn you before they strike and take turns when they come in a group.
-- **Death.** Your things wait together in a tombstone that only you can open, marked on the map.
+- **Sword.** Swords, greatswords and daggers chain three blows, and you can move while you strike. Three hits in a row, or one parry, charge a critical.
+- **Guard and parry.** Hold right click with your weapon to stop blows at the cost of stamina. Raise it just before a blow lands and you parry: it costs nothing and staggers most attackers.
+- **Movement.** A dash that lets blows and arrows go through you as it starts. Later on: double jump, air dash, wall jump, gliding and a plunging attack.
+- **Enemies.** Most of Minecraft's monsters that fight up close warn you before they strike and take turns when they come in a group.
+- **Death.** Your things and your experience wait in a tombstone marked on the map. Walk up to it to get them back; nobody else can.
 
 ## What it adds
 
-- **Forges.** Relight them to heal, fill your flask, temper weapons up to +5 and travel between them.
-- **A tree of 17 abilities,** paid for with embers. You can take every ember back and choose again.
+- **Forges.** Relight them to heal, refill the flask that heals you on the road, temper swords, greatswords and daggers up to +5 and travel from one to another.
+- **A tree of 17 abilities,** paid for with embers. Forges, Murk Hearts, rivals and guardians give them. You can take every ember back and choose again.
 - **Six spells:** Arcane Bolt, Aegis, Repulsion, Farness, Convergence and Arcane Edge.
 - **The Murk,** a violet fog that eats your breath, with four creatures of its own. Break a Murk Heart and it leaves that place for good.
 - **Ruins and a dungeon:** the Fallen Bastion, the Veiled Tower and the Sunken Foundry.
 - **Two roaming rivals and three guardians:** the Rune Knight, the Renegade Arcanist, Oren, Ysra and Gorm.
-- **Vhal, the Last Smith,** in a hall of his own, and an Echo of him that grows stronger each time you win.
+- **Vhal, the Last Smith,** in a hall of his own, and an Echo of him to fight afterwards, stronger with each of your first five victories.
 - **Vesperite,** an ore for tools, weapons and armor, and four weapons that only the bosses leave.
-- **A map** in the corner of the screen, and a Guide Ember that always knows what comes next.
+- **A map** in the corner of the screen, and a Guide Ember whose spark flies towards what comes next.
 
 ## Before you play
 
-- It needs NeoForge for Minecraft 1.21.1, version 21.1.219 or later. No other mod is required.
+- It needs NeoForge for Minecraft 1.21.1, version 21.1.219 or later. It is tested with 21.1.268. No other mod is required.
 - On a server, everybody needs it: the server and each player.
-- A new world is best. In an existing one, ruins and ore only appear in land that is still to be explored. Make a copy first.
+- A new world is best. In an existing one, make a copy first: ruins and ore only appear in land that is still to be explored, but the Murk can cover what you have built, except within 250 blocks of the world's spawn. A Ward Lantern keeps it away, and it can be turned off in the configuration.
 - Minecraft shows a notice about experimental settings when you create the world. It is expected: the last hall is a dimension of its own.
 - Left Ctrl is the dash and also Minecraft's sprint. Both can be changed in Options, Controls, together with every other key.
-- This is the first version. Automated tests have played it from start to finish, in parts, but few people have yet, and hardly ever several together. If a fight feels unfair, say so in an issue: most numbers can also be changed in the configuration.
+- A shield or a bow in the other hand takes the right click, and then there is no guard.
+- This is the first version. Automated tests have played it from start to finish, in parts, but few people have, and nobody has tested it yet with several people playing together. If a fight feels unfair, say so in an issue: most numbers can also be changed in the configuration.
 
 ## Made with AI
 
@@ -77,36 +78,39 @@ DoomForge cambia las peleas de Minecraft por unas propias y añade una aventura 
 
 ## Qué cambia
 
-- **Espada.** Espadas, mandobles y dagas encadenan tres golpes, y puedes moverte mientras pegas. Tres aciertos seguidos cargan un crítico.
-- **Guardia y parry.** Mantén el clic derecho para cubrirte. Si la levantas justo antes de un golpe, lo devuelves.
-- **Movimiento.** Un dash que al empezar nada puede tocar. Más adelante: doble salto, dash aéreo, salto de pared, planeo y un golpe en picada.
-- **Enemigos.** La mayoría de los monstruos de Minecraft avisan antes de pegar y se turnan cuando vienen en grupo.
-- **Muerte.** Tus cosas te esperan juntas en una lápida que solo tú puedes abrir, marcada en el mapa.
+- **Espada.** Espadas, mandobles y dagas encadenan tres golpes, y puedes moverte mientras pegas. Tres aciertos seguidos, o un parry, cargan un crítico.
+- **Guardia y parry.** Mantén el clic derecho con tu arma para parar golpes a cambio de estamina. Si la levantas justo antes de un golpe haces un parry: no cuesta nada y aturde a casi todos los atacantes.
+- **Movimiento.** Un dash que al empezar deja pasar golpes y flechas sin hacerte daño. Más adelante: doble salto, dash aéreo, salto de pared, planeo y un golpe en picada.
+- **Enemigos.** La mayoría de los monstruos de Minecraft que pelean de cerca avisan antes de pegar y se turnan cuando vienen en grupo.
+- **Muerte.** Tus cosas y tu experiencia te esperan en una lápida marcada en el mapa. Acércate para recuperarlas; nadie más puede.
 
 ## Qué añade
 
-- **Fraguas.** Enciéndelas para curarte, llenar tu frasco, templar armas hasta +5 y viajar entre ellas.
-- **Un árbol de 17 habilidades** que se paga con ascuas. Puedes recuperarlas todas y elegir otra vez.
+- **Fraguas.** Enciéndelas para curarte, rellenar el frasco que te cura por el camino, templar espadas, mandobles y dagas hasta +5 y viajar de una a otra.
+- **Un árbol de 17 habilidades** que se paga con ascuas. Las dan las fraguas, los Corazones de Bruma, los rivales y los guardianes. Puedes recuperarlas todas y elegir otra vez.
 - **Seis hechizos:** Descarga arcana, Égida, Repulsión, Lejanía, Convergencia y Filo arcano.
 - **La Bruma,** una niebla violeta que consume tu aliento, con cuatro criaturas propias. Rompe un Corazón de Bruma y se va de ese lugar para siempre.
 - **Ruinas y una mazmorra:** el Bastión caído, la Torre velada y la Fundición hundida.
 - **Dos rivales errantes y tres guardianes:** el Caballero rúnico, el Arcanista renegado, Oren, Ysra y Gorm.
-- **Vhal, el Último Herrero,** en su propia sala, y un Eco suyo más fuerte cada vez que ganas.
+- **Vhal, el Último Herrero,** en su propia sala, y un Eco suyo para después, más fuerte con cada una de tus cinco primeras victorias.
 - **Vesperita,** un mineral para herramientas, armas y armadura, y cuatro armas que solo dejan los jefes.
-- **Un mapa** en la esquina de la pantalla y un Ascua guía que siempre sabe lo que sigue.
+- **Un mapa** en la esquina de la pantalla y un Ascua guía cuya chispa vuela hacia lo que sigue.
 
 ## Antes de jugar
 
-- Necesita NeoForge para Minecraft 1.21.1, versión 21.1.219 o posterior. No hace falta ningún otro mod.
+- Necesita NeoForge para Minecraft 1.21.1, versión 21.1.219 o posterior. Está probado con la 21.1.268. No hace falta ningún otro mod.
 - En un servidor lo necesitan todos: el servidor y cada jugador.
-- Mejor en un mundo nuevo. En uno viejo, las ruinas y el mineral solo aparecen en tierra sin explorar. Haz antes una copia.
+- Mejor en un mundo nuevo. Si usas uno viejo, haz antes una copia: las ruinas y el mineral solo aparecen en tierra sin explorar, pero la Bruma puede cubrir lo que ya construiste, salvo a menos de 250 bloques del punto de aparición del mundo. Un Farol de guarda la aleja, y se puede apagar en la configuración.
 - Al crear el mundo, Minecraft avisa de ajustes experimentales. Es normal: la sala final es una dimensión propia.
 - Ctrl izquierdo es el dash y también el correr de Minecraft. Se cambian en Opciones, Controles, como todas las teclas.
-- Es la primera versión. Unas pruebas automáticas la jugaron de principio a fin, por partes, pero todavía pocas personas, y casi nunca varias a la vez. Si una pelea parece injusta, dilo en un aviso: casi todos los números se cambian también en la configuración.
+- Un escudo o un arco en la otra mano se queda con el clic derecho, y entonces no hay guardia.
+- Es la primera versión. Unas pruebas automáticas la jugaron de principio a fin, por partes, pero pocas personas lo han hecho, y nadie lo ha probado todavía con varias jugando juntas. Si una pelea parece injusta, dilo en un aviso: casi todos los números se cambian también en la configuración.
 
 ## Hecho con IA
 
 La mayor parte del código la escribieron asistentes de IA dirigidos por el autor. Las texturas, los modelos y el icono los dibujan programas escritos de la misma forma. Las imágenes de esta página son capturas reales del juego, sin hacer ni retocar con IA.
+
+El código es libre y abierto, con licencia GPL-3.0-or-later. En esta página están los enlaces al código y al sitio para avisar de problemas.
 ```
 
 ## 4. Imágenes
@@ -146,4 +150,4 @@ El icono no va en la galería: se sube en el campo *Logo*. Lo dibuja `python too
 
 No hace falta subirlo a mano. Con el proyecto creado, su número en la variable `CURSEFORGE_ID` y la clave en el secreto `CURSEFORGE_TOKEN` (D-100 en `docs/context/decisions.md`), la etiqueta `v0.1.0` sobre `main` lo sube con las notas de `CHANGELOG.md`.
 
-Si CurseForge pide un archivo antes de revisar el proyecto, sube el `.jar` que GitHub Actions guarda en cada ejecución (*doomforge-jar*), con estos datos: versión `0.1.0`, Minecraft 1.21.1, NeoForge, Java 21, cliente y servidor, y como lista de cambios lo que imprime `bash tools/release-notes.sh v0.1.0`. En ese caso la etiqueta lo subiría otra vez: publica la siguiente versión con la etiqueta, no esa.
+Si CurseForge pide un archivo antes de revisar el proyecto, súbelo a mano con estos datos: versión `0.1.0`, Minecraft 1.21.1, NeoForge, Java 21, cliente y servidor, y como lista de cambios lo que imprime `bash tools/release-notes.sh v0.1.0`. Hazlo así para que no se suba dos veces: pon la etiqueta `v0.1.0` antes de crear `CURSEFORGE_ID`, que publica solo en GitHub; sube a mano el `.jar` de esa release; y crea la variable y el secreto después. La siguiente versión ya se sube sola.

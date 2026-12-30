@@ -16,10 +16,10 @@ The first version. It can be played from beginning to end: you wake up with an e
 ### Fighting
 
 - Swords, greatswords and daggers chain three blows, and you can keep moving while you strike.
-- Hold a guard, or raise it just before a blow lands to parry it.
-- Hits in a row fill a streak; with it full, keep attack held and a critical hit follows.
-- A dash that nothing can touch as it starts. It costs stamina, which comes back by itself.
-- Most of Minecraft's own monsters now warn you before they strike and take turns when they come in a group.
+- Hold a guard, which spends stamina with each blow, or raise it just before a blow lands to parry: it costs nothing and staggers most attackers.
+- Three hits in a row, or a parry, fill a streak; with it full, keep attack held and a critical hit follows.
+- A dash that lets blows and arrows go through you as it starts. It costs stamina, which comes back by itself.
+- Most of Minecraft's monsters that fight up close now warn you before they strike and take turns when they come in a group.
 
 ### Abilities
 
@@ -29,18 +29,18 @@ The first version. It can be played from beginning to end: you wake up with an e
 
 ### The world
 
-- Cold forges to relight. A lit one heals you, fills your Ember Flask, tempers weapons up to +5 and takes you to the others you have lit.
+- Cold forges to relight. A lit one heals you, fills your Ember Flask, tempers swords, greatswords and daggers up to +5 and takes you to the others you have used.
 - Ruins to find: the Fallen Bastion, the Veiled Tower and the Sunken Foundry, a dungeon of several rooms.
 - The Murk, a violet fog that eats your breath. A Ward Lantern keeps it away, and breaking a Murk Heart clears it around that place for good.
 - A Guide Ember that shows the way to what comes next, and a map in the corner of the screen.
-- When you die, your things wait together in a tombstone that only you can open, marked on the map.
+- When you die, your things and your experience wait in a tombstone marked on the map. Walk up to it to get them back; nobody else can.
 
 ### Enemies
 
 - Four creatures of the Murk: Cinderling, Stalker, Slag Sentinel and Lantern Wraith.
 - Two rivals who roam and fight back: the Rune Knight and the Renegade Arcanist. If one kills you, it waits for you where you fell.
 - Three guardians: Oren, Ysra and Gorm. Each leaves a weapon of its own.
-- Vhal, the Last Smith, in the Deep Forge. After you defeat him you can go back for his Echo, which is stronger.
+- Vhal, the Last Smith, in the Deep Forge. After you defeat him you can go back for his Echo, which is stronger with each of your first five victories.
 
 ### Equipment
 
@@ -48,6 +48,7 @@ The first version. It can be played from beginning to end: you wake up with an e
 
 ### Good to know
 
-- New ruins and the new ore only appear in land that nobody has explored yet.
+- Ruins and the new ore only appear in land that nobody has explored yet. The Murk does not wait for new land: in a world you already have, it can cover what you have built, except within 250 blocks of the world's spawn. A Ward Lantern keeps it away, and it can be turned off in the configuration.
 - Creating a world shows Minecraft's notice about experimental settings: it is expected, because the last hall is a dimension of its own.
-- Playing with other people has been tested very little.
+- A shield or a bow in the other hand takes the right click, and then there is no guard.
+- Nobody has tested it yet with several people playing together.
