@@ -25,6 +25,7 @@ import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.combat.net.GuardOutcomePayload;
 import dev.doomforge.combat.net.ParryHeardPayload;
+import dev.doomforge.combat.net.StrikeLandedPayload;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.mobility.MobilityAttachments;
@@ -68,7 +69,7 @@ public final class ServerCombat {
             StrikeChoice.Facts facts = strikeFacts(data, table, now);
             data.feetOffset = StrikeChoice.offset(told.move(), facts, tuning.serverSlackTicks());
             StrikeOrder order = new StrikeOrder(StrikeChoice.choose(facts, data.feetOffset), told.place(), told.timed());
-            return data.combo.press(now, payload.seq(), order, CombatFacts.read(player, holdingSpell(player, now), now), table,
+            return data.combo.press(now, payload.seq(), order, payload.after(), CombatFacts.read(player, holdingSpell(player, now), now), table,
                     tuning, true);
         }
         // The client never sends a press while it charges, and tells nobody when it cancels a charge:
@@ -112,6 +113,17 @@ public final class ServerCombat {
             // This press came earlier and may have started already.
             data.combo.cancelSeq(payload.instead());
             data.combo.requestCritical(critical.hit(), payload.seq());
+        }
+    }
+
+    /** Network entry point: a strike has landed on the player's own side, and what they do next is about to cut it. */
+    public static void onLanded(ServerPlayer player, StrikeLandedPayload payload) {
+        CombatData data = CombatAttachments.data(player);
+        applyCuts(player, data);
+        long now = player.level().getGameTime();
+        if (data.combo.landedAlready(payload.seq(), now, ServerConfig.combat().serverSlackTicks(),
+                CombatFacts.read(player, holdingSpell(player, now), now))) {
+            play(player, data, CombatWeapons.tuning(player), now, data.combo.news());
         }
     }
 
@@ -183,8 +195,20 @@ public final class ServerCombat {
             data.keepPlace(now);
             data.combo.choose(StrikeChoice.choose(strikeFacts(data, CombatWeapons.moves(player), now), data.feetOffset));
         }
-        List<ComboEvent> events =
-                data.combo.tick(now, CombatFacts.read(player, holdingSpell(player, now), now), tuning, true);
+        play(player, data, tuning, now, data.combo.tick(now, CombatFacts.read(player, holdingSpell(player, now), now), tuning, true));
+        for (SecondEdge.Echo echo : data.second.due(now)) {
+            ServerForms.echo(player, data, echo, tuning);
+        }
+        if (CombatSounds.whistles(data.combo, now)) {
+            slash(player, data.combo.move().likeHit(data.combo.hitIndex()), data);
+        }
+        data.streak.tick(now, ServerGuard.critical(player));
+        showStreak(player);
+        ServerGuard.tick(player);
+    }
+
+    /** What the strikes have just done, for real: the blows, and what everyone else sees. */
+    private static void play(ServerPlayer player, CombatData data, ComboTuning tuning, long now, List<ComboEvent> events) {
         for (ComboEvent e : events) {
             switch (e.type()) {
                 case STARTED -> {
@@ -241,15 +265,6 @@ public final class ServerCombat {
                 }
             }
         }
-        for (SecondEdge.Echo echo : data.second.due(now)) {
-            ServerForms.echo(player, data, echo, tuning);
-        }
-        if (CombatSounds.whistles(data.combo, now)) {
-            slash(player, data.combo.move().likeHit(data.combo.hitIndex()), data);
-        }
-        data.streak.tick(now, ServerGuard.critical(player));
-        showStreak(player);
-        ServerGuard.tick(player);
     }
 
     /** The streak and the stamina go when it starts, and do not come back if it misses. */

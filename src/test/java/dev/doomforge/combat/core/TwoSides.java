@@ -61,6 +61,8 @@ final class TwoSides {
     int aimed = 1;
     /** "CHAIN 0 at 3": every contact that the server has read, by the clock of the client. */
     final List<String> landed = new ArrayList<>();
+    /** "CHAIN 0": every contact that the player has seen on their own machine. */
+    final List<String> touched = new ArrayList<>();
     /** The strikes that ran their course on the client. */
     final List<String> finished = new ArrayList<>();
     /** Contacts that were read with the numbers of another strike. */
@@ -148,6 +150,7 @@ final class TwoSides {
     TwoSides aims(int t, int id) { return key(t, () -> aimed = id); }
     TwoSides dash(int t) {
         return key(t, () -> waiting.add(() -> {
+            aboutToCut();
             cutForm(clientForm, client);
             clientFeet.moves(MobilityMove.DASH, now, DASH_TICKS, 0, client);
             tell(() -> {
@@ -164,7 +167,13 @@ final class TwoSides {
             tell(() -> serverGuard.hold(false));
         });
     }
+    /** As {@code ClientCombat.aboutToCut}: the server hears of the contact before it hears of what cuts the strike. */
+    private void aboutToCut() {
+        int number = client.activeSeq();
+        if (client.lands(now)) tell(() -> server.landedAlready(number, now, T.serverSlackTicks(), flags(serverFeet)));
+    }
     private void raise() {
+        aboutToCut();
         cutForm(clientForm, client);
         client.cutByGuard(now);
         boolean stays = guards;
@@ -246,6 +255,7 @@ final class TwoSides {
             waiting.add(this::cast);
             return;
         }
+        aboutToCut();
         cutForm(clientForm, client);
         client.cutBySpell(now, table.spellGrace());
         tell(this::spelled);
@@ -256,6 +266,10 @@ final class TwoSides {
     }
     /** A client that is not ours says that its bolt leaves now with an edge. */
     TwoSides claimsEdge(int t) { return key(t, () -> tell(this::edge)); }
+    /** The same, that the strike of that press has landed on its side. */
+    TwoSides claimsLanded(int t, int number) {
+        return key(t, () -> tell(() -> server.landedAlready(number, now, T.serverSlackTicks(), flags(serverFeet))));
+    }
     /** The same, for a critical on somebody that it knows to be open. */
     TwoSides claimsCritical(int t, int number, int foe) { return claimsCritical(t, number, 0, foe); }
     /** The same, which says that it takes the place of a press. */
@@ -267,7 +281,7 @@ final class TwoSides {
     }
     /** They walk, or say that they do: from now on that one is this far for the server. */
     TwoSides steps(int t, int foe, double distance) { return key(t, () -> tell(() -> rivals.get(foe).distance = distance)); }
-    TwoSides claimsPress(int t, int number) { return key(t, () -> tell(() -> pressed(number, new StrikeOrder(Move.CHAIN, 0, false)))); }
+    TwoSides claimsPress(int t, int number) { return key(t, () -> tell(() -> pressed(number, new StrikeOrder(Move.CHAIN, 0, false), ComboState.NO_PRESS))); }
     TwoSides claimsForm(int t, int number, Form form) { return key(t, () -> tell(() -> formAsked(form, number))); }
     TwoSides claimsDash(int t) {
         return key(t, () -> tell(() -> {
@@ -372,8 +386,8 @@ final class TwoSides {
             client.choose(click.strike().move());
         } else if (click.press(client, now, ++seq, flags, table, T)) {
             StrikeOrder order = client.order();
-            int number = seq;
-            tell(() -> pressed(number, order));
+            int number = seq, after = client.follows();
+            tell(() -> pressed(number, order, after));
         }
         clicked = false;
         if (!down_) held = false; else if (client.active()) held = client.move() != Move.CRITICAL;
@@ -405,6 +419,7 @@ final class TwoSides {
                     finished.add(e.move() + " " + e.hit());
                 }
                 case IMPACT -> {
+                    touched.add(e.move() + " " + e.hit());
                     if (bolt) tell(this::edge);
                     bolt = false;
                 }
@@ -626,11 +641,11 @@ final class TwoSides {
         return true;
     }
 
-    private void pressed(int number, StrikeOrder told) {
+    private void pressed(int number, StrikeOrder told, int after) {
         assertNotEquals(Move.CRITICAL, told.move(), "it is never told as a press");
         offset = StrikeChoice.offset(told.move(), serverFacts(), T.serverSlackTicks());
         StrikeOrder order = new StrikeOrder(StrikeChoice.choose(serverFacts(), offset), told.place(), told.timed());
-        if (!formOver() || server.press(now, number, order, flags(serverFeet), table, T, true) == PressResult.IGNORED) refuse(number);
+        if (!formOver() || server.press(now, number, order, after, flags(serverFeet), table, T, true) == PressResult.IGNORED) refuse(number);
     }
 
     private StrikeChoice.Facts serverFacts() { return serverFeet.facts(table, false, false, now); }

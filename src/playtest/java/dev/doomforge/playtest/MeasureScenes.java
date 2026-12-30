@@ -12,6 +12,7 @@ import dev.doomforge.mobility.client.MobilityKeys;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.MobilityTuning;
 import dev.doomforge.stamina.Stamina;
+import io.netty.channel.Channel;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -69,6 +70,9 @@ final class MeasureScenes {
     private Sparring foe;
     /** It stays in front of the player, wherever they go. */
     private volatile boolean follows;
+    /** Where the server hears of a dash a tick late, or null; and until when, by {@link #now}. */
+    private Channel slow;
+    private long slowUntil;
 
     MeasureScenes(Playtest t) {
         this.t = t;
@@ -84,7 +88,8 @@ final class MeasureScenes {
             all.add(contact("sword", newCore, () -> Items.IRON_SWORD, 3));
             all.add(contact("greatsword", newCore, GearItems.VESPERITE_GREATSWORD::get, 5));
             all.add(contact("daggers", newCore, GearItems.VESPERITE_DAGGERS::get, 2));
-            all.add(phrase(newCore));
+            all.add(phrase(newCore, false));
+            all.add(phrase(newCore, true));
             all.add(mashed(newCore));
         }
         return all;
@@ -268,11 +273,17 @@ final class MeasureScenes {
         });
     }
 
-    /** Measures 8 and 15: hit, hit, dash on the contact, hit, guard on the contact, as soon as each one comes out. */
-    private Scene phrase(boolean newCore) {
-        Scene scene = scene("phrase", newCore, TEN_SECONDS + ANSWER_BY + 1).at(-9, () -> {
+    /**
+     * Measures 8 and 15: hit, hit, dash on the contact, hit, guard on the contact, as soon as each one comes out.
+     *
+     * @param late each dash gets to the server a tick after its time and the rest does not: from then on the server is
+     *             behind, as when the computer or the connection stumbles, and the player must not notice
+     */
+    private Scene phrase(boolean newCore, boolean late) {
+        Scene scene = scene(late ? "phrase-late" : "phrase", newCore, TEN_SECONDS + ANSWER_BY + 1).at(-9, () -> {
             foe = sparring();
             follows = true;
+            slow = late ? Lag.toServer(t) : null;
             t.orbit(120, 10, 4.5);
         })
                 .during(0, TEN_SECONDS - 1, () -> playPhrase(newCore));
@@ -280,18 +291,22 @@ final class MeasureScenes {
             int at = n;
             scene.at(n, () -> t.shot("t" + (at < 10 ? "0" : "") + at));
         }
-        return scene.at(TEN_SECONDS + ANSWER_BY + 1, () -> follows = false).at(TEN_SECONDS, () -> {
+        return scene.at(TEN_SECONDS + ANSWER_BY + 1, () -> {
+            follows = false;
+            if (slow != null) {
+                Lag.on(slow, 0);
+            }
+        }).at(TEN_SECONDS, () -> {
             double each = done.values().stream().mapToInt(List::size).sum() / 10.0;
             t.check("3.5 actions per second or more", each >= 3.5, each + ": " + counts(done));
         }).at(TEN_SECONDS + ANSWER_BY, () -> {
             int strikes = done.get(Act.STRIKE).size();
             int blows = foe.asked.size();
             if (newCore) {
-                // Neither goal is met yet, and what is left of them is only written down.
+                // This goal is not met yet, and what is left of it is only written down.
                 lostAtMost(17, "goal 2 %: a click right after a guard on the contact is kept for less than it has to wait");
                 t.check("every strike reaches whoever is in front, on this side", reached == strikes, reached + " of " + strikes);
-                t.check("goal, all: how many of those hurt, when a dash or a guard on the contact gets to the server a tick early",
-                        blows > 0, blows + " of " + strikes);
+                t.check("and hurts them, also cut short on the contact with the server behind", blows == strikes, blows + " of " + strikes);
             } else {
                 nothingLost();
                 t.check("every strike hurts whoever is in front", blows == strikes, blows + " of " + strikes);
@@ -306,12 +321,22 @@ final class MeasureScenes {
         long since = now - combo.hitStart();
         // Today a dash or a guard on the very tick of the contact takes it away: it has to come after.
         boolean contact = out && since >= combo.hit().impactTick() + (newCore ? 0 : 1);
+        if (slow != null && now >= slowUntil) {
+            Lag.on(slow, 0);
+        }
         if (step == 1) {
+            if (!out && !combo.buffered()) {
+                press(Act.STRIKE); // Lost: a person would ask again.
+            }
             List<Long> dashes = done.get(Act.DASH);
             boolean rested = dashes.isEmpty() || now - dashes.getLast() >= ServerConfig.tuning().groundDashCooldownTicks();
             MobilityTuning tuning = ServerConfig.tuning();
             boolean rich = Stamina.state(t.player()).covers(tuning.cost(MobilityMove.DASH));
             if (contact && rested && rich) {
+                if (slow != null) {
+                    Lag.on(slow, 1);
+                    slowUntil = now + 2;
+                }
                 press(Act.DASH);
                 next();
             }

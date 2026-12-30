@@ -35,6 +35,7 @@ final class TodayHands extends Hands {
         }
         if (guard.stance() || combo.active() && combo.buffered()) return;
         sim.tally.asked++;
+        if (combo.buffered() && !combo.ready(sim.now, NONE)) return; // Their own side keeps one, and never tells of another.
         combo.press(sim.now, ++seq, NONE, sim.combos, true);
     }
 

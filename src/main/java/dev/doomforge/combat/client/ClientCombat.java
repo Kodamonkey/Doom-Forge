@@ -26,6 +26,7 @@ import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.combat.net.CriticalPayload;
+import dev.doomforge.combat.net.StrikeLandedPayload;
 import dev.doomforge.config.GuardConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.FoeMove;
@@ -128,6 +129,9 @@ public final class ClientCombat {
             }
         }
         ClientGuard.takeClicks(mc);
+        if (mc.player != null && !mc.isPaused()) {
+            tellBeforeWeapon(mc.player, CombatAttachments.data(mc.player)); // The wheel turns between two ticks.
+        }
     }
 
     /**
@@ -247,6 +251,7 @@ public final class ClientCombat {
 
     private static void applyCuts(LocalPlayer player, CombatData data, long now) {
         WeaponKind kind = CombatWeapons.kind(player.getMainHandItem());
+        tellBeforeWeapon(player, data); // One of the keys of the hotbar was read in this tick, after the wheel.
         if (data.cutsForm(ClientSorcery.castCount(), kind)) {
             ClientForms.stop(player, data, now);
         }
@@ -279,10 +284,28 @@ public final class ClientCombat {
         } else {
             int seq = nextSeq();
             if (click.press(data.combo, now, seq, flags, table, tuning)) {
-                tell(player, new ComboPressPayload(seq, data.combo.order(), click.strike().row(), now));
+                tell(player, new ComboPressPayload(seq, data.combo.order(), click.strike().row(), now, data.combo.follows()));
             }
         }
         return clicked && click.critical();
+    }
+
+    /** Before a guard, a dash or a spell cuts the strike in progress, and before the server is told of it. */
+    public static void aboutToCut(CombatData data, long now) {
+        if (data.combo.lands(now)) {
+            tellLanded(data);
+        }
+    }
+
+    /** Another kind of weapon cuts the strike too. Minecraft tells the server of it at the beginning of the next tick. */
+    private static void tellBeforeWeapon(LocalPlayer player, CombatData data) {
+        if (data.combo.landed() && CombatWeapons.kind(player.getMainHandItem()) != data.seenKind) {
+            tellLanded(data);
+        }
+    }
+
+    private static void tellLanded(CombatData data) {
+        PacketDistributor.sendToServer(new StrikeLandedPayload(data.combo.activeSeq()));
     }
 
     private static void tell(LocalPlayer player, ComboPressPayload press) {

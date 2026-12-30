@@ -503,6 +503,7 @@ final class PathScenes {
     private long asked;
     private int askedAt;
     private double worstTick;
+    private final TickCost cost = new TickCost();
     private int settled;
     private boolean thrown;
 
@@ -827,8 +828,10 @@ final class PathScenes {
     private Scene everything() {
         CompletableFuture<String> told = new CompletableFuture<>();
         return new Scene("path-all").inTerrain().at(0, () -> {
-            server(p -> askedAt = p.server.getTickCount());
-            worstTick = 0;
+            t.server(p -> {
+                cost.clear();
+                return null;
+            });
             t.server(p -> {
                 List<PlaceSearch> searches = Stream.of(PlaceKind.HEART, PlaceKind.FOUNDRY).map(kind -> new PlaceSearch(p.serverLevel(), BlockPos.ZERO,
                         GuideTargets.RANGE, List.of(new Road.Leg(kind, 1)), (k, at) -> false, List.of())).toList();
@@ -845,10 +848,7 @@ final class PathScenes {
                     return all.toString();
                 }, Util.backgroundExecutor()).thenAccept(told::complete);
             });
-        }).until(1, "all of them are known", 2400, () -> {
-            answered();
-            return told.isDone();
-        }).at(2, () -> t.check("without the game stopping", worstTick < 100, told.getNow("too long; ") + String.format(Locale.ROOT, "the longest tick %.0f ms", worstTick)));
+        }).until(1, "all of them are known", 2400, told::isDone).at(2, () -> t.check("without the game stopping", cost.counted() > 100 && cost.worst() < 100, told.getNow("too long; ") + cost));
     }
 
     /** Out of the world a moment after reaching land that is still being made. */

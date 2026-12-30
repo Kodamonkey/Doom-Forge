@@ -3,6 +3,7 @@ package dev.doomforge.mobility.client;
 import dev.doomforge.DoomForge;
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.client.ClientCombat;
 import dev.doomforge.combat.client.ClientForms;
 import dev.doomforge.combat.client.ClientPlunge;
 import dev.doomforge.combat.core.ComboState;
@@ -490,6 +491,7 @@ public final class ClientMobility {
         MobilityTuning tuning = ServerConfig.tuning();
         MobilityState state = MobilityAttachments.state(player);
         if (move == MobilityMove.DASH || move == MobilityMove.ROLL) {
+            ClientCombat.aboutToCut(CombatAttachments.data(player), AnimClock.ticks());
             ClientForms.cut(player);
         }
         // The server takes it off too; this only keeps the bar from lagging behind the key.

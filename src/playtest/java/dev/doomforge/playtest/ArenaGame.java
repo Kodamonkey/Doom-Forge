@@ -20,6 +20,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -69,6 +70,9 @@ final class ArenaGame {
             return;
         }
         if (now != player) {
+            if (player != null && !landHeld()) {
+                return;
+            }
             player = now;
             begin(station);
         }
@@ -82,6 +86,16 @@ final class ArenaGame {
             won = true;
             player.displayClientMessage(ArenaTexts.beaten(), true);
         }
+    }
+
+    /**
+     * Whoever comes back to life takes a moment to hold the land around them. Until then Minecraft may put a part of it
+     * away with whoever is there: they would not be found now, and would come back from the disk later, as one enemy more.
+     */
+    private boolean landHeld() {
+        return ChunkPos.rangeClosed(new ChunkPos(BlockPos.containing(room.inside().getMinPosition())),
+                new ChunkPos(BlockPos.containing(room.inside().getMaxPosition())))
+                .allMatch(part -> level.isPositionEntityTicking(part.getWorldPosition()) && level.areEntitiesLoaded(part.toLong()));
     }
 
     /** With an enemy near, the sword takes that key for the guard: on the panel it presses all the same. */
