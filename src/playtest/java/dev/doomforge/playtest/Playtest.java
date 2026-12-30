@@ -361,6 +361,7 @@ final class Playtest {
         all.addAll(new ArenaRoomScenes(this).all());
         all.addAll(new TwinBladesBodyScenes(this).all());
         all.addAll(new PairScenes(this).all());
+        all.addAll(new WaitScenes(this).all());
         all.addAll(new GuideScenes(this).all()); // Last: its ending turns the Murk golden.
         if (!allTagged(all)) {
             finish();
@@ -522,6 +523,7 @@ final class Playtest {
         }
         tapped.forEach(k -> KeyMapping.set(k.getKey(), false));
         tapped.clear();
+        Reflex.tick(this);
         mc.getToasts().clear();
     }
 
@@ -819,7 +821,12 @@ final class Playtest {
      * twice this, there and back. Every scene starts at 0. The first player plays where the server is: no delay.
      */
     void delay(int ticks) {
-        DelayedPipe.set(other().server(p -> p.connection.getConnection().channel()), ticks);
+        delay(ticks, ticks);
+    }
+
+    /** The same, with one delay for what they do and another for what they are told. */
+    void delay(int in, int out) {
+        DelayedPipe.set(other().server(p -> p.connection.getConnection().channel()), in, out);
     }
 
     // What the second game does by itself. The first one asks for the rest with Other.play and Other.ask.

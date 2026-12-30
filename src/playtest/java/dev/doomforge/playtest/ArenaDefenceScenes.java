@@ -543,7 +543,7 @@ final class ArenaDefenceScenes {
                     before = Stamina.state(p).amount();
                     ServerMobility.request(p, MobilityMove.DASH, new Dir(0, -1), MobilityAttachments.state(p).flight());
                 } else if (elapsed == jab.firstImpact() - 1) {
-                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.PRESS));
+                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.PRESS, 0));
                 }
             };
             postureBefore = postureOf(doll);

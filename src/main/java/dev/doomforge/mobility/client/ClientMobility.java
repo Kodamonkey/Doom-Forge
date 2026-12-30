@@ -540,6 +540,6 @@ public final class ClientMobility {
         state.record(move, facts, tuning);
         player.resetFallDistance();
         PacketDistributor.sendToServer(
-                new MobilityRequestPayload(move, (float) dir.x(), (float) dir.z(), state.flight()));
+                new MobilityRequestPayload(move, (float) dir.x(), (float) dir.z(), state.flight(), AnimClock.ticks()));
     }
 }

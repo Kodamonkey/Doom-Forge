@@ -276,11 +276,11 @@ final class TwinBladesFaultScenes {
                     if (!data.combo.active() || p.level().getGameTime() - data.combo.hitStart() != data.combo.hit().durationTicks() - 1) {
                         return false;
                     }
-                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.HOLD));
+                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.HOLD, 0));
                     ServerForms.onPress(p, new FormPayload(FORGED, Form.STEEL_CROSS));
                     t.check("it waits for the hit", data.asked != null, "");
-                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.RELEASE));
-                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.PRESS));
+                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.RELEASE, 0));
+                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.PRESS, 0));
                     return true;
                 })).during(1, 20, () -> began[0] |= forms.serverActive())
                 .at(21, () -> t.check("it never comes out under that guard", !began[0], began[0]));

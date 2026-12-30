@@ -5,6 +5,7 @@ import dev.doomforge.combat.core.ArcRule;
 import dev.doomforge.combat.core.ComboTuning;
 import dev.doomforge.combat.core.MoveSpec;
 import dev.doomforge.combat.core.TargetFacts;
+import dev.doomforge.combat.server.ServerDelay;
 import dev.doomforge.mobility.LowBody;
 import dev.doomforge.sorcery.core.Vec;
 import java.util.ArrayList;
@@ -12,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
@@ -27,6 +29,9 @@ import net.minecraft.world.phys.Vec3;
 public final class StrikeTargets {
     /** How far a player reaches in Minecraft: the reach of a strike goes up and down with it. */
     private static final double USUAL_REACH = 3;
+    /** For each tick that an enemy's blow would wait for this player, blocks and degrees. */
+    private static final double REACH_PER_TICK = 0.15;
+    private static final double ARC_PER_TICK = 5;
 
     private StrikeTargets() {
     }
@@ -34,7 +39,15 @@ public final class StrikeTargets {
     /** Whoever the strike with these numbers reaches now: the principal first, then the secondaries. */
     public static List<LivingEntity> reached(Player player, MoveSpec spec, ComboTuning tuning, Predicate<LivingEntity> rival) {
         double reach = spec.reach() > 0 ? reach(player, spec.reach()) : player.entityInteractionRange() + tuning.reachBonus();
-        return find(player, reach, spec.arc() > 0 ? spec.arc() : tuning.arcDegrees(), rival);
+        double arc = spec.arc() > 0 ? spec.arc() : tuning.arcDegrees();
+        List<LivingEntity> out = find(player, reach, arc, rival);
+        int late = player instanceof ServerPlayer far ? ServerDelay.ticks(far) : 0;
+        if (late > 0) {
+            // They see their enemies where they were. Not other players, who would be struck from too far away.
+            find(player, reach + late * REACH_PER_TICK, arc + late * ARC_PER_TICK, rival, e -> !(e instanceof Player) && !out.contains(e))
+                    .forEach(out::add);
+        }
+        return out;
     }
 
     /** What a strike that says it reaches this far reaches in the hands of this player. */

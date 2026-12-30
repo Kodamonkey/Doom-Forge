@@ -17,21 +17,28 @@ final class DelayedPipe extends ChannelDuplexHandler {
     private static final String NAME = "playtest_delay";
     private static final long TICK_NANOS = TimeUnit.MILLISECONDS.toNanos(50);
 
-    private volatile int ticks;
+    private volatile int ticksIn;
+    private volatile int ticksOut;
     private LateWay in;
     private LateWay out;
 
-    /** @param ticks each way; 0 leaves it as it was */
-    static void set(Channel channel, int ticks) {
+    /**
+     * 0 leaves it as it was.
+     *
+     * @param in  ticks that what the player says takes
+     * @param out ticks that what they are told takes
+     */
+    static void set(Channel channel, int in, int out) {
         DelayedPipe pipe = channel.pipeline().get(DelayedPipe.class);
         if (pipe == null) {
-            if (ticks == 0) {
+            if (in == 0 && out == 0) {
                 return;
             }
             pipe = new DelayedPipe();
             channel.pipeline().addBefore(HandlerNames.PACKET_HANDLER, NAME, pipe);
         }
-        pipe.ticks = ticks;
+        pipe.ticksIn = in;
+        pipe.ticksOut = out;
     }
 
     @Override
@@ -53,12 +60,12 @@ final class DelayedPipe extends ChannelDuplexHandler {
 
     @Override
     public void channelRead(ChannelHandlerContext context, Object message) {
-        in.travel(ticks * TICK_NANOS, () -> context.fireChannelRead(message));
+        in.travel(ticksIn * TICK_NANOS, () -> context.fireChannelRead(message));
     }
 
     @Override
     public void write(ChannelHandlerContext context, Object message, ChannelPromise promise) {
-        out.travel(ticks * TICK_NANOS, () -> {
+        out.travel(ticksOut * TICK_NANOS, () -> {
             context.write(message, promise);
             context.flush(); // The one that came with it may be long gone.
         });

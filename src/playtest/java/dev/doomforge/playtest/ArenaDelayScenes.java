@@ -487,8 +487,8 @@ final class ArenaDelayScenes {
             int turn = i;
             scene.at(4 * i, () -> t.server(p -> {
                 if (turn > 0) {
-                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.PRESS));
-                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.RELEASE));
+                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.PRESS, 0));
+                    ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.RELEASE, 0));
                     ServerCombat.onParryHeard(p, new ParryHeardPayload(kept[turn - 1]));
                 }
                 ServerCombat.onPress(p, new ComboPressPayload(turn - 1000, new StrikeOrder(Move.CHAIN, 0, false), 1, 0, ComboState.NO_PRESS));

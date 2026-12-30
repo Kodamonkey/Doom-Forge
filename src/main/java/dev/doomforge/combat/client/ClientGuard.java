@@ -156,7 +156,7 @@ public final class ClientGuard {
         if (pressed && !busy) {
             ClientCombat.aboutToCut(data, now);
             ClientForms.cut(player);
-            GuardPress.apply(player, data, now);
+            GuardPress.apply(player, data, now, now);
             data.guard.hold(down);
             // Minecraft only reports a hotbar change next tick, and the server would judge the press by the old item.
             player.connection.send(new ServerboundSetCarriedItemPacket(player.getInventory().selected));
@@ -175,7 +175,7 @@ public final class ClientGuard {
 
     private static void tell(GuardPayload.Change change) {
         toldDown = change != GuardPayload.Change.RELEASE;
-        PacketDistributor.sendToServer(new GuardPayload(change));
+        PacketDistributor.sendToServer(new GuardPayload(change, AnimClock.ticks()));
     }
 
     /** Once the combo has moved on. */

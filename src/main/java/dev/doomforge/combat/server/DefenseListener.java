@@ -1,9 +1,12 @@
 package dev.doomforge.combat.server;
 
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.core.Defended;
 import dev.doomforge.combat.core.Defense;
 import dev.doomforge.combat.core.DefenseRule;
+import dev.doomforge.combat.core.Parry;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.Strikes;
 import dev.doomforge.mobility.server.DashInvulnerability;
 import dev.doomforge.path.Deeds;
 import dev.doomforge.path.core.Deed;
@@ -23,10 +26,20 @@ public final class DefenseListener {
     private DefenseListener() {
     }
 
+    /** What would stop a blow that landed now, to be told later by {@link Strikes#seen}. Nothing is shown or heard. */
+    public static Defended look(ServerPlayer defender, DamageSource source) {
+        Defense by = choose(defender, source);
+        return new Defended(by, by == Defense.PARRY ? ServerGuard.parriesNow(defender) : Parry.NONE);
+    }
+
     /** What would stop this damage. Nothing is shown or heard. */
     public static Defense choose(LivingEntity defender, DamageSource source) {
         if (!(defender instanceof ServerPlayer player)) {
             return Defense.NONE;
+        }
+        Defended seen = Strikes.seen(player, source);
+        if (seen != null) {
+            return seen.by();
         }
         if (CombatAttachments.data(player).form.untouchable(player.level().getGameTime())
                 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {

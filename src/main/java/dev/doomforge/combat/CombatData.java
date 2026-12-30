@@ -28,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
 /** One player's combo and guard on one side, with what was last seen of the things that cut it short. */
 public final class CombatData {
     private static final long LONG_AGO = Long.MIN_VALUE / 2;
+    private static final long WHEN_HEARD = Long.MIN_VALUE;
     /** The most that is left to wait after a form that was cut. */
     public static final int FORM_DEBT_TICKS = 10;
 
@@ -54,6 +55,8 @@ public final class CombatData {
     @Nullable
     public Vec3 dashFrom;
     public Dir dashDir = Dir.ZERO;
+    /** Server only: when that dash counts from for a perfect step, or {@link #WHEN_HEARD} if its player did not say. */
+    public long dashMade = WHEN_HEARD;
     /** With the new core, whoever is open and the critical is for, and since when: see {@link CriticalPayload}. */
     public int openFoe = CriticalPayload.NOBODY;
     public long openSince;
@@ -154,6 +157,12 @@ public final class CombatData {
     public void dashed(Vec3 from, Dir dir) {
         dashFrom = from;
         dashDir = dir;
+        dashMade = WHEN_HEARD;
+    }
+
+    /** Server only. @param heard when it began here */
+    public long dashStart(long heard) {
+        return dashMade == WHEN_HEARD ? heard : dashMade;
     }
 
     /**
