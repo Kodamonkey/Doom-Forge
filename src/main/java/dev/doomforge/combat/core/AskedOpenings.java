@@ -10,6 +10,8 @@ import java.util.Map;
 public final class AskedOpenings {
     /** More than anybody fights at once. Those of the dead would stay otherwise: nobody comes back with their number. */
     static final int MOST = 32;
+    /** Instead of when it was told of: the player's own side has only guessed it. */
+    public static final long GUESSED = Long.MIN_VALUE;
 
     /** The oldest first. */
     private final Map<Integer, Long> asked = new LinkedHashMap<>();
@@ -29,7 +31,17 @@ public final class AskedOpenings {
         lastFoe = foe;
     }
 
-    public boolean has(int foe, long toldAt) { return Long.valueOf(toldAt).equals(asked.get(foe)); }
+    public boolean has(int foe, long toldAt) {
+        Long one = asked.get(foe);
+        if (one != null && one == GUESSED) {
+            asked.put(foe, toldAt);
+            return true;
+        }
+        return one != null && one == toldAt;
+    }
+
+    /** Another parry begins: whatever was guessed before and never seen takes nothing from it. */
+    public void forgetGuesses() { asked.values().removeIf(at -> at == GUESSED); }
 
     /** The server did not give that critical, so its opening may still be there. */
     public void refused(int seq) {

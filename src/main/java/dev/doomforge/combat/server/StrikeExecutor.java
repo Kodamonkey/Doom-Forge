@@ -17,6 +17,8 @@ import dev.doomforge.path.Deeds;
 import dev.doomforge.path.core.Deed;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
+import dev.doomforge.saga.Doing;
+import dev.doomforge.saga.Doing.What;
 import dev.doomforge.sorcery.server.ServerEdge;
 import java.util.Comparator;
 import java.util.List;
@@ -30,6 +32,8 @@ import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -45,6 +49,8 @@ import net.neoforged.neoforge.event.EventHooks;
  */
 public final class StrikeExecutor {
     private static final int LAST_HIT_OF_DEFAULT_COMBO = 2;
+    /** Second degree: 30 % slower. */
+    private static final int SLOW = 1;
 
     private StrikeExecutor() {
     }
@@ -70,6 +76,7 @@ public final class StrikeExecutor {
         HitSpec spec = combo.hit();
         boolean finisher = hit == ComboState.CRITICAL;
         boolean again = combo.connected();
+        boolean cutAgain = combo.cutConnected();
         List<LivingEntity> targets = StrikeTargets.reached(player, combo.spec(), combo.move().taller(), tuning,
                 e -> Blows.isRival(player, e));
         targets.removeIf(e -> !combo.strikes(e.getId()));
@@ -104,7 +111,7 @@ public final class StrikeExecutor {
                 continue;
             }
             // The first one is the principal.
-            boolean principal = i == 0 && !again;
+            boolean principal = i == 0 && !cutAgain;
             float base = principal ? hitDamage + weapon.getItem().getAttackDamageBonus(target, hitDamage, source)
                     : secondaryDamage;
             float amount = EnchantmentHelper.modifyDamage(level, weapon, target, source, base);
@@ -125,7 +132,10 @@ public final class StrikeExecutor {
             boolean moves = ServerConfig.newCore() && ServerLift.moves(combo.move(), target, principal);
             float yaw = player.getYRot() * Mth.DEG_TO_RAD;
             float taken = wound(player, target, source, amount, spec.knockback(), Mth.sin(yaw), -Mth.cos(yaw),
-                    finisher ? critical.staggerTicks() : combo.move().topples(), !moves);
+                    finisher ? critical.staggerTicks() : combo.spec().slow() > 0 ? 0 : combo.move().topples(), !moves);
+            if (taken >= 0 && combo.spec().slow() > 0) {
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, combo.spec().slow(), SLOW), player);
+            }
             if (moves && taken >= 0) {
                 ServerLift.move(combo, target);
             }
@@ -138,6 +148,7 @@ public final class StrikeExecutor {
                 continue;
             }
             rival |= Blows.isRival(player, target);
+            Doing.reaches(player, What.STRIKE, target);
             if (finisher) {
                 player.crit(target);
             }

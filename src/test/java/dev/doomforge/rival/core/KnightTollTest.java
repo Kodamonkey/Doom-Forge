@@ -49,6 +49,19 @@ class KnightTollTest {
         mind.answer(hit(BlowKind.CRITICAL, false, 60, 30), now + 23);
         assertEquals(0.20f, mind.posture(), 1e-4, "and only the first one takes half");
     }
+    /** With the 35 of a parry it breaks somebody new. On its guard it takes what it always has. */
+    @Test void aConvergenceUncovered() {
+        Hit sphere = new Hit(BlowKind.CONVERGENCE, WeaponKind.NORMAL, 0, false, 0);
+        mind.answer(sphere, now);
+        assertEquals(1, mind.posture(), "without the new core, nothing");
+        KnightMind other = new KnightMind(T.withNewCore(), () -> 0f, now);
+        other.answer(sphere, now);
+        assertEquals(0.35f, other.posture(), 1e-4);
+        other = new KnightMind(T.withNewCore(), () -> 0f, now);
+        other.parried(now, Parry.NORMAL);
+        assertEquals(60, other.answer(sphere, now + 24).stagger());
+        assertEquals(Stance.BROKEN, other.stance());
+    }
     /** Two of each break it. */
     @Test void twoParriesAndTheirCriticalsBreakIt() {
         for (int i = 0; i < 2; i++) {

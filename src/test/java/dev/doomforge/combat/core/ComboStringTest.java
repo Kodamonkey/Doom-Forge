@@ -36,6 +36,40 @@ class ComboStringTest {
     /** Presses and plays that tick, as the client does. */
     PressResult click(long now) { PressResult r = press(now, Move.CHAIN); run(now, now); return r; }
 
+    /** The low cut of a light weapon: two cuts between its three ticks. */
+    @Test void aStrikeOfTwoCutsReachesEachOneTwice() {
+        MoveTable light = MoveTableTest.table(dev.doomforge.combat.core.WeaponKind.LIGHT);
+        c.press(0, 1, StrikeOrder.of(Move.SLIDE), OK, light, T, false);
+        run(0, 1);
+        assertEquals(List.of("2 IMPACT SLIDE 0"), run(2, 2));
+        assertTrue(c.strikes(5)); assertFalse(c.strikes(5));
+        assertTrue(c.connected()); assertTrue(c.cutConnected());
+        assertEquals(List.of("3 ACTIVE SLIDE 0"), run(3, 3));
+        assertFalse(c.strikes(5));
+        assertEquals(List.of("4 ACTIVE SLIDE 0"), run(4, 4));
+        assertTrue(c.connected(), "what counts once for each strike has been counted"); assertFalse(c.cutConnected());
+        assertTrue(c.strikes(5)); assertFalse(c.strikes(5));
+    }
+
+    /** Whoever counts what a strike has done waits for its last cut. */
+    @Test void aStrikeCutsUntilItsLastActiveTick() {
+        MoveTable light = MoveTableTest.table(dev.doomforge.combat.core.WeaponKind.LIGHT);
+        c.press(0, 1, StrikeOrder.of(Move.SLIDE), OK, light, T, false);
+        run(0, 1);
+        assertFalse(c.cutsOn(1), "it has not landed");
+        run(2, 2); assertTrue(c.cutsOn(2));
+        run(3, 3); assertTrue(c.cutsOn(3));
+        run(4, 4); assertFalse(c.cutsOn(4));
+    }
+
+    /** Without the new core a hit cuts once. */
+    @Test void aHitOfBeforeIsOverAtOnce() {
+        c.press(0, 1, OK, T, false);
+        int contact = T.hit(0).impactTick();
+        run(0, contact);
+        assertTrue(c.landed()); assertFalse(c.cutsOn(contact));
+    }
+
     // The beat.
 
     /** Measure 6: the series on the beat. */

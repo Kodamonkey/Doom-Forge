@@ -2,6 +2,7 @@ package dev.doomforge.combat.server;
 
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatData;
+import dev.doomforge.combat.core.AfterParry;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.DefenseAward;
@@ -16,6 +17,7 @@ import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.PerfectStep;
+import dev.doomforge.saga.Doing;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryStats;
 import dev.doomforge.stamina.Stamina;
@@ -34,7 +36,10 @@ public final class DefenseRewards {
     static void parried(ServerPlayer player, LivingEntity attacker, Parry how) {
         give(player, DefenseAward.of(how));
         Strikes.settle(attacker, player);
-        Stagger.open(attacker);
+        Stagger.open(attacker, true);
+        long now = player.level().getGameTime();
+        CombatAttachments.data(player).afterParry.parried(now, attacker.getId(),
+                Stagger.openedByParry(attacker) ? now : AfterParry.SHUT);
     }
 
     /** This player dashed out of the blow at the last moment. */
@@ -46,6 +51,7 @@ public final class DefenseRewards {
         give(player, award);
         MobilityAttachments.state(player).steppedPerfectly();
         data.feet.steppedPerfectly();
+        Doing.steps(player, attacker);
         data.defended(player.level().getGameTime(), attacker.getId());
         PacketDistributor.sendToPlayer(player,
                 new GuardOutcomePayload(GuardOutcomePayload.Outcome.STEPPED, 0, ComboState.NO_PRESS, attacker.getId()));

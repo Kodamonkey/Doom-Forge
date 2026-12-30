@@ -36,6 +36,9 @@ import dev.doomforge.path.Deeds;
 import dev.doomforge.path.core.Deed;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
+import dev.doomforge.saga.Doing;
+import dev.doomforge.saga.Doing.What;
+import dev.doomforge.saga.core.Act;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.stamina.Stamina;
 import java.util.Set;
@@ -63,6 +66,7 @@ public final class ServerGuard {
             data.guard.hold(false);
             return;
         }
+        data.strikeAfterBlow();
         // The hands are free: like a press of the attack, it says that whatever was being charged is over.
         SorceryAttachments.charge(player).clear();
         data.guard.hold(true);
@@ -70,6 +74,7 @@ public final class ServerGuard {
         if (payload.change() == GuardPayload.Change.PRESS && !GuardState.busy(flags(player), GuardConfig.guard())) {
             ServerForms.cutShort(player);
             GuardPress.apply(player, data, now, ServerDelay.made(player, payload.tick()));
+            Doing.guards(player, GuardConfig.guard().parryTicks() + steady(player));
         }
         update(player, now);
     }
@@ -175,6 +180,7 @@ public final class ServerGuard {
         Stagger.apply(attacker, stagger);
         Trophies.parried(player);
         Deeds.done(player, Deed.PARRY);
+        Doing.guards(player, how == Parry.PERFECT ? Act.Kind.JUST_PARRY : Act.Kind.PARRY, attacker, true);
         if (attacker instanceof ReactsToBlows rival) {
             rival.onParried(player);
         } else if (attacker instanceof ServerPlayer other) {
@@ -202,7 +208,9 @@ public final class ServerGuard {
         float discount = Abilities.has(player, Ability.FIRM_GUARD) ? GuardConfig.firmDiscount() : 0.0F;
         LivingEntity attacker = (LivingEntity) source.getEntity();
         float dearer = attacker instanceof MakesBlows own ? own.guardCost() : 1;
-        if (Stamina.spendOnGuard(player, dearer * GuardMath.cost(damage, discount, tuning))) {
+        boolean holds = Stamina.spendOnGuard(player, dearer * GuardMath.cost(damage, discount, tuning));
+        Doing.guards(player, Act.Kind.GUARD, attacker, holds);
+        if (holds) {
             ServerLevel level = player.serverLevel();
             Vec3 at = Blows.contact(player, attacker);
             Blows.sparks(level, at);

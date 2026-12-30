@@ -1,8 +1,10 @@
 package dev.doomforge.sorcery;
 
+import dev.doomforge.combat.core.Defense;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.path.Deeds;
 import dev.doomforge.path.core.Deed;
+import dev.doomforge.saga.Doing;
 import dev.doomforge.sorcery.core.AegisRule;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.sorcery.core.Vec;
@@ -59,6 +61,7 @@ public final class AegisDeflection {
             return;
         }
         Vec3 at = projectile.position();
+        Entity thrower = projectile.getOwner();
         if (projectile instanceof LlamaSpit || projectile instanceof ShulkerBullet
                 || projectile instanceof ThrownPotion) {
             // As the plan specifies: llama spit only damps its own velocity each tick and shulker
@@ -72,7 +75,6 @@ public final class AegisDeflection {
             // keep the original pickup rule so skeleton arrows and drowned tridents stay uncollectable.
             AbstractArrow arrow = projectile instanceof AbstractArrow a ? a : null;
             AbstractArrow.Pickup pickup = arrow != null ? arrow.pickup : null;
-            Entity thrower = projectile.getOwner();
             double speed = projectile.getDeltaMovement().length();
             projectile.deflect(ProjectileDeflection.REVERSE, player, player, false);
             if (projectile instanceof ArcaneBolt && thrower instanceof Mob caster && caster.isAlive()) {
@@ -86,6 +88,7 @@ public final class AegisDeflection {
             }
         }
         SpellEffects.aegisBlockSignal(player, at);
+        Doing.stops(player, Defense.AEGIS, thrower);
     }
 
     /** The spell of a creature goes back as fast as it came, to where whoever cast it is going to be. */

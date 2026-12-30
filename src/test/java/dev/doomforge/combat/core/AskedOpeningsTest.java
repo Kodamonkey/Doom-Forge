@@ -17,6 +17,28 @@ class AskedOpeningsTest {
         assertFalse(asked.has(7, 100));
     }
 
+    /** One asked for before it was seen is the first that is seen of that creature. */
+    @Test
+    void oneThatWasGuessedIsTheFirstToBeSeen() {
+        asked.ask(7, AskedOpenings.GUESSED, 1);
+        assertFalse(asked.has(8, 100));
+        assertTrue(asked.has(7, 100));
+        assertTrue(asked.has(7, 100));
+        assertFalse(asked.has(7, 140), "the next one of the same creature");
+    }
+
+    @Test
+    void aGuessThatCameToNothingTakesNoneFromTheNext() {
+        asked.ask(7, AskedOpenings.GUESSED, 1);
+        asked.refused(1);
+        assertFalse(asked.has(7, 100));
+        asked.ask(7, AskedOpenings.GUESSED, 2);
+        asked.ask(8, 90, 3);
+        asked.forgetGuesses();
+        assertFalse(asked.has(7, 100));
+        assertTrue(asked.has(8, 90));
+    }
+
     /** Nobody comes back with the same number: those of the dead would stay for the whole session. */
     @Test
     void onlyTheLastOnesAreKept() {

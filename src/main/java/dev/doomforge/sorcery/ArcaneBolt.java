@@ -4,6 +4,8 @@ import dev.doomforge.combat.server.Blows;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.ruin.Fires;
+import dev.doomforge.saga.ThrownAct;
+import dev.doomforge.saga.core.Act;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.Vec;
 import javax.annotation.Nullable;
@@ -49,6 +51,7 @@ public class ArcaneBolt extends Projectile {
     private float damage;
     /** Thrown with a full charge: whoever guards against it feels it more. Server only. */
     private boolean charged;
+    private final ThrownAct act = new ThrownAct();
     /** Blocks left to fly; server only (the client never discards the bolt on its own). */
     private double remainingRange;
     /**
@@ -66,6 +69,7 @@ public class ArcaneBolt extends Projectile {
             double range) {
         ArcaneBolt bolt = new ArcaneBolt(SorceryEntities.ARCANE_BOLT.get(), level);
         bolt.setOwner(owner);
+        bolt.act.begins(owner, Act.Kind.BOLT);
         bolt.setPos(origin.x(), origin.y(), origin.z());
         bolt.setDeltaMovement(velocity.x(), velocity.y(), velocity.z());
         bolt.damage = sanitizeDamage(damage);
@@ -169,7 +173,9 @@ public class ArcaneBolt extends Projectile {
         Entity target = result.getEntity();
         if (getOwner() instanceof ServerPlayer caster ? Blows.ask(caster, target,
                 charged ? BlowKind.CHARGED_BOLT : BlowKind.BOLT) == BlowResult.LANDS : !SorceryDamage.justStruck(getOwner(), target)) {
-            target.hurt(SorceryDamage.bolt(level(), this, getOwner()), damage);
+            if (target.hurt(SorceryDamage.bolt(level(), this, getOwner()), damage)) {
+                act.reaches(getOwner(), target);
+            }
         }
         Vec3 from = position();
         // From inside the box (a point-blank strike) clipping finds nothing: use where the hit was found.
@@ -229,6 +235,12 @@ public class ArcaneBolt extends Projectile {
     private boolean leaves(Player caster, Vec3 motion) {
         Vec3 eyes = caster.getEyePosition();
         return BoltMath.leaves(new Vec(eyes.x, eyes.y, eyes.z), new Vec(getX(), getY(), getZ()), new Vec(motion.x, motion.y, motion.z));
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        super.remove(reason);
+        act.over(level());
     }
 
     @Override

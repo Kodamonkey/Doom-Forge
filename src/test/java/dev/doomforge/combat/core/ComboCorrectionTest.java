@@ -67,6 +67,21 @@ class ComboCorrectionTest {
         assertEquals(100 + SWORD.spec(Move.CHAIN, 0).hit().durationTicks(), now - 1);
     }
 
+    /** A critical that came out before the news of its parry, and there was none. */
+    @Test void aCriticalMayTurnOutToBeAnotherStrike() {
+        ComboState state = new ComboState();
+        state.press(90, 1, StrikeOrder.of(Move.CHAIN), OK, SWORD, T, false);
+        for (long now = 90; now < 100; now++) state.tick(now, OK, T, false);
+        state.awaitCritical(SWORD.spec(Move.CRITICAL, 0), 7, true);
+        state.tick(100, OK, T, false);
+        assertEquals(Move.CRITICAL, state.move());
+        assertFalse(state.correct(7, Move.CRITICAL, 0, SWORD), "the same strike");
+        assertTrue(state.correct(7, Move.CHAIN, 0, SWORD));
+        assertEquals(Move.CHAIN, state.move());
+        assertEquals(0, state.hitIndex());
+        assertEquals(100, state.hitStart());
+    }
+
     /** Of a kept press the news may come before it starts here: the two clocks do not tick at the same moment. */
     @Test void newsOfOneThatStillWaitsAreRemembered() {
         ComboState state = struck(Move.CHAIN, 7);

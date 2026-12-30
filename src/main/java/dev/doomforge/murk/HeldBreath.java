@@ -7,7 +7,10 @@ import dev.doomforge.murk.core.BreathState;
 import dev.doomforge.murk.core.BreathTuning;
 import dev.doomforge.murk.core.Puff;
 import dev.doomforge.ruin.Fires;
+import dev.doomforge.saga.Doing;
+import dev.doomforge.saga.Doing.What;
 import dev.doomforge.saga.Gifts;
+import dev.doomforge.saga.core.Act;
 import dev.doomforge.saga.core.Gift;
 import java.util.List;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -122,11 +125,13 @@ public final class HeldBreath {
         Vec3 mouth = mouth(player);
         Vec3 look = player.getLookAngle();
         Fires.blown(player, mouth, look);
+        Doing.begins(player, What.BURST, Act.Kind.BLOW, false);
         for (Mob mob : player.level().getEntitiesOfClass(Mob.class, new AABB(mouth, mouth).inflate(Puff.REACH), Mob::isAlive)) {
-            if (reaches(player, mouth, look, mob)) {
-                Blindness.blind(mob, player);
+            if (reaches(player, mouth, look, mob) && Blindness.blind(mob, player)) {
+                Doing.reaches(player, What.BURST, mob);
             }
         }
+        Doing.over(player, What.BURST);
         for (ServerPlayer other : player.serverLevel().players()) {
             if (other != player) {
                 specks(player, (type, at, way) -> player.serverLevel().sendParticles(other, type, false, at.x, at.y, at.z, 0, way.x, way.y, way.z, 1));

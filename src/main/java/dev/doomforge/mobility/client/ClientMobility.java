@@ -12,6 +12,7 @@ import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.CutMatrix.Action;
 import dev.doomforge.combat.core.Footwork;
 import dev.doomforge.combat.core.Move;
+import dev.doomforge.combat.core.MoveSpec;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.PlungeConfig;
 import dev.doomforge.config.ServerConfig;
@@ -110,6 +111,7 @@ public final class ClientMobility {
         ClientTumble.reset();
         ClientLunge.reset();
         ClientLedge.reset();
+        ClientAdvance.reset();
         GLIDE.reset();
         leavingWall = 0;
     }
@@ -123,6 +125,7 @@ public final class ClientMobility {
         }
         // Read the key, not event.getInput().jumping: another mod may clear the latter for a while,
         // which would fake a rising edge when it stops.
+        ClientAdvance.forget(player);
         boolean down = mc.options.keyJump.isDown();
         boolean risingEdge = down && !jumpWasDown;
         jumpWasDown = down;
@@ -331,11 +334,19 @@ public final class ClientMobility {
         }
         DASH.reset();
         ClientRoll.halt();
-        ClientLunge.start(player, foe, speeds, false);
+        ClientLunge.startCarefully(player, foe, speeds);
+    }
+
+    /** With the new core, a strike of the chain steps forward with whoever walks forward. */
+    public static void advance(LocalPlayer player, MoveSpec strike) {
+        if (Minecraft.getInstance().options.keyUp.isDown() && !strike.push().isEmpty()) {
+            ClientAdvance.start(player, strike);
+        }
     }
 
     public static void stopLunge() {
         ClientLunge.stop();
+        ClientAdvance.stop();
     }
 
     /**
@@ -428,6 +439,13 @@ public final class ClientMobility {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onMovementInputLate(MovementInputUpdateEvent event) {
+        steer(event);
+        if (event.getEntity() instanceof LocalPlayer player && player == Minecraft.getInstance().player) {
+            ClientAdvance.step(player, event.getInput(), pushed());
+        }
+    }
+
+    private static void steer(MovementInputUpdateEvent event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || event.getEntity() != player || mc.getCameraEntity() != player

@@ -31,6 +31,9 @@ import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
+import dev.doomforge.saga.Doing;
+import dev.doomforge.saga.Doing.What;
+import dev.doomforge.saga.core.Act;
 import dev.doomforge.sorcery.server.ServerEdge;
 import dev.doomforge.stamina.Stamina;
 import dev.doomforge.twinblades.TwinBladesSounds;
@@ -159,6 +162,7 @@ public final class ServerForms {
         }
         data.formConnected = false;
         data.formFoe = -1;
+        Doing.forms(player);
         if (form == Form.COUNTER_EDGE) {
             data.formFoe = data.defendedBy;
             data.forgetDefence();
@@ -328,6 +332,7 @@ public final class ServerForms {
             boolean last = step.contact() == spec.contacts().size() - 1;
             Cut cut = new Cut(BlowKind.FORM, step.contact(), hit.damageFraction(), hit.knockback(), toll, since, last);
             LivingEntity foe = Forms.living(player.level(), data.formFoe);
+            Doing.goesOn(player, What.FORM, Act.Kind.of(form));
             strike(player, data, Forms.reached(player, spec, foe, e -> Blows.isRival(player, e)), cut, !spec.spendsStreak());
             if (data.turnedBack) {
                 return;
@@ -362,6 +367,7 @@ public final class ServerForms {
             float lost = wound(player, data, target, source, edge, cut, principal, Mth.sin(yaw), -Mth.cos(yaw));
             if (lost >= 0) {
                 rival |= Blows.isRival(player, target);
+                Doing.reaches(player, cut.kind == BlowKind.FORM ? What.FORM : What.STRIKE, target);
                 taken += lost;
                 firstHurt = firstHurt == null ? target : firstHurt;
             }

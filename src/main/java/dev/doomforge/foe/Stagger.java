@@ -89,9 +89,14 @@ public final class Stagger {
 
     /** The stagger under way leaves it open to one critical, and everybody sees it. Nothing without the new core. */
     public static void open(LivingEntity target) {
+        open(target, false);
+    }
+
+    /** @param byParry a parry made it */
+    public static void open(LivingEntity target, boolean byParry) {
         if (ServerConfig.newCore() && active(target)) {
             target.getData(FoeAttachments.OPENING).open(target.level().getGameTime(),
-                    target.getData(FoeAttachments.STAGGERED));
+                    target.getData(FoeAttachments.STAGGERED), byParry);
             tell(target, true);
         }
     }
@@ -104,6 +109,12 @@ public final class Stagger {
     public static boolean grants(LivingEntity target, long since) {
         Opening opening = target.getExistingDataOrNull(FoeAttachments.OPENING);
         return opening != null && opening.grants(since, target.level().getGameTime());
+    }
+
+    /** Whether a parry of now has left it open. */
+    public static boolean openedByParry(LivingEntity target) {
+        Opening opening = target.getExistingDataOrNull(FoeAttachments.OPENING);
+        return opening != null && opening.byParry(target.level().getGameTime());
     }
 
     /** That opening has been used: it is only staggered. */

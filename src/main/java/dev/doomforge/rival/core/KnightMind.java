@@ -293,7 +293,8 @@ public class KnightMind extends Mind {
             }
             case BOLT -> covered ? stop(p.bolt(), now, Answer.BLOCKED) : open();
             case CHARGED_BOLT -> covered ? stop(p.chargedBolt(), now, Answer.BLOCKED) : open();
-            case CONVERGENCE -> covered ? stop(p.convergence(), now, Answer.BLOCKED.letting(1 / 3f)) : open();
+            case CONVERGENCE -> covered ? stop(p.convergence(), now, Answer.BLOCKED.letting(1 / 3f))
+                    : p.bareConvergence() > 0 ? wear(p.bareConvergence(), now, open()) : open();
         };
     }
 

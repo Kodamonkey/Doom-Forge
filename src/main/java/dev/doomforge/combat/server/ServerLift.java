@@ -19,6 +19,7 @@ import dev.doomforge.combat.net.LiftPayload;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.mobility.FactsReader;
+import dev.doomforge.saga.Doing;
 import dev.doomforge.stamina.Stamina;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -39,6 +40,7 @@ public final class ServerLift {
             return;
         }
         CombatData data = CombatAttachments.data(player);
+        data.strikeAfterBlow();
         ServerCombat.applyCuts(player, data);
         ComboState combo = data.combo;
         MoveTable table = CombatWeapons.moves(player);
@@ -71,6 +73,7 @@ public final class ServerLift {
             data.shownStrike = CombatClips.LAUNCH;
             AnimNetwork.show(player, data.shownStrike, Math.max(1, spec.impactTick() - gone), spec.durationTicks() - gone);
         } else if (combo.correct(payload.seq(), Move.LAUNCH, combo.hitIndex(), table)) {
+            Doing.lifts(player);
             throwUp(Forms.living(player.level(), payload.foe())); // It landed here a moment before the player asked for it.
         }
     }

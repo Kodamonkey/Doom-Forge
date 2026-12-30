@@ -1,7 +1,8 @@
 package dev.doomforge.combat.core;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.params.provider.EnumSource;
 
+import static org.junit.jupiter.api.Assertions.*;
 import dev.doomforge.combat.core.StrikeChoice.Facts;
 import dev.doomforge.combat.core.StrikeChoice.Strike;
 import java.util.EnumSet;
@@ -78,7 +79,7 @@ class StrikeChoiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"1,1,CRITICAL", "2,3,CRITICAL", "3,3,CRITICAL", "4,7,DASH", "5,7,DASH", "6,7,DASH", "7,7,DASH",
+    @CsvSource({"1,1,CRITICAL", "2,3,CRITICAL", "3,3,CRITICAL", "4,4,ANSWER", "5,7,DASH", "6,7,DASH", "7,7,DASH",
             "8,9,AIR", "9,9,AIR", "10,10,SLIDE", "11,11,ROLL", "12,12,LAUNCH", "13,13,CHAIN"})
     void theArenaSkipsTheRowsItDoesNotBring(int from, int row, Move move) {
         Facts f = from(from);
@@ -90,8 +91,26 @@ class StrikeChoiceTest {
         f.moves = StrikeChoice.ARENA; f.held = true;
         assertEquals(Move.CHAIN, choose(f));
     }
+    /** Every family cuts low out of a slide. */
+    @ParameterizedTest
+    @EnumSource(WeaponKind.class)
+    void theLowCutIsOfEveryWeapon(WeaponKind kind) {
+        Facts f = from(10);
+        f.moves = MoveTableTest.table(kind).moves();
+        assertEquals(new Strike(10, Move.SLIDE), StrikeChoice.choose(f));
+    }
+    /** Somebody open goes first; of the movements, none goes before what a parry gives. */
+    @Test void theAnswerComesAfterTheOpeningAndBeforeAnyMovement() {
+        Facts f = from(4);
+        f.moves = StrikeChoice.ARENA;
+        assertEquals(Move.ANSWER, choose(f));
+        f.sinceParry = 13;
+        assertEquals(Move.DASH, choose(f));
+        f.sinceParry = 0; f.open = true;
+        assertEquals(Move.CRITICAL, choose(f));
+    }
     @Test void aWeaponWithoutItsOwnStrikesGoesOnWithTheChain() {
-        Facts f = from(7);
+        Facts f = from(11);
         f.moves = MoveTableTest.table(WeaponKind.HEAVY).moves();
         assertEquals(Move.CHAIN, choose(f));
     }

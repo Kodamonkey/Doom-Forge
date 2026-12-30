@@ -17,7 +17,12 @@ final class Reflex {
 
     private static int foe = -1;
     private static int early;
+    /** Ticks from the blow landing to a click; negative for none. */
+    private static int click;
     private static Move move;
+    /** What they do so many ticks after that click, or null. */
+    private static Move next;
+    private static int after;
     private static int since;
 
     private Reflex() {
@@ -25,10 +30,23 @@ final class Reflex {
 
     /** @param early 0 for the very tick in which it is seen to land, 1 for the one before; -1 is too late */
     static void to(int foe, Move move, int early) {
+        to(foe, move, early, -1);
+    }
+
+    /** @param click a click so many ticks after it lands, 0 for that very tick; negative for none */
+    static void to(int foe, Move move, int early, int click) {
+        Reflex.click = click;
+        next = null;
         Reflex.foe = foe;
         Reflex.move = move;
         Reflex.early = early;
         since = -1;
+    }
+
+    /** After the click of the last {@link #to}: a dash back, or the guard again. */
+    static void then(Move next, int after) {
+        Reflex.next = next;
+        Reflex.after = after;
     }
 
     /** The beginning of each tick, before the keys are read. */
@@ -42,8 +60,23 @@ final class Reflex {
             if (++since == 2 && move != Move.GUARD) {
                 t.release(way);
             }
-            if (since == HOLDS) {
+            boolean clicks = click >= 0 && since == early + click;
+            if (clicks) {
+                t.tap(keys.keyAttack);
+            }
+            if (since == HOLDS && next == null || clicks) {
                 t.release(keys.keyUse);
+            }
+            int gone = next == null ? -1 : since - early - click - after;
+            if (gone == 0) {
+                t.press(next == Move.GUARD ? keys.keyUse : keys.keyDown);
+                if (next == Move.DASH) {
+                    t.tap(MobilityKeys.DASH);
+                }
+            } else if (gone == HOLDS) {
+                t.release(next == Move.GUARD ? keys.keyUse : keys.keyDown);
+            }
+            if (since >= Math.max(HOLDS, early + click + (next == null ? 0 : after + HOLDS))) {
                 foe = -1;
             }
             return;

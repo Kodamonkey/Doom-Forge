@@ -82,7 +82,7 @@ final class ArenaDefenceScenes {
     }
 
     /** A knight that does only what it is told, and tells what happens in each tick of its blows. */
-    private static final class Doll extends RuneKnight {
+    static final class Doll extends RuneKnight {
         /** Called with the ticks since its blow began, after what the blow did in this one. */
         IntConsumer eachTick = elapsed -> {};
         long hurtAt;
@@ -191,7 +191,7 @@ final class ArenaDefenceScenes {
         return t.server(p -> strikes(by, p));
     }
 
-    private static float postureOf(Rival of) {
+    static float postureOf(Rival of) {
         try {
             var method = Rival.class.getDeclaredMethod("mind");
             method.setAccessible(true);

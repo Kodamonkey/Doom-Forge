@@ -5,6 +5,7 @@ import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.progress.Abilities;
+import dev.doomforge.saga.Doing;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SpellClips;
@@ -149,6 +150,7 @@ public final class ServerSorcery {
             case CONVERGENCE -> SpellEffects.launchConvergence(player, facing, charge,
                     offHand != (player.getMainArm() == HumanoidArm.LEFT), tuning.convergence());
         }
+        Doing.casts(player, spell);
         player.syncData(SorceryAttachments.STATE);
         return decision;
     }

@@ -89,7 +89,7 @@ public record KnightTuning(RivalBody body, PostureTuning posture, Slashes slashe
 
     /**
      * With the new core: it follows whoever moves away from its blows, rests less, runs at whoever throws spells at it
-     * from afar, and its second slash passes over whoever rolls. A rest that somebody has changed in the settings
+     * from afar, its second slash passes over whoever rolls, and a Convergence tells on it without a guard too. A rest that somebody has changed in the settings
      * stays as they want it.
      */
     public KnightTuning withNewCore() {
@@ -98,7 +98,8 @@ public record KnightTuning(RivalBody body, PostureTuning posture, Slashes slashe
         Punish p = punish;
         return withPunish(new Punish(p.damage, p.windup, p.recovery, p.within, p.every, 200))
                 .withSlashes(new Slashes(s.reach, 2.5, 1.6, s.damage, s.firstWindup, s.nextWindup, rest, s.longest,
-                        s.pauseMin, s.pauseMax, 1.2, 1));
+                        s.pauseMin, s.pauseMax, 1.2, 1))
+                .withPosture(posture.withBareConvergence(65));
     }
 
     public KnightTuning withStrong(Strong value) {

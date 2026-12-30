@@ -190,6 +190,16 @@ public final class Strikes {
         }
     }
 
+    /** A blow that may be for this player lands within so many ticks, or has landed and waits for whoever is far away. */
+    public static boolean nearlyLands(LivingEntity attacker, ServerPlayer player, int ticks) {
+        Strikes strikes = existing(attacker);
+        if (strikes == null) {
+            return false;
+        }
+        return strikes.pending != null && strikes.pending.asks(player) || strikes.cycle.phase() == StrikePhase.WINDUP
+                && strikes.target == player && strikes.cycle.blow().windup() - strikes.cycle.elapsed() <= ticks;
+    }
+
     /** Whether the first blow of this attack would reach somebody who stood still, counting the step forward. */
     public static boolean inReach(Mob mob, Attack attack, LivingEntity target) {
         Blow blow = attack.blows().getFirst();

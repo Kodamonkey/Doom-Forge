@@ -286,8 +286,9 @@ public final class ClientGuard {
      * With the new core, once per tick before the clicks are looked at: the hands are free, and the server is told right
      * before what they do with it. Told as soon as the news comes, the answer could get there a tick before the strike.
      */
-    static void hearParries(CombatData data, long now) {
+    static void hearParries(LocalPlayer player, CombatData data, long now) {
         for (News news : parries) {
+            ParrySight.heard(player, data, news.parry.by(), now);
             UnheardParries.frees(now, news.parry.seq(), news.begun, data.combo);
             PacketDistributor.sendToServer(new ParryHeardPayload(news.parry.parry()));
         }
@@ -304,7 +305,10 @@ public final class ClientGuard {
         long now = AnimClock.ticks();
         GuardPose.Stage screen = screen(player);
         if (payload.outcome() != GuardOutcomePayload.Outcome.PARRIED) {
-            hearParries(data, now); // In the order in which they happened.
+            hearParries(player, data, now); // In the order in which they happened.
+        }
+        if (payload.outcome() == GuardOutcomePayload.Outcome.BLOCKED || payload.outcome() == GuardOutcomePayload.Outcome.BROKEN) {
+            data.parryGuess.wrong();
         }
         switch (payload.outcome()) {
             case BLOCKED -> data.pose.moment(now, GuardPose.Moment.BLOCK, data.seenKind, screen);

@@ -18,10 +18,15 @@ public final class SagaModule {
     /** Called once by {@code DoomForge}, after the parts it builds on. */
     public static void register(IEventBus modBus) {
         Gifts.register();
+        Acts.register();
+        Doing.register();
         SagaRecord.REGISTRY.register(modBus);
         Forges.onRest(Arrivals::onRest);
         // After what the first version still owed them has been settled.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SagaModule::onLogin);
+        NeoForge.EVENT_BUS.addListener(Acts::onClone);
+        // Once the blades, the spells and the feet have done what they do in this tick.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Doing::onPlayerTick);
     }
 
     private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {

@@ -192,7 +192,7 @@ final class GuideScenes {
         return scene.at(end, () -> turnTo(Chapter.CONTROLS)).at(end + 3, () -> {
             says("what is not learnt says so", "screen.not_learnt");
             t.check("no technique of light weapons", !says("controls.light"), "");
-            t.check("nothing of the new combat", !says("new.roll") && !text().contains(I18n.get("book.doomforge.new.quick_1")), "");
+            t.check("nothing of the new combat", !says("new.roll") && !says("new.quick.about"), "");
         }).at(end + 4, this::end);
     }
 
@@ -422,7 +422,7 @@ final class GuideScenes {
         }).at(5, () -> turnTo(Chapter.CONTROLS)).at(8, () -> {
             says("the roll", "new.roll");
             t.check("and its key", text().contains(t.mc.options.keyShift.getTranslatedKeyMessage().getString()), "");
-            says("the quick spells", "new.quick_1");
+            says("the quick spells", "new.quick.about");
         }).shots(t, 9).at(11, () -> forge.stroke(GLFW.GLFW_KEY_END)).shots(t, 14).at(16, () -> turnTo(Chapter.FIGHT)).at(19, () -> {
             says("the beat", "new.fight.beat");
             forge.stroke(GLFW.GLFW_KEY_PAGE_DOWN);

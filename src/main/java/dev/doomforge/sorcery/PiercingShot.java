@@ -1,5 +1,6 @@
 package dev.doomforge.sorcery;
 
+import dev.doomforge.saga.ThrownAct;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.Box;
 import dev.doomforge.sorcery.core.Vec;
@@ -36,6 +37,7 @@ public abstract class PiercingShot extends Projectile {
     private final IntSet struck = new IntOpenHashSet();
     /** Where the next sweep starts: the caster's eyes at first, so that nobody at arm's length is skipped. */
     private Vec3 sweptTo;
+    protected final ThrownAct act = new ThrownAct();
 
     protected PiercingShot(EntityType<? extends PiercingShot> type, Level level) {
         super(type, level);
@@ -223,6 +225,12 @@ public abstract class PiercingShot extends Projectile {
         if (!level().isClientSide) {
             end();
         }
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        super.remove(reason);
+        act.over(level());
     }
 
     private static Vec vec(Vec3 v) {

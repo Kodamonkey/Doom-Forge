@@ -1,8 +1,10 @@
 package dev.doomforge.sorcery;
 
 import com.google.common.collect.MapMaker;
+import dev.doomforge.combat.core.Defense;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.folk.FolkBody;
+import dev.doomforge.saga.Doing;
 import dev.doomforge.sorcery.core.Box;
 import dev.doomforge.sorcery.core.FarnessRules;
 import dev.doomforge.sorcery.core.Vec;
@@ -148,6 +150,9 @@ public final class FarnessField {
             }
         }
         if (by != null) {
+            if (held == null) {
+                Doing.stops(by, Defense.FARNESS, projectile.getOwner());
+            }
             projectile.setData(SorceryAttachments.HELD_FLIGHT, new HeldFlight(motion, by));
             projectile.setDeltaMovement(vec3(least));
             carryAlong(projectile, by, motion);

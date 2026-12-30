@@ -1,6 +1,7 @@
 package dev.doomforge.guide.core;
 
 import dev.doomforge.progress.core.Ability;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -16,12 +17,28 @@ import java.util.Set;
  * @param guard     besides, the use button guards and parries
  * @param warned    besides, Minecraft's own monsters warn before they strike
  * @param golden    the fog of this world harms nobody any more
+ * @param quick     what the two quick keys cast now
+ * @param chooses   the player says so at a forge
  */
 public record GuideFacts(NextStep next, boolean hadForge, boolean overworld, boolean finished, int seals, int embers,
         Set<Ability> known, boolean tree, boolean combat, boolean guard, boolean warned, boolean newCore, boolean murk,
-        boolean golden, Loss loss) {
+        boolean golden, Loss loss, List<Ability> quick, boolean chooses) {
+    /** With the usual spells on the quick keys. */
+    public GuideFacts(NextStep next, boolean hadForge, boolean overworld, boolean finished, int seals, int embers,
+            Set<Ability> known, boolean tree, boolean combat, boolean guard, boolean warned, boolean newCore, boolean murk,
+            boolean golden, Loss loss) {
+        this(next, hadForge, overworld, finished, seals, embers, known, tree, combat, guard, warned, newCore, murk, golden,
+                loss, List.of(Ability.BOLT, Ability.REPULSION), false);
+    }
+
+    public GuideFacts quick(List<Ability> spells, boolean chooses) {
+        return new GuideFacts(next, hadForge, overworld, finished, seals, embers, known, tree, combat, guard, warned, newCore,
+                murk, golden, loss, spells, chooses);
+    }
+
     public GuideFacts {
         known = Set.copyOf(known);
+        quick = List.copyOf(quick);
         guard &= combat;
         warned &= combat;
     }
