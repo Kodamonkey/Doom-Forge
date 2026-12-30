@@ -106,6 +106,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-096 | 2026-12-30 | Primero toda la historia de la saga; hacha, lanza y opcionales, al final | Dueño | Vigente |
 | D-097 | 2026-12-30 | Mientras se construye, cada tarea juega sus escenas una vez al terminar y otra al unirse | Asistente | Vigente |
 | D-098 | 2026-12-30 | El juego del robot se abre sin ventana: no toca el ratón ni el teclado de quien usa el ordenador | Dueño | Vigente |
+| D-099 | 2026-12-30 | Al construir y al unir, el robot juega cuatro veces más rápido y repite a velocidad normal lo que falle con prisa | Asistente, a petición del dueño | Vigente |
 | D-100 | 2026-12-26 | GitHub Actions compila y prueba cada push, y una etiqueta `vX.Y.Z` crea la release en GitHub y, cuando el dueño ponga su clave, la sube a CurseForge. `main` es la rama de producción: solo se publica desde ella. Modrinth queda fuera | Dueño (el alcance, `main` y CurseForge); asistente (detalle) | Vigente |
 
 ---
@@ -1232,6 +1233,21 @@ Lo pidió el dueño: cada partida le robaba el cursor.
 - **Cómo:** el cargador de NeoForge deja elegir quién crea la ventana (`ImmediateWindowProvider`). La nuestra solo añade "invisible" a lo que hace la suya. Va en un `.jar` aparte, fuera del mod publicado, y solo en esas dos tareas.
 - `runArena` y `runClient` los usa una persona y siguen con su ventana normal.
 - **Ningún agente abre otra ventana del juego** mientras el dueño trabaja. Si una prueba necesita verse en pantalla, se le pide antes.
+
+## D-099 · Cuatro veces más rápido
+
+El dueño preguntó si se podía probar más rápido. Medido con las mismas 170 escenas (546 comprobaciones, sin el duelo con Gorm):
+
+| Cómo | Tiempo |
+|---|---|
+| Velocidad normal, un juego | 1131 s (con Gorm) |
+| `-Pspeed=2`, un juego | 487 s (con Gorm) |
+| `-Pspeed=4`, un juego | 332 s, compilar y arrancar incluidos |
+| `-Pspeed=4`, dos juegos a la vez | 244 s, compilar y arrancar incluidos |
+
+- **Tropiezos:** con prisa, cualquier pausa del ordenador dura más ticks. En esa prueba tropezaron 3 escenas de 170; el robot las repitió a velocidad normal y pasaron. Queda escrito en el informe (`HURRIED`).
+- **Sigue igual:** la partida que cierra una entrega va a velocidad normal, y las de dos jugadores también. Cambia D-097, que decía el doble de velocidad y repetir a mano.
+- **No hay tercer juego a la vez:** con dos, la memoria libre bajó a 3,4 GB, porque el dueño usa el ordenador para otras cosas.
 
 ## D-100 · Comprobar cada push y publicar en GitHub
 
