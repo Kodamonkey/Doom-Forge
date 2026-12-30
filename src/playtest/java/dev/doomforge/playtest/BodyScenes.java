@@ -419,7 +419,15 @@ final class BodyScenes {
 
     /** The same moment of a blow with nothing in the hand and with a sword, against the grass: only the sword leaves its gleam. */
     private Scene emptyHands() {
-        return new Scene("body-empty-hands").at(-10, () -> t.orbit(150, 50, 3.8)).at(0, () -> {
+        return new Scene("body-empty-hands").at(-10, () -> {
+            t.orbit(150, 50, 3.8);
+            // Dark clothes: the shirt of the player is as pale as steel.
+            t.server(p -> {
+                p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
+                p.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.NETHERITE_LEGGINGS));
+                return null;
+            });
+        }).at(0, () -> {
             stillClip = CombatClips.hit(0);
             stillAt = 3.5;
         }).at(3, () -> t.shot("empty")).at(4, () -> t.give(0, new ItemStack(Items.IRON_SWORD))).at(10, () -> t.shot("sword"))

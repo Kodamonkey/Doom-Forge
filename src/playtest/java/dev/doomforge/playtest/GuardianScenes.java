@@ -49,6 +49,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
@@ -78,6 +80,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 /** The three guardians. Gorm is played in a real foundry, hung in the air away from the other scenes. */
@@ -114,6 +117,11 @@ final class GuardianScenes {
             Strikes.Landing landing = Strikes.landing(e.getSource());
             hits.add(new Hit(e.getEntity(), e.getSource().getEntity(), e.getEntity().level().getGameTime(), e.getNewDamage(),
                     landing != null ? landing.blow().id() : e.getSource().getMsgId()));
+        });
+        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
+            if (arrives != null && !e.getLevel().isClientSide && e.getEntity() instanceof Mob mob) {
+                arrives.accept(mob);
+            }
         });
     }
 
@@ -1155,9 +1163,15 @@ final class GuardianScenes {
 
     // Who lives in the other rooms.
 
-    /** Walks into the room of that kind as anybody would, and looks at who comes out and where. */
+    /** Who is told of each mob as it appears; null when no scene asks. On the server. */
+    private volatile Consumer<Mob> arrives;
+
+    /**
+     * Walks into the room of that kind as anybody would, and looks at who comes out and where. Each is measured as it
+     * appears: a game that stops to draw the room would find them already on their way.
+     */
     private Scene company(RoomKind kind) {
-        List<Mob> all = new ArrayList<>();
+        List<Mob> all = new CopyOnWriteArrayList<>();
         List<Trap> near = new ArrayList<>();
         Scene scene = new Scene("gorm-foundry-" + kind.name().toLowerCase(Locale.ROOT)).at(-10, () -> {
             begin();
@@ -1186,23 +1200,18 @@ final class GuardianScenes {
             Vec3 from = inside(room, 0, -8);
             stand(from, inside(room, 0, 8), 5);
             t.check("somebody waits in it", !near.isEmpty() || kind == RoomKind.PIT, near.size());
-        }).until(18, "the room is drawn", 200, t::loaded).at(24, () -> t.shot("in")).during(1, 260, () -> {
-            tough();
-            t.server(p -> {
-                Rooms.Box b = Rooms.box(find(kind));
-                AABB box = new AABB(b.minX(), b.minY(), b.minZ(), b.maxX() + 1, b.maxY() + 1, b.maxZ() + 1).move(origin);
-                for (Mob mob : p.serverLevel().getEntitiesOfClass(Mob.class, box)) {
-                    if (!all.contains(mob)) {
-                        all.add(mob);
-                        boolean fits = p.serverLevel().noCollision(mob, mob.getBoundingBox().deflate(0.01));
-                        t.check(mob.getType().toShortString() + " comes out where it fits", fits,
-                                mob.position() + ", " + String.format(Locale.ROOT, "%.1f from the player", mob.distanceTo(p)));
-                        t.check("and not on top of anybody", mob.distanceTo(p) > 2.5, mob.distanceTo(p));
-                    }
+            arrives = mob -> {
+                if (!box.intersects(mob.getBoundingBox())) {
+                    return;
                 }
-                return null;
-            });
-        }).at(30, () -> {
+                all.add(mob);
+                var p = mob.level().players().getFirst();
+                t.check(mob.getType().toShortString() + " comes out where it fits",
+                        mob.level().noCollision(mob, mob.getBoundingBox().deflate(0.01)),
+                        mob.position() + ", " + String.format(Locale.ROOT, "%.1f from the player", mob.distanceTo(p)));
+                t.check("and not on top of anybody", mob.distanceTo(p) > 2.5, mob.distanceTo(p));
+            };
+        }).until(18, "the room is drawn", 200, t::loaded).at(24, () -> t.shot("in")).during(1, 260, () -> tough()).at(30, () -> {
             // To the embers, slowly.
             if (!near.isEmpty() && all.isEmpty()) {
                 Vec3 to = Vec3.atBottomCenterOf(near.getFirst().pos());
@@ -1218,6 +1227,7 @@ final class GuardianScenes {
                 stand(kind == RoomKind.PIT ? there : new Vec3(there.x, from.y, there.z), to, 5);
             }
         }).at(70, () -> t.shot("out")).at(110, () -> t.shot("near")).at(180, () -> t.shot("fight")).at(255, () -> t.shot("after")).at(261, () -> {
+            arrives = null;
             int asked = near.stream().flatMap(trap -> trap.plan().groups().stream()).mapToInt(TrapPlan.Group::count).sum();
             t.check("all of them came", all.size() == asked, all.size() + " of " + asked);
             t.check("none is stuck in a wall", t.server(p -> all.stream().allMatch(m -> !m.isAlive() || !m.isInWall())), "");
