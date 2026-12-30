@@ -83,9 +83,13 @@ final class Scene {
         return this;
     }
 
-    /** Those that count milliseconds, or have a slow connection. */
+    /**
+     * Those that count milliseconds or have a slow connection, and the long duel with Gorm, which the player of the
+     * scenes has to win by reading him: at twice the pace they lost six out of six.
+     */
     boolean byTheClock() {
-        return name.startsWith("measure") || name.startsWith("pair") || name.contains("late") || tags.has("red");
+        return name.startsWith("measure") || name.startsWith("pair") || name.startsWith("gorm-duel") || name.contains("late")
+                || tags.has("red");
     }
 
     record Wait(String what, int atMostTicks, BooleanSupplier happened) {
