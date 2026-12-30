@@ -85,10 +85,10 @@ final class StanceScenes {
     List<Scene> all() {
         List<Scene> all = new ArrayList<>(List.of(slide(), slideFront(), slideEyes(), gap(0), gap(LAG).tags("red"), longGap(),
                 strike(), strikeEyes(), swing(), slideGuard(), slideDash(), slideJump(), slideRoll(), slideOffLedge(), slideAgain(),
-                refused().tags("red"), refusedInGap().tags("red"), offSlide().tags("c0"),
+                refused().tags("red"), refusedInGap().tags("red"), unseenHit().tags("red"), offSlide().tags("c0"),
                 landing("guard", "", 0), landing("strike", "", 0), landing("dash", "", 0), landing("late", "", 0),
                 landing("guard", "-late", LAG).tags("red"), landing("strike", "-late", LAG).tags("red"),
-                plungeDash(), plungeKept(), plungeCritical()));
+                plungeDash(), plungeKept(), plungeCritical(), plungeSwitched()));
         for (boolean newCore : new boolean[] {false, true}) {
             all.add(measure(newCore, true).tags(newCore ? "c1" : "c0"));
             all.add(measure(newCore, false).tags(newCore ? "c1" : "c0"));
@@ -448,6 +448,21 @@ final class StanceScenes {
                 });
     }
 
+    /** On the server the blade reached somebody that the player did not see it reach, so there the slide is over sooner. */
+    private Scene unseenHit() {
+        return sliding("-hit-unseen", 60, 40).at(-9, this::fromTheSide).at(-9, roof(6, 7)).at(60, noRoof(6, 7)).at(2, () -> t.server(p -> {
+            CombatAttachments.data(p).feet.hit();
+            return null;
+        })).shots(t, 2, 4, 6, 8, 10, 12, 14).at(59, () -> {
+            long low = servedStances.stream().filter(s -> s == Stance.SLIDE).count();
+            t.check("the server ended it", low < 5, low);
+            double back = IntStream.range(1, 50).mapToDouble(n -> moment(n - 1).at.z - moment(n).at.z).max().orElse(0);
+            t.check("and never pulled the player back", back < 0.05, back);
+            t.check("who comes out at the other side", t.player().getZ() > Math.floor(t.z) + 8, t.player().getZ() - t.z);
+            standsAgain();
+        });
+    }
+
     private Scene offSlide() {
         return sliding("-off", 30, 12).at(-9, () -> ArenaSettings.newCore(false)).at(0, () -> t.press(keys.keyShift)).at(10, () -> t.release(keys.keyShift))
                 .at(29, () -> {
@@ -558,6 +573,20 @@ final class StanceScenes {
                             mine.contacts + ", down in " + landed);
                     t.check("for the server too", served.contacts.size() == 1 && served.contacts.getFirst().startsWith("CRITICAL"), served.contacts);
                 });
+    }
+
+    /** Somebody turns the new core off while the player falls, and on again later: the hands are not left waiting for the ground. */
+    private Scene plungeSwitched() {
+        boolean[] fell = new boolean[1];
+        return plunging("stance-plunge-switched", 14, 90).at(-9, () -> fell[0] = false).at(-9, foe(1.8, 1000)).during(6, 60, () -> {
+            if (!fell[0] && t.server(p -> MobilityAttachments.state(p).plunging())) {
+                fell[0] = true;
+                ArenaSettings.newCore(false);
+            }
+        }).at(60, () -> ArenaSettings.newCore(true)).at(64, click()).at(89, () -> {
+            t.check("it came down in a plunge with the core off", fell[0] && landedAt > 3 && landedAt < 60, landedAt);
+            t.check("and the next click is a strike", mine.contacts.equals(List.of("CHAIN 67")), mine.contacts);
+        });
     }
 
     /** Measure 5: from the ground to a guard and to the contact of a strike, with somebody who presses all the time. */

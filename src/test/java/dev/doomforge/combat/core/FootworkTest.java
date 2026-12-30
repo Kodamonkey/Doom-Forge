@@ -251,15 +251,25 @@ class FootworkTest {
             assertEquals(StrikeWindow.NEVER, facts(104).sinceSlide);
         }
     }
+    /** On the server, which may hear late that the slide met somebody, or never have let it begin. */
+    @Test void whoeverAskedForASlideMayStillBeInAGapAfterItEndsHere() {
+        feet.asked(Stance.SLIDE, 100, 2);
+        feet.moves(MobilityMove.SLIDE, 100, PUSH, 0, combo);
+        feet.hit();
+        assertFalse(feet.low(103));
+        assertTrue(feet.squeezes(103));
+        assertTrue(feet.squeezes(115));
+        assertFalse(feet.squeezes(116));
+    }
     @Test void whoeverIsDeniedASlideMayStillBeInAGapForAsLongAsItWouldHaveLasted() {
         assertFalse(feet.squeezes(100));
-        feet.denied(Stance.SLIDE, 100);
+        feet.asked(Stance.SLIDE, 100, 0);
         assertTrue(feet.squeezes(100));
         assertTrue(feet.squeezes(113));
         assertFalse(feet.squeezes(114));
         assertEquals(Stance.NONE, feet.stance(100));
         assertFalse(feet.low(100));
-        feet.denied(Stance.ROLL, 200);
+        feet.asked(Stance.ROLL, 200, 0);
         assertFalse(feet.squeezes(200), "a roll goes through no gap");
     }
     @Test void aSlideStopsTheStrikeAsARollDoes() {

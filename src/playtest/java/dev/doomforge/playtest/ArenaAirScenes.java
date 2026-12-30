@@ -18,6 +18,7 @@ import dev.doomforge.rival.RivalEntities;
 import dev.doomforge.stamina.Stamina;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.IntStream;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
@@ -86,13 +87,13 @@ final class ArenaAirScenes {
                     foe = husk(2, 0, COMMON);
                     red();
                 }),
-                jumpFirst(), strikes(), strikesOnGround(), plungeOrStrikes(false), plungeOrStrikes(true), slamByHolding(), slamEyes()));
+                jumpFirst(), strikes(), strikesAgain().tags("red"), strikesOnGround(), plungeOrStrikes(false), plungeOrStrikes(true), slamByHolding(), slamEyes()));
         for (int before : new int[] {0, 2, 3, 5, 6}) {
             all.add(tumble(before, 0));
         }
         all.add(tumble(1, 3).tags("red"));
         all.add(tumble(4, 3).tags("red"));
-        all.addAll(List.of(tumbleMashed(), tumbleAway(), tumbleNoFight(), offLift().tags("c0"), offAir().tags("c0"), offTumble().tags("c0")));
+        all.addAll(List.of(tumbleHalted().tags("red"), tumbleMashed(), tumbleAway(), tumbleNoFight(), offLift().tags("c0"), offAir().tags("c0"), offTumble().tags("c0")));
         return Scene.tagged("core", "c1", all);
     }
 
@@ -230,6 +231,12 @@ final class ArenaAirScenes {
         return flights.stream().mapToDouble(Flight::foe).max().orElse(-1);
     }
 
+    /** Whoever a slam reached in tick {@code from} is back on the ground this soon. */
+    private void foeIsDown(int from, int within) {
+        List<String> path = flights.stream().filter(f -> f.tick >= from - 2 && f.tick <= from + 12).map(f -> String.format(Locale.ROOT, "%.2f", f.foe)).toList();
+        t.check("and whoever it reaches too", flight(from + within).foe < 0.1, "from tick " + (from - 2) + " " + path);
+    }
+
     private Flight flight(int at) {
         return flights.stream().filter(f -> f.tick == at).findFirst().orElseThrow();
     }
@@ -261,6 +268,7 @@ final class ArenaAirScenes {
                             left[0] + " " + left[1] + " " + left[2] + " " + left[3]);
                     t.check("never more than three blocks up", foeHighest() <= 3 && highest() > 1.2, foeHighest() + ", the player " + highest());
                     t.check("and the slam brings the player down", landedAt > 19 && landedAt < 30, landedAt);
+                    foeIsDown(24 + late, 5);
                 });
     }
 
@@ -331,6 +339,32 @@ final class ArenaAirScenes {
                     contacts("two strikes in a jump, and the combo of the ground as if new", "AIR 6", "AIR 12", "CHAIN 33");
                     t.check("whoever is on the ground stays there", foeHighest() < 0.45, foeHighest());
                     t.check("and the hits hold the player up", landedAt > 14 && landedAt < 24, landedAt + ", highest " + highest());
+                });
+    }
+
+    /**
+     * Two jumps in a row with their strikes. The connection stops before the ground and all of it reaches the server in one
+     * tick, which never sees the player stand.
+     */
+    private Scene strikesAgain() {
+        int[] halt = new int[1];
+        return scene("air-again", 70).at(-9, () -> halt[0] = -1).at(-9, () -> foe = husk(1.9, 0, COMMON)).at(0, jump()).at(3, click())
+                .at(9, click()).during(14, 50, () -> {
+                    if (halt[0] < 0 && fallsIn() == 3) {
+                        halt[0] = tick;
+                    }
+                    int since = halt[0] < 0 ? -1 : tick - halt[0];
+                    if (since >= 0 && since <= 6) {
+                        Lag.on(Lag.toServer(t), 6 - since);
+                    }
+                    if (since == 4) {
+                        t.tap(keys.keyJump);
+                    } else if (since == 7 || since == 13) {
+                        t.tap(keys.keyAttack);
+                    }
+                }).at(69, () -> {
+                    t.check("two strikes in each jump", kinds(mine).equals(List.of("AIR", "AIR", "AIR", "AIR")), mine.contacts);
+                    t.check("for the server too", kinds(served).equals(kinds(mine)), served.contacts);
                 });
     }
 
@@ -444,6 +478,22 @@ final class ArenaAirScenes {
             t.check(before <= 5 ? "and rolls on" : "and stays there", before <= 5 ? went > 2 : went < 2, went);
         });
         return scene;
+    }
+
+    /** The connection stops right after the press, until some ticks after the ground: the roll that the player saw is one. */
+    private Scene tumbleHalted() {
+        int[] at = new int[1];
+        return falling("tumble-halted", 60).at(-9, () -> at[0] = -1).during(3, 40, () -> {
+            once(4, () -> {
+                at[0] = tick;
+                t.tap(keys.keyShift);
+            });
+            if (at[0] >= 0 && tick == at[0] + 1) {
+                Lag.on(Lag.toServer(t), 7);
+            } else if (at[0] >= 0 && tick == at[0] + 8) {
+                Lag.on(Lag.toServer(t), 0);
+            }
+        }).at(59, () -> t.check("half of the fall", health - lowest == HURTS / 2, health - lowest));
     }
 
     /** Pressing it all the time finds no roll: only the first of twelve ticks counts. */

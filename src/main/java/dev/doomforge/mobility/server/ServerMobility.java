@@ -80,10 +80,10 @@ public final class ServerMobility {
         Decision decision = unfit ? Decision.reject(RejectReason.BAD_STATE)
                 : MobilityService.request(move, state, facts, tuning,
                         amount -> tires ? Stamina.spend(player, amount) : Stamina.take(player, amount));
+        if (ServerConfig.newCore() && move.onlyOnGround()) {
+            CombatAttachments.data(player).feet.asked(move.stance(), player.level().getGameTime(), tuning.serverTimingSlack());
+        }
         if (!decision.accepted()) {
-            if (ServerConfig.newCore() && move.onlyOnGround()) {
-                CombatAttachments.data(player).feet.denied(move.stance(), player.level().getGameTime());
-            }
             // The client already took the cost off its own bar.
             Stamina.sync(player);
             reject(player, move, decision.reason(), flight);

@@ -51,6 +51,7 @@ public final class Plunge {
             data.feet.plungeLands(now, recovery, slack, CombatWeapons.kind(player.getMainHandItem()) == WeaponKind.HEAVY);
             state.recoverUntil(gameTime + data.feet.rootedTicks());
         } else {
+            data.feet.endStance(); // The new core may have been on when it began.
             state.recoverUntil(gameTime + recovery);
             data.combo.interrupt(now, recovery);
             data.guard.breakFor(now, recovery);

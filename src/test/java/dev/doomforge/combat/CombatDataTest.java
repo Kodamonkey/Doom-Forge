@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.combat.core.ComboTuning;
+import dev.doomforge.combat.core.Move;
+import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.PressResult;
+import dev.doomforge.combat.core.StrikeOrder;
 import dev.doomforge.combat.core.WeaponKind;
 import java.util.EnumSet;
 import java.util.Set;
@@ -36,5 +39,12 @@ class CombatDataTest {
         data.applyCuts(NO_DASH, 0, 1, WeaponKind.NORMAL);
         press(end + 1, 2);
         assertFalse(data.combo.startsOver());
+    }
+    /** The server may hear of the ground and of the next jump in one tick, and then it never sees the player stand. */
+    @Test void aJumpFromTheGroundIsANewFlight() {
+        data.combo.press(100, 1, StrikeOrder.of(Move.AIR), free, MoveTable.SWORD, T, true);
+        assertTrue(data.combo.air().struck());
+        data.jumped(120);
+        assertFalse(data.combo.air().struck());
     }
 }

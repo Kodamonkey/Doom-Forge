@@ -215,9 +215,10 @@ public final class CombatData {
         combo.grounded();
     }
 
-    /** Minecraft's own jump. */
+    /** Minecraft's own jump: always from the ground, that the server may not have seen the player touch. */
     public void jumped(long now) {
         feet.jumped();
+        combo.grounded();
         combo.jumped(now);
     }
 

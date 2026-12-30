@@ -44,6 +44,23 @@ class TumbleTest {
         assertTrue(tumble.told(204, 4, 2));
         assertEquals(Kind.ROLLED, tumble.at(204));
     }
+    /** The connection stops for a while with the press on its way: it is still the same press. */
+    @Test void aPressTellsTheSameThroughAHaltOfTheConnection() {
+        Tumble tumble = new Tumble();
+        assertTrue(tumble.told(200, 0, 2));
+        for (int ago = 1; ago <= 4; ago++) assertTrue(tumble.told(207, ago, 2));
+        assertEquals(Kind.ROLLED, tumble.at(207));
+        tumble.used();
+        assertTrue(tumble.told(212, 5, 2));
+        assertEquals(Kind.NONE, tumble.at(212), "and it has given its roll");
+    }
+    /** Somebody who lies and says at every tick that the key goes down now. */
+    @Test void sayingZeroAllTheTimeIsMashing() {
+        Tumble tumble = new Tumble();
+        assertTrue(tumble.told(200, 0, 2));
+        for (int now = 201; now < 210; now++) assertFalse(tumble.told(now, 0, 2));
+        assertEquals(Kind.NONE, tumble.at(209));
+    }
     @Test void aPressToldTooSoonAfterAnotherDoesNotCount() {
         Tumble tumble = new Tumble();
         tumble.told(200, 0, 2);

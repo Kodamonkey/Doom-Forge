@@ -121,12 +121,17 @@ public final class Footwork {
 
     public void landed() { jumping = false; }
 
-    /** On the server: it did not let them, who may be in a gap already and hear of it only later. */
-    public void denied(Stance stance, long now) {
-        if (StanceRules.of(stance).fitsGaps()) squeezesUntil = now + StanceRules.of(stance).ticks();
+    /**
+     * On the server: the player's own side is in it. Whether it lets them or not, and also if it ends sooner here, they may
+     * be in a gap already and hear of it only later.
+     *
+     * @param slack ticks that this side may count more than the player's own
+     */
+    public void asked(Stance stance, long now, int slack) {
+        if (StanceRules.of(stance).fitsGaps()) squeezesUntil = now + StanceRules.of(stance).ticks() + slack;
     }
 
-    /** Whoever was denied it may still be where only the low body fits. */
+    /** Whoever asked for it may still be where only the low body fits. */
     public boolean squeezes(long now) { return now < squeezesUntil; }
 
     /** The server did not let the player do it. */

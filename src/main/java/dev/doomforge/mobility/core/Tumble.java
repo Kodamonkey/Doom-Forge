@@ -24,6 +24,9 @@ public final class Tumble {
     }
 
     private long pressedAt = LONG_AGO;
+    /** On the server: when the press was by the first that was told of it, and the last that was told. */
+    private long firstAt = LONG_AGO;
+    private int toldAgo;
     private boolean used;
 
     /** The key goes down in the air. False if it comes too soon after another. */
@@ -35,17 +38,21 @@ public final class Tumble {
     }
 
     /**
-     * On the server: the player's own side says on every tick how long ago the press was.
+     * On the server: the player's own side says on every tick how long ago the press was. For the same press that only
+     * grows, however long the connection stops in between.
      *
      * @param slack ticks that the message may take more or less than the others
      */
     public boolean told(long now, int ago, int slack) {
         if (ago < 0 || ago > TICKS) return false;
         long at = now - ago;
-        if (Math.abs(at - pressedAt) > slack) {
-            if (at - pressedAt < EVERY - slack) return false;
+        if (at - firstAt >= EVERY - slack) {
+            firstAt = at;
             used = false;
+        } else if (ago <= toldAgo) {
+            return false;
         }
+        toldAgo = ago;
         pressedAt = at;
         return true;
     }
