@@ -118,7 +118,7 @@ public final class StrikeExecutor {
             boolean moves = ServerConfig.newCore() && ServerLift.moves(combo.move(), target, principal);
             float yaw = player.getYRot() * Mth.DEG_TO_RAD;
             float taken = wound(player, target, source, amount, spec.knockback(), Mth.sin(yaw), -Mth.cos(yaw),
-                    finisher ? critical.staggerTicks() : 0, !moves);
+                    finisher ? critical.staggerTicks() : combo.move().topples(), !moves);
             if (moves && taken >= 0) {
                 ServerLift.move(combo, target);
             }

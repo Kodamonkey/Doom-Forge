@@ -44,6 +44,10 @@ public final class MobilityGestures {
         PlayerAnimations.play(player.getId(), MobilityClips.roll(Heading.of(player.getYRot(), dir)), false);
     }
 
+    static void slide(LocalPlayer player) {
+        PlayerAnimations.play(player.getId(), MobilityClips.SLIDE, false);
+    }
+
     static void rollRefused(LocalPlayer player) {
         for (Heading heading : Heading.values()) {
             PlayerAnimations.stop(player.getId(), MobilityClips.roll(heading));

@@ -140,10 +140,13 @@ final class LayeredBody {
         if (feet != null) {
             if (MobilityClips.isDash(feet.id())) return HandsShare.DASH;
             if (MobilityClips.isRoll(feet.id())) return HandsShare.ROLL;
+            if (MobilityClips.isSlide(feet.id())) return HandsShare.SLIDE;
             if (feet.id().equals(MobilityClips.GLIDE)) return HandsShare.GLIDE;
         }
         return HandsShare.of(b.stance);
     }
+
+    boolean handsFree() { return hands == null && waiting == null; }
 
     HalfMix mix() { return mix; }
 

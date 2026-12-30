@@ -48,7 +48,8 @@ public final class CombatFacts {
         if (holdingSpell) {
             flags.add(ComboFlag.HOLDING_SPELL);
         }
-        if (!player.level().isClientSide() && Stagger.active(player) || MobilityAttachments.state(player).plunging()) {
+        if (!player.level().isClientSide() && Stagger.active(player)
+                || MobilityAttachments.state(player).plunging() && !ServerConfig.newCore()) { // Else the feet hold it.
             flags.add(ComboFlag.LOCKED);
         }
         if (dashing) {

@@ -256,7 +256,7 @@ public final class ServerCombat {
                         data.combo.cancelSeq(e.seq());
                         break;
                     }
-                    data.feet.struck(e.move());
+                    data.feet.struck(e.move(), now);
                     if (e.move() == Move.SLAM) {
                         setFall(player, Math.min(player.getDeltaMovement().y, -AirString.SLAM_FALL));
                     }
@@ -341,6 +341,7 @@ public final class ServerCombat {
         StrikeExecutor.Landed landed = StrikeExecutor.strike(player, data.combo, tuning, critical);
         if (landed.hurt()) {
             Trophies.connected(player);
+            data.feet.hit();
             if (data.combo.move() == Move.AIR) {
                 setFall(player, AirString.lift(data.combo.hitIndex(), player.getDeltaMovement().y));
                 player.resetFallDistance();

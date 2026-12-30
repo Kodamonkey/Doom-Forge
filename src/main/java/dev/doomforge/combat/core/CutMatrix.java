@@ -37,6 +37,10 @@ public final class CutMatrix {
         /** A dash that dodged a blow just in time. */
         PERFECT_DASH(at(2), NOW, NOW, OVER, NOW, NOW),
         ROLL(at(3), at(2), NOW, at(10), at(2), at(3)),
+        SLIDE(at(3), at(2), NOW, LOST, at(3), at(3)),
+        PLUNGE_FALL(OVER, OVER, NOW, LOST, OVER, NOW),
+        /** The strike and the jump come later for some: {@link Footwork#holds}. */
+        PLUNGE_LANDING(at(5), at(3), at(3), at(3), at(5), NOW),
         GUARD(NOW, NOW, NOW, NOW, NOW, NOW),
         PARRIED(NOW, NOW, NOW, NOW, NOW, NOW),
         /** A strike keeps the charge; the guard lets go of it. */

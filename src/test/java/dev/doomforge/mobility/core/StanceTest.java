@@ -10,8 +10,9 @@ class StanceTest {
     /** It travels by its position: this list may only grow at the end. */
     @Test void theListIsTheOneOfTheDesignInItsOrder() {
         List<String> names = Arrays.stream(Stance.values()).map(Enum::name).toList();
-        assertEquals(List.of("NONE", "GLIDE", "LEDGE", "CLIMB_UP", "VAULT", "SLIDE", "ROLL", "WALL_LEFT", "WALL_RIGHT", "CHAIN"),
-                names.subList(0, 10));
+        assertEquals(List.of("NONE", "GLIDE", "LEDGE", "CLIMB_UP", "VAULT", "SLIDE", "ROLL", "WALL_LEFT", "WALL_RIGHT", "CHAIN",
+                        "PLUNGE", "PLUNGE_LANDING"),
+                names.subList(0, 12));
     }
 
     @Test void aNumberFromTheNetworkIsAlwaysOne() {

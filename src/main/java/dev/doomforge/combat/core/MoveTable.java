@@ -22,7 +22,7 @@ public final class MoveTable {
             Map.entry(Move.ROLL, List.of(sword(3, 2, 5, 8, 0.85f, 0.25f, 10))),
             // The push is only for the one that a click gives on an open rival.
             Map.entry(Move.CRITICAL, List.of(sword(6, 1, 9, 14, 2f, 1f, 60, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25))),
-            Map.entry(Move.SLIDE, List.of(sword(2, 3, 5, 8, 0.75f, 0.25f, 12))),
+            Map.entry(Move.SLIDE, List.of(new MoveSpec(2, 3, 5, 8, 0.75f, 0.25f, 12, REACH, 180, List.of()))),
             Map.entry(Move.LAUNCH, List.of(sword(4, 2, 7, 11, 0.80f, 0.25f, 0))),
             Map.entry(Move.AIR, List.of(
                     sword(3, 1, 3, 6, 0.65f, 0.25f, 8),

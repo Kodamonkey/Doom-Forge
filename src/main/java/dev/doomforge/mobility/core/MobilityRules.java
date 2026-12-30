@@ -14,7 +14,7 @@ public final class MobilityRules {
                                   MobilityTuning tuning, Side side) {
         boolean dash = move == MobilityMove.DASH;
         boolean jump = move == MobilityMove.DOUBLE_JUMP || move == MobilityMove.WALL_JUMP;
-        boolean roll = move == MobilityMove.ROLL;
+        boolean roll = move.onlyOnGround();
         boolean grounded = facts.has(Flag.GROUNDED);
         // A dash started on the ground: no air charge, its own cooldown (D-033).
         boolean groundDash = dash && grounded;
@@ -28,20 +28,20 @@ public final class MobilityRules {
         if (!dash && !roll && move != MobilityMove.PLUNGE && (facts.has(Flag.ELYTRA_EQUIPPED) || facts.has(Flag.MAY_FLY))) {
             return Decision.reject(RejectReason.BAD_STATE);
         }
-        // 3 (only the dash and the roll work on the ground)
+        // 3 (only the dash, the roll and the slide work on the ground)
         if (!dash && !roll && (grounded
                 || (jump && side == Side.CLIENT && state.airTicks() < tuning.minAirTicks()))) {
             return Decision.reject(RejectReason.ON_GROUND);
         }
         // 4
-        if (facts.has(Flag.MOVEMENT_LOCKED)) {
+        if (facts.has(Flag.MOVEMENT_LOCKED) || state.plunging() && !dash) {
             return Decision.reject(RejectReason.LOCKED);
         }
         // The server's blow can end some ticks after the client's.
         if (move == MobilityMove.GLIDE && side == Side.CLIENT && facts.has(Flag.STRIKING)) {
             return Decision.reject(RejectReason.BAD_STATE);
         }
-        // 5 (everybody dashes and rolls on the ground, and nobody rolls in the air)
+        // 5 (everybody dashes, rolls and slides on the ground, and nobody does the last two in the air)
         if (roll ? !grounded : !groundDash && !facts.known().contains(ability(move))) {
             return Decision.reject(RejectReason.NOT_LEARNED);
         }
@@ -49,7 +49,7 @@ public final class MobilityRules {
         int slack = side == Side.SERVER ? tuning.serverTimingSlack() : 0;
         if (state.tooSoon(move, facts.gameTime(), tuning, slack)
                 || (groundDash && state.groundDashTooSoon(facts.gameTime(), tuning, slack))
-                || (roll && state.rollTooSoon(facts.gameTime(), slack))) {
+                || (roll && state.stanceTooSoon(facts.gameTime(), slack))) {
             return Decision.reject(RejectReason.TOO_SOON);
         }
         // 7 (a ground dash uses no air charge)
@@ -103,7 +103,7 @@ public final class MobilityRules {
             case WALL_JUMP -> Ability.WALL_JUMP;
             case GLIDE -> Ability.ASH_GLIDE;
             case PLUNGE -> Ability.PLUNGE;
-            case ROLL -> throw new IllegalArgumentException("nobody has to learn it");
+            case ROLL, SLIDE -> throw new IllegalArgumentException("nobody has to learn it");
         };
     }
 }

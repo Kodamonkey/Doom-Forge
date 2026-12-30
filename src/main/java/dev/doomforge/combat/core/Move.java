@@ -60,6 +60,9 @@ public enum Move {
     /** It is given in the air, to whoever is above or below too. */
     public boolean ofTheAir() { return this == AIR || this == SLAM; }
 
+    /** Ticks that it leaves a common creature on the floor. */
+    public int topples() { return this == SLIDE ? 20 : 0; }
+
     /** How many blocks further up and down it gets. */
     public double taller() { return ofTheAir() ? AirString.TALLER : 0; }
 }

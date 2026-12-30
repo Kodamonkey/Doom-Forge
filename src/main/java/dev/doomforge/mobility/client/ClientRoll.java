@@ -13,11 +13,12 @@ import dev.doomforge.mobility.LowBody;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.DashMath;
 import dev.doomforge.mobility.core.Dir;
-import dev.doomforge.mobility.core.Flag;
 import dev.doomforge.mobility.core.MobilityFacts;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.PressBuffer;
 import dev.doomforge.mobility.core.Push;
+import dev.doomforge.mobility.core.Stance;
+import dev.doomforge.mobility.core.StanceRules;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -32,7 +33,10 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-/** With the new core: the sneak key in a fight, and the roll it gives the local player. {@link ClientMobility} drives it. */
+/**
+ * With the new core: the sneak key while running or in a fight, and the slide or the roll it gives the local player.
+ * {@link ClientMobility} drives it.
+ */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 final class ClientRoll {
     /** The body that has to fit wherever it rolls: somebody crouching, to stand up there. */
@@ -44,17 +48,18 @@ final class ClientRoll {
     private static final Push PUSH = new Push();
     /** Long enough to wait for the end of a dash that has just begun. */
     private static final PressBuffer PRESS = new PressBuffer(7);
-    /** Where the keys pointed when it was asked for. */
+    /** Which of the two, and where the keys pointed when it was asked for. */
+    private static MobilityMove wanted = MobilityMove.ROLL;
     private static Dir wish = Dir.ZERO;
     private static boolean listening;
     private static boolean wasDown;
-    /** The press that gave a roll is not a crouch until the key is let go. */
+    /** The press that gave one is not a crouch until the key is let go. */
     private static boolean spent;
 
     private ClientRoll() {
     }
 
-    /** Reads the key. True if it asks for a roll now. */
+    /** Reads the key. True if it asks for one of them now. */
     static boolean asked(LocalPlayer player, Input input) {
         Minecraft mc = Minecraft.getInstance();
         KeyMapping key = mc.options.keyShift;
@@ -71,13 +76,19 @@ final class ClientRoll {
         } else {
             spent = false;
         }
+        if (pressed && CombatAttachments.data(player).feet.loses(Action.ROLL, AnimClock.ticks())) {
+            pressed = false;
+            spent = true;
+            letGo(key, input);
+        }
         ShiftOrder.Does does = pressed ? order(player, input) : ShiftOrder.Does.CROUCH;
         if (does == ShiftOrder.Does.LANDING_ROLL) {
             ClientTumble.ask(player, DashMath.direction(player.getYRot(), input.forwardImpulse, input.leftImpulse));
         }
-        boolean asks = does == ShiftOrder.Does.ROLL;
+        boolean asks = does == ShiftOrder.Does.ROLL || does == ShiftOrder.Does.SLIDE;
         PRESS.tick(asks);
         if (asks) {
+            wanted = does == ShiftOrder.Does.SLIDE ? MobilityMove.SLIDE : MobilityMove.ROLL;
             wish = DashMath.direction(player.getYRot(), input.forwardImpulse, input.leftImpulse);
         }
         return asks;
@@ -102,11 +113,12 @@ final class ClientRoll {
         facts.falling = player.getDeltaMovement().y < 0;
         facts.moving = input.forwardImpulse != 0 || input.leftImpulse != 0;
         facts.sinceFight = CombatAttachments.data(player).feet.sinceFight(AnimClock.ticks());
+        facts.sprinting = player.isSprinting();
         facts.warned = ThreatArcs.warned();
         return ShiftOrder.choose(facts);
     }
 
-    /** Starts the roll that was asked for as soon as the hands and the feet let it out. */
+    /** Starts what was asked for as soon as the hands and the feet let it out. */
     static void tryStart(LocalPlayer player, Input input, MobilityFacts facts) {
         if (!PRESS.waiting()) {
             return;
@@ -119,11 +131,11 @@ final class ClientRoll {
             return;
         }
         if (data.guard.broken(now) || !ClientForms.lets(player) || !data.feet.lets(Action.ROLL, now, data.combo)
-                || !ClientMobility.tryMove(player, MobilityMove.ROLL, wish, facts)) {
+                || !ClientMobility.tryMove(player, wanted, wish, facts)) {
             return;
         }
         PRESS.clear();
-        PUSH.start(wish, Push.ROLL);
+        PUSH.start(wish, StanceRules.of(wanted.stance()).speeds());
         spent = true;
         letGo(Minecraft.getInstance().options.keyShift, input);
     }
@@ -131,7 +143,7 @@ final class ClientRoll {
     /** The one out of a fall, from the next tick on. */
     static void carry(LocalPlayer player, Dir dir) {
         PRESS.clear();
-        PUSH.start(dir, Push.ROLL);
+        PUSH.start(dir, StanceRules.of(Stance.ROLL).speeds());
         spent = true;
         letGo(Minecraft.getInstance().options.keyShift, player.input);
     }
@@ -154,14 +166,25 @@ final class ClientRoll {
 
     /** One tick of the push. */
     static void step(LocalPlayer player, Input input, MobilityFacts facts, double exitSpeed) {
-        if (facts.has(Flag.IN_FLUID) || facts.has(Flag.MOVEMENT_LOCKED) || !CombatAttachments.data(player).feet.rolling(AnimClock.ticks())) {
+        CombatData data = CombatAttachments.data(player);
+        long now = AnimClock.ticks();
+        data.feet.check(facts, MobilityAttachments.state(player).airTicks(), now);
+        StanceRules rules = StanceRules.of(data.feet.stance(now));
+        if (rules.speeds().isEmpty()) {
             PUSH.stop();
         }
         Vec3 v = player.getDeltaMovement();
         switch (PUSH.step()) {
             case PUSH -> {
                 holdStill(input);
-                Vec3 way = fitting(player, new Vec3(PUSH.dir().x() * PUSH.speed(), 0, PUSH.dir().z() * PUSH.speed()));
+                double speed = PUSH.speed();
+                if (rules.endsOnHit() && (data.combo.buffered() || data.combo.active())) {
+                    speed = ClientLunge.shortOf(player, PUSH.dir(), speed);
+                }
+                Vec3 way = new Vec3(PUSH.dir().x() * speed, 0, PUSH.dir().z() * speed);
+                if (!rules.fitsGaps()) {
+                    way = fitting(player, way);
+                }
                 player.setDeltaMovement(way.x, v.y, way.z);
             }
             case EXIT -> {
@@ -208,7 +231,7 @@ final class ClientRoll {
         input.shiftKeyDown = false;
     }
 
-    /** The box follows the roll: this player's by their own count, the others' by what the server says. */
+    /** The box follows the feet: this player's by their own count, the others' by what the server says. */
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();

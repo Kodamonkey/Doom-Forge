@@ -160,7 +160,7 @@ class MobilityStateTest {
 
     @Test void aLandingRollHoldsTheNextRollBackAndNothingElse() {
         var s = new MobilityState(); s.record(DASH, 100, T, true); s.tumbled(104, false);
-        assertTrue(s.rollTooSoon(113, 0)); assertFalse(s.rollTooSoon(114, 0));
+        assertTrue(s.stanceTooSoon(113, 0)); assertFalse(s.stanceTooSoon(114, 0));
         assertTrue(s.groundDashTooSoon(105, T, 0));
         assertFalse(s.jumped(106 + T.dashTicks() + T.moves().dashJumpTicks(), T, 0));
     }

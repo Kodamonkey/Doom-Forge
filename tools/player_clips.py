@@ -617,6 +617,80 @@ CLIPS["roll_hit"] = {
     },
 }
 
+# Down on the floor behind the front foot, leaning back on the free hand. It lasts for as long as the feet say.
+CLIPS["slide"] = {
+    "length": 12, "loop_from": 4, "layer": "full",
+    "root": [(0, [-22, 8, 0, 0, -0.3, 0]), (4, [-52, 14, 0, 0, 8.3, 0], IN_OUT),
+             (8, [-51, 13, 0, 0, 8.3, 0], IN_OUT), (12, [-52, 14, 0, 0, 8.3, 0], IN_OUT)],
+    "body": [(0, [6, -10, 0]), (3, [4, -24, 0], OUTWARD), (4, [4, -24, 0]), (8, [6, -23, 0], IN_OUT), (12, [4, -24, 0], IN_OUT)],
+    "right_arm": [(0, [-20, 0, 10]), (3, [-14, 6, 16], OUTWARD), (4, [-14, 6, 16]), (8, [-11, 6, 17], IN_OUT), (12, [-14, 6, 16], IN_OUT)],
+    "right_forearm": [(0, [-30, 0, 0]), (3, [-46, 0, 0], OUTWARD), (12, [-46, 0, 0])],
+    "left_arm": [(0, [20, 0, -20]), (3, [81, 0, -30], OUTWARD), (4, [81, 0, -30]), (8, [79, 0, -31], IN_OUT), (12, [81, 0, -30], IN_OUT)],
+    "left_forearm": [(0, [-30, 0, 0]), (3, [-28, 0, 0], OUTWARD), (12, [-28, 0, 0])],
+    "right_leg": [(0, [-76, 0, 3]), (2, [-82, 0, 4]), (4, [-42, 0, 4], IN_OUT), (8, [-43, 0, 4], IN_OUT), (12, [-42, 0, 4], IN_OUT)],
+    "right_shin": [(0, [90, 0, 0]), (2, [104, 0, 0]), (4, [32, 0, 0], IN_OUT), (12, [32, 0, 0])],
+    "left_leg": [(0, [-88, 0, -4]), (2, [-85, 0, -6]), (4, [-60, 0, -8], IN_OUT), (12, [-60, 0, -8])],
+    "left_shin": [(0, [128, 0, 0]), (2, [128, 0, 0]), (4, [104, 0, 0], IN_OUT), (12, [104, 0, 0])],
+    # The weapon low, out of the way of what comes.
+    "right_item": [(0, [0, 0, 0]), (3, [84, -24, 0], OUTWARD), (12, [84, -24, 0])],
+    "eyes": {
+        "right_arm": [(0, [0, 0, 0, 0, 0, 0]), (3, [4, 0, 6, 0.6, -1.6, 0], OUTWARD), (12, [4, 0, 6, 0.6, -1.6, 0])],
+        "item": [(0, [0, 0, 0]), (3, [-8, 0, 0], OUTWARD), (12, [-8, 0, 0])],
+    },
+}
+
+# The hips come up over the feet before the legs straighten.
+CLIPS["slide_up"] = {
+    "length": 5, "layer": "full",
+    "root": [(0, [-50, 14, 0, 0, 7.8, 0]), (2, [-26, 8, 0, 0, 3.8, 0]), (3.5, [-10, 3, 0, 0, 1.4, 0]), (5, [-2, 0, 0, 0, 0.3, 0], IN_OUT)],
+    "body": [(0, [4, -24, 0]), (2, [12, -12, 0], IN_OUT), (5, [3, 0, 0], IN_OUT)],
+    "right_arm": [(0, [-14, 6, 16]), (5, [-8, 0, 4], IN_OUT)],
+    "right_forearm": [(0, [-46, 0, 0]), (5, [-14, 0, 0], IN_OUT)],
+    "left_arm": [(0, [81, 0, -30]), (2, [44, 0, -22], IN_OUT), (5, [4, 0, -5], IN_OUT)],
+    "left_forearm": [(0, [-28, 0, 0]), (5, [-14, 0, 0], IN_OUT)],
+    "right_leg": [(0, [-42, 0, 4]), (2, [-58, 0, 3], OUTWARD), (5, [-12, 0, 1], IN_OUT)],
+    "right_shin": [(0, [32, 0, 0]), (2, [92, 0, 0], OUTWARD), (5, [20, 0, 0], IN_OUT)],
+    "left_leg": [(0, [-60, 0, -8]), (2, [-40, 0, -5], IN_OUT), (3.5, [-30, 0, -3]), (5, [-10, 0, -1], IN_OUT)],
+    "left_shin": [(0, [104, 0, 0]), (2, [108, 0, 0], IN_OUT), (3.5, [76, 0, 0]), (5, [22, 0, 0], IN_OUT)],
+    "right_item": [(0, [84, -24, 0]), (5, [0, 0, 0], IN_OUT)],
+}
+
+# Flat on the back, for what is not even a block high.
+CLIPS["slide_low"] = {
+    "length": 12, "loop_from": 4, "layer": "full",
+    "root": [(0, [-80, 6, 0, 0, 9.6, 0]), (8, [-79, 6, 0, 0, 9.6, 0], IN_OUT), (12, [-80, 6, 0, 0, 9.6, 0], IN_OUT)],
+    "body": [(0, [6, -6, 0]), (12, [6, -6, 0])],
+    "head": [(0, [-12, 0, 0]), (12, [-12, 0, 0])],
+    "right_arm": [(0, [8, 0, 10]), (12, [8, 0, 10])],
+    "right_forearm": [(0, [-18, 0, 0]), (12, [-18, 0, 0])],
+    "left_arm": [(0, [16, 0, -24]), (12, [16, 0, -24])],
+    "left_forearm": [(0, [-14, 0, 0]), (12, [-14, 0, 0])],
+    "right_leg": [(0, [-10, 0, 4]), (12, [-10, 0, 4])],
+    "right_shin": [(0, [8, 0, 0]), (12, [8, 0, 0])],
+    "left_leg": [(0, [-22, 0, -4]), (12, [-22, 0, -4])],
+    "left_shin": [(0, [40, 0, 0]), (12, [40, 0, 0])],
+    "right_item": [(0, [70, -10, 0]), (12, [70, -10, 0])],
+    "eyes": {
+        "right_arm": [(0, [4, 0, 6, 0.6, -1.6, 0]), (12, [4, 0, 6, 0.6, -1.6, 0])],
+        "item": [(0, [-8, 0, 0]), (12, [-8, 0, 0])],
+    },
+}
+
+
+def sooner(value):
+    """The strike of the dash a tick before: from down on the floor there is less of it to gather."""
+    at = lambda t: t * 2 / 3 if t <= 3 else t - 1
+    if isinstance(value, dict):
+        return {k: sooner(v) if k == "eyes" else [(at(key[0]), *key[1:]) for key in v] if isinstance(v, list) else v
+                for k, v in value.items()}
+    return value
+
+
+# Sitting up out of the slide, level and all the way round.
+CLIPS["slide_hit"] = dict(sooner(CLIPS["dash_hit"]), length=10, contact=2, blend=1)
+# With less time to fold the knees, the hips go less far down.
+CLIPS["slide_hit"]["root"] = [(k[0], [*k[1][:4], k[1][4] - 1 * (k[0] <= 2), k[1][5]], *k[2:]) for k in CLIPS["slide_hit"]["root"]]
+
 # From low behind the right hip and up through the middle: the knees give first, and the whole body goes up with the blade.
 CLIPS["launch"] = {
     "length": 13, "contact": 4, "layer": "full",

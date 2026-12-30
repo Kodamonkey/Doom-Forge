@@ -23,7 +23,7 @@ class StrikeChoiceTest {
         if (first <= 7) f.sinceDash = 4;
         if (first <= 8) f.plunging = true;
         if (first <= 9) f.airborne = true;
-        if (first <= 10) f.sliding = true;
+        if (first <= 10) f.sinceSlide = 0;
         if (first <= 11) f.sinceRoll = 4;
         if (first <= 12) f.launching = true;
         return f;
@@ -49,7 +49,7 @@ class StrikeChoiceTest {
     }
     @Test void theWindowsClose() {
         Facts f = from(13);
-        f.sinceParry = 13; f.sinceWallJump = 9; f.sinceDash = 5; f.sinceRoll = 5;
+        f.sinceParry = 13; f.sinceWallJump = 9; f.sinceDash = 5; f.sinceRoll = 5; f.sinceSlide = 1;
         assertEquals(Move.CHAIN, choose(f));
     }
     @Test void anAirStrikeRulesOutThePlunge() {
@@ -79,7 +79,7 @@ class StrikeChoiceTest {
 
     @ParameterizedTest
     @CsvSource({"1,1,CRITICAL", "2,3,CRITICAL", "3,3,CRITICAL", "4,7,DASH", "5,7,DASH", "6,7,DASH", "7,7,DASH",
-            "8,9,AIR", "9,9,AIR", "10,11,ROLL", "11,11,ROLL", "12,12,LAUNCH", "13,13,CHAIN"})
+            "8,9,AIR", "9,9,AIR", "10,10,SLIDE", "11,11,ROLL", "12,12,LAUNCH", "13,13,CHAIN"})
     void theArenaSkipsTheRowsItDoesNotBring(int from, int row, Move move) {
         Facts f = from(from);
         f.moves = StrikeChoice.ARENA;

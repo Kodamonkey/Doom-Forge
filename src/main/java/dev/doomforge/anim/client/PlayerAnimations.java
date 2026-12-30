@@ -156,6 +156,19 @@ public final class PlayerAnimations {
         }
     }
 
+    /** With the new core: whatever the feet play is gone at once, with nothing to blend from. Not under a blow of the hands. */
+    public static void drop(int entityId) {
+        LayeredBody body = body(entityId);
+        if (body == null) {
+            return;
+        }
+        if (body.handsFree()) {
+            BODIES.remove(entityId);
+        } else {
+            stop(entityId, BodyHalf.FEET);
+        }
+    }
+
     /** The same for whatever this half of the body is playing. */
     public static void stop(int entityId, BodyHalf half) {
         LayeredBody body = body(entityId);

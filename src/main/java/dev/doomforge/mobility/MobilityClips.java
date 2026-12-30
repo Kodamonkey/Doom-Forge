@@ -22,6 +22,11 @@ public final class MobilityClips {
     public static final String ROLL_BACK = id("roll_back");
     public static final String ROLL_RIGHT = id("roll_right");
     public static final String ROLL_LEFT = id("roll_left");
+    public static final String SLIDE = id("slide");
+    /** Under something that the other one would touch. */
+    public static final String SLIDE_LOW = id("slide_low");
+    /** Back on the feet after either. */
+    public static final String SLIDE_UP = id("slide_up");
 
     /** Ticks a dash clip goes on after the push, while the player brakes. */
     private static final int BRAKING = 6;
@@ -84,9 +89,13 @@ public final class MobilityClips {
         return ROLLS.contains(clip);
     }
 
+    public static boolean isSlide(String clip) {
+        return clip.equals(SLIDE) || clip.equals(SLIDE_LOW);
+    }
+
     /** All of them: what the feet do. */
     public static boolean isFeet(String clip) {
-        return isLeap(clip) || isDash(clip) || isRoll(clip) || clip.equals(GLIDE) || clip.equals(HARD_LANDING);
+        return isLeap(clip) || isDash(clip) || isRoll(clip) || isSlide(clip) || clip.equals(SLIDE_UP) || clip.equals(GLIDE) || clip.equals(HARD_LANDING);
     }
 
     /** Length of a dash clip whose push takes this long. The end of the push is the clip's contact. */

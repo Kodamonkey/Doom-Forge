@@ -1,6 +1,11 @@
 package dev.doomforge.combat;
 
 import dev.doomforge.combat.core.ComboFlag;
+import dev.doomforge.combat.core.WeaponKind;
+import dev.doomforge.config.PlungeConfig;
+import dev.doomforge.config.ServerConfig;
+import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.mobility.core.MobilityState;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -29,6 +34,33 @@ public final class Plunge {
     public static boolean clearBelow(Player player, double blocks) {
         AABB box = player.getBoundingBox();
         return player.level().noCollision(player, new AABB(box.minX, box.minY - blocks, box.minZ, box.maxX, box.minY, box.maxZ));
+    }
+
+    /**
+     * The player touches the ground, on either side: when the hands and the feet are free again.
+     *
+     * @param now by the clock of the combo on this side
+     */
+    public static void land(Player player, CombatData data, long now) {
+        int recovery = PlungeConfig.tuning().recoveryTicks();
+        MobilityState state = MobilityAttachments.state(player);
+        long gameTime = player.level().getGameTime();
+        state.endPlunge();
+        if (ServerConfig.newCore()) {
+            int slack = player.level().isClientSide() ? 0 : ServerConfig.combat().serverSlackTicks();
+            data.feet.plungeLands(now, recovery, slack, CombatWeapons.kind(player.getMainHandItem()) == WeaponKind.HEAVY);
+            state.recoverUntil(gameTime + data.feet.rootedTicks());
+        } else {
+            state.recoverUntil(gameTime + recovery);
+            data.combo.interrupt(now, recovery);
+            data.guard.breakFor(now, recovery);
+        }
+    }
+
+    /** It ends in the air. */
+    public static void giveUp(Player player) {
+        MobilityAttachments.state(player).endPlunge();
+        CombatAttachments.data(player).feet.endStance();
     }
 
     /** Whatever ends a plunge before the ground, without a blow. */

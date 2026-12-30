@@ -25,7 +25,7 @@ public final class AirStrikes {
 
     /** @param slack see {@link AirString#flies} */
     public static boolean flies(Player player, CombatData data, int slack) {
-        return !FactsReader.groundedForTick(player) && !player.getAbilities().flying && !player.isFallFlying()
+        return !FactsReader.groundedForTick(player) && !MobilityAttachments.state(player).plunging() && !player.getAbilities().flying && !player.isFallFlying()
                 && AirString.flies(data.feet.jumping(), MobilityAttachments.state(player).airTicks(), slack);
     }
 

@@ -402,7 +402,7 @@ final class TwoSides {
                 case STARTED -> {
                     shown.add(e.move() + " " + e.hit() + " at " + now);
                     strikesBegun.begins(e.seq());
-                    clientFeet.struck(e.move());
+                    clientFeet.struck(e.move(), now);
                     if (e.critical()) {
                         clientStamina -= CRITICAL_COST;
                         seq = e.seq();
@@ -515,7 +515,7 @@ final class TwoSides {
                         break;
                     }
                     played.add(e.move() + " " + e.hit() + " at " + (now - up));
-                    serverFeet.struck(e.move());
+                    serverFeet.struck(e.move(), now);
                 }
                 case IMPACT -> {
                     landed.add(e.move() + " " + e.hit() + " at " + (now - up));

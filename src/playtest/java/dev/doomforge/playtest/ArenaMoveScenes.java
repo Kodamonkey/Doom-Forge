@@ -5,6 +5,7 @@ import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatClips;
+import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.Move;
@@ -15,6 +16,7 @@ import dev.doomforge.gear.GearItems;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityClips;
 import dev.doomforge.mobility.client.MobilityKeys;
+import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.sorcery.client.SorceryKeys;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -93,6 +95,11 @@ final class ArenaMoveScenes {
         all.add(feet("dash-hit", () -> PlayerAnimations.play(t.player().getId(), MobilityClips.DASH_FORWARD, push, MobilityClips.dashDuration(push)),
                 CombatClips.DASH_HIT, 11, 3, 6));
         all.add(feet("roll-hit", () -> PlayerAnimations.play(t.player().getId(), MobilityClips.ROLL_FORWARD, false), CombatClips.ROLL_HIT, 10, 3, 6));
+        all.add(feet("slide", () -> { }, null, 18, 0, 0).at(0, () -> {
+            CombatData data = CombatAttachments.data(t.player()); // Its clip comes and goes with the stance.
+            data.feet.moves(MobilityMove.SLIDE, AnimClock.ticks() + 1, push, 0, data.combo);
+        }));
+        all.add(feet("slide-hit", () -> { }, CombatClips.SLIDE_HIT, 10, 0, 0));
         all.addAll(cuts());
         all.addAll(List.of(edgeJump(), earlyJump(), heavyWaits(), off().tags("c0"), offDash().tags("c0"), offParry().tags("c0"),
                 offShift().tags("c0")));
@@ -349,7 +356,10 @@ final class ArenaMoveScenes {
 
     // The feet, as they are really drawn.
 
-    /** @param before the gesture it always comes out of, a few ticks earlier */
+    /**
+     * @param before the gesture it always comes out of, a few ticks earlier
+     * @param clip   null if something else plays it
+     */
     private Scene feet(String name, Runnable before, String clip, int length, float from, float to) {
         return scene("feet-" + name, length + 6).tags("cuerpo").at(-9, () -> t.orbit(90, 3, 3.4)).at(-3, before).at(0, () -> {
             lowest = 0;
@@ -358,7 +368,9 @@ final class ArenaMoveScenes {
             standsFrom = from;
             standsTo = to;
             clipAge = AnimClock.ticks();
-            PlayerAnimations.play(t.player().getId(), clip, false);
+            if (clip != null) {
+                PlayerAnimations.play(t.player().getId(), clip, false);
+            }
         }).shots(t, IntStream.rangeClosed(0, length).toArray()).at(length + 4, () -> {
             t.check("nothing is more than a pixel under the floor", lowest > 20 && lowest <= FLOOR + 1, lowest - FLOOR + " of " + lowestPart);
             if (to > from) {

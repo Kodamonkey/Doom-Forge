@@ -22,8 +22,8 @@ public final class MobilityState {
     private long dashStart;
     private int dashIFrames;
     private boolean dashFromGround;
-    private boolean hasRoll;
-    private long rollStart;
+    /** From when the next roll or slide may start. */
+    private long stanceFrom = Long.MIN_VALUE;
     /** The last dash dodged a blow at the last moment. */
     private boolean perfectStep;
     private boolean momentum;
@@ -51,7 +51,7 @@ public final class MobilityState {
             case DOUBLE_JUMP -> airJumpsUsed;
             case DASH -> airDashesUsed;
             case WALL_JUMP -> wallJumpsUsed;
-            case GLIDE, PLUNGE, ROLL -> 0;
+            case GLIDE, PLUNGE, ROLL, SLIDE -> 0;
         };
     }
 
@@ -129,6 +129,7 @@ public final class MobilityState {
                 if (!grounded) {
                     airDashesUsed++;
                 }
+                plunging = false;
                 hasDash = true;
                 dashStart = gameTime;
                 dashIFrames = tuning.dashIFrameTicks();
@@ -145,10 +146,7 @@ public final class MobilityState {
                 return; // Wings hold nothing else back.
             }
             case PLUNGE -> momentum = false;
-            case ROLL -> {
-                hasRoll = true;
-                rollStart = gameTime;
-            }
+            case ROLL, SLIDE -> waitsAfter(move.stance(), gameTime);
         }
         lastMove = move;
         lastMoveTime = gameTime;
@@ -178,8 +176,7 @@ public final class MobilityState {
 
     /** A fall ends in a roll now. Call after {@link #land}. */
     public void tumbled(long gameTime, boolean perfect) {
-        hasRoll = true;
-        rollStart = gameTime;
+        waitsAfter(Stance.ROLL, gameTime);
         lastMove = MobilityMove.ROLL;
         lastMoveTime = gameTime;
         dashRested = perfect;
@@ -229,10 +226,13 @@ public final class MobilityState {
         return gameTime - dashStart < Math.max(0, tuning.groundDashCooldownTicks() - slack);
     }
 
-    /** The same for a roll, which waits for the one before it whatever came in between. */
-    public boolean rollTooSoon(long gameTime, int slack) {
-        return hasRoll && gameTime - rollStart < Math.max(0, Roll.WAIT_TICKS - slack);
-    }
+    private void waitsAfter(Stance stance, long gameTime) { stanceFrom = gameTime + StanceRules.of(stance).waitTicks(); }
+
+    /** The same for a roll or a slide, which waits for the one before it whatever came in between. */
+    public boolean stanceTooSoon(long gameTime, int slack) { return gameTime + slack < stanceFrom; }
+
+    /** With the new core, the last move holds nothing back: a dash may come right out of a plunge. */
+    public void rested() { lastMove = null; }
 
     public boolean invulnerableAt(long gameTime) {
         return hasDash && dashStart <= gameTime && gameTime <= dashStart + dashIFrames;

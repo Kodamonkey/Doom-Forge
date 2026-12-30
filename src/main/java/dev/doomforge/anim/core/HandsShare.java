@@ -34,7 +34,7 @@ public enum HandsShare {
 
     public static HandsShare of(Stance stance) {
         return switch (stance) {
-            case NONE -> GROUND;
+            case NONE, PLUNGE, PLUNGE_LANDING -> GROUND;
             case GLIDE -> GLIDE;
             case LEDGE, CLIMB_UP, VAULT, CHAIN -> LEDGE;
             case SLIDE -> SLIDE;

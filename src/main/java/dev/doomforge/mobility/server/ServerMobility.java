@@ -4,6 +4,7 @@ import dev.doomforge.anim.net.AnimNetwork;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.core.Footwork;
 import dev.doomforge.combat.server.ServerForms;
 import dev.doomforge.combat.server.ServerPlunge;
 import dev.doomforge.config.PlungeConfig;
@@ -27,6 +28,8 @@ import dev.doomforge.mobility.core.MobilityService;
 import dev.doomforge.mobility.core.MobilityState;
 import dev.doomforge.mobility.core.MobilityTuning;
 import dev.doomforge.mobility.core.RejectReason;
+import dev.doomforge.mobility.core.Stance;
+import dev.doomforge.mobility.core.StanceRules;
 import dev.doomforge.mobility.core.Wall;
 import dev.doomforge.mobility.core.WallJump;
 import dev.doomforge.mobility.net.MobilityRejectedPayload;
@@ -60,19 +63,27 @@ public final class ServerMobility {
         Dir clean = DashMath.sanitize((float) dir.x(), (float) dir.z());
         MobilityState state = MobilityAttachments.state(player);
         MobilityTuning tuning = ServerConfig.tuning();
-        if (move == MobilityMove.DASH || move == MobilityMove.ROLL) {
+        if (move == MobilityMove.DASH || move.onlyOnGround()) {
             ServerForms.cutShort(player);
         }
         MobilityFacts facts = FactsReader.read(player);
+        if (move == MobilityMove.DASH && state.plunging() && ServerConfig.newCore()) {
+            facts = facts.unlocked();
+        }
         if (move == MobilityMove.WALL_JUMP) {
             facts = facts.withWall(WallJump.pick(WallFinder.around(player, tuning.moves().wallReach() + WALL_SLACK),
                     state.lastWall(), new Dir(-clean.x(), -clean.z())));
         }
         boolean unfit = move == MobilityMove.PLUNGE && !ServerPlunge.mayStart(player)
-                || move == MobilityMove.ROLL && !ServerConfig.newCore();
+                || move.onlyOnGround() && !ServerConfig.newCore();
+        boolean tires = !move.onlyOnGround() || StanceRules.of(move.stance()).tires();
         Decision decision = unfit ? Decision.reject(RejectReason.BAD_STATE)
-                : MobilityService.request(move, state, facts, tuning, amount -> Stamina.spend(player, amount));
+                : MobilityService.request(move, state, facts, tuning,
+                        amount -> tires ? Stamina.spend(player, amount) : Stamina.take(player, amount));
         if (!decision.accepted()) {
+            if (ServerConfig.newCore() && move.onlyOnGround()) {
+                CombatAttachments.data(player).feet.denied(move.stance(), player.level().getGameTime());
+            }
             // The client already took the cost off its own bar.
             Stamina.sync(player);
             reject(player, move, decision.reason(), flight);
@@ -85,7 +96,7 @@ public final class ServerMobility {
         fallSpeed(player, switch (move) {
             case DOUBLE_JUMP -> tuning.doubleJumpVelocity();
             case DASH -> facts.has(Flag.GROUNDED) ? player.getDeltaMovement().y : 0;
-            case ROLL -> player.getDeltaMovement().y;
+            case ROLL, SLIDE -> player.getDeltaMovement().y;
             case WALL_JUMP -> tuning.moves().wallJumpUp();
             case GLIDE -> -tuning.moves().glideFall();
             case PLUNGE -> -PlungeConfig.tuning().speed();
@@ -119,6 +130,10 @@ public final class ServerMobility {
                 Deeds.done(player, Deed.GLIDE);
             }
             case PLUNGE -> ServerPlunge.start(player, fallen);
+            case SLIDE -> {
+                AnimNetwork.show(player, MobilityClips.SLIDE, false);
+                RollSounds.play(player);
+            }
             case ROLL -> {
                 AnimNetwork.show(player, MobilityClips.roll(Heading.of(player.getYRot(), clean)), false);
                 RollSounds.play(player);
@@ -127,9 +142,20 @@ public final class ServerMobility {
         if (ServerConfig.newCore()) {
             CombatData data = CombatAttachments.data(player);
             data.moved(move, level.getGameTime(), tuning.dashTicks(), tuning.serverTimingSlack());
-            LowBody.set(player, data.feet.low(level.getGameTime()));
+            if (move == MobilityMove.PLUNGE) {
+                state.rested();
+            }
+            hold(player);
         }
         return decision;
+    }
+
+    /** What the feet do, for the box and for everybody who sees this player, now or later. */
+    private static void hold(ServerPlayer player) {
+        long now = player.level().getGameTime();
+        MobilityAttachments.stand(player, MobilityAttachments.count(player, now));
+        Footwork feet = CombatAttachments.data(player).feet;
+        LowBody.set(player, feet.low(now) || feet.squeezes(now) && LowBody.inGap(player));
     }
 
     private static void fallSpeed(ServerPlayer player, double y) {
@@ -180,8 +206,13 @@ public final class ServerMobility {
     /** Once per tick: the wings spend stamina and take the fall away for as long as they are open. */
     public static void tick(ServerPlayer player) {
         ServerPlunge.tick(player);
-        LowBody.set(player, CombatAttachments.data(player).feet.low(player.level().getGameTime()));
         MobilityState state = MobilityAttachments.state(player);
+        long now = player.level().getGameTime();
+        Footwork feet = CombatAttachments.data(player).feet;
+        if (feet.stance(now) != Stance.NONE) {
+            feet.check(FactsReader.read(player), state.airTicks(), now);
+        }
+        hold(player);
         if (state.gliding()) {
             CombatData data = CombatAttachments.data(player);
             boolean struck = data.combo.active() && data.combo.hitStart() > state.glidingSince()

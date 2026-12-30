@@ -24,7 +24,7 @@ class ArenaClipsTest {
     static final double GROUND = 24;
 
     @ParameterizedTest @CsvSource({"doomforge:roll_forward,10,6,1", "doomforge:roll_back,10,6,1", "doomforge:roll_left,10,6,1",
-            "doomforge:roll_right,10,6,1", "doomforge:dash_hit,11,3,1.5", "doomforge:roll_hit,10,3,2.5",
+            "doomforge:roll_right,10,6,1", "doomforge:dash_hit,11,3,1.5", "doomforge:roll_hit,10,3,2.5", "doomforge:slide_hit,10,2,1",
             "doomforge:launch,13,4,1", "doomforge:air_slash_1,7,3,1", "doomforge:air_slash_2,8,3,1", "doomforge:slam,12,4,1"})
     void ownTheBodyAndKeepTheTimesOfTheTable(String id, int length, int contact, float blend) throws Exception {
         Clip clip = SwordClipsTest.clip(id);

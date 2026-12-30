@@ -210,7 +210,7 @@ public final class ClientCombat {
                     } else {
                         heldSinceHit = attackWasDown;
                     }
-                    data.feet.struck(e.move());
+                    data.feet.struck(e.move(), now);
                     if (e.move() == Move.SLAM) {
                         setFall(player, Math.min(player.getDeltaMovement().y, -AirString.SLAM_FALL));
                     }
@@ -256,7 +256,7 @@ public final class ClientCombat {
             EdgeGlow.glint(now);
         }
         ClientGuard.update(player, data, now);
-        if (data.striking() || data.guard.stance()) {
+        if (data.striking() || data.guard.stance() || data.feet.plunges(now)) {
             data.feet.fought(now);
         }
     }
@@ -362,9 +362,12 @@ public final class ClientCombat {
                 Impact.landed(kind, e);
             }
         }
-        if (first && combo.connected() && combo.move() == Move.AIR) {
-            setFall(player, AirString.lift(combo.hitIndex(), player.getDeltaMovement().y));
-            player.resetFallDistance();
+        if (first && combo.connected()) {
+            data.feet.hit();
+            if (combo.move() == Move.AIR) {
+                setFall(player, AirString.lift(combo.hitIndex(), player.getDeltaMovement().y));
+                player.resetFallDistance();
+            }
         }
     }
 
@@ -457,7 +460,7 @@ public final class ClientCombat {
         if (!data.combo.correct(payload.seq(), payload.move(), payload.place(), CombatWeapons.moves(player))) {
             return;
         }
-        data.feet.struck(payload.move());
+        data.feet.struck(payload.move(), AnimClock.ticks());
         if (data.combo.landed()) {
             return;
         }
