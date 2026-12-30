@@ -16,21 +16,27 @@ import dev.doomforge.rival.core.KnightBlows;
 import dev.doomforge.rival.core.Stance;
 import dev.doomforge.stamina.Stamina;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.entity.PersistentEntitySectionManager;
+import net.minecraft.world.level.entity.Visibility;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.lwjgl.glfw.GLFW;
 
@@ -55,9 +61,13 @@ final class ArenaRoomScenes {
     /** Server time of the last tick the master was busy: the robot's own ticks can fall behind it. */
     private long busyAt;
     private int fellAt;
+    /** The land goes away under the zombies as soon as the player is back. */
+    private volatile boolean landGoes;
+    private BlockPos under;
 
     ArenaRoomScenes(Playtest t) {
         this.t = t;
+        NeoForge.EVENT_BUS.addListener(this::onRespawn);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             if (game != null && t.playing(PREFIX)) {
                 game.tick(e.getServer().getPlayerList().getPlayers().getFirst());
@@ -65,8 +75,16 @@ final class ArenaRoomScenes {
         });
     }
 
+    private void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (landGoes) {
+            landGoes = false;
+            under = game.foes().stream().min(Comparator.comparingDouble(event.getEntity()::distanceToSqr)).orElseThrow().blockPosition();
+            landUnderTheZombies(Visibility.HIDDEN);
+        }
+    }
+
     List<Scene> all() {
-        return List.of(panel(), levers(), post(), postNow(), master(), falls());
+        return List.of(panel(), levers(), post(), postNow(), master(), falls(false), falls(true));
     }
 
     // Helpers.
@@ -324,9 +342,32 @@ final class ArenaRoomScenes {
         });
     }
 
-    /** Falling: twenty ticks down, up again without a key, and the station from the beginning. */
-    private Scene falls() {
-        return scene(PREFIX + "-falls").at(0, () -> {
+    /** The part of the land with the zombie nearest to the player: Minecraft lets go of it, or takes it back. */
+    private void landUnderTheZombies(Visibility seen) {
+        t.server(p -> {
+            try {
+                var field = ServerLevel.class.getDeclaredField("entityManager");
+                field.setAccessible(true);
+                ((PersistentEntitySectionManager<?>) field.get(p.serverLevel())).updateChunkStatus(new ChunkPos(under), seen);
+                return null;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    /**
+     * Falling: twenty ticks down, up again without a key, and the station from the beginning.
+     *
+     * @param late whoever comes back to life takes a moment to hold the land around them, and Minecraft may put a part of
+     *             it away meanwhile, with its zombies: they come back from the disk once the new ones are there
+     */
+    private Scene falls(boolean late) {
+        Scene scene = scene(PREFIX + "-falls" + (late ? "-late" : ""));
+        if (late) {
+            scene.at(59, () -> landGoes = true).at(86, () -> landUnderTheZombies(Visibility.TICKING));
+        }
+        return scene.at(0, () -> {
             fellAt = 0;
             begin(ArenaStation.ZOMBIES);
         }).at(60, () -> {
