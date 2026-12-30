@@ -2,6 +2,8 @@ package dev.doomforge.foe;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.core.Defended;
+import dev.doomforge.combat.server.DefenseListener;
 import dev.doomforge.combat.server.DefenseRewards;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.core.Attack;
@@ -49,8 +51,12 @@ import net.minecraft.world.phys.Vec3;
  * {@link FoeMove}.
  */
 public final class Strikes {
-    /** A blow in the act of hurting somebody. */
-    public record Landing(Mob attacker, Blow blow, LivingEntity target) {}
+    /**
+     * A blow in the act of hurting somebody.
+     *
+     * @param seen what stops it, if that was looked at before; null if it has to be looked at now
+     */
+    public record Landing(Mob attacker, Blow blow, LivingEntity target, @Nullable Defended seen) {}
 
     /** Neither guard, parry, aegis nor shield stops it. */
     public static final ResourceKey<DamageType> UNSTOPPABLE = ResourceKey.create(Registries.DAMAGE_TYPE,
@@ -73,6 +79,12 @@ public final class Strikes {
     private final Set<LivingEntity> struck = new HashSet<>();
     /** Whom this blow has hurt, or has seen step out of it at the last moment: nobody steps out of it twice. */
     private final Set<LivingEntity> settled = new HashSet<>();
+    /** With the new core: the one that has landed and waits for whoever is far away. The next may have begun already. */
+    @Nullable
+    private PendingBlow pending;
+    /** The same, while what comes of it is happening. */
+    @Nullable
+    private PendingBlow resolving;
     @Nullable
     private LivingEntity target;
     /** Its AI goes for the same target, so when the AI forgets it the blow has no sense. */
@@ -104,6 +116,13 @@ public final class Strikes {
         return landing != null && landing.attacker == source.getEntity() ? landing : null;
     }
 
+    /** What this player was seen to stop this damage with as it landed, or null if that has to be looked at now. */
+    @Nullable
+    public static Defended seen(ServerPlayer defender, DamageSource source) {
+        Landing own = landing(source);
+        return own != null && own.target == defender ? own.seen : null;
+    }
+
     /** Begins an attack. False if it cannot now: busy, just finished another, staggered or without AI. */
     public boolean start(Attack attack, LivingEntity at) {
         if (!ready() || !(mob.level() instanceof ServerLevel)) {
@@ -127,37 +146,46 @@ public final class Strikes {
         return !busy() && mob.tickCount >= freeAt && mob.isAlive() && !mob.isNoAi() && !Stagger.active(mob);
     }
 
+    /** What comes of a blow that waited is happening: whoever asks meanwhile is told of the moment in which it landed. */
+    private boolean back() {
+        return resolving != null && resolving.waited() && !resolving.cut;
+    }
+
     public boolean busy() {
-        return cycle.busy();
+        return back() || cycle.busy();
     }
 
     public StrikePhase phase() {
-        return cycle.phase();
+        return back() ? StrikePhase.ACTIVE : cycle.phase();
     }
 
     /** The current blow, or null. */
     @Nullable
     public Blow blow() {
-        return cycle.blow();
+        return back() ? resolving.blow : cycle.blow();
     }
 
     /** Which blow of the attack it is, from 0. */
     public int index() {
-        return cycle.index();
+        return resolving != null ? resolving.index : cycle.index();
     }
 
     public int elapsed() {
-        return cycle.elapsed();
+        return back() ? resolving.blow.windup() : cycle.elapsed();
     }
 
     @Nullable
     public LivingEntity target() {
-        return target;
+        return back() ? resolving.target : target;
     }
 
-    /** Ends the attack where it is: nothing more lands. */
+    /** Ends the attack where it is: nothing more lands, and what had landed and was waiting comes to nothing. */
     public void cut() {
-        if (busy()) {
+        pending = null;
+        if (resolving != null) {
+            resolving.cut = true;
+        }
+        if (cycle.busy()) {
             end(true);
         }
     }
@@ -188,6 +216,13 @@ public final class Strikes {
 
     /** Before the mob's own tick. */
     void tick() {
+        if (pending != null) {
+            if (mob.isAlive() && !mob.isNoAi()) {
+                look(now());
+            } else {
+                pending = null;
+            }
+        }
         if (!busy()) {
             return;
         }
@@ -289,13 +324,104 @@ public final class Strikes {
             FoeSounds.swing(mob);
         }
         charge(blow);
-        boolean hurt = hit(blow);
+        if (ServerConfig.newCore() && PendingBlow.waits(blow)) {
+            if (pending != null) {
+                look(Long.MAX_VALUE); // No blow is that quick, but none may be lost.
+            }
+            pending = new PendingBlow(mob, blow, cycle.index(), target, yaw);
+            look(now());
+        } else {
+            landed(blow, hit(blow));
+        }
+    }
+
+    /** What the blow does besides hurting. */
+    private void landed(Blow blow, boolean hurt) {
         if (!hurt && (mob instanceof Ravager || mob instanceof HoglinBase)) {
             mob.level().broadcastEntityEvent(mob, BITE);
         }
         if (mob instanceof MakesBlows m) {
             m.onBlowImpact(blow, hurt);
         }
+    }
+
+    private long now() {
+        return mob.level().getGameTime();
+    }
+
+    /** Notes how each player was when they saw it land. When it is known of all of them, it hurts them all at once. */
+    private void look(long now) {
+        PendingBlow waiting = pending;
+        asItLanded(waiting, () -> {
+            for (LivingEntity who : waiting.due(now)) {
+                ServerPlayer player = who instanceof ServerPlayer p ? p : null;
+                boolean reached = who.isAlive() && who.level() == mob.level() && reaches(waiting.blow, who);
+                waiting.saw(who, new PendingBlow.Seen(reached, reached && player != null ? defended(waiting.blow, player) : null,
+                        player != null && dodged(waiting.blow, player)));
+            }
+            if (waiting.over(now)) {
+                pending = null;
+                resolving = waiting;
+                try {
+                    landed(waiting.blow, hit(waiting));
+                } finally {
+                    resolving = null;
+                }
+            }
+        });
+    }
+
+    /** With the mob where it was, and as it was turned, when the blow landed: that is what everybody saw. */
+    private void asItLanded(PendingBlow waiting, Runnable job) {
+        if (!waiting.waited()) {
+            job.run();
+            return;
+        }
+        Vec3 place = mob.position();
+        float turned = mob.getYRot();
+        float body = mob.yBodyRot;
+        float aimed = yaw;
+        mob.setPos(waiting.at);
+        mob.setYRot(waiting.yaw);
+        mob.yBodyRot = waiting.yaw;
+        yaw = waiting.yaw;
+        try {
+            job.run();
+        } finally {
+            yaw = aimed;
+            if (mob.position().equals(waiting.at)) { // Whoever has killed may have gone back to its place.
+                mob.setPos(place);
+                mob.setYRot(turned);
+                mob.yBodyRot = body;
+            }
+        }
+    }
+
+    private Defended defended(Blow blow, ServerPlayer player) {
+        Landing outer = landing;
+        landing = new Landing(mob, blow, player, null);
+        try {
+            return DefenseListener.look(player, source(mob, blow.power()));
+        } finally {
+            landing = outer;
+        }
+    }
+
+    private boolean hit(PendingBlow waiting) {
+        boolean hurt = false;
+        for (LivingEntity victim : waiting.reached()) {
+            if (waiting.cut) {
+                break; // Somebody has turned it back.
+            }
+            if (victim.isAlive() && victim.level() == mob.level() && harm(mob, waiting.blow, victim, waiting.seen(victim).defended())) {
+                hurt = true;
+                waiting.settled.add(victim);
+            }
+        }
+        if (!waiting.cut) {
+            reward(waiting.blow, waiting.stepped(), waiting.settled);
+        }
+        return hurt;
     }
 
     private void goOnHitting() {
@@ -353,7 +479,7 @@ public final class Strikes {
     public static void settle(LivingEntity attacker, LivingEntity victim) {
         Strikes strikes = existing(attacker);
         if (strikes != null && strikes.busy()) {
-            strikes.settled.add(victim);
+            (strikes.resolving != null ? strikes.resolving.settled : strikes.settled).add(victim);
         }
     }
 
@@ -363,18 +489,23 @@ public final class Strikes {
                 : target instanceof Player player ? List.of(player) : List.of();
         List<ServerPlayer> steps = new ArrayList<>();
         for (Player player : near) {
-            if (player instanceof ServerPlayer stepped && stepped.isAlive() && !settled.contains(stepped)
-                    && dodged(blow, stepped)) {
+            if (player instanceof ServerPlayer stepped && !settled.contains(stepped) && dodged(blow, stepped)) {
                 steps.add(stepped);
             }
         }
+        reward(blow, steps, settled);
+    }
+
+    private void reward(Blow blow, List<ServerPlayer> stepped, Set<LivingEntity> settled) {
+        List<ServerPlayer> steps = stepped.stream().filter(p -> p.isAlive() && p.level() == mob.level() && !settled.contains(p)).toList();
         settled.addAll(steps);
         steps.forEach(player -> DefenseRewards.stepped(player, mob, blow));
     }
 
     private boolean dodged(Blow blow, ServerPlayer player) {
         Vec3 from = CombatAttachments.data(player).dashFrom;
-        return from != null && PerfectStep.dodged(MobilityAttachments.state(player).lastDashStart(), mob.level().getGameTime(),
+        long dashed = CombatAttachments.data(player).dashStart(MobilityAttachments.state(player).lastDashStart());
+        return from != null && PerfectStep.dodged(dashed, now(),
                 blow.shape(), spot(from, player), mob.getBbHeight()) && sees(from.add(0, player.getEyeHeight(), 0));
     }
 
@@ -415,14 +546,18 @@ public final class Strikes {
     }
 
     /**
-     * Hurts somebody with a blow, now. The attack under way does it by itself; call it for what a blow leaves
-     * behind: a shot, a wave.
+     * Hurts somebody with a blow, now: it never waits for anybody's connection. The attack under way does it by
+     * itself; call it for what a blow leaves behind: a shot, a wave.
      *
      * @return whether it took damage
      */
     public static boolean harm(Mob mob, Blow blow, LivingEntity target) {
+        return harm(mob, blow, target, null);
+    }
+
+    private static boolean harm(Mob mob, Blow blow, LivingEntity target, @Nullable Defended seen) {
         Landing outer = landing;
-        landing = new Landing(mob, blow, target);
+        landing = new Landing(mob, blow, target, seen);
         try {
             if (blow.damage() == Blow.OWN_DAMAGE && blow.power().steel()) {
                 return ownAttack(mob, blow.factor(), target);

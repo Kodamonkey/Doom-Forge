@@ -13,13 +13,14 @@ public final class GuardPress {
     /**
      * It cuts the hit in progress and may parry from now. With the new core it also gives up the protection of a dash.
      *
-     * @param now by the clock of the combo on this side
+     * @param now  by the clock of the combo on this side
+     * @param made when it was made, by the same clock. Only the new core tells it from now
      */
-    public static void apply(Player player, CombatData data, long now) {
+    public static void apply(Player player, CombatData data, long now, long made) {
         boolean server = !player.level().isClientSide();
         if (ServerConfig.newCore()) {
             data.combo.cutByGuard(now);
-            data.guard.pressPerfect(now, GuardConfig.guard(), server);
+            data.guard.pressPerfect(now, made, GuardConfig.guard(), server);
             MobilityAttachments.state(player).endIFrames(player.level().getGameTime());
         } else {
             data.combo.giveWay();

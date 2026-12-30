@@ -99,12 +99,13 @@ public final class ThreatArcs {
 
     /** About to strike, and out of sight. */
     private static boolean hidden(Threat threat, float partialTick) {
-        if (!striking(threat, partialTick)) {
-            return false;
-        }
+        return striking(threat, partialTick) && outOfSight(threat.by, partialTick);
+    }
+
+    static boolean outOfSight(LivingEntity who, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
         Camera camera = mc.gameRenderer.getMainCamera();
-        Vec3 to = threat.by.getEyePosition(partialTick).subtract(camera.getPosition());
+        Vec3 to = who.getEyePosition(partialTick).subtract(camera.getPosition());
         double aspect = (double) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
         return !EdgeSight.seen(to.x, to.y, to.z, camera.getYRot(), camera.getXRot(), mc.options.fov().get(), aspect);
     }
@@ -126,7 +127,14 @@ public final class ThreatArcs {
     private static void draw(GuiGraphics graphics, Camera camera, Threat threat, float partialTick) {
         float t = threat.move.elapsed(threat.by, partialTick);
         float near = Mth.clamp(t / threat.move.windup(), 0, 1);
-        Vec3 to = threat.by.getPosition(partialTick).subtract(camera.getPosition());
+        arc(graphics, camera, threat.by, partialTick, color(threat.move.power()), Mth.clamp(t / 2, 0, 1) * (0.75f + 0.25f * near),
+                0.8f + 0.35f * near * near, () -> graphics.blit(icon(threat), -ICON / 2, -ICON / 2, 0, 0, ICON, ICON, ICON, ICON));
+    }
+
+    /** On the side of the screen where somebody is. {@code icon} is drawn around the origin. */
+    static void arc(GuiGraphics graphics, Camera camera, LivingEntity who, float partialTick, int color, float alpha, float scale,
+            Runnable icon) {
+        Vec3 to = who.getPosition(partialTick).subtract(camera.getPosition());
         float bearing = EdgeSight.bearing(to.x, to.z, camera.getYRot());
         float x = graphics.guiWidth() * (0.5f + ACROSS * Mth.sin(bearing * Mth.DEG_TO_RAD));
         float cos = Mth.cos(bearing * Mth.DEG_TO_RAD);
@@ -136,9 +144,6 @@ public final class ThreatArcs {
             down = Math.min(down, Math.max(24, graphics.guiHeight() / 2f - Math.max(BARS, HudRoom.reached()) - 18));
         }
         float y = graphics.guiHeight() * 0.5f - down * cos;
-        float alpha = Mth.clamp(t / 2, 0, 1) * (0.75f + 0.25f * near);
-        float scale = 0.8f + 0.35f * near * near;
-        int color = color(threat.move.power());
         RenderSystem.enableBlend();
         graphics.setColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, alpha);
         graphics.pose().pushPose();
@@ -151,7 +156,7 @@ public final class ThreatArcs {
         // Inside the arc, upright. Closer to it below, where the crosshair is near.
         float in = (17 - 9 * Math.max(0, -cos)) * scale;
         graphics.pose().translate(-Mth.sin(bearing * Mth.DEG_TO_RAD) * in, Mth.cos(bearing * Mth.DEG_TO_RAD) * in, 0);
-        graphics.blit(icon(threat), -ICON / 2, -ICON / 2, 0, 0, ICON, ICON, ICON, ICON);
+        icon.run();
         graphics.pose().popPose();
         RenderSystem.disableBlend();
     }

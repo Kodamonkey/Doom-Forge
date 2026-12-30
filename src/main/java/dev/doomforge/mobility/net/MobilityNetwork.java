@@ -1,7 +1,12 @@
 package dev.doomforge.mobility.net;
 
-import dev.doomforge.mobility.core.Dir;
+import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.server.ServerDelay;
+import dev.doomforge.foe.SenseHooks;
 import dev.doomforge.mobility.client.ClientMobility;
+import dev.doomforge.mobility.core.Decision;
+import dev.doomforge.mobility.core.Dir;
+import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.server.ServerMobility;
 import dev.doomforge.mobility.server.ServerTumble;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,8 +23,14 @@ public final class MobilityNetwork {
         registrar.playToServer(MobilityRequestPayload.TYPE, MobilityRequestPayload.STREAM_CODEC,
                 (payload, context) -> {
                     if (payload.move() != null && context.player() instanceof ServerPlayer player) {
-                        ServerMobility.request(player, payload.move(),
+                        Decision decision = ServerMobility.request(player, payload.move(),
                                 new Dir(payload.dirX(), payload.dirZ()), payload.flight());
+                        if (decision.accepted() && payload.move() == MobilityMove.DASH) {
+                            CombatAttachments.data(player).dashMade = ServerDelay.made(player, payload.tick());
+                        }
+                        if (decision.accepted()) {
+                            SenseHooks.moved(player, payload.move());
+                        }
                     }
                 });
         registrar.playToServer(GlideEndPayload.TYPE, GlideEndPayload.STREAM_CODEC,

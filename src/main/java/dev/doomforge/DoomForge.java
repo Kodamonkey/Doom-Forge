@@ -7,6 +7,7 @@ import dev.doomforge.combat.CombatParticles;
 import dev.doomforge.combat.net.CombatNetwork;
 import dev.doomforge.combat.server.DefenseListener;
 import dev.doomforge.combat.server.ServerCombat;
+import dev.doomforge.combat.server.ServerDelay;
 import dev.doomforge.combat.server.ServerForms;
 import dev.doomforge.combat.server.ServerGuard;
 import dev.doomforge.command.DebugCommand;
@@ -103,6 +104,7 @@ public class DoomForge {
         NeoForge.EVENT_BUS.addListener(SorceryTicker::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(Stamina::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(ServerCombat::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(ServerDelay::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(ServerGuard::onStartTracking);
         NeoForge.EVENT_BUS.addListener(ServerForms::onChangedDimension);
         NeoForge.EVENT_BUS.addListener(VesperiteArmorItem::onEquipmentChange);

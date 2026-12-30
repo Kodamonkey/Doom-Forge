@@ -16,6 +16,7 @@ import dev.doomforge.combat.core.BlowFacts;
 import dev.doomforge.combat.core.ComboFlag;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.CriticalTuning;
+import dev.doomforge.combat.core.Defended;
 import dev.doomforge.combat.core.Defense;
 import dev.doomforge.combat.core.GuardMath;
 import dev.doomforge.combat.core.GuardState;
@@ -68,7 +69,7 @@ public final class ServerGuard {
         long now = player.level().getGameTime();
         if (payload.change() == GuardPayload.Change.PRESS && !GuardState.busy(flags(player), GuardConfig.guard())) {
             ServerForms.cutShort(player);
-            GuardPress.apply(player, data, now);
+            GuardPress.apply(player, data, now, ServerDelay.made(player, payload.tick()));
         }
         update(player, now);
     }
@@ -101,6 +102,11 @@ public final class ServerGuard {
         update(player, now);
         return ServerConfig.newCore() ? judge(player, now) != Parry.NONE
                 : CombatAttachments.data(player).guard.parries(now, GuardConfig.guard().parryTicks() + steady(player));
+    }
+
+    /** How well a blow that {@link #parries} stops is parried; {@link Parry#NONE} without the new core. */
+    static Parry parriesNow(ServerPlayer player) {
+        return ServerConfig.newCore() ? judge(player, player.level().getGameTime()) : Parry.NONE;
     }
 
     private static int steady(ServerPlayer player) {
@@ -147,7 +153,8 @@ public final class ServerGuard {
         CombatData data = CombatAttachments.data(player);
         GuardTuning tuning = GuardConfig.guard();
         long now = player.level().getGameTime();
-        Parry how = ServerConfig.newCore() ? judge(player, now) : Parry.NONE;
+        Defended seen = Strikes.seen(player, source);
+        Parry how = !ServerConfig.newCore() ? Parry.NONE : seen != null ? seen.parry() : judge(player, now);
         data.guard.markParried(how);
         data.streak.charge(now, critical(player));
         ServerCombat.showStreak(player);

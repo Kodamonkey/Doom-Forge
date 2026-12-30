@@ -56,7 +56,10 @@ public final class GuardState {
      * after it, none, until some time passes without pressing. A parry forgives them at once. With the guard broken
      * the press is kept: {@link #opensKept}.
      */
-    public boolean pressPerfect(long now, GuardTuning t, boolean server) {
+    public boolean pressPerfect(long now, GuardTuning t, boolean server) { return pressPerfect(now, now, t, server); }
+
+    /** @param made when it was made, if the connection says that it was not now: its window counts from then */
+    public boolean pressPerfect(long now, long made, GuardTuning t, boolean server) {
         held = true;
         keptAt = broken(now) ? now : NEVER;
         if (broken(now)) return false;
@@ -64,7 +67,7 @@ public final class GuardState {
         tries++;
         pressedAt = now;
         parried = false;
-        windowFrom = tries <= TRIES ? now : NEVER;
+        windowFrom = tries <= TRIES ? made : NEVER;
         return tries <= TRIES;
     }
 

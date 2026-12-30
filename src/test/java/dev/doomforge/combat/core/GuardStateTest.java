@@ -185,4 +185,22 @@ class GuardStateTest {
         g.markParried();
         assertEquals(Parry.NONE, g.lastParry());
     }
+
+    /** The connection stumbled: the press counts from when it was made, and the tries from when it is heard. */
+    @Test void aPressHeardLateCountsFromWhenItWasMade() {
+        GuardState guard = new GuardState();
+        guard.pressPerfect(100, 98, T, true);
+        assertEquals(Parry.PERFECT, guard.judge(100, 0, T));
+        assertEquals(Parry.NORMAL, guard.judge(101, 0, T));
+        assertEquals(Parry.NORMAL, guard.judge(103, 0, T));
+        assertEquals(Parry.NONE, guard.judge(104, 0, T));
+    }
+    @Test void oneHeardEarlyDoesNotParryBefore() {
+        GuardState guard = new GuardState();
+        guard.pressPerfect(100, 101, T, true);
+        assertEquals(Parry.NONE, guard.judge(100, 0, T));
+        assertEquals(Parry.PERFECT, guard.judge(101, 0, T));
+        assertEquals(Parry.PERFECT, guard.judge(103, 0, T));
+        assertEquals(Parry.NONE, guard.judge(107, 0, T));
+    }
 }

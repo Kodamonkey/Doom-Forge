@@ -1,8 +1,10 @@
 package dev.doomforge.combat.net;
 
 import dev.doomforge.combat.client.ClientCombat;
+import dev.doomforge.combat.client.ClientDelay;
 import dev.doomforge.combat.client.ClientGuard;
 import dev.doomforge.combat.server.ServerCombat;
+import dev.doomforge.combat.server.ServerDelay;
 import dev.doomforge.combat.server.ServerForms;
 import dev.doomforge.combat.server.ServerGuard;
 import dev.doomforge.combat.server.ServerLift;
@@ -66,6 +68,12 @@ public final class CombatNetwork {
                         ServerPlunge.onGivenUp(player);
                     }
                 });
+        registrar.playToServer(DelayAnswerPayload.TYPE, DelayAnswerPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        ServerDelay.onAnswer(player, payload);
+                    }
+                });
         // A lambda, not ClientCombat::onRejected: a method reference would link the client class
         // during register(), which also runs on a dedicated server (D-028).
         registrar.playToClient(ComboRejectedPayload.TYPE, ComboRejectedPayload.STREAM_CODEC,
@@ -74,5 +82,7 @@ public final class CombatNetwork {
                 (payload, context) -> ClientCombat.onCorrected(payload));
         registrar.playToClient(GuardOutcomePayload.TYPE, GuardOutcomePayload.STREAM_CODEC,
                 (payload, context) -> ClientGuard.onOutcome(payload));
+        registrar.playToClient(DelayAskPayload.TYPE, DelayAskPayload.STREAM_CODEC,
+                (payload, context) -> ClientDelay.onAsk(payload));
     }
 }

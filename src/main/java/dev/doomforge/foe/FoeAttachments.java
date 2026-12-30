@@ -4,6 +4,7 @@ import dev.doomforge.DoomForge;
 import dev.doomforge.foe.core.GroupTurns;
 import dev.doomforge.foe.core.Opening;
 import java.util.function.Supplier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -33,6 +34,14 @@ final class FoeAttachments {
     /** On a player, server only: who may attack it now. */
     static final Supplier<AttachmentType<GroupTurns>> TURNS =
             REGISTRY.register("attack_turns", () -> AttachmentType.builder(() -> new GroupTurns()).build());
+
+    /** On a mob, server only: what it knows of the players around it. */
+    static final Supplier<AttachmentType<Alertness>> ALERTNESS =
+            REGISTRY.register("alertness", () -> AttachmentType.builder(holder -> new Alertness((Mob) holder)).build());
+
+    /** On a player, server only: how much of them there is to see. */
+    static final Supplier<AttachmentType<Exposure>> EXPOSURE =
+            REGISTRY.register("exposure", () -> AttachmentType.builder(holder -> new Exposure((ServerPlayer) holder)).build());
 
     private FoeAttachments() {
     }

@@ -249,7 +249,7 @@ final class FightScenes {
             if (now && !seen) {
                 seen = true;
                 other.setHealth(20);
-                ServerGuard.onButton(other, new GuardPayload(parry ? GuardPayload.Change.PRESS : GuardPayload.Change.HOLD));
+                ServerGuard.onButton(other, new GuardPayload(parry ? GuardPayload.Change.PRESS : GuardPayload.Change.HOLD, 0));
             }
             return null;
         })).during(1, 45, () -> {
@@ -343,7 +343,7 @@ final class FightScenes {
         }).at(-2, () -> lift(8)).during(-9, 45, this::opponentTick).at(-1, () -> {
             if (!parry) {
                 t.server(p -> {
-                    ServerGuard.onButton(other, new GuardPayload(GuardPayload.Change.HOLD));
+                    ServerGuard.onButton(other, new GuardPayload(GuardPayload.Change.HOLD, 0));
                     return null;
                 });
             }
@@ -352,7 +352,7 @@ final class FightScenes {
             t.server(p -> {
                 least = Math.min(least, Stamina.state(other).amount());
                 if (MobilityAttachments.state(p).recovering(p.level().getGameTime()) && ++count == 3 && parry) {
-                    ServerGuard.onButton(other, new GuardPayload(GuardPayload.Change.PRESS));
+                    ServerGuard.onButton(other, new GuardPayload(GuardPayload.Change.PRESS, 0));
                 }
                 return null;
             });

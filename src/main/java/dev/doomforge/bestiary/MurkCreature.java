@@ -2,7 +2,9 @@ package dev.doomforge.bestiary;
 
 import dev.doomforge.bestiary.core.Creature;
 import dev.doomforge.config.BestiaryConfig;
+import dev.doomforge.foe.HasSenses;
 import dev.doomforge.foe.MakesBlows;
+import dev.doomforge.foe.core.SenseKind;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
@@ -18,7 +20,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 
 /** What the four creatures of the fog share: their numbers and that daylight means nothing to them. */
-public abstract class MurkCreature extends Monster implements MakesBlows {
+public abstract class MurkCreature extends Monster implements MakesBlows, HasSenses {
     private final Creature creature;
 
     protected MurkCreature(EntityType<? extends MurkCreature> type, Level level, Creature creature) {
@@ -51,6 +53,11 @@ public abstract class MurkCreature extends Monster implements MakesBlows {
     @Override
     public float getWalkTargetValue(BlockPos pos, LevelReader level) {
         return 0;
+    }
+
+    @Override
+    public SenseKind senses() {
+        return SenseKind.MURK;
     }
 
     protected void say(SoundEvent sound, float volume, float pitch) {
