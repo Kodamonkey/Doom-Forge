@@ -6,6 +6,7 @@ import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.sorcery.core.BoltMath;
 import dev.doomforge.sorcery.core.Vec;
 import javax.annotation.Nullable;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -188,12 +189,12 @@ public class ArcaneBolt extends Projectile {
     /**
      * Server only: a green burst and a sound where the bolt struck, then it is gone.
      *
-     * @param struck whoever it struck, who may have it right before the eyes: theirs is smaller, and does not hide the rest
+     * @param struck whoever it struck, who may have it right before the eyes: theirs never looks wide, and does not hide the rest
      */
     private void impact(Vec3 at, @Nullable Entity struck) {
         if (level() instanceof ServerLevel server) {
             for (ServerPlayer player : server.players()) {
-                server.sendParticles(player, player == struck ? SorceryParticles.ARCANE_DUST_SMALL : SorceryParticles.ARCANE_DUST,
+                server.sendParticles(player, player == struck ? SorceryParticles.AEGIS_SPARK.get() : SorceryParticles.ARCANE_DUST,
                         false, at.x, at.y, at.z, 12, 0.2, 0.2, 0.2, 0);
             }
             server.sendParticles(ParticleTypes.ENCHANT, at.x, at.y, at.z, 10, 0.1, 0.1, 0.1, 0.6);
@@ -206,9 +207,12 @@ public class ArcaneBolt extends Projectile {
     /** Client only: green dust along this tick's path and a few enchanting glyphs. */
     private void spawnTrail(Vec3 motion) {
         Level level = level();
+        // One's own leaves from the hand and is seen from behind, as always.
+        ParticleOptions dust = getOwner() instanceof Player caster && caster.isLocalPlayer() ? SorceryParticles.ARCANE_DUST_SMALL
+                : SorceryParticles.BOLT_MOTE.get();
         for (int i = 0; i < TRAIL_POINTS; i++) {
             double f = (double) i / TRAIL_POINTS;
-            level.addParticle(SorceryParticles.ARCANE_DUST_SMALL,
+            level.addParticle(dust,
                     getX() + motion.x * f, getY() + motion.y * f, getZ() + motion.z * f, 0, 0, 0);
         }
         if (random.nextInt(2) == 0) {

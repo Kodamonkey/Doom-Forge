@@ -268,30 +268,46 @@ final class FightScenes {
         });
     }
 
-    /** Against the sky, so that all the green there is comes from it. */
+    /** Against the sky, so that all the green there is comes from it. The dust falls by chance: once proves nothing. */
     private Scene boltInTheFace() {
-        return new Scene("fight-bolt-face").at(-10, () -> {
+        int bolts = 8;
+        float[] before = new float[1];
+        Scene scene = new Scene("fight-bolt-face").at(-10, () -> {
             count = 0;
+            late = 0;
             t.view(CameraType.FIRST_PERSON);
             t.pitch = -50;
-        }).at(0, () -> t.server(p -> {
-            Vec3 look = p.getLookAngle();
-            Vec3 from = p.getEyePosition().add(look.scale(6));
-            Mob thrower = EntityType.HUSK.create(p.serverLevel());
-            thrower.setNoAi(true);
-            thrower.moveTo(t.x + 6, t.y, t.z, 0, 0);
-            p.serverLevel().addFreshEntity(thrower);
-            p.serverLevel().addFreshEntity(ArcaneBolt.create(p.serverLevel(), thrower, new Vec(from.x, from.y, from.z),
-                    new Vec(-look.x, -look.y, -look.z), 2, 20));
-            return null;
-        })).during(5, 14, () -> t.shot(String.format("t%02d", ++count))).at(20, () -> {
+        });
+        for (int i = 0; i < bolts; i++) {
+            int at = 24 * i;
+            // It arrives on the 6th, and what it leaves is widest then and in the next one.
+            scene.at(at, () -> before[0] = t.server(p -> {
+                Vec3 look = p.getLookAngle();
+                Vec3 from = p.getEyePosition().add(look.scale(6));
+                Mob thrower = EntityType.HUSK.create(p.serverLevel());
+                thrower.setNoAi(true);
+                thrower.moveTo(t.x + 6, t.y, t.z, 0, 0);
+                p.serverLevel().addFreshEntity(thrower);
+                p.serverLevel().addFreshEntity(ArcaneBolt.create(p.serverLevel(), thrower, new Vec(from.x, from.y, from.z),
+                        new Vec(-look.x, -look.y, -look.z), 2, 20));
+                p.setHealth(20);
+                return p.getHealth();
+            })).during(at + 5, at + 8, () -> t.shot(String.format("t%02d", ++count)))
+                    .at(at + 12, () -> late += t.server(p -> p.getHealth() < before[0]) ? 1 : 0);
+        }
+        return scene.at(24 * bolts, () -> {
             t.develop();
-            double most = 0;
+            List<Double> most = new ArrayList<>();
             for (int i = 1; i <= count; i++) {
-                most = Math.max(most, green(String.format("t%02d", i)));
+                double green = green(String.format("t%02d", i));
+                if ((i - 1) % 4 == 0) {
+                    most.add(green);
+                } else {
+                    most.set(most.size() - 1, Math.max(most.getLast(), green));
+                }
             }
-            t.check("it struck", t.player().getHealth() < 20, t.player().getHealth());
-            t.check("whoever it strikes in the face still sees", most > 0 && most < 0.08, most);
+            t.check("each one struck", late == bolts, late);
+            t.check("whoever it strikes in the face still sees", most.stream().allMatch(m -> m > 0 && m < 0.08), most);
         });
     }
 
