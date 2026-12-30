@@ -38,7 +38,7 @@ import net.minecraft.world.level.GameType;
 final class SagaScenes {
     private static final List<Arrival> FIRST_DELIVERY = List.of(Arrival.ZARZA, Arrival.YESCA, Arrival.CALAMO);
     /** What of the record of a sample is only the player's or of the whole world, wherever they are. */
-    private static final List<String> KEPT = List.of("inventory", "ender_chest", "tree", "seals", "forges", "map", "graves",
+    static final List<String> KEPT = List.of("inventory", "ender_chest", "tree", "seals", "forges", "map", "graves",
             "rivals", "deep_forge", "saga", "advancements");
     /** Parts of the record of a sample that resting at a forge has no business with. */
     private static final List<String> UNTOUCHED = List.of("seals", "rivals", "deep_forge", "graves");

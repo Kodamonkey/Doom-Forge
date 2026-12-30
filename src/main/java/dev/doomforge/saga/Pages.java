@@ -18,11 +18,11 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 
 /** {@link Page Pages} to and from what Minecraft writes on the disk. Nothing changes on the way there and back. */
-final class Pages {
+public final class Pages {
     private Pages() {
     }
 
-    static Page read(CompoundTag tag) {
+    public static Page read(CompoundTag tag) {
         Map<String, Object> values = new LinkedHashMap<>();
         for (String name : tag.getAllKeys()) {
             values.put(name, value(tag.get(name)));
@@ -30,7 +30,7 @@ final class Pages {
         return new Page(values);
     }
 
-    static CompoundTag write(Page page) {
+    public static CompoundTag write(Page page) {
         CompoundTag tag = new CompoundTag();
         page.values().forEach((name, value) -> tag.put(name, tag(value)));
         return tag;

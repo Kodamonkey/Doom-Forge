@@ -155,7 +155,7 @@ public final class Forges {
     }
 
     /** Whether some enemy near is after this player. Only on request, never every tick. */
-    static boolean chased(ServerPlayer player) {
+    public static boolean chased(ServerPlayer player) {
         int radius = ProgressConfig.travelEnemyRadius();
         AABB around = player.getBoundingBox().inflate(radius);
         return !player.serverLevel().getEntitiesOfClass(Mob.class, around,
