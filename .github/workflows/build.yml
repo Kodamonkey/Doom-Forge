@@ -1,6 +1,7 @@
 # Every push to a branch: check the project rules, build and run the unit tests.
 # A tag like v0.1.0, on a commit of main, does the same and then publishes that very jar as a GitHub release
 # and, once the repository has a CURSEFORGE_ID variable and a CURSEFORGE_TOKEN secret, on CurseForge (D-100).
+# Both show the section of CHANGELOG.md for that version; without one, nothing is built or published.
 name: build
 
 on:
@@ -32,8 +33,20 @@ jobs:
             exit 1
           fi
 
+      - name: The changelog says what is new
+        if: github.ref_type == 'tag'
+        run: |
+          if ! bash tools/release-notes.sh "$GITHUB_REF_NAME" > notes.md; then
+            echo "::error file=CHANGELOG.md::No notes for $GITHUB_REF_NAME in CHANGELOG.md: write them in main, then tag"
+            exit 1
+          fi
+          cat notes.md
+
       - name: Project rules
         run: bash tools/check-rules.sh
+
+      - name: The script that reads the changelog
+        run: bash tools/release-notes-test.sh
 
       - uses: actions/setup-java@v6
         with:
@@ -49,6 +62,14 @@ jobs:
         with:
           name: doomforge-jar
           path: build/libs/doomforge-*.jar
+          if-no-files-found: error
+
+      - name: Keep the notes for the release
+        if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: notes.md
           if-no-files-found: error
 
       - name: Keep the test report
@@ -71,6 +92,11 @@ jobs:
           name: doomforge-jar
           path: jar
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+          path: notes
+
       # A version with a hyphen (0.2.0-beta.1) is published as a pre-release.
       - name: Create the release
         env:
@@ -80,7 +106,7 @@ jobs:
           flags=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" jar/*.jar \
-            --verify-tag --title "DoomForge ${GITHUB_REF_NAME#v}" --generate-notes "${flags[@]}"
+            --verify-tag --title "DoomForge ${GITHUB_REF_NAME#v}" --notes-file notes/notes.md "${flags[@]}"
 
   # Its own job: if CurseForge fails, the release stays and "Re-run failed jobs" repeats only this.
   curseforge:
