@@ -93,6 +93,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-083 | 2026-12-29 | Pies y manos a la vez: cómo se mezclan los gestos y cuándo corrige el servidor | Asistente | Vigente; el dueño juzga cómo se ve |
 | D-084 | 2026-12-29 | Lo que la saga guarda: una ficha por jugador, y los dones pendientes se deducen, no se guardan | Asistente | Vigente |
 | D-085 | 2026-12-29 | Los lugares de la saga y sus escenas: cómo se entra, cómo se sale y qué se pierde | Asistente | Vigente; el dueño juzga cómo se ve y suena |
+| D-086 | 2026-12-30 | El asistente decide el orden del trabajo y sigue sin preguntar cada paso | Dueño | Vigente |
 | D-100 | 2026-12-26 | GitHub Actions compila y prueba cada push, y una etiqueta `vX.Y.Z` crea la release en GitHub y, cuando el dueño ponga su clave, la sube a CurseForge. `main` es la rama de producción: solo se publica desde ella. Modrinth queda fuera | Dueño (el alcance, `main` y CurseForge); asistente (detalle) | Vigente |
 
 ---
@@ -1089,6 +1090,14 @@ Todo queda detrás de `saga.enabled`, apagado de fábrica. Apagado no escribe na
 - **El premio de una escena es para quien la ve entera por primera vez.** Quien ya la vio puede acompañar a un amigo.
 - **Quien muere en una escena sigue desde la línea en la que murió.**
 - **Con las escenas apagadas,** todos cuentan como llegados tarde y reciben los dones en las fraguas.
+
+## D-086 · El asistente decide el orden del trabajo
+
+**Fecha:** 2026-12-30. **Quién:** el dueño («desde ahora tu decide»).
+
+- El asistente elige qué tarea de la hoja de ruta sigue y continúa sin preguntar cada paso.
+- **No cambia lo que ya pedía un sí expreso:** subir a GitHub, publicar una versión, borrar algo que no hizo el asistente, tocar los mundos del dueño, descargar archivos o aceptar el EULA.
+- Lo que solo se juzga jugando se sigue anotando en `pendientes-prueba-final.md` (D-075).
 
 ## D-100 · Comprobar cada push y publicar en GitHub
 
