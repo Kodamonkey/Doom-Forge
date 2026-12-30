@@ -559,5 +559,17 @@
   "saga.doomforge.who.ember": "El Ascua",
   "saga.doomforge.who.zarza": "Zarza",
   "saga.doomforge.who.yesca": "Yesca",
-  "saga.doomforge.who.clavo": "Clavo"
+  "saga.doomforge.who.clavo": "Clavo",
+  "entity.doomforge.zarza": "Zarza",
+  "entity.doomforge.yesca": "Yesca",
+  "saga.doomforge.folk.there": "¡Ahí!",
+  "saga.doomforge.folk.zarza.alert": "Hoy no es.",
+  "saga.doomforge.folk.zarza.1": "Mañana me voy.",
+  "saga.doomforge.folk.zarza.2": "Tengo la mochila hecha desde niña. Las manzanas las cambio.",
+  "saga.doomforge.folk.zarza.3": "Si un día no estoy, la manzana es tuya.",
+  "saga.doomforge.folk.zarza.4": "Buen día para el camino. Lástima de hoy.",
+  "saga.doomforge.folk.yesca.1": "Esto no me lo encargó nadie. Se nota, ¿verdad?",
+  "saga.doomforge.folk.yesca.2": "Si humea, está pensando.",
+  "saga.doomforge.folk.yesca.3": "Este hierro se ha levantado con mal pie. No lo mires fijo.",
+  "saga.doomforge.folk.yesca.4": "Dale la vuelta con cariño. Él lo haría contigo."
 }

@@ -38,6 +38,7 @@ import dev.doomforge.stamina.Stamina;
 import dev.doomforge.bestiary.BestiaryModule;
 import dev.doomforge.deep.DeepModule;
 import dev.doomforge.foe.FoeModule;
+import dev.doomforge.folk.FolkModule;
 import dev.doomforge.grave.GraveModule;
 import dev.doomforge.murk.MurkModule;
 import dev.doomforge.progress.ProgressModule;
@@ -95,6 +96,7 @@ public class DoomForge {
         PathModule.register(modBus);
         SagaModule.register(modBus);
         StoryModule.register(modBus);
+        FolkModule.register(modBus);
         PlaceModule.register(modBus);
 
         NeoForge.EVENT_BUS.addListener(DebugCommand::onRegisterCommands);

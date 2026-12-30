@@ -2,11 +2,13 @@ package dev.doomforge.combat.client;
 
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.core.UseOrder;
+import dev.doomforge.folk.FolkBody;
 import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.core.StrikePhase;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.EntityHitResult;
 
 /** What the local player's use button finds around them, for {@link UseOrder}. */
 final class UseFacts {
@@ -25,6 +27,7 @@ final class UseFacts {
         facts.armed = CombatWeapons.isComboWeapon(player.getMainHandItem());
         facts.offHand = offHand;
         facts.block = minecraft;
+        facts.neighbour = mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof FolkBody;
         facts.crouching = player.isSecondaryUseActive();
         for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(LOOK),
                 e -> e != player && e.isAlive() && ClientCombat.isRival(e))) {

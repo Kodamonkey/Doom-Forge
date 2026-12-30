@@ -11,7 +11,7 @@ public final class PoseTrack {
     /** Share of the way to a new stance covered in each tick. */
     private static final float EASE = 0.42f;
     /** Ticks in which a blow that begins takes over from whatever there was. */
-    private static final float TAKES_OVER = 3;
+    private static final float A_BLOW = 3;
     /** After this many ticks without being drawn there is nothing to go on from. */
     private static final int UNSEEN = 10;
 
@@ -22,7 +22,16 @@ public final class PoseTrack {
     private BodyPose from;
     private int tick = Integer.MIN_VALUE;
     private Object move;
-    private float changedAt = -TAKES_OVER;
+    private final float takesOver;
+    private float changedAt;
+
+    public PoseTrack() { this(A_BLOW); }
+
+    /** @param takesOver ticks in which whatever begins takes over: for whoever is in no hurry */
+    public PoseTrack(float takesOver) {
+        this.takesOver = takesOver;
+        changedAt = -takesOver;
+    }
 
     /** On its way to this stance, at this moment of the creature's life. */
     public BodyPose towards(BodyPose goal, int tickCount, float partial) {
@@ -52,7 +61,7 @@ public final class PoseTrack {
             from = shown;
             changedAt = time;
         }
-        float t = Math.clamp((time - changedAt) / TAKES_OVER, 0f, 1f);
+        float t = Math.clamp((time - changedAt) / takesOver, 0f, 1f);
         shown = from == null || t >= 1 ? pose : BodyPose.lerp(from, pose, t * t * (3 - 2 * t));
         return shown;
     }

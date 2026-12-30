@@ -15,20 +15,20 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
  * Writes a model down as a list of joints, each with its boxes. {@code tools/art/rival.py} reads the same list out of
  * the source, so keep one call for each joint or box, with plain numbers.
  */
-final class Sculpt {
-    static final String ROOT = "";
+public final class Sculpt {
+    public static final String ROOT = "";
 
     private record Joint(String name, String in, PartPose pose, CubeListBuilder boxes) {}
 
     private final List<Joint> joints = new ArrayList<>();
 
     /** A joint hanging from another one, which must come before it. */
-    Sculpt joint(String name, String in, float x, float y, float z) {
+    public Sculpt joint(String name, String in, float x, float y, float z) {
         return joint(name, in, x, y, z, 0, 0, 0);
     }
 
     /** With a turn of its own, in degrees. */
-    Sculpt joint(String name, String in, float x, float y, float z, float turnX, float turnY, float turnZ) {
+    public Sculpt joint(String name, String in, float x, float y, float z, float turnX, float turnY, float turnZ) {
         float rad = (float) (Math.PI / 180);
         joints.add(new Joint(name, in, PartPose.offsetAndRotation(x, y, z, turnX * rad, turnY * rad, turnZ * rad),
                 CubeListBuilder.create()));
@@ -42,12 +42,12 @@ final class Sculpt {
      * @param u    where its texture begins; also {@code v}
      * @param grow pixels thicker on every side without more texture
      */
-    Sculpt box(String name, int u, int v, float x, float y, float z, int wide, int high, int deep, float grow) {
+    public Sculpt box(String name, int u, int v, float x, float y, float z, int wide, int high, int deep, float grow) {
         joints.getLast().boxes.texOffs(u, v).addBox(name, x, y, z, wide, high, deep, new CubeDeformation(grow));
         return this;
     }
 
-    LayerDefinition bake(int width, int height) {
+    public LayerDefinition bake(int width, int height) {
         MeshDefinition mesh = new MeshDefinition();
         Map<String, PartDefinition> made = new HashMap<>();
         made.put(ROOT, mesh.getRoot());

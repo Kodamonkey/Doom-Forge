@@ -559,5 +559,17 @@
   "saga.doomforge.who.ember": "The Ember",
   "saga.doomforge.who.zarza": "Zarza",
   "saga.doomforge.who.yesca": "Yesca",
-  "saga.doomforge.who.clavo": "Clavo"
+  "saga.doomforge.who.clavo": "Clavo",
+  "entity.doomforge.zarza": "Zarza",
+  "entity.doomforge.yesca": "Yesca",
+  "saga.doomforge.folk.there": "There!",
+  "saga.doomforge.folk.zarza.alert": "Not today.",
+  "saga.doomforge.folk.zarza.1": "I leave tomorrow.",
+  "saga.doomforge.folk.zarza.2": "My pack's been ready since I was little. I swap the apples.",
+  "saga.doomforge.folk.zarza.3": "If I'm not here one day, the apple is yours.",
+  "saga.doomforge.folk.zarza.4": "Good road weather. Shame about today.",
+  "saga.doomforge.folk.yesca.1": "Nobody ordered this one. It shows, doesn't it?",
+  "saga.doomforge.folk.yesca.2": "If it's smoking, it's thinking.",
+  "saga.doomforge.folk.yesca.3": "This iron woke up in a mood. Don't stare at it.",
+  "saga.doomforge.folk.yesca.4": "Turn it gently. It would do the same for you."
 }
