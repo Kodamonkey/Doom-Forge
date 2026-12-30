@@ -63,6 +63,9 @@ final class WorldRecord {
         rivals.put("waiting", data("rival.WaitingRivals", "of", MinecraftServer.class, player.server));
         record.put("rivals", rivals);
         record.put("deep_forge", attached.getCompound(MOD + ":deep_deeds"));
+        CompoundTag saga = some(attached, MOD + ":saga");
+        saga.put("world", data("saga.SagaWorld", "saved", MinecraftServer.class, player.server));
+        record.put("saga", saga);
         record.put("advancements", advancements(player));
         record.put("person", some(whole, "XpLevel", "XpP", "SpawnX", "SpawnY", "SpawnZ", "SpawnDimension", "Dimension", "Pos"));
         record.put("built", built(player));
@@ -91,13 +94,14 @@ final class WorldRecord {
         return slots;
     }
 
-    /** What one of the mod's lists of the world would write. They keep to themselves, so they are asked by name. */
+    /** What one of the mod's lists of the world would write. They keep to themselves, so they are asked by name. Empty if there is none yet. */
     private static <T> CompoundTag data(String owner, String getter, Class<T> of, T from) {
         try {
             var method = Class.forName("dev.doomforge." + owner).getDeclaredMethod(getter, of);
             method.setAccessible(true);
             ServerLevel any = from instanceof ServerLevel level ? level : ((MinecraftServer) from).overworld();
-            return ((SavedData) method.invoke(null, from)).save(new CompoundTag(), any.registryAccess());
+            SavedData data = (SavedData) method.invoke(null, from);
+            return data == null ? new CompoundTag() : data.save(new CompoundTag(), any.registryAccess());
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(owner, e);
         }

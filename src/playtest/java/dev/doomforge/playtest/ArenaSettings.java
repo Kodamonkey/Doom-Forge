@@ -2,6 +2,7 @@ package dev.doomforge.playtest;
 
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.saga.core.Gift;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** The settings that the levers of the arena and some scenes move. They change at once and are not written to disk. */
@@ -10,6 +11,8 @@ final class ArenaSettings {
     private static final String COMBAT = "combat.combatEnabled";
     private static final String GUARD = "combat.guardEnabled";
     private static final String MURK = "murk.enabled";
+    private static final String SAGA = "saga.enabled";
+    private static final String GIFTS = "saga.gifts.";
     private static final String IMPACT_PAUSE = "camera.impactPause";
 
     private ArenaSettings() {
@@ -31,6 +34,20 @@ final class ArenaSettings {
         ArenaSettings.<Boolean>setting(ServerConfig.SPEC, MURK).set(on);
     }
 
+    static void saga(boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, SAGA).set(on);
+    }
+
+    /** On the disk as well, as whoever edits the file: so that it is still so when a world opens. Put it back. */
+    static void sagaForGood(boolean on) {
+        saga(on);
+        setting(ServerConfig.SPEC, SAGA).save();
+    }
+
+    static void gift(Gift gift, boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, GIFTS + gift.id()).set(on);
+    }
+
     /** 0, none; 1, as designed; 2, twice as long. */
     static void impactPause(double times) {
         ArenaSettings.<Double>setting(ClientConfig.SPEC, IMPACT_PAUSE).set(times);
@@ -42,6 +59,10 @@ final class ArenaSettings {
         restore(setting(ServerConfig.SPEC, COMBAT));
         restore(setting(ServerConfig.SPEC, GUARD));
         restore(setting(ServerConfig.SPEC, MURK));
+        restore(setting(ServerConfig.SPEC, SAGA));
+        for (Gift gift : Gift.values()) {
+            restore(setting(ServerConfig.SPEC, GIFTS + gift.id()));
+        }
         restore(setting(ClientConfig.SPEC, IMPACT_PAUSE));
     }
 

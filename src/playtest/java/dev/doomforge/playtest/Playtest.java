@@ -13,6 +13,8 @@ import dev.doomforge.progress.PlayerProgress;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.client.ClientProgress;
 import dev.doomforge.progress.core.Ability;
+import dev.doomforge.saga.Gifts;
+import dev.doomforge.saga.SagaRecord;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.stamina.Stamina;
@@ -256,6 +258,7 @@ final class Playtest {
                 copyWorld(Path.of(world), copy);
             } else {
                 scenes.add(new OldWorldScenes(this).sample(sample));
+                scenes.add(new SagaScenes(this).sample(sample)); // After it: this one lets the world change.
                 sample.unpack(copy);
             }
             mc.createWorldOpenFlows().openWorld("playtest", () -> {
@@ -294,6 +297,7 @@ final class Playtest {
         all.addAll(new SwornScenes(this).all());
         all.addAll(new DeepScenes(this).all());
         all.addAll(new PathScenes(this).all());
+        all.addAll(new SagaScenes(this).all());
         all.addAll(new ImpactScenes(this).all());
         all.addAll(new MeasureScenes(this).all());
         all.addAll(new ArenaMoveScenes(this).all());
@@ -546,6 +550,8 @@ final class Playtest {
         p.syncData(SorceryAttachments.STATE);
         p.removeData(Graves.DATA);
         p.removeData(DeepAttachments.DEEDS);
+        p.removeData(SagaRecord.DATA);
+        Gifts.giveBack(p);
         p.setData(PlayerPath.DATA, PlayerPath.veteran().with(Hint.GUIDE).with(Hint.FORMS)); // No advice over the pictures, and no place on the map.
     }
 
