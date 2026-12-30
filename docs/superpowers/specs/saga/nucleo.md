@@ -353,7 +353,7 @@ Cada medida, secuencia y arma se exige desde la entrega en que entra lo que mide
 | 20 | `runServer` | – | `Done (` | Igual |
 | 21 | Bucles de la sección 9, cada arma | T | – | Un gesto suelto ≤ 20 % sobre el compás |
 
-**Cuánto corre el robot.** Cada escena lleva etiqueta de sistema y de capítulo. En cada cambio, las del sistema tocado; **la partida completa, al final, con todo construido** (D-079).
+**Cuánto corre el robot.** Cada escena lleva etiqueta de sistema y de capítulo. En cada cambio, las del sistema tocado; **la partida completa, al cerrar cada entrega** (D-080).
 
 **Duelos contra el Caballero, armadura de hierro; espada salvo donde se diga.** Los juega el simulador único del paso 0; hoy `Duel` frena al jugador al 60 % al golpear, cosa que el juego no hace.
 

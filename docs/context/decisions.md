@@ -86,7 +86,8 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-076 | 2026-12-28 | Dash a mitad de precio; jugadores, rivales y Vhal, un 20 % más rápidos | Dueño (lo pidió); asistente (números) | Vigente; espera el juicio del dueño |
 | D-077 | 2026-12-29 | Golpes de espada visibles en primera persona, y estela de acero en las armas de combo | Dueño (lo pidió); asistente (cómo) | Vigente; espera el juicio del dueño |
 | D-078 | 2026-12-29 | La partida completa del robot corre al cerrar cada entrega; en cada cambio, las escenas tocadas | Dueño | Reemplazada el mismo día por D-079 |
-| D-079 | 2026-12-29 | Primero se construye la saga entera, solo con código; después se prueba y se mejora en rondas | Dueño | Vigente |
+| D-079 | 2026-12-29 | Primero se construye la saga entera, solo con código; después se prueba y se mejora en rondas | Dueño | Reemplazada el mismo día por D-080 |
+| D-080 | 2026-12-29 | Entregas progresivas: cada una se construye, se juega entera y se corrige antes de la siguiente | Dueño (lo dejó al juicio del asistente) | Vigente |
 
 ---
 
@@ -1023,3 +1024,12 @@ El dueño, el 2026-12-29: "no quiero que pruebas de inmediato en cada entrega so
 - **Al terminar:** partida completa, corregir, repetir, y otra vez, hasta que salga limpia; luego juega el dueño y sigue el mismo ciclo.
 - **Lo que cuesta, dicho al dueño:** los fallos aparecerán juntos al final, y algunos obligarán a rehacer cosas construidas encima.
 - `main` sigue sin tocar y nada se sube sin que lo pida.
+
+## D-080 · Vuelven las entregas progresivas
+
+El dueño, el 2026-12-29, tras leer el riesgo de D-079: "si es mala idea entonces vuelve a las entregas progresivas". El asistente juzgó que sí lo era y volvió a lo de D-078.
+
+- **Por qué era mala idea:** el código y sus pruebas no ven lo que falla jugando. La última partida completa encontró 15 fallos con 1869 pruebas unitarias en verde. Con 97 tareas encima unas de otras, un error temprano se descubriría al final y obligaría a rehacer lo construido sobre él.
+- **Vale lo que dice D-078:** en cada cambio, las escenas tocadas y las de su sistema; la partida completa, al cerrar cada entrega (E1 a E7).
+- **Dentro de una entrega se construye de corrido:** las escenas tocadas se juegan una vez, al unir cada rama, no mientras se programa.
+- **De D-079 queda la lista única** `docs/context/pendientes-prueba-final.md`: lo no jugado, las dudas y lo que juzga el dueño. Se vacía al cerrar cada entrega.
