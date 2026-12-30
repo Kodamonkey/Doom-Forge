@@ -34,8 +34,10 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.VanillaGameEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Ties {@link Alertness} to the monsters of Minecraft and to what players do. A monster goes on choosing its target by
@@ -53,6 +55,14 @@ public final class SenseHooks {
     private static final int PRIORITY = 3;
 
     private SenseHooks() {
+    }
+
+    static void onServerTick(ServerTickEvent.Pre event) {
+        Alertness.lookInTurn();
+    }
+
+    static void onServerStopped(ServerStoppedEvent event) {
+        Alertness.nobodyWaits();
     }
 
     static void onTickPre(EntityTickEvent.Pre event) {
@@ -118,9 +128,10 @@ public final class SenseHooks {
     }
 
     static void onPlayerTick(PlayerTickEvent.Post event) {
+        // Asked of all of them together: asking for this one would make it, and it would be saved with the player.
         if (event.getEntity() instanceof ServerPlayer player
-                && player.getAttribute(Attributes.SNEAKING_SPEED) instanceof AttributeInstance speed
-                && speed.hasModifier(QUICK_CROUCH) != (StealthConfig.world() != Stealth.OFF)) {
+                && player.getAttributes().hasModifier(Attributes.SNEAKING_SPEED, QUICK_CROUCH) != (StealthConfig.world() != Stealth.OFF)
+                && player.getAttribute(Attributes.SNEAKING_SPEED) instanceof AttributeInstance speed) {
             if (speed.hasModifier(QUICK_CROUCH)) {
                 speed.removeModifier(QUICK_CROUCH);
             } else {
@@ -153,7 +164,8 @@ public final class SenseHooks {
     }
 
     static void onGameEvent(VanillaGameEvent event) {
-        if (StealthConfig.world() != Stealth.ALL || !(author(event.getCause()) instanceof ServerPlayer player)) {
+        if (StealthConfig.world() != Stealth.ALL || !(author(event.getCause()) instanceof ServerPlayer player)
+                || event.getLevel() != player.level()) { // What they left burning in another world.
             return;
         }
         Noise noise = noise(event, player);

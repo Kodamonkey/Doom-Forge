@@ -1,5 +1,6 @@
 package dev.doomforge.playtest;
 
+import dev.doomforge.bestiary.BestiaryEntities;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.StrikeTargets;
@@ -19,9 +20,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Supplier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -48,7 +54,7 @@ final class WaitScenes {
 
     List<Scene> all() {
         List<Scene> scenes = List.of(defends(-1), defends(0), defends(1), defends(2), defends(4), beyond(), forTheOther(), string(),
-                nothing(), reach(), off().tags("c0"));
+                nothing(), reach(), theRealOnes(), off().tags("c0"));
         scenes.forEach(s -> s.tags("pair"));
         return Scene.tagged("red", "c1", scenes);
     }
@@ -414,6 +420,7 @@ final class WaitScenes {
     /** Their own strikes reach a little further, for they see where the others were. */
     private Scene reach() {
         double[] far = new double[2];
+        Villager[] beside = new Villager[1];
         int from = MEASURED;
         return scene("wait-reach", 4).at(from, places(1.5, 3)).at(from + 5, () -> {
             far[0] = t.server(this::reaches);
@@ -427,7 +434,51 @@ final class WaitScenes {
                 .shots(t, from + 46, from + 50).at(from + 62, () -> {
                     List<String> asked = t.server(p -> List.copyOf(foe.asked));
                     t.check("whoever is far away does", asked.size() == 1 && asked.getFirst().startsWith("COMBO"), asked);
-                }).at(from + 63, () -> { });
+                }).at(from + 64, () -> {
+                    aside(Other.LEFT, far[0] - 0.8);
+                    beside[0] = t.spawn(EntityType.VILLAGER, far[0] + 0.3, Other.LEFT, false);
+                }).at(from + 70, () -> t.other().play(o -> o.tap(o.mc.options.keyAttack))).shots(t, from + 74).at(from + 90, () -> {
+                    List<String> asked = t.server(p -> List.copyOf(foe.asked));
+                    float health = t.server(p -> beside[0].getHealth());
+                    t.check("whoever stands behind the one they strike, and is no enemy, is not struck", asked.size() == 1
+                            && health == beside[0].getMaxHealth(), asked + ", the villager has " + health);
+                }).at(from + 91, () -> { });
+    }
+
+    /** Those of the game, which come and strike by themselves: whoever is far away turns them back all the same. */
+    private Scene theRealOnes() {
+        List<Supplier<? extends EntityType<? extends Mob>>> kinds = List.of(() -> EntityType.ZOMBIE, () -> EntityType.VINDICATOR,
+                BestiaryEntities.SLAG_SENTINEL);
+        Mob[] real = new Mob[1];
+        Scene scene = scene("wait-real", 4).at(-8, () -> t.server(p -> {
+            p.serverLevel().setDayTime(18000); // The zombie would burn.
+            return null;
+        }));
+        for (int i = 0; i < kinds.size(); i++) {
+            Supplier<? extends EntityType<? extends Mob>> kind = kinds.get(i);
+            int at = MEASURED + 40 * i;
+            scene.at(at, () -> {
+                fresh();
+                real[0] = t.spawn(kind.get(), 7, Other.LEFT, true);
+                t.server(p -> {
+                    p.teleportTo(p.serverLevel(), t.x - 12, t.y, t.z, 0, 0); // It has to go for the other.
+                    real[0].setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
+                    real[0].setTarget(second(p));
+                    return null;
+                });
+                int id = real[0].getId();
+                t.other().play(o -> Reflex.to(id, Move.GUARD, 1));
+            }).until(at + 2, "number " + i + " is turned back", 240, () -> t.server(p -> Stagger.active(real[0]))).at(at + 2, () -> t.shot("real-" + kinds.indexOf(kind)))
+                    .at(at + 12, () -> {
+                        String how = t.other().server(p -> p.getHealth() + ", " + CombatAttachments.data(p).guard.lastParry());
+                        t.check(real[0].getType().toShortString() + ": a perfect parry, and it takes nothing", how.equals("20.0, PERFECT"), how);
+                        t.server(p -> {
+                            real[0].discard();
+                            return null;
+                        });
+                    });
+        }
+        return scene.at(MEASURED + 40 * kinds.size(), () -> { });
     }
 
     private void aside(double left, double ahead) {

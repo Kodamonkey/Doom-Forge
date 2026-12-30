@@ -4,6 +4,7 @@ import dev.doomforge.DoomForge;
 import dev.doomforge.config.StealthConfig;
 import dev.doomforge.foe.core.Awareness;
 import dev.doomforge.foe.core.Bulk;
+import dev.doomforge.foe.core.Looks;
 import dev.doomforge.foe.core.Noise;
 import dev.doomforge.foe.core.SenseKind;
 import dev.doomforge.foe.core.Stealth;
@@ -47,10 +48,11 @@ public final class Alertness {
     private static final int LOOKS_EVERY = 4;
     /** Whoever fights has them in sight for five seconds after each look. */
     private static final int LOOKS_FIGHTING = 10;
+    /** The same for those it fights and does not go for. */
+    private static final int LOOKS_AT_OTHERS = 20;
     /** What it has not looked at for longer than this it has not seen. */
     private static final int LOOKS_BACK = 8;
     private static final int PLAYERS = 4;
-    private static final int TRACES_PER_TICK = 40;
     private static final double SEEN_FROM = Bulk.FARTHEST * Bulk.MOST;
     private static final double TOUCHES = 0.05;
     /** More health than this and it is no common enemy. */
@@ -58,8 +60,7 @@ public final class Alertness {
     /** What Minecraft takes from whoever crouches, which is in the posture already. */
     private static final double DISCRETE = 0.8;
 
-    private static int tracedAt;
-    private static int traced;
+    private static final Looks<Alertness> LOOKS = new Looks<>();
 
     /** Of one player. */
     static final class Memory {
@@ -68,6 +69,7 @@ public final class Alertness {
         /** Where it last noticed them. */
         Vec3 place;
         private boolean touching;
+        private long looked = Long.MIN_VALUE / 2;
         private int told;
 
         private Memory(ServerPlayer player, Awareness knows) {
@@ -230,15 +232,33 @@ public final class Alertness {
         }
     }
 
-    /** It is as in Minecraft again. */
+    /** It knows nothing of anybody: it is as in Minecraft again, or dead. */
     void clear() {
         for (int i = memories.size() - 1; i >= 0; i--) {
             forget(i);
         }
     }
 
+    /** At the beginning of each tick of the server: whoever was left without a look in the last one. */
+    static void lookInTurn() {
+        LOOKS.begin();
+        for (Alertness next = LOOKS.next(); next != null; next = LOOKS.next()) {
+            if (next.mob.isAlive() && !next.mob.isNoAi() && obeys(next.mob)) {
+                next.look();
+            }
+        }
+    }
+
+    static void nobodyWaits() {
+        LOOKS.clear();
+    }
+
     void tick() {
-        if (mob.isNoAi() || !mob.isAlive()) {
+        if (!mob.isAlive()) {
+            clear();
+            return;
+        }
+        if (mob.isNoAi()) {
             return;
         }
         long now = now();
@@ -250,9 +270,8 @@ public final class Alertness {
                 memory.knows.reveal(now);
             }
         }
-        if (now - looked >= (fights() ? LOOKS_FIGHTING : LOOKS_EVERY) && traced() < TRACES_PER_TICK) {
-            look((int) Math.min(now - looked, LOOKS_BACK));
-            looked = now;
+        if (now - looked >= (fights() ? LOOKS_FIGHTING : LOOKS_EVERY) && LOOKS.may(this)) {
+            look();
         }
         for (int i = memories.size() - 1; i >= 0; i--) {
             Memory memory = memories.get(i);
@@ -286,18 +305,26 @@ public final class Alertness {
             } else if (mob.getTarget() == memory.player) {
                 memory.knows.reveal(now); // As if it saw them, wherever they hide.
             }
-        } else if (mob.getTarget() == null && now - memory.knows.sensed() <= LOOKS_FIGHTING && mob.canAttack(memory.player)) {
+        } else if (mob.getTarget() == null && now - memory.knows.sensed() <= LOOKS_AT_OTHERS && mob.canAttack(memory.player)) {
             mob.setTarget(memory.player); // Minecraft drops whoever is further than it looks for prey.
         }
     }
 
+    /** And has nobody else to find out. */
     private boolean fights() {
-        return memories.size() == 1 && memories.getFirst().knows.state() == Awareness.State.FIGHT;
+        for (Memory memory : memories) {
+            if (memory.knows.state() != Awareness.State.FIGHT) {
+                return false;
+            }
+        }
+        return !memories.isEmpty();
     }
 
     // What it sees.
 
-    private void look(int ticks) {
+    private void look() {
+        int ticks = (int) Math.min(now() - looked, LOOKS_BACK);
+        looked = now();
         for (ServerPlayer player : around()) {
             Memory memory = memory(player);
             boolean fights = memory != null && memory.knows.state() == Awareness.State.FIGHT;
@@ -315,6 +342,12 @@ public final class Alertness {
             }
             if (memory != null) {
                 memory.touching = touching;
+            }
+            if (fights) {
+                if (now() - memory.looked < (mob.getTarget() == player ? LOOKS_FIGHTING : LOOKS_AT_OTHERS)) {
+                    continue;
+                }
+                memory.looked = now();
             }
             // Whoever already fights them follows them with its eyes, as in Minecraft.
             double apparent = fights ? mob.distanceTo(player) <= Math.max(SEEN_FROM, mob.getAttributeValue(Attributes.FOLLOW_RANGE)) ? 0
@@ -356,22 +389,12 @@ public final class Alertness {
     }
 
     private boolean free(Vec3 point) {
-        traced++;
+        LOOKS.traced();
         return between(point).getType() == HitResult.Type.MISS;
     }
 
     private HitResult between(Vec3 point) {
         return mob.level().clip(new ClipContext(mob.getEyePosition(), point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob));
-    }
-
-    /** How many times somebody has looked through the world in this tick. */
-    private int traced() {
-        int tick = mob.level().getServer().getTickCount();
-        if (tracedAt != tick) {
-            tracedAt = tick;
-            traced = 0;
-        }
-        return traced;
     }
 
     private boolean notices(ServerPlayer player) {

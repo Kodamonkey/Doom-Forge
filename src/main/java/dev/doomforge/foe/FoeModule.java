@@ -21,6 +21,8 @@ public final class FoeModule {
         NeoForge.EVENT_BUS.addListener(FoeListeners::onKnockback);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, FoeListeners::onDamage);
         NeoForge.EVENT_BUS.addListener(FoeListeners::onEnderTeleport);
+        NeoForge.EVENT_BUS.addListener(SenseHooks::onServerTick);
+        NeoForge.EVENT_BUS.addListener(SenseHooks::onServerStopped);
         NeoForge.EVENT_BUS.addListener(SenseHooks::onTickPre);
         NeoForge.EVENT_BUS.addListener(SenseHooks::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(SenseHooks::onDamage);

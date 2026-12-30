@@ -8,6 +8,7 @@ import dev.doomforge.foe.client.SenseCues;
 import dev.doomforge.foe.core.Awareness;
 import dev.doomforge.foe.core.Awareness.State;
 import dev.doomforge.foe.core.Noise;
+import dev.doomforge.foe.core.SenseKind;
 import dev.doomforge.foe.core.Stealth;
 import dev.doomforge.murk.MurkBlocks;
 import dev.doomforge.murk.MurkWorld;
@@ -21,8 +22,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -43,17 +46,20 @@ import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Enemies that see, hear, doubt, shout and search, with {@code stealth.world} on. Husks: they do not burn by day. */
@@ -109,11 +115,14 @@ final class ShadowScenes {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> watch());
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (EntityTickEvent.Pre e) -> before());
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (EntityTickEvent.Pre e) -> after());
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ServerTickEvent.Pre e) -> before());
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ServerTickEvent.Pre e) -> after());
     }
 
     List<Scene> all() {
         return Scene.tagged("sombra", "c1", List.of(byDay(), byNight(), villager(), pillager(), shout(), trap(), heart(), pack(), raid(),
-                search(), searchers(), noises(), noisesReal(), cues(), knight(), off(), switched(), hundred(), ofEach().tags("pair")));
+                search(), searchers(), noises(), noisesReal(), cues(), knight(), everyKind(), cover(), death(), off(), switched(), hundred(),
+                ofEach().tags("pair")));
     }
 
     // ---- What the scenes share
@@ -565,7 +574,21 @@ final class ShadowScenes {
                     wall(5, 3, Blocks.STONE);
                     foe = husk(7.5, 0, false, true);
                 }).at(16, () -> noise(Noise.RUN)).at(17, () -> t.check("a wall takes the noise of running away", knows(foe) == 0, knows(foe)))
-                .at(18, () -> noise(Noise.PLUNGE)).at(19, () -> t.check("but not that of a plunge", knows(foe) >= 20, knows(foe)));
+                .at(18, () -> noise(Noise.PLUNGE)).at(19, () -> t.check("but not that of a plunge", knows(foe) >= 20, knows(foe)))
+                .at(20, () -> {
+                    discard(foe);
+                    foe = husk(7.5, 0, false, true);
+                }).at(24, () -> t.server(p -> {
+                    p.server.getLevel(Level.NETHER).gameEvent(p, GameEvent.EXPLODE, foe.position());
+                    return null;
+                })).at(25, () -> t.check("nor is what they left burning in another world heard in this one", knows(foe) == 0, knows(foe)));
+    }
+
+    private void discard(Mob mob) {
+        t.server(p -> {
+            mob.discard();
+            return null;
+        });
     }
 
     private void noise(Noise noise) {
@@ -672,12 +695,13 @@ final class ShadowScenes {
                 .at(50, () -> {
                     t.check("in a fight there is nothing over its head", step(row.get(2)) == 7, step(row.get(2)));
                     t.shot("d-fight");
-                }).at(61, () -> {
-                    row.forEach(mob -> t.server(p -> {
-                        mob.discard();
-                        return null;
-                    }));
-                }).at(66, () -> t.check("nothing is left of those that are gone", SenseCues.arcs() == 0, SenseCues.arcs()));
+                }).at(54, () -> t.server(p -> {
+                    row.getLast().kill();
+                    return null;
+                })).at(58, () -> {
+                    t.check("the dead look at nobody", SenseCues.arcs() == 0 && step(row.getLast()) == 0, SenseCues.arcs() + " " + step(row.getLast()));
+                    t.check("and the living go on", step(row.getFirst()) > 0, step(row.getFirst()));
+                }).at(61, () -> row.forEach(this::discard)).at(66, () -> t.check("nothing is left of those that are gone", SenseCues.arcs() == 0, SenseCues.arcs()));
     }
 
     private int step(Mob mob) {
@@ -704,6 +728,105 @@ final class ShadowScenes {
             t.shot("fights");
             place(0, 0, -70);
         }).until(46, "its fight ends when it says so", 700, () -> foe.getTarget() == null && state(foe) == State.CALM);
+    }
+
+    // ---- Nobody is asleep for ever
+
+    private static final List<Supplier<? extends EntityType<? extends Mob>>> KINDS = List.of(() -> EntityType.ZOMBIE, () -> EntityType.HUSK,
+            () -> EntityType.ZOMBIE_VILLAGER, () -> EntityType.DROWNED, () -> EntityType.SKELETON, () -> EntityType.STRAY,
+            () -> EntityType.BOGGED, () -> EntityType.WITHER_SKELETON, () -> EntityType.CREEPER, () -> EntityType.WITCH,
+            () -> EntityType.VINDICATOR, () -> EntityType.PILLAGER, BestiaryEntities.CINDERLING, BestiaryEntities.LANTERN_WRAITH,
+            BestiaryEntities.SLAG_SENTINEL, RivalEntities.RUNE_KNIGHT, RivalEntities.RENEGADE_ARCANIST);
+    /** The rivals, at the end, let go when they say so. */
+    private static final int COMMON = KINDS.size() - 2;
+
+    /** Each of those who obey, one by one: it finds out whoever is before it, loses them and goes back to nothing. */
+    private Scene everyKind() {
+        List<Mob> all = new ArrayList<>();
+        Scene scene = new Scene("shadow-every-kind").at(-11, () -> {
+            begin();
+            night();
+            all.clear();
+            t.server(p -> {
+                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 10000, 4));
+                long tagged = BuiltInRegistries.ENTITY_TYPE.stream().filter(type -> type.create(p.serverLevel()) instanceof Mob mob
+                        && Alertness.kind(mob) != SenseKind.NONE).count();
+                t.check("they are all here", tagged == KINDS.size(), tagged);
+                return null;
+            });
+        });
+        for (int i = 0; i < KINDS.size(); i++) {
+            Supplier<? extends EntityType<? extends Mob>> kind = KINDS.get(i);
+            int at = 6 * i;
+            scene.at(at, () -> foe = mob(kind.get(), 6, 0, true, false)).until(at + 2, "number " + i + " finds them out and fights", 120,
+                    () -> state(foe) == State.FIGHT && huntsMe(foe)).at(at + 2, () -> {
+                        Map<State, Long> got = since(foe);
+                        t.check(foe.getType().toShortString() + " breathes in first", got.containsKey(State.STARTLED), got);
+                    }).at(at + 3, () -> discard(foe));
+        }
+        int from = 6 * KINDS.size() + 4;
+        return scene.at(from, () -> {
+            for (int i = 0; i < COMMON; i++) {
+                all.add(mob(KINDS.get(i).get(), 10 + 3 * (i / 5), 6 - 3 * (i % 5), false, false));
+            }
+            place(0, 0, -45);
+            t.server(p -> {
+                all.forEach(mob -> Alertness.reveal(mob, p));
+                return null;
+            });
+        }).at(from + 2, () -> t.check("struck or warned, all of them fight", all.stream().allMatch(m -> state(m) == State.FIGHT), states(all)))
+                .until(from + 4, "all of them lose whoever is gone", 260, () -> all.stream().noneMatch(m -> state(m) == State.FIGHT))
+                .at(from + 5, () -> t.check("and go for nobody", all.stream().noneMatch(this::huntsMe), states(all)))
+                .until(from + 6, "and forget", 260, () -> all.stream().allMatch(m -> state(m) == State.CALM))
+                .at(from + 7, () -> t.check("for good", all.stream().noneMatch(this::huntsMe), states(all)));
+    }
+
+    private List<String> states(List<Mob> mobs) {
+        return mobs.stream().map(m -> m.getType().toShortString() + " " + state(m) + (huntsMe(m) ? " hunts" : "")).toList();
+    }
+
+    // ---- Behind something, and too close
+
+    private Scene cover() {
+        return new Scene("shadow-cover").at(-11, () -> {
+            begin();
+            wall(1, 1, Blocks.STONE);
+            t.press(t.mc.options.keyShift);
+        }).at(0, () -> foe = husk(6, 0, true, true)).at(8, () -> t.film(new Vec3(t.x + 6, t.y + 2.5, t.z + 1), new Vec3(t.x, t.y + 0.8, t.z + 2)))
+                .at(40, () -> {
+                    t.check("whoever crouches behind one block is not seen", knows(foe) == 0, knows(foe));
+                    t.shot("a-crouching");
+                    t.release(t.mc.options.keyShift);
+                }).at(44, () -> t.shot("b-standing")).at(62, () -> {
+                    t.check("whoever stands behind it is", since(foe).containsKey(State.STARTLED), since(foe));
+                    discard(foe);
+                    foe = husk(6, 0, false, true);
+                }).at(66, () -> place(0, 0, 5.38)).at(74, () -> t.check("whoever runs into its back is noticed, once", knows(foe) == 25, knows(foe)));
+    }
+
+    /** Whoever comes back to life is somebody else for it. */
+    private Scene death() {
+        return new Scene("shadow-death").at(-11, this::begin).at(0, () -> foe = husk(12, 0, false, true)).at(4, () -> t.server(p -> {
+            Alertness.reveal(foe, p);
+            return null;
+        })).at(8, () -> {
+            t.check("it fights", state(foe) == State.FIGHT && step(foe) == Awareness.STEP_FIGHT, state(foe) + " " + step(foe));
+            t.server(p -> {
+                p.kill();
+                return null;
+            });
+        }).at(16, () -> t.player().respawn()).at(28, () -> {
+            t.mc.setScreen(null);
+            t.mc.gui.getChat().clearMessages(true);
+            place(0, 0, 0);
+        }).at(40, () -> {
+            t.check("it knows nothing of whoever comes back", state(foe) == State.CALM && !huntsMe(foe) && step(foe) == 0,
+                    state(foe) + " " + step(foe));
+            t.server(p -> {
+                Alertness.suspect(foe, p, Awareness.FULL);
+                return null;
+            });
+        }).until(42, "and finds them out again", 60, () -> state(foe) == State.FIGHT && huntsMe(foe)).at(42, () -> { });
     }
 
     // ---- Two players
@@ -743,6 +866,12 @@ final class ShadowScenes {
                     .noneMatch(goal -> goal.getGoal().getClass().getSimpleName().equals("SenseGoal"))), "");
             t.check("nobody crouches faster", t.server(p -> p.getAttributeValue(Attributes.SNEAKING_SPEED)) == 0.3,
                     t.player().getAttributeValue(Attributes.SNEAKING_SPEED));
+            String kept = t.server(p -> { // Somebody who has just come in.
+                ServerPlayer guest = FakePlayerFactory.get(p.serverLevel(), new GameProfile(new UUID(7, 9), "Newcomer"));
+                NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(guest));
+                return guest.getAttributes().save().toString();
+            });
+            t.check("and nothing of it is saved with them", !kept.contains("sneaking_speed"), kept);
         });
     }
 
@@ -766,6 +895,8 @@ final class ShadowScenes {
 
     // ---- What it costs
 
+    /** Java runs what is new to it slowly, five times or more, for the first seconds. That is not what it costs to play. */
+    private static final int WARM = 260;
     private long started;
     private long spent;
     private final List<Long> ticks = new ArrayList<>();
@@ -796,7 +927,7 @@ final class ShadowScenes {
         }
     }
 
-    /** Between the first and the last of those who listen to the tick of each entity: whatever else listens counts too. */
+    /** Between the first and the last of those who listen to the tick of the server and of each entity: whatever else listens counts too. */
     private Scene hundred() {
         double[] took = new double[2];
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
@@ -816,30 +947,33 @@ final class ShadowScenes {
             for (int i = 0; i < 100; i++) {
                 husk(12 + i / 10, i % 10 - 4.5, false, true);
             }
-        }).shots(t, 10);
+        }).shots(t, 10).at(115, () -> {
+            long awake = t.server(p -> statues.stream().filter(mob -> Alertness.state(mob, p) == State.FIGHT).count());
+            t.check("not one of them is left without its look", awake == statues.size(), awake + " of " + statues.size());
+        });
+        scene.at(16, () -> ArenaSettings.stealth(Stealth.ALL)).at(20, () -> t.server(p -> {
+            statues.forEach(mob -> mob.setYHeadRot(180)); // All of them have somebody to look at.
+            statues.forEach(mob -> mob.setYBodyRot(180));
+            statues.forEach(mob -> mob.setYRot(180));
+            return null;
+        })).at(WARM + 105, () -> ArenaSettings.stealth(Stealth.OFF));
         for (int i = 0; i < 2; i++) {
-            boolean on = i == 0;
-            int from = 20 + i * 110;
+            int from = WARM + i * 110;
             int which = i;
-            scene.at(from - 4, () -> ArenaSettings.stealth(on ? Stealth.ALL : Stealth.OFF)).at(from, () -> t.server(p -> {
+            scene.at(from, () -> t.server(p -> {
                 ticks.clear();
                 spent = 0;
                 counts = true;
-                if (on) { // All of them have somebody to look at.
-                    statues.forEach(mob -> mob.setYHeadRot(180));
-                    statues.forEach(mob -> mob.setYBodyRot(180));
-                    statues.forEach(mob -> mob.setYRot(180));
-                }
                 return null;
             })).at(from + 100, () -> took[which] = t.server(p -> {
                 counts = false;
                 return ticks.stream().mapToLong(Long::longValue).sorted().skip(ticks.size() / 2).findFirst().orElse(0) / 1.0E6;
             }));
         }
-        return scene.at(231, () -> change(level -> {
+        return scene.at(WARM + 211, () -> change(level -> {
             guests.forEach(guest -> level.removePlayerImmediately(guest, Entity.RemovalReason.DISCARDED));
             guests.clear();
-        })).at(232, () -> t.check("a hundred of them and four players take less than 0.3 ms per tick", took[0] - took[1] < 0.3,
+        })).at(WARM + 212, () -> t.check("a hundred of them and four players take less than 0.3 ms per tick", took[0] - took[1] < 0.3,
                 took[0] + " with it, " + took[1] + " without"));
     }
 }

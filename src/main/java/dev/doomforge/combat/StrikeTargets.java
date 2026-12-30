@@ -43,9 +43,11 @@ public final class StrikeTargets {
         List<LivingEntity> out = find(player, reach, arc, rival);
         int late = player instanceof ServerPlayer far ? ServerDelay.ticks(far) : 0;
         if (late > 0) {
-            // They see their enemies where they were. Not other players, who would be struck from too far away.
-            find(player, reach + late * REACH_PER_TICK, arc + late * ARC_PER_TICK, rival, e -> !(e instanceof Player) && !out.contains(e))
-                    .forEach(out::add);
+            // They see their enemies where they were. Not other players, who would be struck from too far away. And
+            // whoever is behind the one they have struck is not aimed at.
+            boolean struck = !out.isEmpty();
+            find(player, reach + late * REACH_PER_TICK, arc + late * ARC_PER_TICK, rival, e -> !(e instanceof Player)
+                    && !out.contains(e) && (!struck || !isFriend(player, e) && rival.test(e))).forEach(out::add);
         }
         return out;
     }
