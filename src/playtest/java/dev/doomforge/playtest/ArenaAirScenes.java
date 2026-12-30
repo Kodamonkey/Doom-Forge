@@ -14,6 +14,7 @@ import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.MobilityKeys;
+import dev.doomforge.mobility.core.Stance;
 import dev.doomforge.rival.RivalEntities;
 import dev.doomforge.stamina.Stamina;
 import java.util.ArrayList;
@@ -73,7 +74,7 @@ final class ArenaAirScenes {
     }
 
     List<Scene> all() {
-        List<Scene> all = new ArrayList<>(List.of(lift(), liftSwing(0), liftSwing(2).tags("red"), liftSwing(5).tags("red"), liftEyes(), liftCritical(), liftTwice(),
+        List<Scene> all = new ArrayList<>(List.of(lift(), liftSwing(0), liftSwing(2).tags("red"), liftSwing(5).tags("red"), liftEyes(), liftCritical(), liftTwice(), liftTurning(),
                 jumps("nobody", 3, () -> { }),
                 jumps("late", 5, () -> foe = husk(2, 0, COMMON)),
                 jumps("aside", 2, () -> foe = husk(1.4, 1.6, COMMON)),
@@ -303,6 +304,22 @@ final class ArenaAirScenes {
                 });
     }
 
+    /** The eyes go to somebody else before the blade gets there: whoever it was for goes up. */
+    private Scene liftTurning() {
+        Husk[] beside = new Husk[1];
+        double[] rose = new double[1];
+        return scene("lift-turning", 30).at(-9, () -> t.orbit(100, 6, 6)).at(-9, () -> {
+            foe = husk(1.9, 0, COMMON);
+            beside[0] = husk(1.5, -1.3, COMMON);
+            rose[0] = 0;
+        }).at(0, click()).at(2, jump()).at(3, () -> t.player().setYRot(40)).shots(t, 2, 3, 4, 5, 7, 9)
+                .during(3, 28, () -> rose[0] = Math.max(rose[0], t.server(p -> beside[0].getY() - t.y))).at(29, () -> {
+                    contacts("it is a lift", "LAUNCH 4");
+                    t.check("whoever it was asked for goes up", foeHighest() > 2, foeHighest());
+                    t.check("and not whoever is looked at", rose[0] < 0.6, rose[0]);
+                });
+    }
+
     private void back() {
         t.server(p -> {
             foe.moveTo(t.x, t.y, t.z + 1.9, 180, 0);
@@ -510,6 +527,9 @@ final class ArenaAirScenes {
     private Scene tumbleAway() {
         return falling("tumble-away", 60).at(0, () -> t.press(keys.keyUp)).at(2, () -> t.tap(keys.keyJump)).at(4, () -> t.tap(MobilityKeys.DASH))
                 .during(3, 40, () -> once(1, () -> t.tap(keys.keyShift))).during(10, 58, () -> {
+                    if (landedAt > 0 && tick == landedAt + 1) {
+                        t.check("it rolls", MobilityAttachments.stance(t.player()) == Stance.ROLL, MobilityAttachments.stance(t.player()));
+                    }
                     if (landedAt > 0 && tick == landedAt + 3) {
                         t.tap(keys.keyJump);
                     }
@@ -527,6 +547,7 @@ final class ArenaAirScenes {
                     t.check("and leaves the ground as fast as one out of a dash", first > least - 0.001, first + " of " + least);
                     double top = flights.stream().filter(f -> f.tick > landedAt).mapToDouble(Flight::player).max().orElse(0);
                     t.check("with its double jump back", top > 1.6, top);
+                    t.check("and the server saw it just in time", health - lowest <= 2, health - lowest);
                 });
     }
 

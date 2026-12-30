@@ -5,7 +5,9 @@ import dev.doomforge.config.StealthConfig;
 import dev.doomforge.foe.core.Awareness;
 import dev.doomforge.foe.core.Noise;
 import dev.doomforge.foe.core.Stealth;
+import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.MobilityMove;
+import dev.doomforge.mobility.core.Stance;
 import dev.doomforge.sorcery.ArcaneBolt;
 import java.util.List;
 import java.util.function.Predicate;
@@ -186,7 +188,10 @@ public final class SenseHooks {
         Holder<GameEvent> what = event.getVanillaEvent();
         if (what.is(GameEvent.STEP)) {
             // Minecraft gives one of these now and then for whoever crouches: moved by their client, they do not touch the ground.
-            return event.getCause() != player || player.isCrouching() ? null : player.isSprinting() ? Noise.RUN : Noise.WALK;
+            // And for whoever slides or rolls, which has made its own noise.
+            Stance stance = MobilityAttachments.stance(player);
+            boolean low = player.isCrouching() || stance == Stance.SLIDE || stance == Stance.ROLL;
+            return event.getCause() != player || low ? null : player.isSprinting() ? Noise.RUN : Noise.WALK;
         }
         if (what.is(GameEvent.HIT_GROUND)) {
             return event.getCause() != player ? null : Noise.landing(player.fallDistance,

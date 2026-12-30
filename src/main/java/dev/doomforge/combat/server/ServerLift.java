@@ -57,6 +57,7 @@ public final class ServerLift {
             return;
         }
         data.lift.used(now);
+        data.liftFoe = payload.foe();
         if (waits) {
             data.liftSeq = payload.seq();
             return;

@@ -115,6 +115,8 @@ public final class ClientGuard {
             return false;
         }
         tap.begin(((EntityHitResult) mc.hitResult).getEntity().getId());
+        pendingPress = false; // One that the feet were holding back.
+        waited = 0;
         claimed = true;
         return true;
     }

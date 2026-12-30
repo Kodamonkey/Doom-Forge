@@ -15,6 +15,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -52,6 +53,8 @@ public final class FolkClient {
     }
 
     private static final class Renderer extends MobRenderer<Neighbour, FolkModel> {
+        /** How near the eyes may come to somebody, in blocks. */
+        private static final double EYES = 0.15;
         private final ResourceLocation skin;
 
         private Renderer(EntityRendererProvider.Context context, Who who, Look look) {
@@ -72,6 +75,12 @@ public final class FolkClient {
 
         private static ResourceLocation texture(String name) {
             return ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "textures/entity/folk/" + name + ".png");
+        }
+
+        /** People are walked through: whoever does it would see nothing but the inside of a head. */
+        @Override
+        public boolean shouldRender(Neighbour entity, Frustum camera, double x, double y, double z) {
+            return !entity.getBoundingBox().inflate(EYES).contains(x, y, z) && super.shouldRender(entity, camera, x, y, z);
         }
 
         @Override

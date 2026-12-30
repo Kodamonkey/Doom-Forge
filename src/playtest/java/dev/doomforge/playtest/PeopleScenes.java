@@ -6,7 +6,9 @@ import dev.doomforge.folk.FolkEntities;
 import dev.doomforge.folk.Neighbour;
 import dev.doomforge.folk.core.Gesture;
 import dev.doomforge.folk.core.Who;
+import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.MobilityKeys;
+import dev.doomforge.mobility.core.Stance;
 import dev.doomforge.story.StoryRunner;
 import dev.doomforge.story.client.StoryLines;
 import dev.doomforge.story.net.LinePayload;
@@ -49,6 +51,7 @@ final class PeopleScenes {
     private Vec3 stood;
     private double empty;
     private boolean guarded;
+    private boolean talked;
     private final Map<Who, GlobalPos> homes = new EnumMap<>(Who.class);
 
     PeopleScenes(Playtest t) {
@@ -57,7 +60,7 @@ final class PeopleScenes {
     }
 
     List<Scene> all() {
-        List<Scene> all = new ArrayList<>(List.of(stepsBack(false), stepsBack(true), tapOrGuard(), corridor(), aside(), lost(), relog(),
+        List<Scene> all = new ArrayList<>(List.of(stepsBack(false), stepsBack(true), tapOrGuard(), tapAfterKept(), corridor(), aside(), lost(), relog(),
                 far(), otherWorld(), pit(), off(), alert(), dawn(), night(), portrait(), forge(), road(), door(), nudge(), twoPlayers(),
                 talkFromFar()));
         for (Gesture[] some : new Gesture[][] {{Gesture.SIT, Gesture.GIVE_HAND, Gesture.TURN_BACK}, {Gesture.EAT, Gesture.LOOK_FAR, Gesture.WARY}}) {
@@ -182,6 +185,61 @@ final class PeopleScenes {
         }).shots(t, 99).at(108, () -> t.check("and lets go", !guards(), ""));
     }
 
+    /** A guard that the landing of a plunge was holding back is forgotten by whoever turns to talk. */
+    private Scene tapAfterKept() {
+        int[] step = new int[1];
+        int[] down = new int[1];
+        return new Scene("people-tap-after-kept").at(-12, () -> {
+            ArenaSettings.newCore(true);
+            step[0] = 0;
+            guarded = false;
+            talked = false;
+            t.give(0, new ItemStack(Items.IRON_SWORD));
+            settle(Who.YESCA, 2, 0, 180);
+        }).at(-6, () -> {
+            t.server(p -> {
+                StoryRunner.reset();
+                p.teleportTo(p.serverLevel(), t.x, t.y + 14, t.z, 120, 80);
+                return null;
+            });
+            look(120, 80);
+        }).during(-4, 60, () -> {
+            down[0]++;
+            if (step[0] == 0 && t.player().getDeltaMovement().y < -0.4) {
+                step[0] = 1;
+                t.tap(keys.keyAttack);
+            } else if (step[0] == 1 && MobilityAttachments.stance(t.player()) == Stance.PLUNGE_LANDING) {
+                step[0] = 2;
+                down[0] = 0;
+                t.press(keys.keyUse);
+            } else if (step[0] == 2 && down[0] == 1) {
+                t.release(keys.keyUse);
+                look(0, 10);
+            } else if (step[0] == 2 && down[0] == 2) {
+                t.check("the first press waits", !guards(), "");
+                t.server(p -> {
+                    StoryRunner.reset(); // What she said on seeing the player come down is not the answer.
+                    return null;
+                });
+                t.press(keys.keyUse);
+            } else if (step[0] == 2 && down[0] == 3) {
+                t.release(keys.keyUse);
+            }
+            talked |= step[0] == 2 && down[0] > 4 && says().equals("Yesca");
+            guarded |= guards();
+        }).shots(t, 20, 30).at(60, () -> {
+            t.check("it plunges", step[0] == 2, step[0]);
+            t.check("it talks", talked, says());
+            t.check("and nothing goes up afterwards", !guarded, "");
+        });
+    }
+
+    private void look(float yaw, float pitch) {
+        t.pitch = pitch;
+        t.player().setYRot(yaw);
+        t.player().setXRot(pitch);
+    }
+
     // ---- In the way
 
     private void walls(boolean there) {
@@ -216,7 +274,7 @@ final class PeopleScenes {
                 five.add(t.spawn(FolkEntities.TYPES.get(i % 2 == 0 ? Who.ZARZA : Who.YESCA).get(), 1.5 + i * 1.5, 0, true));
             }
             go(0, 0);
-        }).shots(t, 103, 107).at(128, () -> {
+        }).shots(t, 103, 105, 106, 107, 108, 109, 110).at(128, () -> {
             double full = t.player().getZ() - t.z;
             t.check("five people do not slow a dash down", Math.abs(full - empty) < 0.05, full + " and empty " + empty);
             t.release(keys.keyUp);

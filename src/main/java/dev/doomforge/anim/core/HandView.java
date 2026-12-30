@@ -7,6 +7,10 @@ import java.util.Optional;
  * in speed. The weapon and the hand that casts need one each. Times as in {@link HalfMix}.
  */
 public final class HandView {
+    /** All that is drawn between two changes. */
+    private record Drawn(ClipPlayback clip, Seams<FpPart> first, Seams<FpPart> second) {}
+
+    private final Past<Drawn> past = new Past<>();
     private final Seams<FpPart> first = new Seams<>(FpPart.class);
     private final Seams<FpPart> second = new Seams<>(FpPart.class);
     private ClipPlayback clip;
@@ -45,21 +49,33 @@ public final class HandView {
         }
     }
 
-    /** When it changed last: no earlier moment can be asked for. */
-    public double since() { return first.changed(); }
+    /** No earlier moment can be asked for. */
+    public double since() { return past.since(first.changed()); }
 
     public Optional<ClipPlayback> playing() { return Optional.ofNullable(clip); }
 
     public boolean still(double now) { return clip == null && first.over(now) && second.over(now); }
 
-    public Seen of(FpPart part, double now) { return first.on(part, plain(home ? null : clip, part, false, now), now); }
+    public Seen of(FpPart part, double now) {
+        Drawn drawn = at(now);
+        return drawn.first.on(part, plain(drawn.clip, part, false, now), now);
+    }
 
     /** The same of the hand with a second weapon, by the names of the first one: {@link ClipPlayback#sampleSecondHand}. */
-    public Seen ofSecond(FpPart part, double now) { return second.on(part, plain(home ? null : clip, part, true, now), now); }
+    public Seen ofSecond(FpPart part, double now) {
+        Drawn drawn = at(now);
+        return drawn.second.on(part, plain(drawn.clip, part, true, now), now);
+    }
+
+    private Drawn at(double now) {
+        Drawn before = now < first.changed() ? past.at(now) : null;
+        return before == null ? new Drawn(home ? null : clip, first, second) : before;
+    }
 
     private void change(ClipPlayback next, boolean nextHome, float ticks, double now) {
         ClipPlayback old = home ? null : clip;
         ClipPlayback shown = nextHome ? null : next;
+        past.add(new Drawn(old, first.copy(), second.copy()), first.changed(), now);
         first.change(now, p -> ticks, this::of, (p, t) -> plain(old, p, false, t), (p, t) -> plain(shown, p, false, t));
         second.change(now, p -> ticks, this::ofSecond, (p, t) -> plain(old, p, true, t), (p, t) -> plain(shown, p, true, t));
         clip = next;

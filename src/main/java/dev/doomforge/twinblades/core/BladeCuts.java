@@ -24,13 +24,18 @@ public final class BladeCuts {
             "twin_slash_3", List.of(right(1.7f, 4.2f), left(3.5f, 6.2f)));
 
     /** The blows of any weapon. They have one cut, that of the hand that strikes; a second blade in one's own view does the same. */
-    private static final Map<String, Cut> PLAIN = Map.of(
-            "sword_slash_1", right(1.9f, 4.8f),
-            "sword_slash_2", right(1.9f, 4.8f),
-            "sword_slash_3", right(3.9f, 7),
-            "sword_critical", right(4.9f, 8),
-            "dash_hit", right(1.8f, 5),
-            "roll_hit", right(1.8f, 4.4f));
+    private static final Map<String, Cut> PLAIN = Map.ofEntries(
+            Map.entry("sword_slash_1", right(1.9f, 4.8f)),
+            Map.entry("sword_slash_2", right(1.9f, 4.8f)),
+            Map.entry("sword_slash_3", right(3.9f, 7)),
+            Map.entry("sword_critical", right(4.9f, 8)),
+            Map.entry("dash_hit", right(1.8f, 5)),
+            Map.entry("roll_hit", right(1.8f, 4.4f)),
+            Map.entry("slide_hit", right(0.9f, 4)),
+            Map.entry("launch", right(2.6f, 6.6f)),
+            Map.entry("air_slash_1", right(1.8f, 4.6f)),
+            Map.entry("air_slash_2", right(1.8f, 4.6f)),
+            Map.entry("slam", right(2.8f, 5.8f)));
 
     private BladeCuts() {
     }

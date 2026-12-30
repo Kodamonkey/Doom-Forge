@@ -27,6 +27,15 @@ class BladeCutsTest {
         assertEquals(1f, BladeCuts.plain("sword_critical", 6));
         assertEquals(0f, BladeCuts.plain("sword_bounce", 1));
     }
+    @Test void theBlowsOfTheAirAndOfASlideShineAroundTheirContactToo() {
+        Map<String, Integer> contacts = Map.of("launch", 4, "air_slash_1", 3, "air_slash_2", 3, "slam", 4, "slide_hit", 2);
+        contacts.forEach((clip, contact) -> {
+            assertTrue(BladeCuts.isPlain(clip), clip);
+            assertEquals(1f, BladeCuts.plain(clip, contact), clip);
+            assertEquals(0f, BladeCuts.plain(clip, contact - 1.5f), clip + " as the blade goes back");
+            assertEquals(0f, BladeCuts.plain(clip, contact + 3.2f), clip + " once it has passed");
+        });
+    }
     @Test void aBlowCutShortLeavesNoTrailBehind() {
         Clip clip = new Clip(8, 3, Layer.UPPER, false, Map.of(), Map.of());
         ClipPlayback blow = new ClipPlayback(clip, 100, 3, 8, null);

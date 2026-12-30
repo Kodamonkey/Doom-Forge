@@ -85,6 +85,11 @@ final class ClientRoll {
         if (does == ShiftOrder.Does.LANDING_ROLL) {
             ClientTumble.ask(player, DashMath.direction(player.getYRot(), input.forwardImpulse, input.leftImpulse));
         }
+        if (ClientTumble.asked(player)) {
+            // Minecraft's server works out the fall by itself and is on the ground one tick too soon. Whoever crouches there is
+            // stopped as if at an edge, and taken back up if they were going fast: no roll.
+            input.shiftKeyDown = false;
+        }
         boolean asks = does == ShiftOrder.Does.ROLL || does == ShiftOrder.Does.SLIDE;
         PRESS.tick(asks);
         if (asks) {

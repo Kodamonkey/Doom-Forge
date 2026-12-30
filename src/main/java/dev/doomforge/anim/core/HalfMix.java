@@ -8,7 +8,7 @@ import java.util.Optional;
  * in place nor in speed: {@link Seam}.
  *
  * <p>Times are ticks plus the partial tick, as in {@link ClipPlayback}. Everything that changes it is told in order; it can
- * be asked for any moment from the last change on. {@code walk} is how much the legs are needed for walking, from 0 to 1.
+ * be asked for any moment from {@link #since} on. {@code walk} is how much the legs are needed for walking, from 0 to 1.
  * It only draws: no rule may read it.
  */
 public final class HalfMix {
@@ -42,6 +42,10 @@ public final class HalfMix {
     /** @param curled the hands are inside a roll: what they do does not show yet */
     private record State(Playing feet, Playing hands, HandsShare share, boolean curled) {}
 
+    /** All that is drawn between two changes. */
+    private record Drawn(State state, Seams<Part> seams, Seam lying, float loweredAtFirst, float loweringAtFirst) {}
+
+    private final Past<Drawn> past = new Past<>();
     private final Seams<Part> seams = new Seams<>(Part.class);
     private State state = new State(null, null, HandsShare.GROUND, false);
     /** A turn of the body goes on that was past its half: on the way it lies on the ground. */
@@ -106,7 +110,10 @@ public final class HalfMix {
     }
 
     /** What the clips do to a part, in the body as it is seen. */
-    public Seen of(Part part, double now, float walk) { return seen(state, part, now, walk); }
+    public Seen of(Part part, double now, float walk) {
+        Drawn before = now < seams.changed() ? past.at(now) : null;
+        return seen(before == null ? drawn(state) : before, part, now, walk);
+    }
 
     public Optional<ClipPlayback> playing(BodyHalf half) {
         return Optional.ofNullable(half == BodyHalf.FEET ? state.feet : state.hands).map(Playing::clip);
@@ -117,8 +124,8 @@ public final class HalfMix {
     /** The hands are inside a roll, and what they do does not show yet. */
     public boolean curled() { return state.curled; }
 
-    /** When something changed last: no earlier moment can be asked for. */
-    public double since() { return seams.changed(); }
+    /** No earlier moment can be asked for. */
+    public double since() { return past.since(seams.changed()); }
 
     /** Nothing plays, and nothing of what did is left. */
     public boolean still(double now) { return state.feet == null && state.hands == null && seams.over(now); }
@@ -134,12 +141,13 @@ public final class HalfMix {
 
     private void change(State next, float ticks, double now, float walk) {
         State old = state;
+        past.add(new Drawn(old, seams.copy(), lying, loweredAtFirst, loweringAtFirst), seams.changed(), now);
         // Too near the contact there is no time left to change without a jump: the blow itself is all in the arms.
         float left = next.hands == null ? 0 : next.hands.clip.untilContact(now) - Blend.BEFORE_CONTACT;
         float arms = left >= 1 ? Math.min(ticks, left) : ticks;
         // From lying to upright in what is left of a blow would be a jump, and the blow does not need it.
         boolean rises = old.share == HandsShare.GLIDE || next.share == HandsShare.GLIDE;
-        seams.change(now, part -> rises && BodyHalf.of(part) == BodyHalf.FEET ? Math.max(arms, Blend.STANCE.ticks()) : arms, (part, t) -> seen(old, part, t, walk), (part, t) -> plain(old, part, t, walk),
+        seams.change(now, part -> rises && BodyHalf.of(part) == BodyHalf.FEET ? Math.max(arms, Blend.STANCE.ticks()) : arms, (part, t) -> seen(drawn(old), part, t, walk), (part, t) -> plain(old, part, t, walk),
                 (part, t) -> plain(next, part, t, walk));
         state = next;
         Seam turn = seams.get(Part.ROOT, now);
@@ -154,11 +162,13 @@ public final class HalfMix {
         return ClipPlayback.lower(seams.on(Part.ROOT, plain(state, Part.ROOT, now, walk), now).add().rotX());
     }
 
-    private Seen seen(State s, Part part, double now, float walk) {
-        Seen seen = seams.on(part, plain(s, part, now, walk), now);
-        if (part != Part.ROOT || lying == null || lying.over(now)) return seen;
+    private Drawn drawn(State s) { return new Drawn(s, seams, lying, loweredAtFirst, loweringAtFirst); }
+
+    private static Seen seen(Drawn d, Part part, double now, float walk) {
+        Seen seen = d.seams.on(part, plain(d.state, part, now, walk), now);
+        if (part != Part.ROOT || d.lying == null || d.lying.over(now)) return seen;
         float lower = ClipPlayback.lower(seen.add().rotX())
-                - lying.left(loweredAtFirst, loweringAtFirst, Seam.PIXELS, (float) Math.max(0, now - lying.start()));
+                - d.lying.left(d.loweredAtFirst, d.loweringAtFirst, Seam.PIXELS, (float) Math.max(0, now - d.lying.start()));
         return new Seen(null, seen.add().plus(new PartPose(0, 0, 0, 0, lower, 0), 1), seen.share());
     }
 

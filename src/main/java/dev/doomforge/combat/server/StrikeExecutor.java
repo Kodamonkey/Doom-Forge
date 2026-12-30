@@ -1,5 +1,6 @@
 package dev.doomforge.combat.server;
 
+import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatDamage;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.StrikeTargets;
@@ -7,6 +8,7 @@ import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.ComboTuning;
 import dev.doomforge.combat.core.CriticalTuning;
 import dev.doomforge.combat.core.HitSpec;
+import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.StrikeMath;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.core.BlowKind;
@@ -16,6 +18,7 @@ import dev.doomforge.path.core.Deed;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.sorcery.server.ServerEdge;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
@@ -70,6 +73,10 @@ public final class StrikeExecutor {
         List<LivingEntity> targets = StrikeTargets.reached(player, combo.spec(), combo.move().taller(), tuning,
                 e -> Blows.isRival(player, e));
         targets.removeIf(e -> !combo.strikes(e.getId()));
+        if (combo.move() == Move.LAUNCH) {
+            // Whoever it was asked for goes up, also if the player looks at another one by now.
+            targets.sort(Comparator.comparing(e -> e.getId() != CombatAttachments.data(player).liftFoe));
+        }
         if (targets.isEmpty()) {
             return Landed.NOTHING;
         }

@@ -10,6 +10,8 @@ import dev.doomforge.foe.core.Awareness.State;
 import dev.doomforge.foe.core.Noise;
 import dev.doomforge.foe.core.SenseKind;
 import dev.doomforge.foe.core.Stealth;
+import dev.doomforge.mobility.MobilityAttachments;
+import dev.doomforge.mobility.core.Stance;
 import dev.doomforge.murk.MurkBlocks;
 import dev.doomforge.murk.MurkWorld;
 import dev.doomforge.rival.RivalEntities;
@@ -23,6 +25,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -121,7 +124,7 @@ final class ShadowScenes {
 
     List<Scene> all() {
         return Scene.tagged("sombra", "c1", List.of(byDay(), byNight(), villager(), pillager(), shout(), trap(), heart(), pack(), raid(),
-                search(), searchers(), noises(), noisesReal(), cues(), knight(), everyKind(), cover(), death(), off(), switched(), hundred(),
+                search(), searchers(), noises(), noisesReal(), low(true), low(false), plunge(), cues(), knight(), everyKind(), cover(), death(), off(), switched(), hundred(),
                 ofEach().tags("pair")));
     }
 
@@ -657,6 +660,67 @@ final class ShadowScenes {
             change(level -> level.setBlockAndUpdate(BlockPos.containing(t.x, t.y - 1, t.z - 30), Blocks.GRASS_BLOCK.defaultBlockState()));
         });
         return scene;
+    }
+
+    /** A slide and a roll go low: Minecraft tells of the steps of somebody who runs all the same. */
+    private Scene low(boolean slides) {
+        Mob[] all = new Mob[2];
+        double[] most = new double[1];
+        return new Scene(slides ? "shadow-slide" : "shadow-roll").at(-11, () -> {
+            begin();
+            ArenaSettings.newCore(true);
+            t.give(0, new ItemStack(Items.IRON_SWORD));
+            place(0, 0, -30);
+        }).at(0, () -> t.press(t.mc.options.keyUp)).during(1, 7, () -> {
+            if (slides) {
+                t.player().setSprinting(true);
+            }
+        }).at(5, () -> {
+            if (!slides) {
+                t.tap(t.mc.options.keyAttack); // In a fight the key rolls.
+            }
+        }).at(8, () -> {
+            most[0] = 0;
+            double z = t.player().getZ() - t.z;
+            all[0] = husk(z + 9.5, 0, false, true);
+            all[1] = husk(z - 2, 0, true, true);
+            t.tap(t.mc.options.keyShift);
+        }).at(10, () -> t.release(t.mc.options.keyUp)).at(11, () -> t.check("it is on its way",
+                t.server(p -> MobilityAttachments.stance(p)) == (slides ? Stance.SLIDE : Stance.ROLL), t.server(p -> MobilityAttachments.stance(p))))
+                .during(9, 24, () -> most[0] = Math.max(most[0], knows(all[0]))).at(24, () -> {
+                    t.check("whoever is five blocks from its end hears nothing", most[0] == 0, most[0]);
+                    t.check("whoever was two from its start does", knows(all[1]) > 0, knows(all[1]));
+                    ArenaSettings.newCore(false);
+                });
+    }
+
+    /** The ground shakes the same whichever side sees the landing first. */
+    private Scene plunge() {
+        boolean[] dived = new boolean[1];
+        List<Double> heard = new ArrayList<>();
+        return new Scene("shadow-plunge").at(-11, () -> {
+            begin();
+            dived[0] = false;
+            heard.clear();
+            t.give(0, new ItemStack(Items.IRON_SWORD));
+            t.pitch = 80;
+            t.server(p -> {
+                p.teleportTo(p.serverLevel(), t.x, t.y + 14, t.z, 0, 80);
+                return null;
+            });
+            foe = husk(10, 0, false, true);
+        }).during(-8, 40, () -> {
+            if (!dived[0] && t.player().getDeltaMovement().y < -0.4) {
+                dived[0] = true;
+                t.tap(t.mc.options.keyAttack);
+            }
+            heard.add(knows(foe));
+        }).at(41, () -> {
+            double most = heard.stream().mapToDouble(d -> d).max().orElse(0);
+            t.check("whoever is ten blocks away hears the landing", most >= 20, most);
+            long rises = IntStream.range(1, heard.size()).filter(i -> heard.get(i) > heard.get(i - 1) + 1).count();
+            t.check("once", rises == 1, rises);
+        });
     }
 
     // ---- How it looks

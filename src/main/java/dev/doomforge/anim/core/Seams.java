@@ -30,6 +30,14 @@ final class Seams<K extends Enum<K>> {
         joined = new EnumMap<>(type);
     }
 
+    /** It stays as this is now, whatever changes here. */
+    Seams<K> copy() {
+        Seams<K> copy = new Seams<>(type);
+        copy.joined.putAll(joined);
+        copy.changed = changed;
+        return copy;
+    }
+
     double changed() { return changed; }
 
     Seen on(K part, Seen after, double when) {

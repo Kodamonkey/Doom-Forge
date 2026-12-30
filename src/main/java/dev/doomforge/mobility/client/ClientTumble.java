@@ -43,10 +43,15 @@ final class ClientTumble {
 
     /** Before the player moves in this tick. */
     static void tell(LocalPlayer player) {
-        int ago = MobilityAttachments.state(player).tumble().ago(AnimClock.ticks());
-        if (ago >= 0 && !FactsReader.groundedForTick(player)) {
+        if (asked(player)) {
+            int ago = MobilityAttachments.state(player).tumble().ago(AnimClock.ticks());
             PacketDistributor.sendToServer(new LandingRollPayload(ago, (float) dir.x(), (float) dir.z()));
         }
+    }
+
+    /** In the air, with a press that would still be worth something. */
+    static boolean asked(LocalPlayer player) {
+        return MobilityAttachments.state(player).tumble().ago(AnimClock.ticks()) >= 0 && !FactsReader.groundedForTick(player);
     }
 
     /** The player touches the ground. True if that is a roll and not a hard landing. */

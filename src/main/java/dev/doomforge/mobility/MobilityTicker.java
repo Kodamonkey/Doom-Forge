@@ -42,7 +42,6 @@ public final class MobilityTicker {
             boolean plunged = ServerPlunge.landed(player);
             if (plunged) {
                 event.setDamageMultiplier(0);
-                SenseHooks.noise(player, Noise.PLUNGE);
             }
             Kind roll = plunged ? Kind.NONE : ServerTumble.land(player, event.getDistance(), event.getDamageMultiplier());
             if (roll != Kind.NONE) {

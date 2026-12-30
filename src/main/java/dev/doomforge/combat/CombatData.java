@@ -73,6 +73,8 @@ public final class CombatData {
     public final Lift lift = new Lift();
     /** Server only: a press that still waits here and is a lift. */
     public int liftSeq = ComboState.NO_PRESS;
+    /** Server only: whom the last lift was asked for. */
+    public int liftFoe;
     /** Server only: the streak that the last critical spent. */
     public int spentHits;
     /** On the player's own side: a press that the button gave by staying down in the air. */

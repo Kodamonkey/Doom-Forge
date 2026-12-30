@@ -255,6 +255,23 @@ class HalfMixTest {
     }
 
     /** Several things in one tick, as when a dash cuts a guard: the second one does not forget the speed of the first. */
+    @Test void whereABlowWasIsStillKnownAfterTheFeetChange() {
+        Clip swing = new Clip(10, 4, Layer.UPPER, false, Map.of(Part.RIGHT_ARM, new Track(Mode.SET, List.of(
+                new Keyframe(0, new PartPose(0, 0, 0, 0, 0, 0), Ease.LINEAR), new Keyframe(10, new PartPose(100, 0, 0, 0, 0, 0), Ease.LINEAR)))), Map.of());
+        play(BodyHalf.FEET, GLIDE, 0, STILL);
+        mix.stand(HandsShare.GLIDE, 0, STILL);
+        play(BodyHalf.HANDS, swing, 10, STILL);
+        float at13 = x(Part.RIGHT_ARM, 13, STILL);
+        float at135 = x(Part.RIGHT_ARM, 13.5, STILL);
+        mix.stop(BodyHalf.FEET, 14, STILL);
+        mix.stand(HandsShare.GROUND, 15, STILL);
+        assertTrue(mix.since() <= 13, "it can be asked for");
+        assertEquals(at13, x(Part.RIGHT_ARM, 13, STILL), 1e-3f);
+        assertEquals(at135, x(Part.RIGHT_ARM, 13.5, STILL), 1e-3f);
+        assertEquals(x(Part.BODY, 13.99, STILL), x(Part.BODY, 14, STILL), 1.5f, "and nothing jumps at the change");
+        mix.stand(HandsShare.WALL, 30, STILL);
+        assertEquals(15, mix.since(), "what is long gone is forgotten");
+    }
     @Test void twoChangesInTheSameTickAreOne() {
         Clip swing = new Clip(10, -1, Layer.UPPER, false, Map.of(Part.RIGHT_ARM, new Track(Mode.SET, List.of(
                 new Keyframe(0, PartPose.ZERO, Ease.LINEAR), new Keyframe(10, new PartPose(300, 0, 0, 0, 0, 0), Ease.LINEAR)))), Map.of());
@@ -293,7 +310,7 @@ class HalfMixTest {
         assertEquals(50, x(Part.LEFT_ARM, 3.5, WALKING), 1e-3f, "as fast as the dash");
         mix.tick(HandsShare.GROUND, 14, WALKING);
         assertEquals(HandsShare.GROUND, mix.share());
-        assertEquals(14, mix.since());
+        assertEquals(2, mix.since(), "what the dash did is still known");
         assertTrue(mix.playing(BodyHalf.FEET).isEmpty());
     }
 

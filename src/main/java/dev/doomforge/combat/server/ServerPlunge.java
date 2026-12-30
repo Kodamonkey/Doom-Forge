@@ -15,9 +15,11 @@ import dev.doomforge.combat.core.PlungeTuning;
 import dev.doomforge.combat.core.StrikeMath;
 import dev.doomforge.config.PlungeConfig;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.foe.SenseHooks;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.foe.core.Noise;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.MobilityState;
 import dev.doomforge.path.Deeds;
@@ -150,6 +152,7 @@ public final class ServerPlunge {
         AnimNetwork.show(player, CombatClips.PLUNGE_LANDING, false);
         Plunge.LANDING.forEach(cue -> soundToOthers(player, cue));
         dust(player.serverLevel(), player.position(), tuning.radius());
+        SenseHooks.noise(player, Noise.PLUNGE); // Not in LivingFallEvent: tick() may see the ground first, and then there is none.
         // The weapon in hand may have changed on the way down, and then there is nothing to strike with.
         if (!CombatWeapons.isComboWeapon(player.getMainHandItem())) {
             return;
