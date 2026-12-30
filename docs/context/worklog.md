@@ -29,7 +29,9 @@ Plantilla:
 **Comprobado** (compilado o visto correr): `./gradlew build` en verde, 1896 pruebas, 0 fallos. Partida completa: 3165 comprobaciones, 2 fallos, los dos de la escena (`body-empty-hands` contaba el blanco de los ojos; `sworn-tower-blinks` miraba menos tiempo del que Ysra tarda en trasladarse dos veces); corregidas y jugadas, pasan. Mundo con terreno: 131 de 131. Servidor: `Done (`. Miradas las 459 láminas que cambiaron: nada que impida publicar.
 **Leído, sin comprobar:** el paso 111 a 115 de `gorm-blows` caminaba solo; corregido, y la escena pasa.
 **Falló o quedó raro:** lo visto en las láminas está en `pendientes-prueba-final.md`. Nadie ha jugado con varias personas.
-**Sigue:** etiqueta `v0.1.0-beta.1`, página de CurseForge al día y esperar a la moderación; después, unir las ramas de la saga.
+**Publicada** el 2026-12-29, a petición del dueño: la etiqueta `v0.1.0-beta.1` creó la release de GitHub y subió el archivo a CurseForge a la primera (los tres trabajos en verde). CurseForge lo muestra como beta, Minecraft 1.21.1, NeoForge y Java 21, en revisión. La página quedó con los textos nuevos y la imagen del árbol de cinco ramas.
+**Sin probar:** el `.jar` publicado, instalado en un Minecraft normal; se probó el mismo código desde el proyecto.
+**Sigue:** esperar a la moderación de CurseForge y las impresiones del dueño; después, unir las ramas de la saga.
 
 ---
 

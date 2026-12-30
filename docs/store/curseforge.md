@@ -4,7 +4,7 @@ Lo que se pega al crear el proyecto, en orden. Los textos que ven los jugadores 
 
 Este archivo no publica nada. El proyecto y la clave los crea el dueño.
 
-> **Estado, 29 de diciembre de 2026:** el proyecto ya existe en CurseForge, con el número `1917930` y la dirección `minecraft/mc-mods/doomforge`. Tiene los textos de este archivo, el icono, las seis imágenes y los enlaces. GitHub tiene la variable `CURSEFORGE_ID` y el secreto `CURSEFORGE_TOKEN`, que guardó el dueño; la clave no se ha usado todavía. Falta el primer archivo. Un moderador tiene que aprobarlo; hasta entonces solo lo ve el dueño. Si cambias un texto aquí, cámbialo también en la página.
+> **Estado, 29 de diciembre de 2026:** el proyecto ya existe en CurseForge, con el número `1917930` y la dirección `minecraft/mc-mods/doomforge`. Tiene los textos de este archivo, el icono, las seis imágenes y los enlaces. GitHub tiene la variable `CURSEFORGE_ID` y el secreto `CURSEFORGE_TOKEN`, que guardó el dueño; la clave funciona. El primer archivo, `0.1.0-beta.1`, está subido y en revisión. Un moderador tiene que aprobarlo; hasta entonces solo lo ve el dueño. Si cambias un texto aquí, cámbialo también en la página.
 
 ## 1. Datos del proyecto
 
@@ -47,7 +47,7 @@ DoomForge replaces Minecraft's sword fighting with one of its own and adds an ad
 ## What it adds
 
 - **Forges.** Relight them to heal, refill the flask that heals you on the road, temper swords, greatswords and daggers up to +5 and travel from one to another.
-- **A tree of 22 abilities** in five branches, paid for with embers. Forges, Murk Hearts, rivals and guardians give them. You can take every ember back and choose again.
+- **A tree of 22 abilities,** in five branches and paid for with embers. Forges, Murk Hearts, rivals and guardians give them. You can take every ember back and choose again.
 - **Six spells:** Arcane Bolt, Aegis, Repulsion, Farness, Convergence and Arcane Edge.
 - **The Murk,** a violet fog that eats your breath, with four creatures of its own. Break a Murk Heart and it leaves that place for good.
 - **Ruins and a dungeon:** the Fallen Bastion, the Veiled Tower and the Sunken Foundry.
@@ -126,7 +126,8 @@ Son capturas reales del juego a 854x480, el tamaño de la ventana de las pruebas
 | `3-gorm.png` | `Gorm, the Anvilbreaker` | `Jump over the ring of fire when he stomps.` |
 | `4-foundry.jpg` | `The Sunken Foundry` | `The way into the dungeon.` |
 | `5-murk-heart.png` | `A Murk Heart` | `Break it and the fog leaves this place for good.` |
-| `6-tree.png` | `The tree of abilities` | `Spend embers at a lit forge.` |
+| (la de antes del árbol, ya subida) | `What an ability does` | `Hover over one to read it before you spend embers.` |
+| `6-tree.png` | `The tree of abilities` | `Five branches. Spend embers at a lit forge.` |
 
 El icono no va en la galería: se sube en el campo *Logo*. Lo dibuja `python tools/art/icon.py`.
 
