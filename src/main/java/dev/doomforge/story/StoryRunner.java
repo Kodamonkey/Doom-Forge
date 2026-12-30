@@ -184,6 +184,12 @@ public final class StoryRunner {
         all.forEach(scene -> scene.end(State.LEFT));
     }
 
+    /** As if nobody had ever told anything. Nothing in the game does. */
+    public static void reset() {
+        leaveAll();
+        HEARD.clear();
+    }
+
     /** Before the world is saved: what a scene had put in it goes. */
     static void onServerStopping(ServerStoppingEvent event) {
         leaveAll();

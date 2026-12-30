@@ -433,9 +433,13 @@ final class BodyScenes {
         }).during(0, 20, () -> t.tap(keys.keyAttack)), 0, 43);
     }
 
-    /** The same moment of a blow with nothing in the hand and with a sword, against the grass: only the sword leaves its gleam. */
+    /**
+     * The same moment of a blow with nothing in the hand and with a sword, against the grass: only the sword leaves its gleam. Never with
+     * the new core: see {@link #eyesBetween}.
+     */
     private Scene emptyHands() {
         return new Scene("body-empty-hands").at(-10, () -> {
+            ArenaSettings.newCore(false);
             t.orbit(150, 50, 3.8);
             // Dark clothes: the shirt of the player is as pale as steel.
             t.server(p -> {

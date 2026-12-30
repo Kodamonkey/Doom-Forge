@@ -67,6 +67,33 @@ class ComboCorrectionTest {
         assertEquals(100 + SWORD.spec(Move.CHAIN, 0).hit().durationTicks(), now - 1);
     }
 
+    /** Of a kept press the news may come before it starts here: the two clocks do not tick at the same moment. */
+    @Test void newsOfOneThatStillWaitsAreRemembered() {
+        ComboState state = struck(Move.CHAIN, 7);
+        assertEquals(PressResult.BUFFERED, state.press(104, 8, new StrikeOrder(Move.CHAIN, 1, false), OK, SWORD, T, false));
+        state.choose(Move.DASH);
+        assertFalse(state.correct(8, Move.CHAIN, 1, SWORD), "nothing to see yet");
+        assertEquals(Move.CHAIN, state.move());
+        assertEquals(7, state.activeSeq());
+        state.choose(Move.DASH);
+        for (long now = 105; state.activeSeq() == 7 && now < 130; now++) state.tick(now, OK, T, false);
+        assertEquals(8, state.activeSeq());
+        assertEquals(Move.CHAIN, state.move());
+        assertEquals(1, state.hitIndex());
+    }
+
+    @Test void theyAreOnlyForThatPress() {
+        ComboState state = struck(Move.CHAIN, 7);
+        state.press(104, 8, new StrikeOrder(Move.CHAIN, 1, false), OK, SWORD, T, false);
+        state.correct(8, Move.CHAIN, 1, SWORD);
+        state.cancelSeq(8);
+        state.press(105, 9, new StrikeOrder(Move.CHAIN, 1, false), OK, SWORD, T, false);
+        state.choose(Move.DASH);
+        for (long now = 106; state.activeSeq() == 7 && now < 130; now++) state.tick(now, OK, T, false);
+        assertEquals(9, state.activeSeq());
+        assertEquals(Move.DASH, state.move());
+    }
+
     /** With the count of the client a tick behind, the row is still the one of the strike. */
     @Test void theRowIsTheOneOfTheClientsCount() {
         StrikeChoice.Facts facts = new StrikeChoice.Facts();

@@ -115,7 +115,11 @@ final class FolkScenes {
                 foe.moveTo(t.x + 0.8, t.y, t.z + 2, 180, 0);
                 return null;
             });
-        }).at(50, () -> t.tap(SorceryKeys.REPULSION)).shots(t, 53).at(62, () -> {
+        }).at(49, () -> t.server(p -> {
+            foe.setDeltaMovement(Vec3.ZERO); // What is left of the push of the bolt.
+            foe.setNoAi(false); // Without it Minecraft moves nobody.
+            return null;
+        })).at(50, () -> t.tap(SorceryKeys.REPULSION)).shots(t, 53).at(62, () -> {
             through("the repulsion");
             t.check("and throws the enemy", t.server(foe::distanceTo) > 3, t.server(foe::distanceTo));
         });

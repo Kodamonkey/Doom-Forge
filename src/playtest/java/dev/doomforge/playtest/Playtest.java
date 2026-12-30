@@ -22,6 +22,7 @@ import dev.doomforge.saga.SagaRecord;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.core.SorceryState;
 import dev.doomforge.stamina.Stamina;
+import dev.doomforge.story.StoryRunner;
 import dev.doomforge.stamina.core.StaminaState;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -291,6 +292,7 @@ final class Playtest {
         }
         FreshWorld.deleteOld(out, "saves");
         FreshWorld.deleteOld(out, "shots");
+        Files.deleteIfExists(out.resolve("config").resolve("doomforge-server.toml")); // A run before may have saved the saga or the new core on.
         Files.createDirectories(out.resolve("shots"));
         String only = System.getProperty("doomforge.playtest.scenes", "");
         String world = System.getProperty("doomforge.playtest.world", "");
@@ -580,6 +582,7 @@ final class Playtest {
     private void reset() {
         ownReset();
         server(p -> {
+            StoryRunner.reset(); // Before anybody is taken away: it goes on if it never sees the saga off.
             ServerLevel level = p.server.overworld(); // The scene before may have ended somewhere else.
             if (y == 0) {
                 BlockPos spawn = level.getSharedSpawnPos();

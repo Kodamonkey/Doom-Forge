@@ -356,7 +356,7 @@ final class PlaceScenes {
             t.check("no monster was waiting", t.server(p -> p.serverLevel().getEntities((Entity) null,
                     new AABB(p.blockPosition()).inflate(40), e -> !(e instanceof Player)).isEmpty()), "");
             ArenaSettings.sagaForGood(false);
-        });
+        }).at(170, () -> { });
     }
 
     /** Theirs or on the ground around them. */

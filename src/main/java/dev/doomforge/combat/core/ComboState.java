@@ -62,6 +62,8 @@ public final class ComboState {
     /** Null for a press without the new core. */
     private MoveTable bufferedTable;
     private boolean bufferedTimed;
+    /** The server has already said what the kept press is: {@link #correct}. */
+    private boolean bufferedTold;
     private long bufferedAt;
     /**
      * On the server: a press behind the one that waits, or null. The player's own side never sends a second one until
@@ -233,6 +235,7 @@ public final class ComboState {
         bufferedOrder = order;
         bufferedTable = table;
         bufferedTimed = onBeat;
+        bufferedTold = false;
         bufferedAt = now;
     }
 
@@ -268,7 +271,7 @@ public final class ComboState {
 
     /** What the kept press will be, if the weapon can: with the new core the body decides it until it starts. */
     public void choose(Move other) {
-        if (buffered && bufferedTable != null && bufferedTable.moves().contains(other)) {
+        if (buffered && !bufferedTold && bufferedTable != null && bufferedTable.moves().contains(other)) {
             bufferedOrder = bufferedOrder.as(other);
         }
     }
@@ -554,13 +557,18 @@ public final class ComboState {
     /**
      * On the player's own side, with the new core: the server made another strike of the press {@code seq}. The one in
      * progress becomes that one, begun when it did, so that the next one waits as long here as there. One that has landed
-     * does not land again.
+     * does not land again. One that still waits here, because the two sides do not tick at the same moment, will be that one.
      *
-     * @return whether anything changed
+     * @return whether anything changed in the strike in progress
      */
     public boolean correct(int seq, Move other, int place, MoveTable table) {
-        if (!active || !newRules || activeSeq != seq || hitIndex == CRITICAL || other == Move.CRITICAL
-                || !table.moves().contains(other) || place < 0 || place >= places || move == other && hitIndex == place) return false;
+        if (!newRules || other == Move.CRITICAL || !table.moves().contains(other) || place < 0 || place >= places) return false;
+        if (buffered && bufferedSeq == seq) {
+            bufferedOrder = new StrikeOrder(other, place, bufferedTimed);
+            bufferedTold = true;
+            return false;
+        }
+        if (!active || activeSeq != seq || hitIndex == CRITICAL || move == other && hitIndex == place) return false;
         become(other, place, numbers(other, place, table));
         if (impactDone) lastMove = other;
         return true;

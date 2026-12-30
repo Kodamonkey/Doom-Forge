@@ -254,7 +254,7 @@ final class SagaScenes {
         }).shots(t, 34).at(36, () -> {
             forget();
             ArenaSettings.sagaForGood(false);
-        });
+        }).at(55, () -> { });
     }
 
     private boolean inside() {

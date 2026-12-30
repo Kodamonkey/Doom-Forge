@@ -43,7 +43,11 @@ final class ArenaSettings {
         ArenaSettings.<Boolean>setting(ServerConfig.SPEC, STORY).set(on);
     }
 
-    /** On the disk as well, as whoever edits the file: so that it is still so when a world opens. Put it back. */
+    /**
+     * On the disk as well, as whoever edits the file: so that it is still so when a world opens. Put it back. The game reads
+     * the file again half a second later and takes every setting from it: a scene must not end before that, or the next one
+     * loses its own.
+     */
     static void sagaForGood(boolean on) {
         saga(on);
         setting(ServerConfig.SPEC, SAGA).save();

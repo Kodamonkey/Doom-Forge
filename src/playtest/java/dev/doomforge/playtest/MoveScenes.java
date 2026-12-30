@@ -62,7 +62,7 @@ final class MoveScenes {
                 glide("glide-behind", 0, 12, 6), glide("glide-side", 90, 5, 6), glide("glide-front", 200, 5, 6),
                 glide("glide-above", 30, 60, 6), glideFirstPerson(), glideTurns(), glideLetGo(), glideCatch(),
                 glideDash(), glideHit(), glideHurt(), glideLong(), glideStamina(), glideRefused(), glideOthers(), heldFromTheGround(),
-                quickFeet(), dashJump(), dashJumpEarly(), dashJumpStanding(), chain("move-chain", 90, 8, 9), chain("move-chain-behind", 0, 14, 8),
+                quickFeet().tags("core"), dashJump(), dashJumpEarly(), dashJumpStanding(), chain("move-chain", 90, 8, 9), chain("move-chain-behind", 0, 14, 8),
                 elytra(), creative(), water(), ladder(),
                 shoulder().tags("core"), shoulderWall().tags("core"), shoulderFront().tags("core"), aim("aim-near", 3).tags("core"),
                 aim("aim-far", 14).tags("core"), aimBlock().tags("core")));

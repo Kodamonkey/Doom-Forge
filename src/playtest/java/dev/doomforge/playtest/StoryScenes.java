@@ -286,7 +286,7 @@ final class StoryScenes {
         }).at(16, () -> start(TALK)).at(22, () -> {
             says("Zarza");
             ArenaSettings.sagaForGood(false);
-        });
+        }).at(40, () -> { });
     }
 
     /** A click on whoever speaks passes the line; a click on whoever waits says yes. */

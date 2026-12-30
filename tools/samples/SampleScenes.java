@@ -146,7 +146,7 @@ final class SampleScenes {
     }
 
     List<Scene> all() {
-        return List.of(road());
+        return Scene.tagged("mundo", "c0", List.of(road()));
     }
 
     private Scene road() {
