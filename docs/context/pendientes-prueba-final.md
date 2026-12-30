@@ -24,9 +24,14 @@ Ninguno abierto. La del 2026-12-29 por la noche, con la beta `0.1.0-beta.1`, dio
 - La estela cruza la cara en tercera persona (`gear-daggers-3rd`, `gear-left`) y a veces queda como una línea suelta lejos de la hoja, sobre todo en críticos y golpes de dash (`arena-dash-hit-side`, `arena-critical-far`).
 - El mandoble en primera persona cruza la mira y tapa al enemigo en el contacto (`measure-contact-greatsword`).
 - La sala: el mapa redondo tapa el final de las líneas; el cartel «Maestro» y la cabeza del poste tapan el tablero.
-- Tras un golpe de dash o un crítico, el jugador queda metido en el cuerpo del enemigo (`arena-cuts-dash-hit`, `arena-string`); al rodar atraviesa las piernas del Caballero (`arena-sweep-roll`). Ya pasaba antes.
+- Tras un golpe de dash o un crítico, el jugador queda metido en el cuerpo del enemigo (`arena-cuts-dash-hit`, `arena-string`, `pair-act-4`, `pair-act-8`); al rodar atraviesa las piernas del Caballero (`arena-sweep-roll`). Ya pasaba antes.
 - La onda verde del Filo arcano vuelve transparentes partes del enemigo (`arms-last-blade-cut`, `edge-combo`). Ya pasaba antes.
 - Guardia rota en primera persona: antebrazo grande y espada cortada (`guard-break`). Ya pasaba antes.
+- Con la armadura puesta, las piezas del hombro se cruzan en la pose de prueba que dobla todo a la vez (`gear-armor`). No se ha visto en un gesto real.
+- Mirando muy abajo con la guardia alta, la coronilla toca la hoja (`stance-plunge-guard`). Ya pasaba antes.
+- **La chispa del parry se queda atrás** cuando hay un amigo con retraso cerca y quien desvía sale con un dash (`pair-answer-then`). El golpe espera hasta 4 ticks y la chispa se pone donde está el jugador entonces, no donde lo recibió. Arreglo: que `PendingBlow.Seen` guarde ese sitio y `ServerGuard` (`parry`, `block`, `shatter`) se lo pase a `Blows.contact`.
+- Un mechón de Zarza se ve de lado como una línea suelta (`pair-people-talk`): en `tools/art/folk.py`, `paint_hair`, los lados borran la columna que toca la cara.
+- El nombre de quien se desliza: además de bajar, salta a la altura de pie antes de que el cuerpo se levante (`pair-stance-seen` t11, `pair-stance-late-slide`). Arreglo: `LowBody.onSize`, con su propio sitio para el nombre.
 
 **Dudas**
 - `deep-slag`: la embestida de Vhal quizá no arrancó o se cortó.
@@ -77,6 +82,21 @@ Ninguno abierto. La del 2026-12-29 por la noche, con la beta `0.1.0-beta.1`, dio
 - Coste de los sentidos con 100 enemigos: 0,11 ms por tick en caliente; entre 1 y 2 ms los primeros segundos.
 - `people-tap-after-kept` falló una vez de siete (Yesca no contestó) y no se sabe por qué: mirarla en la partida de cierre.
 
+**Construido en la tercera tanda y sin jugar todavía (2026-12-30)**
+- Agarrarse a un borde mientras Ysra pelea, y desconectarse de verdad colgado (hoy se prueba lanzando el aviso de entrada a mano).
+- Un brasero apagado al salir y volver a entrar al mundo, y su vuelta esperando el minuto entero.
+- El golpe guardado tras un parry seguido de hechizo, cambio de arma, rodar, deslizarse o levantar: solo se juegan dash y guardia.
+- Acciones: una guardia rota, salir del juego a mitad de una, un proyectil devuelto por un rival o cuyo dueño se fue.
+- Duelo cara a cara con un foso en medio; creepers, brujas y conjuradores no esperan su turno durante el duelo.
+- Los duros no pierden nada con un soplo: el diseño les quita un amago y todavía ninguno amaga.
+- Piglins, brutos y hoglins no se apartan de quien está en alto.
+- No hay gesto del cuerpo al soplar o callar, ni la mano en el borde en primera persona (E2).
+- La guía no nombra la Respuesta.
+- `deep-hides` falla a veces (2 de 10: Vhal decide con dados). `foe-pillar` falla dos comprobaciones con `-Pcore=new` a propósito: el grupo ahora se aparta. `foe-spam` falló una de 15 con `-Pcore=new`, sin causa conocida.
+
+**Equilibrio con el núcleo nuevo, antes de encenderlo (1.20 y 1.32)**
+- Solo con dash se gana más de la meta (35 %) al Arcanista (59 %), Ysra (52 %), Gorm (99,6 %) y Vhal (85 %). Aporrear con arma pesada gana siempre a Ysra. Simulador, 2000 duelos.
+
 **Escenas por afinar:** `map-cave` y `gorm-poses` (foto tardía), `ruin-blocks` (esperar más de 20 ticks a que sea de noche), `impact-struck` (el zombi arde: ponerle casco), `sworn-story-bastion` (Oren cae después de la foto; su caída se ve bien en `sworn-dies-oren`), `arena-dash-hit-11` (fotos después del clic), `deep-slag` (esperar a que se dibuje la sala), `gorm-poses` (Gorm se sale del cuadro), `arena-room-platform` (cinco fotos con el mismo nombre), `pair-stance-late-plunge` (el otro se ve como un punto), `measure-phrase-late-new` y `pair-defends-*` (con dos juegos a la vez el retraso se estira; repetir solas).
 
 ## Lo que juzga el dueño
@@ -101,3 +121,9 @@ Ninguno abierto. La del 2026-12-29 por la noche, con la beta `0.1.0-beta.1`, dio
 - **Sigilo:** ¿se entiende por qué te vieron, con el párpado, el arco ámbar y el latido? ¿Bastan 0,7 segundos para cortar el grito? ¿Arco demasiado grande para una duda? ¿Volumen? Agachado se anda a tres cuartos: ¿bien en todas partes?
 - **Zarza y Yesca:** colores, caras y silueta. El martillo suena cada 2 segundos: ¿cansa? Que se aparten a medio segundo y que Zarza retroceda ante tu guardia: ¿natural? Yesca señala a los enemigos con el martillo en la mano.
 - Sus frases inventadas. Zarza: «Si un día no estoy, la manzana es tuya.», «Buen día para el camino. Lástima de hoy.», «Hoy no es.» Yesca: «Este hierro se ha levantado con mal pie. No lo mires fijo.», «Dale la vuelta con cariño. Él lo haría contigo.», «¡Ahí!»
+- **Cornisas:** toque cuelga y mantener sube: ¿natural, o sube sin querer? ¿Bastan 3 segundos y dos golpes colgado en pelea? ¿Velocidad al saltar un muro? ¿Se entiende por qué la Torre no se deja trepar?
+- **Aliento:** Ctrl izquierdo corre y hace dash, y el dash rompe el silencio: para correr callado hay que ir ya corriendo. ¿Molesta? ¿Bien el soplo (sonido, alcance de 4, un cuarto de barra), los 12 segundos callado y el segundo y medio de ceguera? ¿Se entiende la barra roja en la Bruma?
+- **Espada:** el medio paso de la cadena: ¿ayuda, o te mueve el juego? Con retraso, el gesto del crítico pasa a Respuesta a medias: ¿se acepta? ¿Se entiende cómo elegir X y C? El tajo bajo del mandoble levanta un bloque antes de tumbar.
+- **Dibujos de los golpes** (línea, arcos, círculo): ¿ayudan o sobran? Uno de cada tres golpes de zombi es ancho: ¿bien? El grupo que se aparta a 8 bloques: ¿listo, o se rinde? ¿Demasiado fácil ganarle la espalda a un enemigo común?
+- **Soldados de cera:** aspecto, voces y nombres en inglés (Taper, Tall Taper, Candle Sergeant). El arquero, ¿justo o pesado?
+- **Cara a cara:** ¿los amagos engañan con justicia? ¿Bien las barras y el silencio? ¿Se descubre solo?

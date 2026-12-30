@@ -17,6 +17,22 @@ Plantilla:
 
 ---
 
+## 2026-12-30 · Tercera tanda de la saga: cornisas, espada, enemigos y un robot más rápido
+
+**Quién:** Claude Code, con agentes que construyeron, revisaron y miraron las láminas
+**Qué se hizo:** `join/e1-second` junta además `e1/ledge` (1.11 y 1.21), `e1/sword` (1.14 y 1.19) y `e1/foes` (1.22 y 1.23). Nada se ha publicado ni subido. Decisiones D-093 a D-097. Todo está apagado de fábrica.
+- **Cornisas y Aliento:** colgarse de un borde, trepar, saltar un muro bajo; callar los pasos y apagar fuegos de un soplo.
+- **Espada:** las reglas del núcleo nuevo, y un registro único de lo que hace el jugador.
+- **Enemigos:** barridos altos, amagos, grupos que se apartan, tres soldados de cera y el duelo cara a cara.
+- **Orden de la saga** (D-096, del dueño): primero toda la historia; hacha, lanza y opcionales, después de E7.
+- **Robot:** `-Pspeed=2` juega al doble de velocidad (`Pace.java`). Al construir, cada tarea juega sus escenas una vez al final y repite solo lo que falle (D-097).
+**Comprobado** (compilado o visto correr): sobre `cf72653`, `./gradlew build` en verde, 2687 pruebas, 0 fallos y 10 saltadas; reglas limpias; servidor hasta `Done (`. Partida completa de un jugador: 4315 comprobaciones, 8 fallos; en terreno normal, 137 y 3 fallos; los tres mundos de muestra, 324 de 324. Los 11 fallos salen de seis escenas y ninguno era del mod: una tecla de más que contar, una torre cuya guardiana ya había vencido otra escena, rodar sin enemigo cerca, el ratón que dejó otra escena, picar sin la ventana delante y un umbral que dependía del golpe de Oren. Corregidas y jugadas otra vez sin fallos: solas (58 comprobaciones), en terreno (23) y con sus familias (424). Dos jugadores, con todas sus escenas: 445 de 445. La vez anterior fallaron 3 de 423 en `pair-defends-4`: el retraso medido fue de 5 ticks y los golpes esperan 4 como mucho (D-089), así que la escena pedía de más. Ahora calcula lo que debe pasar con el retraso medido, y `pair-defends-5` lo juega siempre.
+**Velocidad del robot:** 171 escenas dieron las mismas 552 comprobaciones en 487 segundos en vez de 1131, aunque la partida lenta tenía otro juego al lado. Fallaron dos: `guard-break`, que no contaba con que el jugador se cura (corregida, ya pasa), y `gorm-duel`: al doble de velocidad el robot perdió seis duelos de seis, y a velocidad normal suele ganar en el primero o el segundo. Ese duelo se jugará siempre a velocidad normal (cambio en `e1/fast`, por comprobar).
+**El robot juega sin ventana** (D-098, lo pidió el dueño): no toca el ratón ni el teclado. Medido con un jugador y con dos, mirando cada décima de segundo qué ventana estaba delante.
+**Falló o quedó raro:** siete agentes miraron las 506 láminas nuevas o cambiadas y otros dos comprobaron lo que señalaron: 83 avisos, 74 reales (29 de esta tanda), 7 que no lo eran y 2 ya anotados. En las 33 láminas de dos jugadores hubo 24 avisos: 14 reales (8 de esta tanda), 6 ya anotados y 4 que no lo eran. Doce eran de las escenas: corregidos y vistos en la partida nueva. Dos eran del mod y están en `pendientes-prueba-final.md`: la chispa del parry que se queda atrás y un hilo oscuro junto a la cara de Zarza. Los gestos de la espada van a la 1.15; los demás se arreglan en `e1/polish` (27, del mod) y `e1/cameras` (33, de las escenas).
+**Sin probar:** lo de `pendientes-prueba-final.md`, sección de la tercera tanda.
+**Sigue:** unir `e1/polish` y `e1/cameras`; después la cuarta tanda, que se está construyendo: `e1/blade` (1.13, 1.15, 1.16 y 1.20), `e1/clavo` (1.27) y `e1/bastion` (1.28). Luego 1.29 a 1.32.
+
 ## 2026-12-30 · Permiso para publicar cada entrega
 
 **Quién:** Claude Code, por decisión del dueño
