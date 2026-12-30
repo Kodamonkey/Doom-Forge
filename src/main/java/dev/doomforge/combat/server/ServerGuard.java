@@ -67,6 +67,7 @@ public final class ServerGuard {
             Doing.over(player, What.GUARD);
             return;
         }
+        data.strikeAfterBlow();
         // The hands are free: like a press of the attack, it says that whatever was being charged is over.
         SorceryAttachments.charge(player).clear();
         data.guard.hold(true);

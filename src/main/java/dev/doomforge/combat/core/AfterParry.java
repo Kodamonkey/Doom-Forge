@@ -47,6 +47,9 @@ public final class AfterParry {
         return (int) Math.max(0, now - heardAt - slack);
     }
 
+    /** Whether a click now would still be its answer. */
+    public boolean answers(long now, int slack) { return since(now, slack) <= StrikeChoice.ANSWER_TICKS; }
+
     /** The same once they know: what they have not said yet is not counted. */
     public int sinceKnown(long now) { return heard ? since(now, 0) : StrikeWindow.NEVER; }
 

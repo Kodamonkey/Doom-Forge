@@ -40,6 +40,7 @@ public final class ServerLift {
             return;
         }
         CombatData data = CombatAttachments.data(player);
+        data.strikeAfterBlow();
         ServerCombat.applyCuts(player, data);
         ComboState combo = data.combo;
         MoveTable table = CombatWeapons.moves(player);

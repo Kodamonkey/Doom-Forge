@@ -10,6 +10,7 @@ import dev.doomforge.foe.Strikes;
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.gear.GearItems;
+import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.MobilityKeys;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.client.ProgressKeys;
@@ -19,6 +20,7 @@ import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.SorceryFacts;
 import dev.doomforge.sorcery.client.SorceryKeys;
 import dev.doomforge.sorcery.core.Spell;
+import dev.doomforge.stamina.Stamina;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -90,6 +92,7 @@ final class SwordScenes {
                 quick().tags("poder"), quickSpanish().tags("poder"), quickOff().tags("poder")));
         all.add(answersFar(4).tags("pair", "red"));
         all.add(answersFar(8).tags("pair", "red"));
+        all.add(answersThen().tags("pair", "red"));
         return Scene.tagged("core", "c1", all);
     }
 
@@ -455,13 +458,120 @@ final class SwordScenes {
                     float health = t.other().server(ServerPlayer::getHealth);
                     t.check(name + ": and unhurt", health == 20, health);
                     double stamina = t.other().ask(o -> (double) o.staminaShown());
-                    double paid = t.other().server(p -> (double) dev.doomforge.stamina.Stamina.state(p).amount());
+                    double paid = t.other().server(p -> (double) Stamina.state(p).amount());
                     t.check(name + ": both agree on the stamina left", Math.abs(stamina - paid) < 1, stamina + " and " + paid);
                 });
                 at += APART + 2 * trip;
             }
         }
         return scene.at(at, () -> ArenaSettings.newCore(false));
+    }
+
+    /**
+     * @param first the first player does it, whose blow waits only because the second one, next to them, is far away
+     * @param again they have parried this one before and let what it gave go
+     * @param next  what they do right after the click, or null
+     */
+    private record Then(boolean first, Who who, boolean again, Reflex.Move next, int after) {
+        @Override
+        public String toString() {
+            return (first ? "the first, " : "the second, ") + who.seen() + (again ? ", another parry of the same one"
+                    : ", " + (next == Reflex.Move.DASH ? "a dash " : "the guard ") + after + " after the click");
+        }
+    }
+
+    /** The click is there before the blow is over in the server: it waits, and what they do next does not. */
+    private Scene answersThen() {
+        List<Then> cases = List.of(new Then(true, Who.WARDEN, false, Reflex.Move.DASH, 1), new Then(true, Who.WARDEN, false, Reflex.Move.GUARD, 1),
+                new Then(true, Who.WARDEN, false, Reflex.Move.DASH, 3), new Then(true, Who.HUSK, false, Reflex.Move.DASH, 2),
+                new Then(true, Who.WARDEN, true, null, 0), new Then(true, Who.HUSK, true, null, 0),
+                new Then(false, Who.WARDEN, true, null, 0), new Then(false, Who.HUSK, true, null, 0));
+        Scene scene = new Scene("pair-answer-then").at(-10, () -> {
+            ArenaSettings.newCore(true);
+            t.other().play(o -> ArenaSettings.newCore(true));
+            t.give(0, new ItemStack(Items.IRON_SWORD));
+            t.other().server(p -> {
+                p.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
+                return null;
+            });
+            t.delay(2, 2);
+            t.film(new Vec3(t.x - 5, t.y + 2.2, t.z + 1), new Vec3(t.x + 1, t.y + 0.9, t.z + 1));
+        });
+        int at = MEASURED;
+        for (Then one : cases) {
+            int begins = one.again() ? at + 65 : at;
+            int lands = begins + 8 + WINDUP;
+            int[] guarded = new int[1];
+            int[] safe = new int[1];
+            scene.at(at, () -> {
+                fresh();
+                ahead(one.who().of(level()), one.first() ? 0 : Other.LEFT, AHEAD, HEALTH);
+            });
+            if (one.again()) {
+                scene.at(at + 8, () -> parries(one, false));
+            }
+            scene.at(begins + 8, () -> {
+                guarded[0] = 0;
+                safe[0] = 0;
+                parries(one, true);
+            }).during(lands + 3, lands + 14, () -> t.server(p -> {
+                ServerPlayer who = one.first() ? p : p.server.getPlayerList().getPlayerByName(Pair.NAME);
+                guarded[0] += CombatAttachments.data(who).guard.stance() ? 1 : 0;
+                safe[0] += MobilityAttachments.state(who).invulnerableAt(p.level().getGameTime()) ? 1 : 0;
+                return null;
+            })).shots(t, lands + 1, lands + 3, lands + 6, lands + 9).at(begins + APART + 8, () -> {
+                String there = one.first() ? t.server(Strokes::ofThere) : t.other().server(Strokes::ofThere);
+                String here = one.first() ? Strokes.ofHere() : t.other().ask(o -> Strokes.ofHere());
+                float took = HEALTH - foe.getHealth();
+                float health = one.first() ? t.server(ServerPlayer::getHealth) : t.other().server(ServerPlayer::getHealth);
+                String wanted = one.who() == Who.HUSK ? "CRITICAL" : "ANSWER";
+                boolean landed = one.next() == null || one.after() > 2 && one.who() == Who.WARDEN;
+                t.check(one + ": unhurt", health == 20, health);
+                t.check(one + (landed ? ": it hurts" : ": it was cut before its contact"), took > 0 == landed, took + ", " + there);
+                if (one.next() == null) {
+                    t.check(one + ": and gives what it should", there.startsWith(wanted + ", " + wanted + " lands") && here.startsWith(wanted + ", " + wanted + " lands"),
+                            here + "; there " + there);
+                } else if (one.next() == Reflex.Move.DASH) {
+                    t.check(one + ": the dash protects as always", safe[0] >= 6 - one.after() + 1, safe[0] + " ticks, " + there);
+                } else {
+                    t.check(one + ": the guard stays up", guarded[0] >= 7, guarded[0] + " ticks, " + there);
+                }
+                double stamina = one.first() ? (double) t.staminaShown() : t.other().ask(o -> (double) o.staminaShown());
+                double paid = one.first() ? t.server(p -> (double) Stamina.state(p).amount())
+                        : t.other().server(p -> (double) Stamina.state(p).amount());
+                t.check(one + ": both agree on the stamina left", Math.abs(stamina - paid) < 1, stamina + " and " + paid);
+            });
+            at = begins + APART + 10;
+        }
+        return scene.at(at, () -> ArenaSettings.newCore(false));
+    }
+
+    private void parries(Then one, boolean clicks) {
+        int id = foe.getId();
+        int click = clicks ? 0 : -1;
+        Reflex.Move next = clicks ? one.next() : null;
+        int after = one.after();
+        if (one.first()) {
+            Strokes.here();
+            Reflex.to(id, Reflex.Move.GUARD, 1, click);
+            Reflex.then(next, after);
+            t.server(p -> {
+                Strokes.there(p);
+                strikes(p);
+                return null;
+            });
+            return;
+        }
+        t.other().play(o -> {
+            Strokes.here();
+            Reflex.to(id, Reflex.Move.GUARD, 1, click);
+            Reflex.then(next, after);
+        });
+        t.other().server(p -> {
+            Strokes.there(p);
+            strikes(p);
+            return null;
+        });
     }
 
     private void fresh() {
@@ -471,14 +581,17 @@ final class SwordScenes {
                 return null;
             });
         }
-        t.other().server(p -> {
-            ProgressAttachments.of(p).state().setKnown(List.of()); // A steady pulse makes the parry longer.
-            p.setHealth(20);
-            p.invulnerableTime = 0;
-            CombatAttachments.data(p).streak.lose();
-            p.teleportTo(p.serverLevel(), t.x + Other.LEFT, t.y, t.z, 0, 0);
-            return null;
-        });
+        t.server(p -> fresh(p, 0));
+        t.other().server(p -> fresh(p, Other.LEFT));
+    }
+
+    private Void fresh(ServerPlayer p, double left) {
+        ProgressAttachments.of(p).state().setKnown(List.of()); // A steady pulse makes the parry longer.
+        p.setHealth(20);
+        p.invulnerableTime = 0;
+        CombatAttachments.data(p).streak.lose();
+        p.teleportTo(p.serverLevel(), t.x + left, t.y, t.z, 0, 0);
+        return null;
     }
 
     // The low cut.

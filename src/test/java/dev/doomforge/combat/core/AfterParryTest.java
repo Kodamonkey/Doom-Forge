@@ -51,6 +51,17 @@ class AfterParryTest {
         after.heard(90, 101);
         assertEquals(0, after.since(108, 0));
     }
+    /** One that nobody answered is still there: it must not pass for the parry that a new click is about. */
+    @Test void anOldOneGivesNoAnswerAnyMore() {
+        assertFalse(after.answers(100, 2));
+        after.parried(100, FOE, AfterParry.SHUT);
+        assertTrue(after.answers(110, 2), "nobody knows of it yet");
+        after.heard(100, 104);
+        assertTrue(after.answers(118, 2));
+        assertFalse(after.answers(119, 2));
+        after.parried(120, FOE, 120);
+        assertFalse(after.answers(121, 2), "it opened them: it is for a critical");
+    }
     @Test void oneStrikeForEachParry() {
         after.parried(100, FOE, AfterParry.SHUT);
         after.spend();

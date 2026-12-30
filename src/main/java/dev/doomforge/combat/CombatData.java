@@ -115,6 +115,8 @@ public final class CombatData {
     @Nullable
     public Runnable afterBlow;
     public long afterBlowUntil;
+    /** Server only: ticks that the last strike asked for has waited like that. */
+    public int waited;
     /** The same on the player's own side, which does not wait for the server to say so. */
     public final ParryGuess parryGuess = new ParryGuess();
     /** On the player's own side: whoever that parry has opened and is not seen open yet, by entity number. */
@@ -229,16 +231,33 @@ public final class CombatData {
     public void applyCuts(long now, int castCount, WeaponKind kind, int spellGrace) {
         if (kind != seenKind) {
             seenKind = kind;
+            strikeAfterBlow();
             combo.loseWeapon();
         }
         if (castCount != seenCasts) {
             seenCasts = castCount;
+            strikeAfterBlow();
             combo.cutBySpell(now, spellGrace);
+        }
+    }
+
+    /**
+     * Server only: the strike that waits after a parry begins now. Before anything else that its player does, which on
+     * their own side came after it, and may have cut it.
+     */
+    public void strikeAfterBlow() {
+        Runnable strike = afterBlow;
+        afterBlow = null;
+        if (strike != null) {
+            strike.run();
         }
     }
 
     /** With the new core: {@link Footwork#moves}. */
     public void moved(MobilityMove move, long now, int dashTicks, int early) {
+        if (move == MobilityMove.DASH || move.onlyOnGround()) {
+            strikeAfterBlow();
+        }
         feet.moves(move, now, dashTicks, early, combo);
     }
 

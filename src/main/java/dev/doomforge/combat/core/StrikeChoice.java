@@ -16,7 +16,7 @@ public final class StrikeChoice {
 
     private static final double BROKEN_REACH = 3.5;
     private static final double UNAWARE_REACH = 3;
-    private static final int ANSWER_TICKS = 12;
+    static final int ANSWER_TICKS = 12;
     private static final int THROAT_TICKS = 8;
     private static final int MOVEMENT_TICKS = 4;
 

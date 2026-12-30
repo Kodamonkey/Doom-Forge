@@ -10,7 +10,6 @@ import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.Forms;
 import dev.doomforge.combat.Openings;
-import dev.doomforge.combat.core.AfterParry;
 import dev.doomforge.combat.core.AirString;
 import dev.doomforge.combat.core.AskedOpenings;
 import dev.doomforge.combat.core.ComboEvent;
@@ -21,10 +20,10 @@ import dev.doomforge.combat.core.DelayMeter;
 import dev.doomforge.combat.core.HitSpec;
 import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.MoveTable;
+import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.PressResult;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.StrikeOrder;
-import dev.doomforge.combat.core.StrikeWindow;
 import dev.doomforge.combat.core.ToldPresses;
 import dev.doomforge.combat.core.twinblades.SecondEdge;
 import dev.doomforge.combat.net.ComboCorrectedPayload;
@@ -72,10 +71,11 @@ public final class ServerCombat {
         player.resetLastActionTime();
         long now = player.level().getGameTime();
         CombatData data = CombatAttachments.data(player);
-        strikeAfterBlow(data);
+        data.strikeAfterBlow();
+        data.waited = 0;
         if (ServerConfig.newCore() && payload.order() != null && payload.order().move() == Move.ANSWER
-                && data.afterParry.since(now, ServerConfig.combat().serverSlackTicks()) == StrikeWindow.NEVER
-                && waitsForBlow(player, data, () -> press(player, data, payload))) {
+                && waitsForBlow(player, data, data.afterParry.answers(now, ServerConfig.combat().serverSlackTicks()),
+                () -> press(player, data, payload))) {
             return;
         }
         press(player, data, payload);
@@ -92,27 +92,26 @@ public final class ServerCombat {
     /**
      * With the new core: the player's own side saw the parry and the strike that comes after it is here already, but the
      * blow itself still waits for the furthest of its players. Beginning the strike now would lower the guard.
+     *
+     * @param given a parry from before may be what they strike after; not while the guard is still about to parry
      */
-    private static boolean waitsForBlow(ServerPlayer player, CombatData data, Runnable strike) {
-        if (!blowComes(player)) {
+    private static boolean waitsForBlow(ServerPlayer player, CombatData data, boolean given, Runnable strike) {
+        if (given && ServerGuard.parriesNow(player) == Parry.NONE || !blowComes(player)) {
             return false;
         }
-        data.afterBlow = strike;
-        data.afterBlowUntil = player.level().getGameTime() + DelayMeter.AT_MOST;
+        long asked = player.level().getGameTime();
+        data.afterBlow = () -> {
+            data.waited = (int) (player.level().getGameTime() - asked);
+            strike.run();
+        };
+        // The click may be here before the blow, which then waits in its turn.
+        data.afterBlowUntil = asked + ServerConfig.combat().serverSlackTicks() + DelayMeter.AT_MOST;
         return true;
     }
 
     private static boolean blowComes(ServerPlayer player) {
         return !player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(BLOWS_FROM),
                 mob -> Strikes.nearlyLands(mob, player, ServerConfig.combat().serverSlackTicks())).isEmpty();
-    }
-
-    private static void strikeAfterBlow(CombatData data) {
-        Runnable strike = data.afterBlow;
-        data.afterBlow = null;
-        if (strike != null) {
-            strike.run();
-        }
     }
 
     private static PressResult press(ServerPlayer player, CombatData data, ComboPressPayload payload, long now) {
@@ -170,11 +169,12 @@ public final class ServerCombat {
     public static void onCritical(ServerPlayer player, CriticalPayload payload) {
         player.resetLastActionTime();
         CombatData data = CombatAttachments.data(player);
-        strikeAfterBlow(data);
+        data.strikeAfterBlow();
+        data.waited = 0;
         if (ServerConfig.newCore() && payload.since() == AskedOpenings.GUESSED
-                && data.afterParry.opening(payload.open()) == AfterParry.SHUT
-                && data.afterParry.since(player.level().getGameTime(), ServerConfig.combat().serverSlackTicks()) == StrikeWindow.NEVER
-                && waitsForBlow(player, data, () -> critical(player, data, payload))) {
+                && waitsForBlow(player, data, Openings.grants(player, payload.open(), data.afterParry.opening(payload.open()))
+                || data.afterParry.answers(player.level().getGameTime(), ServerConfig.combat().serverSlackTicks()),
+                () -> critical(player, data, payload))) {
             return;
         }
         critical(player, data, payload);
@@ -245,9 +245,11 @@ public final class ServerCombat {
     /** Network entry point: a strike has landed on the player's own side, and what they do next is about to cut it. */
     public static void onLanded(ServerPlayer player, StrikeLandedPayload payload) {
         CombatData data = CombatAttachments.data(player);
+        data.strikeAfterBlow();
         applyCuts(player, data);
         long now = player.level().getGameTime();
-        if (data.combo.landedAlready(payload.seq(), now, ServerConfig.combat().serverSlackTicks(),
+        // One that waited began here that much later.
+        if (data.combo.landedAlready(payload.seq(), now, ServerConfig.combat().serverSlackTicks() + data.waited,
                 CombatFacts.read(player, holdingSpell(player, now), now))) {
             play(player, data, CombatWeapons.tuning(player), now, data.combo.news());
         }
@@ -317,7 +319,7 @@ public final class ServerCombat {
         CombatData data = CombatAttachments.data(player);
         applyCuts(player, data);
         if (data.afterBlow != null && (now >= data.afterBlowUntil || !blowComes(player))) {
-            strikeAfterBlow(data);
+            data.strikeAfterBlow();
         }
         ServerForms.tick(player, data, CombatFacts.read(player, holdingSpell(player, now), now), now);
         if (ServerConfig.newCore()) {
