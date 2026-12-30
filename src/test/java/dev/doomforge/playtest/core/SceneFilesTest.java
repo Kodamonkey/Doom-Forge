@@ -27,7 +27,9 @@ class SceneFilesTest {
     private static List<String> faults(String file, String source, String player) {
         List<String> faults = new ArrayList<>();
         Matcher one = OF_ONE.matcher(source);
+        int tagged = 0;
         while (one.find()) {
+            tagged++;
             add(faults, file, one.group(1).replaceAll("[\"\\s]", "").split(","));
         }
         if (source.contains(GIVES_SCENES)) {
@@ -46,6 +48,8 @@ class SceneFilesTest {
             if (!player.contains("new " + file + "(this).all()")) {
                 faults.add(file + " is not in the list of Playtest");
             }
+        } else if (source.split("new Scene\\(", -1).length - 1 > tagged) {
+            faults.add(file + " has a scene that says nothing of itself, and no all() to say it");
         }
         return faults;
     }
@@ -87,6 +91,9 @@ class SceneFilesTest {
         assertEquals(1, faults("GoodScenes", GIVES_SCENES + " { return List.of(a()); }", player).size());
         assertEquals(1, faults("GoodScenes", good.replace("\"red\"", "\"rde\""), player).size());
         assertEquals(1, faults("GoodScenes", good.replace("\"red\", \"pair\"", "\"red\", \"core\""), player).size());
+        String loose = "Scene open() { return new Scene(\"a\").tags(\"mundo\", \"c0\"); }";
+        assertEquals(List.of(), faults("LooseScenes", loose, player));
+        assertEquals(1, faults("LooseScenes", loose + " Scene other() { return new Scene(\"b\"); }", player).size());
         assertEquals(List.of("GoodScenes lacks [a chapter]"), faults("GoodScenes", good.replace("\"c1\"", "\"pair\""), player));
     }
 }
