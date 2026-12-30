@@ -511,6 +511,7 @@ final class Playtest {
                 reset();
             }
         }
+        Pace.keep(mc, scenes.get(current));
         lookAhead();
         Scene.Wait wait = scenes.get(current).waits.get(tick);
         if (wait != null && !wait.happened().getAsBoolean()) {
