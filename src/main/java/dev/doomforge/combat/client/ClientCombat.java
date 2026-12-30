@@ -46,6 +46,7 @@ import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -297,9 +298,10 @@ public final class ClientCombat {
         }
     }
 
-    /** Another kind of weapon cuts the strike too. Minecraft tells the server of it at the beginning of the next tick. */
+    /** Another kind of weapon, or none, cuts the strike too. Minecraft tells the server of it at the beginning of the next tick. */
     private static void tellBeforeWeapon(LocalPlayer player, CombatData data) {
-        if (data.combo.landed() && CombatWeapons.kind(player.getMainHandItem()) != data.seenKind) {
+        ItemStack held = player.getMainHandItem();
+        if (data.combo.landed() && data.seenKind.cutBy(CombatWeapons.kind(held), CombatWeapons.isComboWeapon(held))) {
             tellLanded(data);
         }
     }

@@ -11,6 +11,16 @@ class WeaponProfileTest {
     static final ComboTuning HEAVY = WeaponProfile.defaults(WeaponKind.HEAVY).apply(T);
     static final ComboTuning LIGHT = WeaponProfile.defaults(WeaponKind.LIGHT).apply(T);
 
+    /** Bread is of the same kind as a sword, for whoever only asks for the kind. */
+    @Test void puttingTheWeaponAwayCutsAStrikeAsAnotherKindDoes() {
+        for (WeaponKind kind : WeaponKind.values()) {
+            assertFalse(kind.cutBy(kind, true));
+            assertTrue(kind.cutBy(kind, false), "nothing to strike with: " + kind);
+        }
+        assertTrue(WeaponKind.NORMAL.cutBy(WeaponKind.HEAVY, true));
+        assertTrue(WeaponKind.LIGHT.cutBy(WeaponKind.NORMAL, false));
+    }
+
     @Test void normalWeaponsKeepTheCombo() {
         assertEquals(T, WeaponProfile.defaults(WeaponKind.NORMAL).apply(T));
     }
