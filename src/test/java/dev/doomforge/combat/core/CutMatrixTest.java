@@ -26,6 +26,9 @@ class CutMatrixTest {
             PERFECT_DASH     2      0     0    end     0    0
             ROLL             3      2     0    10      2    3
             SLIDE            3      2     0    lost    3    3
+            HANGING          0      0     0    lost    0    0
+            CLIMBING         end    end   end  lost    end  end
+            VAULTING         0      0     end  lost    end  0
             PLUNGE_FALL      end    end   0    lost    end  0
             PLUNGE_LANDING   5      3     3    3       5    0
             GUARD            0      0     0    0       0    0

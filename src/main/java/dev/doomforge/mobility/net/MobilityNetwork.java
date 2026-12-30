@@ -7,6 +7,7 @@ import dev.doomforge.mobility.client.ClientMobility;
 import dev.doomforge.mobility.core.Decision;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
+import dev.doomforge.mobility.server.ServerLedge;
 import dev.doomforge.mobility.server.ServerMobility;
 import dev.doomforge.mobility.server.ServerTumble;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,6 +38,12 @@ public final class MobilityNetwork {
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         ServerMobility.stopGliding(player);
+                    }
+                });
+        registrar.playToServer(LetGoPayload.TYPE, LetGoPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        ServerLedge.letGo(player);
                     }
                 });
         registrar.playToServer(LateJumpPayload.TYPE, LateJumpPayload.STREAM_CODEC,

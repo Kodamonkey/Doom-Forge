@@ -30,6 +30,35 @@ class StanceRulesTest {
         assertEquals(wait, rules.waitTicks());
         assertEquals(doing, rules.doing());
     }
+    /** Sections 1 and 2.1 of Part 2. */
+    @Test void hangingTiresAndMoreSoInAFight() {
+        StanceRules rules = StanceRules.of(Stance.LEDGE);
+        assertEquals(StanceRules.ENDLESS, rules.ticks());
+        assertEquals(0.5f, rules.upkeep().perTick(false) * 20, 1e-6);
+        assertEquals(1.5f, rules.upkeep().perTick(true) * 20, 1e-6);
+        assertEquals(60, rules.upkeep().fightTicks());
+        assertEquals(2, rules.strikes());
+    }
+    @Test void goingUpAndOverTakeEightTicksAndNothingElse() {
+        for (Stance stance : List.of(Stance.CLIMB_UP, Stance.VAULT)) {
+            assertEquals(8, StanceRules.of(stance).ticks());
+            assertEquals(0, StanceRules.of(stance).cost());
+            assertFalse(StanceRules.of(stance).upkeep().any());
+            assertFalse(StanceRules.of(stance).endedBy(facts(15f, 0, Flag.GROUNDED), 9), "they begin or end on the ground");
+        }
+    }
+    @ParameterizedTest @EnumSource(value = Stance.class, names = {"LEDGE", "CLIMB_UP", "VAULT"})
+    void waterAMountAndABlowEndWhatTheHandsDo(Stance stance) {
+        StanceRules rules = StanceRules.of(stance);
+        assertFalse(rules.endedBy(facts(15f, 0), 50));
+        assertTrue(rules.endedBy(facts(15f, 0, Flag.IN_FLUID), 0));
+        assertTrue(rules.endedBy(facts(15f, 0, Flag.RIDING), 0));
+        assertTrue(rules.endsWhenHurt());
+        assertFalse(StanceRules.of(Stance.ROLL).endsWhenHurt());
+    }
+    @Test void whoeverHangsWithTheFeetOnTheGroundStands() {
+        assertTrue(StanceRules.of(Stance.LEDGE).endedBy(facts(15f, 0, Flag.GROUNDED), 0));
+    }
     @Test void aSlideOnlySlowsDown() {
         List<Double> speeds = StanceRules.of(Stance.SLIDE).speeds();
         assertEquals(0.42, speeds.getFirst());
@@ -73,6 +102,10 @@ class StanceRulesTest {
         assertEquals(Stance.ROLL, MobilityMove.ROLL.stance());
         assertEquals(Stance.SLIDE, MobilityMove.SLIDE.stance());
         assertEquals(Stance.PLUNGE, MobilityMove.PLUNGE.stance());
+        assertEquals(Stance.LEDGE, MobilityMove.LEDGE.stance());
+        assertEquals(Stance.CLIMB_UP, MobilityMove.CLIMB_UP.stance());
+        assertEquals(Stance.VAULT, MobilityMove.VAULT.stance());
+        assertEquals(Stance.NONE, MobilityMove.LEDGE_JUMP.stance());
         assertEquals(Stance.NONE, MobilityMove.DASH.stance());
     }
 }

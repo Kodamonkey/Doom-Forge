@@ -210,7 +210,7 @@ class MobilityRulesTest {
         assertTrue(MobilityRules.decide(GLIDE, airborne(5), facts(15f, 100, STRIKING), T, SERVER).accepted(),
                 "the server's blow may end a little later than the client's");
     }
-    @ParameterizedTest @EnumSource(value = Flag.class)
+    @ParameterizedTest @EnumSource(value = Flag.class, mode = EnumSource.Mode.EXCLUDE, names = {"LOOSE_BODY", "SMOOTH_EDGE"})
     void anythingElseClosesTheWings(Flag flag) {
         assertFalse(MobilityRules.keepsGliding(facts(15f, 100, flag), flag == STRIKING));
         assertTrue(MobilityRules.keepsGliding(facts(15f, 100), false));

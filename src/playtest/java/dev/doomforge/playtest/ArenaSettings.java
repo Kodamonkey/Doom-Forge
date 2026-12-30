@@ -3,6 +3,7 @@ package dev.doomforge.playtest;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.core.Stealth;
+import dev.doomforge.mobility.core.Parkour;
 import dev.doomforge.saga.core.Gift;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -16,6 +17,7 @@ final class ArenaSettings {
     private static final String GIFTS = "saga.gifts.";
     private static final String STORY = "story.scenes";
     private static final String STEALTH = "stealth.world";
+    private static final String PARKOUR = "parkour.world";
     private static final String IMPACT_PAUSE = "camera.impactPause";
 
     private ArenaSettings() {
@@ -49,6 +51,10 @@ final class ArenaSettings {
         ArenaSettings.<Stealth>setting(ServerConfig.SPEC, STEALTH).set(where);
     }
 
+    static void parkour(Parkour where) {
+        ArenaSettings.<Parkour>setting(ServerConfig.SPEC, PARKOUR).set(where);
+    }
+
     /**
      * On the disk as well, as whoever edits the file: so that it is still so when a world opens. Put it back. The game reads
      * the file again half a second later and takes every setting from it: a scene must not end before that, or the next one
@@ -80,6 +86,7 @@ final class ArenaSettings {
         restore(setting(ServerConfig.SPEC, SAGA));
         restore(setting(ServerConfig.SPEC, STORY));
         restore(setting(ServerConfig.SPEC, STEALTH));
+        restore(setting(ServerConfig.SPEC, PARKOUR));
         for (Gift gift : Gift.values()) {
             restore(setting(ServerConfig.SPEC, GIFTS + gift.id()));
         }

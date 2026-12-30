@@ -93,6 +93,9 @@ class LayeredClipsTest {
         for (String from : clips.keySet()) {
             for (String to : clips.keySet()) {
                 if (BodyClips.half(from) != BodyClips.half(to)) continue;
+                // Nobody slides off an edge, and the way up from it keeps the click of a plunge until the ground.
+                if (from.equals(MobilityClips.LEDGE) && to.equals(MobilityClips.SLIDE_UP)
+                        || from.equals(MobilityClips.CLIMB_UP) && to.equals(CombatClips.PLUNGE)) continue;
                 for (int cut = 0; cut < Math.min(13, clips.get(from).lengthTicks()); cut++) {
                     HalfMix mix = new HalfMix();
                     play(mix, from, clips.get(from), 0, 0);
@@ -240,8 +243,8 @@ class LayeredClipsTest {
     @Test void everyShippedClipHasItsHalf() throws Exception {
         Set<String> feet = clips().keySet().stream().filter(id -> BodyClips.half(id) == BodyHalf.FEET)
                 .map(id -> id.substring("doomforge:".length())).collect(Collectors.toCollection(TreeSet::new));
-        assertEquals("[dash_back, dash_forward, dash_jump, dash_left, dash_right, double_jump, glide, hard_landing, plunge, "
-                + "plunge_landing, roll_back, roll_forward, roll_left, roll_right, slide, slide_low, slide_up, wall_jump_back, wall_jump_forward, "
+        assertEquals("[climb_up, dash_back, dash_forward, dash_jump, dash_left, dash_right, double_jump, glide, hard_landing, ledge, plunge, "
+                + "plunge_landing, roll_back, roll_forward, roll_left, roll_right, slide, slide_low, slide_up, vault, wall_jump_back, wall_jump_forward, "
                 + "wall_jump_left, wall_jump_right]", feet.toString());
         assertEquals(Blend.STRIKE, BodyClips.blend(CombatClips.hit(2)));
         assertEquals(Blend.STRIKE, BodyClips.blend(CombatClips.DASH_HIT));

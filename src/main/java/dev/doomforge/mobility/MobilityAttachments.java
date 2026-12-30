@@ -5,9 +5,12 @@ import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityState;
+import dev.doomforge.mobility.core.SmoothZones;
 import dev.doomforge.mobility.core.Stance;
 import java.util.function.Supplier;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -45,6 +48,28 @@ public final class MobilityAttachments {
     public static final Supplier<AttachmentType<Stance>> STANCE =
             REGISTRY.register("stance", () -> AttachmentType.builder(() -> Stance.NONE)
                     .sync((holder, to) -> holder != to, ByteBufCodecs.idMapper(Stance::byId, Stance::ordinal)).build());
+
+    private static final StreamCodec<RegistryFriendlyByteBuf, SmoothZones> ZONES = StreamCodec.of(
+            (buf, zones) -> buf.writeCollection(zones.all(), (b, z) -> {
+                b.writeDouble(z.x());
+                b.writeDouble(z.z());
+                b.writeDouble(z.from());
+                b.writeDouble(z.to());
+                b.writeDouble(z.low());
+                b.writeDouble(z.high());
+            }),
+            buf -> new SmoothZones(buf.readList(b -> new SmoothZones.Zone(b.readDouble(), b.readDouble(), b.readDouble(), b.readDouble(),
+                    b.readDouble(), b.readDouble()))));
+
+    /** The ruins around this player whose edges nobody can hold on to, for their own client. */
+    public static final Supplier<AttachmentType<SmoothZones>> SMOOTH =
+            REGISTRY.register("smooth_zones", () -> AttachmentType.builder(() -> SmoothZones.NONE)
+                    .sync((holder, to) -> holder == to, ZONES).build());
+
+    /** Whether somebody fights this player, for their own client: hanging costs more then. Only told to whoever can hang. */
+    public static final Supplier<AttachmentType<Boolean>> FOUGHT =
+            REGISTRY.register("fought", () -> AttachmentType.builder(() -> false)
+                    .sync((holder, to) -> holder == to, ByteBufCodecs.BOOL).build());
 
     private MobilityAttachments() {
     }

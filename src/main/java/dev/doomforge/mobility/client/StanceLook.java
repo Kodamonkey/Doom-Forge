@@ -64,6 +64,7 @@ public final class StanceLook {
             seen.stance = stance;
             seen.afterSlide = stance == Stance.SLIDE ? 0 : Math.min(NEVER, seen.afterSlide + 1);
             pose(player, stance, seen.age);
+            hands(player, stance);
             if (stance != Stance.SLIDE && seen.afterSlide <= PATIENCE + 1 && player.isVisuallySwimming()) {
                 // Minecraft takes eleven ticks to lay somebody down who stood, half of them under the ground.
                 player.swimAmount = player.swimAmountO = 1;
@@ -72,6 +73,22 @@ public final class StanceLook {
             if (stance == Stance.SLIDE && player.onGround() && !player.isInvisible()) {
                 dust(player);
             }
+        }
+    }
+
+    /** The edge tells what the hands do and for how long: nobody has to send these gestures. */
+    private static void hands(Player player, Stance stance) {
+        String clip = switch (stance) {
+            case LEDGE -> MobilityClips.LEDGE;
+            case CLIMB_UP -> MobilityClips.CLIMB_UP;
+            case VAULT -> MobilityClips.VAULT;
+            default -> null;
+        };
+        String playing = PlayerAnimations.feet(player.getId()).map(PlayerAnimations.Playing::id).orElse(null);
+        if (clip != null && !clip.equals(playing)) {
+            PlayerAnimations.play(player.getId(), clip, false);
+        } else if (clip == null && MobilityClips.LEDGE.equals(playing)) {
+            PlayerAnimations.stop(player.getId(), playing);
         }
     }
 

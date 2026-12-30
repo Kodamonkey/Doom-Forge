@@ -144,14 +144,15 @@ public final class SenseHooks {
 
     /** This player has done this with their feet. */
     public static void moved(ServerPlayer player, MobilityMove move) {
-        if (move == MobilityMove.DASH || move == MobilityMove.WALL_JUMP) {
+        if (move == MobilityMove.DASH || move == MobilityMove.WALL_JUMP || move == MobilityMove.LEDGE_JUMP) {
             Exposure.of(player).moves();
         }
         Noise noise = switch (move) {
-            case DOUBLE_JUMP, WALL_JUMP -> Noise.AIR_JUMP;
+            case DOUBLE_JUMP, WALL_JUMP, LEDGE_JUMP -> Noise.AIR_JUMP;
+            case CLIMB_UP -> Noise.CLIMB;
             case DASH -> player.isCrouching() ? Noise.LOW_MOVE : Noise.DASH;
-            case ROLL, SLIDE -> Noise.LOW_MOVE;
-            case GLIDE, PLUNGE -> null;
+            case ROLL, SLIDE, VAULT -> Noise.LOW_MOVE;
+            case GLIDE, PLUNGE, LEDGE -> null;
         };
         if (noise != null) {
             noise(player, noise);

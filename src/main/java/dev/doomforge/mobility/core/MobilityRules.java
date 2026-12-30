@@ -12,6 +12,7 @@ public final class MobilityRules {
 
     public static Decision decide(MobilityMove move, MobilityState state, MobilityFacts facts,
                                   MobilityTuning tuning, Side side) {
+        if (move.ofTheHands()) return LedgeRules.decide(move, state, facts, tuning, side);
         boolean dash = move == MobilityMove.DASH;
         boolean jump = move == MobilityMove.DOUBLE_JUMP || move == MobilityMove.WALL_JUMP;
         boolean roll = move.onlyOnGround();
@@ -40,6 +41,9 @@ public final class MobilityRules {
         // The server's blow can end some ticks after the client's.
         if (move == MobilityMove.GLIDE && side == Side.CLIENT && facts.has(Flag.STRIKING)) {
             return Decision.reject(RejectReason.BAD_STATE);
+        }
+        if (move == MobilityMove.PLUNGE && state.grip().held() != null) {
+            return Decision.reject(RejectReason.BAD_STATE); // From an edge the click is a strike, wherever they look.
         }
         // 5 (everybody dashes, rolls and slides on the ground, and nobody does the last two in the air)
         if (roll ? !grounded : !groundDash && !facts.known().contains(ability(move))) {
@@ -103,7 +107,7 @@ public final class MobilityRules {
             case WALL_JUMP -> Ability.WALL_JUMP;
             case GLIDE -> Ability.ASH_GLIDE;
             case PLUNGE -> Ability.PLUNGE;
-            case ROLL, SLIDE -> throw new IllegalArgumentException("nobody has to learn it");
+            case ROLL, SLIDE, LEDGE, CLIMB_UP, LEDGE_JUMP, VAULT -> throw new IllegalArgumentException("not in the tree");
         };
     }
 }

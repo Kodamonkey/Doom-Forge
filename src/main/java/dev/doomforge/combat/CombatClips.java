@@ -25,6 +25,8 @@ public final class CombatClips {
     /** Throwing somebody up, the two strikes of the air and the slam that ends them, with the new core. */
     public static final String LAUNCH = DoomForge.MOD_ID + ":launch";
     public static final String SLAM = DoomForge.MOD_ID + ":slam";
+    /** With one hand, hanging from an edge by the other. */
+    public static final String WALL_HIT = DoomForge.MOD_ID + ":wall_hit";
 
     private CombatClips() {
     }
@@ -51,6 +53,7 @@ public final class CombatClips {
             case LAUNCH -> LAUNCH;
             case AIR -> air(index);
             case SLAM -> SLAM;
+            case WALL -> WALL_HIT;
             default -> hit(index);
         };
     }
@@ -60,7 +63,7 @@ public final class CombatClips {
         return clip.equals(DASH_HIT) || clip.equals(ROLL_HIT) || clip.equals(SLIDE_HIT)
                 || clip.equals(hit(ComboState.CRITICAL)) || clip.equals(hit(0))
                 || clip.equals(hit(1)) || clip.equals(hit(2)) || clip.equals(LAUNCH) || clip.equals(air(0)) || clip.equals(air(1))
-                || clip.equals(SLAM);
+                || clip.equals(SLAM) || clip.equals(WALL_HIT);
     }
 
     /** The raised guard with this kind of weapon: a loop. */
