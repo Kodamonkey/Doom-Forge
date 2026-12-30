@@ -99,6 +99,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-089 | 2026-12-30 | Con mala conexión, el golpe enemigo espera hasta 4 ticks, y a cada jugador se le juzga con su propio retraso | Asistente | Vigente; el dueño juzga si es justo |
 | D-090 | 2026-12-30 | Sentidos de los enemigos (`stealth.world`): quién duda, quién grita y qué los despierta siempre | Asistente | Vigente; el dueño juzga si se entiende |
 | D-091 | 2026-12-30 | Zarza y Yesca: su cuerpo no se guarda, y con arma en mano un toque habla y mantener cubre | Asistente | Vigente; el dueño juzga su aspecto y sus frases |
+| D-092 | 2026-12-30 | Cada entrega de la saga se publica como beta al cerrarla, sin volver a preguntar | Dueño | Vigente |
 | D-100 | 2026-12-26 | GitHub Actions compila y prueba cada push, y una etiqueta `vX.Y.Z` crea la release en GitHub y, cuando el dueño ponga su clave, la sube a CurseForge. `main` es la rama de producción: solo se publica desde ella. Modrinth queda fuera | Dueño (el alcance, `main` y CurseForge); asistente (detalle) | Vigente |
 
 ---
@@ -1156,6 +1157,15 @@ Con `stealth.world = ALL`; de fábrica, `OFF`. `CAMPS` aún no hace nada salvo l
 - **Con el núcleo nuevo y un arma en la mano,** un toque habla y mantener cubre; tarda hasta 5 ticks en saberlo. Con el de hoy, todo igual.
 - **Si no hay sitio adonde apartarse,** se quedan y se las atraviesa. Nunca se las mueve a mano.
 - **Hablar con ellas calla sus comentarios sueltos** durante 5 minutos.
+
+## D-092 · Cada entrega se publica como beta
+
+El dueño eligió: "Publicar cada entrega / Al cerrar y probar cada una, la subo como beta sin volver a preguntarte". Vale para E1 a E7 e incluye unir `saga` a `main`, subir `main` a GitHub y subir la etiqueta.
+
+- **Solo una entrega cerrada:** partida completa jugada, láminas miradas, fallos corregidos y vueltos a jugar, muestras de mundos viejos sin pérdidas, `build` en verde y servidor hasta `Done (`. Con algo de eso en falta, no se publica.
+- **Siempre beta** (`X.Y.Z-beta.N`). Una versión estable, retirar una publicada o cambiar la página de la tienda se le pide al dueño.
+- **Una tanda suelta no se publica,** aunque esté unida y probada.
+- **Al publicar se le avisa,** con lo que trae y el enlace, y se comprueba que los tres trabajos de GitHub acabaron bien.
 
 ## D-100 · Comprobar cada push y publicar en GitHub
 

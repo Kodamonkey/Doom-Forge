@@ -58,7 +58,7 @@ Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
 | 1.08 combate en el aire, 1.09 posturas de los pies, 1.10 golpes que esperan al retraso, 1.12 sentidos de los enemigos, 1.26 Zarza y Yesca | Hechas, unidas y jugadas (2026-12-30) en `join/e1-second`. Apagadas de fábrica (`combat.newCore`, `stealth.world`, `saga.enabled`). Sin publicar |
 | 1.11 y 1.21 (cornisa y lo que sigue), 1.14 y 1.19 (espada y `Acts`), 1.22 y 1.23 (enemigos) | En construcción, en las ramas `e1/ledge`, `e1/sword` y `e1/foes` |
 | 1.13, 1.15, 1.16, 1.20, 1.27 a 1.31 | Sin empezar |
-| 1.32 cierre y encendido | Al final, tras la partida completa. Ojo: un archivo de ajustes que ya existe conserva `saga.enabled = false` y `combat.newCore = false` aunque cambie el valor de fábrica |
+| 1.32 cierre y encendido | Al final, tras la partida completa. Ojo: un archivo de ajustes que ya existe conserva `saga.enabled = false` y `combat.newCore = false` aunque cambie el valor de fábrica. Al cerrar, se publica como beta sin preguntar (D-092) |
 
 **Lo que sigue en la saga:** construirla entera, en el orden de `docs/superpowers/plans/2026-12-25-saga-hoja-de-ruta.md`. Nada la bloquea: el dueño decidió el 2026-12-28 jugarla al final, con todo listo (D-075). La Arena A y lo que venga después siguen sin su juicio.
 

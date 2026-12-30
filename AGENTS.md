@@ -104,7 +104,7 @@ grep -rlE "^import (static )?(net\.minecraft\.client|net\.neoforged\.neoforge\.c
 
 Estas búsquedas no ven nombres de clase completos escritos sin `import`; la prueba final de la regla 3 sigue siendo que `runServer` llegue a `Done (`.
 
-**Publicar una versión** (solo si el dueño lo pide): con todo ya unido a `main`, la rama de producción, sube `mod_version` en `gradle.properties`, haz commit en `main`, súbelo, y sube la etiqueta `v` más ese número (`v0.1.0`). GitHub Actions compila, prueba y crea la release con el `.jar` y, si el dueño ya puso su clave, lo sube a CurseForge (D-100, `.github/workflows/build.yml`).
+**Publicar una versión** (al cerrar una entrega de la saga, como beta y sin preguntar, D-092; cualquier otra, solo si el dueño lo pide): con todo ya unido a `main`, la rama de producción, sube `mod_version` en `gradle.properties` y escribe su sección en `CHANGELOG.md`, haz commit en `main`, súbelo, y sube la etiqueta `v` más ese número (`v0.1.0`). GitHub Actions compila, prueba y crea la release con el `.jar` y, si el dueño ya puso su clave, lo sube a CurseForge (D-100, `.github/workflows/build.yml`).
 
 Antes de dar un cambio por terminado:
 
@@ -150,6 +150,6 @@ Otras reglas de escritura:
 ## Lo que un agente no hace aquí
 
 - Aceptar el EULA de Minecraft. Lo acepta el dueño editando `run/eula.txt`.
-- Publicar el mod en Modrinth o CurseForge. Una etiqueta de versión ya lo hace en CurseForge: no la subas sin que el dueño la pida.
+- Publicar el mod en Modrinth o CurseForge. Una etiqueta de versión ya lo hace en CurseForge: no la subas sin que el dueño la pida, salvo la beta que cierra una entrega de la saga, con las condiciones de D-092.
 - Cambiar el identificador del mod (`mod_id`) una vez que exista código.
 - Descargar archivos sin permiso del dueño. Las dependencias que resuelve Gradle no cuentan.

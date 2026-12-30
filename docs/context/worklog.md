@@ -17,6 +17,12 @@ Plantilla:
 
 ---
 
+## 2026-12-30 · Permiso para publicar cada entrega
+
+**Quién:** Claude Code, por decisión del dueño
+**Qué se hizo:** D-092: al cerrar cada entrega de la saga se publica como beta sin volver a preguntar. `AGENTS.md` y el roadmap lo recogen. Hoy no se publicó nada.
+**Sigue:** unir la tercera tanda (cornisas, reglas de la espada, enemigos).
+
 ## 2026-12-30 · Segunda tanda de la saga: aire, retraso, sentidos y vecinos
 
 **Quién:** Claude Code, con agentes que construyeron, revisaron y miraron las láminas
