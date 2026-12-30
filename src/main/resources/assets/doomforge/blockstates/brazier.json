@@ -1,6 +1,6 @@
 {
   "variants": {
-    "": [
+    "lit=true": [
       {
         "model": "doomforge:block/brazier"
       },
@@ -14,6 +14,23 @@
       },
       {
         "model": "doomforge:block/brazier",
+        "y": 270
+      }
+    ],
+    "lit=false": [
+      {
+        "model": "doomforge:block/brazier_out"
+      },
+      {
+        "model": "doomforge:block/brazier_out",
+        "y": 90
+      },
+      {
+        "model": "doomforge:block/brazier_out",
+        "y": 180
+      },
+      {
+        "model": "doomforge:block/brazier_out",
         "y": 270
       }
     ]

@@ -106,6 +106,10 @@ public final class RuinPiece extends StructurePiece implements PieceBeardifierMo
         return 0;
     }
 
+    public RuinKind kind() {
+        return kind;
+    }
+
     public RuinPlan plan() {
         RuinPlan plan = drawn.get();
         if (plan == null) {

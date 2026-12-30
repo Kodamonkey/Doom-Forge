@@ -1,6 +1,7 @@
 package dev.doomforge.progress;
 
 import com.mojang.serialization.MapCodec;
+import dev.doomforge.ruin.Fires;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -32,7 +33,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** An old forge. Cold, it smokes to be found; lit, it is where a player rests, learns, tempers and travels from. */
-public final class ForgeBlock extends BaseEntityBlock {
+public final class ForgeBlock extends BaseEntityBlock implements Fires.DeepEmber {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     private static final MapCodec<ForgeBlock> CODEC = simpleCodec(ForgeBlock::new);
     private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 3, 16), Block.box(2, 3, 2, 14, 5, 14),
@@ -95,6 +96,15 @@ public final class ForgeBlock extends BaseEntityBlock {
             Forges.onPutOut(serverLevel, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    /** Lit, it flares up; cold, it only throws a spark: lighting it is for whoever rests there. */
+    @Override
+    public void stirred(ServerLevel level, BlockPos pos, BlockState state) {
+        boolean lit = isLit(state);
+        level.sendParticles(ProgressRegistry.EMBER.get(), pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, lit ? 40 : 4,
+                0.25, 0.2, 0.25, lit ? 0.12 : 0.03);
+        level.playSound(null, pos, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, lit ? 0.6F : 0.2F, lit ? 0.7F : 1.4F);
     }
 
     /** Asked by Minecraft when somebody whose last rest was here comes back from death. */

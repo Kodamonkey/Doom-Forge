@@ -39,6 +39,9 @@ public final class MobilityTicker {
      */
     public static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            if (MobilityAttachments.state(player).softly(player.level().getGameTime())) {
+                event.setDamageMultiplier(0);
+            }
             boolean plunged = ServerPlunge.landed(player);
             if (plunged) {
                 event.setDamageMultiplier(0);

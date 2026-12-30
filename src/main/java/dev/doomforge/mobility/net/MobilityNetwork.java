@@ -7,8 +7,10 @@ import dev.doomforge.mobility.client.ClientMobility;
 import dev.doomforge.mobility.core.Decision;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
+import dev.doomforge.mobility.server.ServerLedge;
 import dev.doomforge.mobility.server.ServerMobility;
 import dev.doomforge.mobility.server.ServerTumble;
+import dev.doomforge.murk.HeldBreath;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -27,6 +29,7 @@ public final class MobilityNetwork {
                                 new Dir(payload.dirX(), payload.dirZ()), payload.flight());
                         if (decision.accepted() && payload.move() == MobilityMove.DASH) {
                             CombatAttachments.data(player).dashMade = ServerDelay.made(player, payload.tick());
+                            HeldBreath.letGo(player);
                         }
                         if (decision.accepted()) {
                             SenseHooks.moved(player, payload.move());
@@ -37,6 +40,12 @@ public final class MobilityNetwork {
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         ServerMobility.stopGliding(player);
+                    }
+                });
+        registrar.playToServer(LetGoPayload.TYPE, LetGoPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        ServerLedge.letGo(player);
                     }
                 });
         registrar.playToServer(LateJumpPayload.TYPE, LateJumpPayload.STREAM_CODEC,

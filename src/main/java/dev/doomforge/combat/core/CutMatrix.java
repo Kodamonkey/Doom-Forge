@@ -38,6 +38,12 @@ public final class CutMatrix {
         PERFECT_DASH(at(2), NOW, NOW, OVER, NOW, NOW),
         ROLL(at(3), at(2), NOW, at(10), at(2), at(3)),
         SLIDE(at(3), at(2), NOW, LOST, at(3), at(3)),
+        /** From an edge. The guard lets go of it; the jump key goes up or off, and the one to roll just drops. */
+        HANGING(NOW, NOW, NOW, LOST, NOW, NOW),
+        /** What is asked for on the way up comes out on top. */
+        CLIMBING(OVER, OVER, OVER, LOST, OVER, OVER),
+        /** Over something low: the strikes are those of the air. */
+        VAULTING(NOW, NOW, OVER, LOST, OVER, NOW),
         PLUNGE_FALL(OVER, OVER, NOW, LOST, OVER, NOW),
         /** The strike and the jump come later for some: {@link Footwork#holds}. */
         PLUNGE_LANDING(at(5), at(3), at(3), at(3), at(5), NOW),

@@ -7,6 +7,8 @@ import dev.doomforge.path.core.KnownPlaces;
 import dev.doomforge.progress.PlayerProgress;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.ruin.EmberTrapEntity;
+import dev.doomforge.ruin.Fires;
+import dev.doomforge.ruin.RuinRegistry;
 import dev.doomforge.ruin.core.TrapClock.Phase;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +32,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -100,7 +103,7 @@ final class OldWorldScenes {
         CompoundTag saved = sample.saved();
         Scene scene = new Scene("sample-" + sample.name()).tags("mundo", "c0").asLoaded().at(-10, () -> t.holdLook = false).until(0, "the land is there", 2400, t::loaded)
                 .at(0, () -> compare("opened", saved)).at(1, () -> t.shot("opened"))
-                .at(2, () -> t.film(t.player().position().add(7, 9, 9), t.player().position())).at(5, () -> t.shot("home"))
+                .at(2, () -> t.film(t.player().position().add(7, 9, 9), t.player().position())).at(5, () -> t.shot("home")).at(6, () -> fires("home"))
                 .at(12, () -> t.view(CameraType.FIRST_PERSON))
                 .at(14, () -> notices(saved)).at(18, () -> compare("after looking for damage", saved))
                 .at(20, t::leaveAndComeBack)
@@ -113,10 +116,28 @@ final class OldWorldScenes {
                     .until(tick + 2, "the land is there", 2400, t::loaded).at(tick + 2, () -> t.shot(fallen.getKey())).at(tick + 40, () -> {
                         Object phase = t.server(p -> p.serverLevel().getBlockEntity(trap) instanceof EmberTrapEntity it ? it.phase() : null);
                         t.check("nobody comes out of the " + fallen.getKey() + " again", phase == Phase.SPENT, phase + " at " + trap.toShortString());
+                        fires(fallen.getKey());
                     });
             tick += 50;
         }
         return scene.at(tick, () -> t.check("the sample is as it was", sample.untouched(), sample.folder()));
+    }
+
+    /** Saved without saying whether they were lit or whose they were. */
+    private void fires(String where) {
+        int[] found = new int[2];
+        t.server(p -> {
+            BlockPos.betweenClosed(p.blockPosition().offset(-28, -16, -28), p.blockPosition().offset(28, 24, 28)).forEach(pos -> {
+                BlockState state = p.serverLevel().getBlockState(pos);
+                if (state.is(RuinRegistry.BRAZIER.get())) {
+                    found[state.getValue(Fires.LIT) && !state.getValue(Fires.PLACED) ? 0 : 1]++;
+                }
+            });
+            return null;
+        });
+        if (where.equals("bastion") || found[0] + found[1] > 0) { // Nobody else has them near.
+            t.check("the braziers of the " + where + " still burn", found[0] > 0 && found[1] == 0, found[0] + " burn, " + found[1] + " do not");
+        }
     }
 
     /** The traps of the guardians that had fallen, by the place they were in. */

@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:chain",
+    "minecraft:hanging_roots",
+    "minecraft:mangrove_roots"
+  ]
+}

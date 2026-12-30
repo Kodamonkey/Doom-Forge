@@ -74,6 +74,10 @@ public final class ServerMobility {
             facts = facts.withWall(WallJump.pick(WallFinder.around(player, tuning.moves().wallReach() + WALL_SLACK),
                     state.lastWall(), new Dir(-clean.x(), -clean.z())));
         }
+        if (move.ofTheHands()) {
+            facts = ServerLedge.look(player, move, clean, facts);
+        }
+        Wall edge = move == MobilityMove.LEDGE_JUMP && state.grip().held() != null ? state.grip().held().wall() : null;
         boolean unfit = move == MobilityMove.PLUNGE && !ServerPlunge.mayStart(player)
                 || move.onlyOnGround() && !ServerConfig.newCore();
         boolean tires = !move.onlyOnGround() || StanceRules.of(move.stance()).tires();
@@ -97,7 +101,8 @@ public final class ServerMobility {
             case DOUBLE_JUMP -> tuning.doubleJumpVelocity();
             case DASH -> facts.has(Flag.GROUNDED) ? player.getDeltaMovement().y : 0;
             case ROLL, SLIDE -> player.getDeltaMovement().y;
-            case WALL_JUMP -> tuning.moves().wallJumpUp();
+            case WALL_JUMP, LEDGE_JUMP -> tuning.moves().wallJumpUp();
+            case LEDGE, CLIMB_UP, VAULT -> 0;
             case GLIDE -> -tuning.moves().glideFall();
             case PLUNGE -> -PlungeConfig.tuning().speed();
         });
@@ -125,6 +130,8 @@ public final class ServerMobility {
                 kickOff(player, facts.wall());
                 Deeds.done(player, Deed.WALL_JUMP);
             }
+            case LEDGE_JUMP -> kickOff(player, edge);
+            case LEDGE, CLIMB_UP, VAULT -> ServerLedge.begins(player, move);
             case GLIDE -> {
                 sound(player, SoundEvents.PHANTOM_FLAP, 0.5F, 0.7F);
                 Deeds.done(player, Deed.GLIDE);
@@ -158,7 +165,7 @@ public final class ServerMobility {
         LowBody.set(player, feet.low(now) || feet.squeezes(now) && LowBody.inGap(player));
     }
 
-    private static void fallSpeed(ServerPlayer player, double y) {
+    static void fallSpeed(ServerPlayer player, double y) {
         Vec3 v = player.getDeltaMovement();
         player.setDeltaMovement(v.x, y, v.z);
     }
@@ -212,6 +219,7 @@ public final class ServerMobility {
         if (feet.stance(now) != Stance.NONE) {
             feet.check(FactsReader.read(player), state.airTicks(), now);
         }
+        ServerLedge.tick(player);
         hold(player);
         if (state.gliding()) {
             CombatData data = CombatAttachments.data(player);
@@ -239,7 +247,7 @@ public final class ServerMobility {
         MobilityAttachments.state(player).stopGliding();
     }
 
-    private static void reject(ServerPlayer player, MobilityMove move, RejectReason reason, int flight) {
+    static void reject(ServerPlayer player, MobilityMove move, RejectReason reason, int flight) {
         MobilityState state = MobilityAttachments.state(player);
         PacketDistributor.sendToPlayer(player, new MobilityRejectedPayload(
                 move, reason, flight, state.airJumpsUsed(), state.airDashesUsed(), state.wallJumpsUsed()));

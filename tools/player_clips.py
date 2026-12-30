@@ -493,6 +493,55 @@ CLIPS["glide"] = {
     "left_shin": [(0, [40, 0, 0]), (3, [66, 0, 0], OUTWARD), (8, [44, 0, 0], IN_OUT), (28, [38, 0, 0], IN_OUT), (48, [44, 0, 0], IN_OUT)],
 }
 
+# Hanging by the left hand, with the weapon in the other. The feet are 1.58 blocks under the edge and the body 0.32 from
+# the wall: that is where the hand has to be. It sways a little.
+CLIPS["ledge"] = {
+    "length": 44, "loop_from": 4, "layer": "full",
+    "root": [(0, [-2, 4, 2, 0, 1.5, 0]), (4, [-4, 8, 2, 0, 0, 0], IN_OUT), (24, [-4, 10, -2, 0, 0.4, 0], IN_OUT), (44, [-4, 8, 2, 0, 0, 0], IN_OUT)],
+    "body": [(0, [6, 2, 0]), (4, [2, 6, 0], IN_OUT), (24, [3, 8, 1], IN_OUT), (44, [2, 6, 0], IN_OUT)],
+    "left_arm": [(0, [-110, 0, -4]), (4, [-89, -10, -2], IN_OUT), (24, [-88, -14, 2], IN_OUT), (44, [-89, -10, -2], IN_OUT)],
+    "left_forearm": [(0, [-20, 0, 0]), (4, [-60, 0, 0], IN_OUT), (24, [-63, 0, 0], IN_OUT), (44, [-60, 0, 0], IN_OUT)],
+    "right_arm": [(0, [-30, 0, 24]), (4, [10, 0, 16], IN_OUT), (24, [6, 0, 19], IN_OUT), (44, [10, 0, 16], IN_OUT)],
+    "right_forearm": [(0, [-50, 0, 0]), (4, [-26, 0, 0], IN_OUT), (24, [-30, 0, 0], IN_OUT), (44, [-26, 0, 0], IN_OUT)],
+    "right_leg": [(0, [-34, 0, 3]), (4, [6, 0, 3], IN_OUT), (24, [10, 0, 5], IN_OUT), (44, [6, 0, 3], IN_OUT)],
+    "right_shin": [(0, [50, 0, 0]), (4, [20, 0, 0], IN_OUT), (24, [16, 0, 0], IN_OUT), (44, [20, 0, 0], IN_OUT)],
+    "left_leg": [(0, [-20, 0, -3]), (4, [-6, 0, -3], IN_OUT), (24, [-2, 0, -1], IN_OUT), (44, [-6, 0, -3], IN_OUT)],
+    "left_shin": [(0, [44, 0, 0]), (4, [36, 0, 0], IN_OUT), (24, [40, 0, 0], IN_OUT), (44, [36, 0, 0], IN_OUT)],
+}
+
+# Up in five ticks, pushing with both arms, and ahead in three: the right foot is on the stone at the seventh.
+CLIPS["climb_up"] = {
+    "length": 12, "layer": "full",
+    "root": [(0, [-4, 6, 0]), (2.5, [10, 0, 0], IN_OUT), (5, [26, -4, 0], IN_OUT), (7, [18, -4, 0, 0, 2, 0], IN_OUT), (9.5, [6, 0, 0, 0, 0.6, 0], IN_OUT),
+             (12, [0, 0, 0], IN_OUT)],
+    "body": [(0, [2, 4, 0]), (2.5, [10, 0, 0], IN_OUT), (5, [18, 0, 0], IN_OUT), (8, [12, 0, 0], IN_OUT), (12, [0, 0, 0], IN_OUT)],
+    "left_arm": [(0, [-89, -6, -2]), (2.5, [-62, 0, -10], IN_OUT), (5, [-34, 0, -10], IN_OUT), (7.5, [10, 0, -16], IN_OUT), (12, [-4, 0, -4], IN_OUT)],
+    "left_forearm": [(0, [-60, 0, 0]), (2.5, [-60, 0, 0]), (5, [-8, 0, 0], IN_OUT), (7.5, [-20, 0, 0], IN_OUT), (12, [-10, 0, 0], IN_OUT)],
+    "right_arm": [(0, [-70, 4, 8]), (2.5, [-58, 0, 12], IN_OUT), (5, [-32, 0, 14], IN_OUT), (7.5, [14, 0, 20], IN_OUT), (12, [-4, 0, 4], IN_OUT)],
+    "right_forearm": [(0, [-50, 0, 0]), (2.5, [-72, 0, 0], IN_OUT), (5, [-10, 0, 0], IN_OUT), (7.5, [-26, 0, 0], IN_OUT), (12, [-10, 0, 0], IN_OUT)],
+    "right_leg": [(0, [6, 0, 3]), (2.5, [-60, 0, 4], IN_OUT), (4.8, [-118, 0, 5], OUTWARD), (7, [-78, 0, 4], IN_OUT), (9.5, [-22, 0, 2], IN_OUT), (12, [0, 0, 0], IN_OUT)],
+    "right_shin": [(0, [20, 0, 0]), (2.5, [84, 0, 0], IN_OUT), (4.8, [104, 0, 0], OUTWARD), (7, [72, 0, 0], IN_OUT), (9.5, [22, 0, 0], IN_OUT), (12, [0, 0, 0], IN_OUT)],
+    "left_leg": [(0, [-6, 0, -3]), (3, [2, 0, -3], IN_OUT), (5.5, [6, 0, -3], IN_OUT), (7.5, [12, 0, -3], IN_OUT), (9.5, [-14, 0, -2], IN_OUT), (12, [0, 0, 0], IN_OUT)],
+    "left_shin": [(0, [36, 0, 0]), (3, [22, 0, 0], IN_OUT), (5.5, [26, 0, 0], IN_OUT), (7.5, [44, 0, 0], IN_OUT), (9.5, [36, 0, 0], IN_OUT), (12, [0, 0, 0], IN_OUT)],
+}
+
+# Over something low without stopping: the left hand on it from the second tick to the fifth, the legs together to the
+# other side.
+CLIPS["vault"] = {
+    "length": 11, "layer": "full", "blend": 1.5,
+    "root": [(0, [10, 0, 0]), (2, [12, 0, 20, 0, -1, 0], OUTWARD), (4, [8, -6, 25, 0, -2, 0], IN_OUT), (6, [4, -4, 14, 0, -1, 0], IN_OUT), (8.5, [8, 0, 0, 0, 0.8, 0], IN_OUT),
+             (11, [2, 0, 0], IN_OUT)],
+    "body": [(0, [10, 0, 0]), (2, [18, -10, 6], OUTWARD), (4, [14, -14, 10], IN_OUT), (6, [6, -4, 4], IN_OUT), (8.5, [10, 0, 0], IN_OUT), (11, [2, 0, 0], IN_OUT)],
+    "left_arm": [(0, [-40, 0, -16]), (2, [-46, 0, -34], OUTWARD), (5, [4, 0, -38], IN_OUT), (7, [30, 0, -34], IN_OUT), (11, [-4, 0, -6], IN_OUT)],
+    "left_forearm": [(0, [-40, 0, 0]), (2, [-8, 0, 0], OUTWARD), (5, [-6, 0, 0]), (7, [-30, 0, 0], IN_OUT), (11, [-14, 0, 0], IN_OUT)],
+    "right_arm": [(0, [-20, 0, 16]), (2.5, [-34, 0, 56], OUTWARD), (5, [-20, 0, 66], IN_OUT), (8, [4, 0, 30], IN_OUT), (11, [-4, 0, 6], IN_OUT)],
+    "right_forearm": [(0, [-40, 0, 0]), (2.5, [-34, 0, 0], OUTWARD), (8, [-40, 0, 0], IN_OUT), (11, [-14, 0, 0], IN_OUT)],
+    "right_leg": [(0, [-30, 0, 4]), (2, [-74, 0, 18], OUTWARD), (4, [-66, 0, 26], IN_OUT), (6, [-58, 0, 12], IN_OUT), (8.5, [-30, 0, 3], IN_OUT), (11, [-4, 0, 0], IN_OUT)],
+    "right_shin": [(0, [40, 0, 0]), (2, [84, 0, 0], OUTWARD), (4, [64, 0, 0], IN_OUT), (6, [44, 0, 0], IN_OUT), (8.5, [36, 0, 0], IN_OUT), (11, [6, 0, 0], IN_OUT)],
+    "left_leg": [(0, [10, 0, -2]), (2, [-58, 0, 14], OUTWARD), (4, [-62, 0, 24], IN_OUT), (6, [-40, 0, 10], IN_OUT), (8.5, [4, 0, -2], IN_OUT), (11, [0, 0, 0], IN_OUT)],
+    "left_shin": [(0, [50, 0, 0]), (2, [90, 0, 0], OUTWARD), (4, [70, 0, 0], IN_OUT), (6, [60, 0, 0], IN_OUT), (8.5, [34, 0, 0], IN_OUT), (11, [4, 0, 0], IN_OUT)],
+}
+
 # The knees give, one hand looks for the ground and the other arm flies up; then a slower rise.
 CLIPS["hard_landing"] = {
     "length": 15, "contact": 6, "layer": "full",
@@ -741,6 +790,27 @@ CLIPS["air_slash_1"] = {
                   (1.7, [0.52, -0.3, -0.78, 62, 48, -28]), (3, [0.22, -0.29, -0.84, -44, 44, -4], INWARD),
                   (4.2, [-0.16, -0.36, -0.84, -86, 18, 14], OUTWARD), (5.4, [-0.2, -0.4, -0.82, -88, 14, 16]),
                   (7, [-0.2, -0.4, -0.8, -84, 26, 14], IN_OUT)],
+    },
+}
+
+# From an edge, with one hand: wide and flat, from the wall outwards. The other hand is the feet's and stays on the edge.
+CLIPS["wall_hit"] = {
+    "length": 9, "contact": 3, "layer": "full",
+    "root": [(0, [-4, 6, 2]), (1.4, [-4, -10, 2], OUTWARD), (3, [-6, 16, 3, 0, -1, 0], INWARD), (4.6, [-6, 26, 3, 0, -1, 0], OUTWARD), (9, [-4, 8, 2], IN_OUT)],
+    "body": [(0, [2, 6, 0]), (1.4, [4, -20, 2], OUTWARD), (3, [2, 26, -2], INWARD), (4.6, [0, 40, -4], OUTWARD), (9, [2, 6, 0], IN_OUT)],
+    "right_arm": [(0, [-20, 0, 18]), (1.4, [-52, -58, 0], OUTWARD), (3, [-46, 30, 52], INWARD), (4.4, [-40, 60, 74], OUTWARD), (6, [-30, 50, 60]), (9, [8, 0, 18], IN_OUT)],
+    "right_forearm": [(0, [-40, 0, 0]), (1.6, [-74, 0, 0], OUTWARD), (3, [-36, 0, -11], INWARD), (4.4, [-12, 0, 0], OUTWARD), (9, [-26, 0, 0], IN_OUT)],
+    "left_arm": [(0, [-89, -10, -2]), (9, [-89, -10, -2])],
+    "left_forearm": [(0, [-60, 0, 0]), (9, [-60, 0, 0])],
+    "right_leg": [(0, [6, 0, 3]), (3, [8, 0, 6], IN_OUT), (9, [6, 0, 3], IN_OUT)],
+    "right_shin": [(0, [20, 0, 0]), (9, [20, 0, 0])],
+    "left_leg": [(0, [-6, 0, -3]), (3, [-10, 0, -6], IN_OUT), (9, [-6, 0, -3], IN_OUT)],
+    "left_shin": [(0, [36, 0, 0]), (3, [44, 0, 0], IN_OUT), (9, [36, 0, 0], IN_OUT)],
+    "eyes": {
+        # From the left to the right, level.
+        "right": [(0, [-0.1, -0.42, -0.8, -70, 26, 10]), (1.4, [-0.24, -0.36, -0.8, -90, 14, 10], OUTWARD), (1.7, [-0.24, -0.36, -0.8, -90, 14, 10]),
+                  (3, [0.16, -0.3, -0.84, -30, 44, -4], INWARD), (4.2, [0.44, -0.3, -0.84, 58, 40, -20], OUTWARD),
+                  (5.6, [0.5, -0.3, -0.82, 66, 42, -20]), (9, [0.56, -0.42, -0.76, 40, 66, -20], IN_OUT)],
     },
 }
 

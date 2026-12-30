@@ -246,6 +246,7 @@ public final class ServerConfig {
         b.pop();
         FoeConfig.define(b);
         StealthConfig.define(b);
+        ParkourConfig.define(b);
         GraveConfig.define(b);
         ProgressConfig.define(b);
         MurkConfig.define(b);

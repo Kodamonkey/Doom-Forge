@@ -29,8 +29,8 @@ public record MobilityTuning(int maxAirJumps, int maxAirDashes,
         return switch (move) {
             case DOUBLE_JUMP -> doubleJumpCost;
             case DASH -> airDashCost;
-            case WALL_JUMP -> moves.wallJumpCost();
-            case GLIDE, PLUNGE -> 0f; // The glide is paid while it lasts; the plunge, on the ground.
+            case WALL_JUMP, LEDGE_JUMP -> moves.wallJumpCost();
+            case GLIDE, PLUNGE, LEDGE, CLIMB_UP, VAULT -> 0f; // The glide and the edge are paid while they last; the plunge, on the ground.
             case ROLL, SLIDE -> StanceRules.of(move.stance()).cost();
         };
     }
@@ -52,7 +52,7 @@ public record MobilityTuning(int maxAirJumps, int maxAirDashes,
             case DOUBLE_JUMP -> maxAirJumps;
             case DASH -> maxAirDashes;
             case WALL_JUMP -> moves.maxWallJumps();
-            case GLIDE, PLUNGE, ROLL, SLIDE -> Integer.MAX_VALUE;
+            case GLIDE, PLUNGE, ROLL, SLIDE, LEDGE, CLIMB_UP, LEDGE_JUMP, VAULT -> Integer.MAX_VALUE;
         };
     }
 }

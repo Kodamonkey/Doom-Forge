@@ -7,5 +7,11 @@ public enum RejectReason {
     NOT_LEARNED,
     NO_WALL,
     /** The wall of the last wall jump. */
-    SAME_WALL
+    SAME_WALL,
+    /** Nothing to take hold of, or to go over. */
+    NO_EDGE,
+    /** The edge just left. */
+    SAME_EDGE,
+    /** One of the {@link SmoothZones}. */
+    SMOOTH
 }

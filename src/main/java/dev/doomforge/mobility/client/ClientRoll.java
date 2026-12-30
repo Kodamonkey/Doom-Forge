@@ -55,6 +55,8 @@ final class ClientRoll {
     private static boolean wasDown;
     /** The press that gave one is not a crouch until the key is let go. */
     private static boolean spent;
+    /** It was asked for where the feet cannot give it. */
+    private static boolean lost;
 
     private ClientRoll() {
     }
@@ -76,7 +78,8 @@ final class ClientRoll {
         } else {
             spent = false;
         }
-        if (pressed && CombatAttachments.data(player).feet.loses(Action.ROLL, AnimClock.ticks())) {
+        lost = pressed && CombatAttachments.data(player).feet.loses(Action.ROLL, AnimClock.ticks());
+        if (lost) {
             pressed = false;
             spent = true;
             letGo(key, input);
@@ -97,6 +100,11 @@ final class ClientRoll {
             wish = DashMath.direction(player.getYRot(), input.forwardImpulse, input.leftImpulse);
         }
         return asks;
+    }
+
+    /** The key was pressed in this tick and there is no roll in it: whoever hangs lets go. */
+    static boolean lost() {
+        return lost;
     }
 
     /** Without the new core the key is only Minecraft's. */

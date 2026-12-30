@@ -360,11 +360,13 @@ final class Playtest {
         all.addAll(new ArenaMoveScenes(this).all());
         all.addAll(new ArenaAirScenes(this).all());
         all.addAll(new StanceScenes(this).all());
+        all.addAll(new LedgeScenes(this).all());
         all.addAll(new ArenaDefenceScenes(this).all());
         all.addAll(new ArenaDelayScenes(this).all());
         all.addAll(new ArenaRoomScenes(this).all());
         all.addAll(new TwinBladesBodyScenes(this).all());
         all.addAll(new ShadowScenes(this).all());
+        all.addAll(new BreathScenes(this).all());
         all.addAll(new PairScenes(this).all());
         all.addAll(new WaitScenes(this).all());
         all.addAll(new GuideScenes(this).all()); // Last: its ending turns the Murk golden.

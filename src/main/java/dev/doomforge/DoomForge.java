@@ -23,6 +23,7 @@ import dev.doomforge.mobility.LowBody;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityTicker;
 import dev.doomforge.mobility.net.MobilityNetwork;
+import dev.doomforge.mobility.server.ServerLedge;
 import dev.doomforge.mobility.server.ServerMobility;
 import dev.doomforge.path.PathModule;
 import dev.doomforge.place.PlaceModule;
@@ -113,6 +114,8 @@ public class DoomForge {
         NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, MobilityTicker::onFall);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onFlyableFall);
         NeoForge.EVENT_BUS.addListener(ServerMobility::onJump);
+        NeoForge.EVENT_BUS.addListener(ServerLedge::onDamage);
+        NeoForge.EVENT_BUS.addListener(ServerLedge::onJoin);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DefenseListener::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, FarnessField::onProjectileImpact);
         NeoForge.EVENT_BUS.addListener(FarnessField::onEntityTickPre);

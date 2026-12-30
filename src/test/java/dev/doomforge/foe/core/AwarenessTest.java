@@ -188,4 +188,56 @@ class AwarenessTest {
         pass(100);
         assertEquals(3, foe.step());
     }
+
+    @Test void ashInItsEyesLeavesItAtSixty() {
+        foe.suspect(35, now);
+        foe.blinded(now);
+        assertEquals(60, foe.value());
+        assertTrue(foe.goesToLook());
+        foe.suspect(95, now);
+        foe.blinded(now);
+        assertEquals(60, foe.value());
+        assertEquals(State.DOUBT, foe.state());
+    }
+
+    @Test void ashInItsEyesTakesTheShoutFromIt() {
+        startle();
+        pass(10);
+        foe.blinded(now);
+        assertEquals(State.DOUBT, foe.state());
+        assertEquals(News.NONE, pass(60));
+    }
+
+    /** A friend of whoever blew, whom it had hardly noticed, is no more suspicious for it. */
+    @Test void ashTellsItNothingOfTheOthers() {
+        foe.suspect(10, now);
+        foe.forgets(now);
+        assertEquals(10, foe.value());
+        assertEquals(State.CALM, foe.state());
+        foe.suspect(80, now);
+        foe.forgets(now);
+        assertEquals(60, foe.value());
+        startle();
+        pass(10);
+        foe.forgets(now);
+        assertEquals(State.DOUBT, foe.state());
+        assertEquals(60, foe.value());
+        assertEquals(News.NONE, pass(60));
+    }
+
+    @Test void whoFightsBlindFightsOnUntilItLosesThem() {
+        fight();
+        foe.blinded(now);
+        assertEquals(State.FIGHT, foe.state());
+        foe.loses(now);
+        assertEquals(State.SEARCH, foe.state());
+        assertEquals(News.GIVES_UP, pass(Awareness.SEARCHES));
+    }
+
+    @Test void onlyWhoFightsCanLoseThem() {
+        foe.suspect(40, now);
+        foe.loses(now);
+        assertEquals(State.DOUBT, foe.state());
+        assertEquals(40, foe.value());
+    }
 }

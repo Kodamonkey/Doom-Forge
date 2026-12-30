@@ -35,7 +35,9 @@ public final class MobilityState {
     private double plungeLastY;
     private int plungeStuck;
     private long recoverUntil = Long.MIN_VALUE;
+    private long softUntil = Long.MIN_VALUE;
     private final Tumble tumble = new Tumble();
+    private final Grip grip = new Grip();
 
     public MobilityState() {}
 
@@ -51,7 +53,7 @@ public final class MobilityState {
             case DOUBLE_JUMP -> airJumpsUsed;
             case DASH -> airDashesUsed;
             case WALL_JUMP -> wallJumpsUsed;
-            case GLIDE, PLUNGE, ROLL, SLIDE -> 0;
+            case GLIDE, PLUNGE, ROLL, SLIDE, LEDGE, CLIMB_UP, LEDGE_JUMP, VAULT -> 0;
         };
     }
 
@@ -118,11 +120,21 @@ public final class MobilityState {
 
     /** Books the move that was accepted with these facts. */
     public void record(MobilityMove move, MobilityFacts facts, MobilityTuning tuning) {
+        if (move == MobilityMove.LEDGE) grip.take(facts.ledge());
         record(move, facts.gameTime(), tuning, facts.has(Flag.GROUNDED), facts.wall());
     }
 
+    /** Until then no fall hurts. */
+    public void fallsSoftly(long until) { softUntil = until; }
+
+    public boolean softly(long gameTime) { return gameTime < softUntil; }
+
+    /** The edge that the hands hold, or held last. */
+    public Grip grip() { return grip; }
+
     private void record(MobilityMove move, long gameTime, MobilityTuning tuning, boolean grounded, Wall wall) {
         gliding = move == MobilityMove.GLIDE;
+        if (move != MobilityMove.LEDGE) grip.letGo(gameTime);
         switch (move) {
             case DOUBLE_JUMP -> airJumpsUsed++;
             case DASH -> {
@@ -140,12 +152,22 @@ public final class MobilityState {
             case WALL_JUMP -> {
                 wallJumpsUsed++;
                 lastWall = wall;
+                grip.touched(wall);
             }
             case GLIDE -> {
                 glidingSince = gameTime;
                 return; // Wings hold nothing else back.
             }
             case PLUNGE -> momentum = false;
+            case LEDGE -> {
+                momentum = false;
+                return; // Whatever comes out of it comes at once.
+            }
+            case CLIMB_UP, VAULT -> {
+                momentum = false;
+                return;
+            }
+            case LEDGE_JUMP -> {}
             case ROLL, SLIDE -> waitsAfter(move.stance(), gameTime);
         }
         lastMove = move;
@@ -210,6 +232,7 @@ public final class MobilityState {
         momentum = false;
         airTicks = 0;
         onGround = true;
+        grip.touched();
     }
 
     public boolean tooSoon(MobilityMove next, long gameTime, MobilityTuning tuning, int slack) {

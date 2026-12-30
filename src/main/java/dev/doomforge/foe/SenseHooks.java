@@ -8,6 +8,7 @@ import dev.doomforge.foe.core.Stealth;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.Stance;
+import dev.doomforge.murk.HeldBreath;
 import dev.doomforge.sorcery.ArcaneBolt;
 import java.util.List;
 import java.util.function.Predicate;
@@ -146,18 +147,23 @@ public final class SenseHooks {
 
     /** This player has done this with their feet. */
     public static void moved(ServerPlayer player, MobilityMove move) {
-        if (move == MobilityMove.DASH || move == MobilityMove.WALL_JUMP) {
+        if (move == MobilityMove.DASH || move == MobilityMove.WALL_JUMP || move == MobilityMove.LEDGE_JUMP) {
             Exposure.of(player).moves();
         }
         Noise noise = switch (move) {
-            case DOUBLE_JUMP, WALL_JUMP -> Noise.AIR_JUMP;
+            case DOUBLE_JUMP, WALL_JUMP, LEDGE_JUMP -> Noise.AIR_JUMP;
+            case CLIMB_UP -> Noise.CLIMB;
             case DASH -> player.isCrouching() ? Noise.LOW_MOVE : Noise.DASH;
-            case ROLL, SLIDE -> Noise.LOW_MOVE;
-            case GLIDE, PLUNGE -> null;
+            case ROLL, SLIDE, VAULT -> Noise.LOW_MOVE;
+            case GLIDE, PLUNGE, LEDGE -> null;
         };
-        if (noise != null) {
+        if (noise != null && !hushed(player, noise)) {
             noise(player, noise);
         }
+    }
+
+    private static boolean hushed(ServerPlayer player, Noise noise) {
+        return HeldBreath.holds(player) && noise.hushed(player.fallDistance);
     }
 
     /** This player makes this noise where they are. */
@@ -171,7 +177,7 @@ public final class SenseHooks {
             return;
         }
         Noise noise = noise(event, player);
-        if (noise != null) {
+        if (noise != null && !(event.getCause() == player && hushed(player, noise))) {
             Vec3 at = event.getEventPosition();
             Alertness.heard(player, event.getCause() == player && at.equals(player.position()) ? at.add(0, 0.5, 0) : at, noise);
         }

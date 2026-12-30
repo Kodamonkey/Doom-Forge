@@ -109,6 +109,7 @@ public final class ClientMobility {
         ClientRoll.reset();
         ClientTumble.reset();
         ClientLunge.reset();
+        ClientLedge.reset();
         GLIDE.reset();
         leavingWall = 0;
     }
@@ -158,6 +159,11 @@ public final class ClientMobility {
             if (ClientLift.takes(player, input, risingEdge, down)) {
                 risingEdge = false;
                 down = false;
+            } else if (ClientLedge.takes(player, input, facts, risingEdge, down)) {
+                HOP.clear();
+                JUMP.clear(); // One pressed before the edge would jump off it.
+                risingEdge = false;
+                down = false;
             } else if (forgiven(player, input, risingEdge)) {
                 risingEdge = false;
             }
@@ -200,7 +206,8 @@ public final class ClientMobility {
         if (newCore) {
             ClientRoll.tryStart(player, input, facts);
         }
-        if (dashPress.waiting() && ClientForms.lets(player)) {
+        if (dashPress.waiting() && ClientForms.lets(player) && !(ClientLedge.active()
+                && CombatAttachments.data(player).feet.holds(Action.DASH, AnimClock.ticks()))) {
             Dir dir = DashMath.direction(yaw, input.forwardImpulse, input.leftImpulse);
             Decision decision = decide(player, MobilityMove.DASH, facts);
             if (decision.accepted()) {
@@ -245,6 +252,9 @@ public final class ClientMobility {
         ClientRoll.step(player, input, facts, tuning.dashExitSpeed());
         ClientLunge.step(player, input, tuning.dashExitSpeed());
         ClientForms.step(player, input);
+        if (newCore) {
+            ClientLedge.step(player, input);
+        }
 
         // 3. The wings, once nothing else wants the key.
         GLIDE.tick(player, FactsReader.read(player), risingEdge, down, pushed());
@@ -254,7 +264,7 @@ public final class ClientMobility {
 
     /** Some push of ours moves the player, and not the keys. */
     private static boolean pushed() {
-        return DASH.active() || ClientRoll.active() || ClientLunge.active() || ClientForms.moves();
+        return DASH.active() || ClientRoll.active() || ClientLunge.active() || ClientForms.moves() || ClientLedge.active();
     }
 
     /** Whatever was pushing the player stops: something else is about to. */
@@ -504,6 +514,8 @@ public final class ClientMobility {
         if (payload.move().onlyOnGround()) {
             CombatAttachments.data(player).feet.refused();
             MobilityGestures.rollRefused(player);
+        } else if (payload.move().ofTheHands()) {
+            ClientLedge.refused(player, payload.move());
         } else if (payload.move() == MobilityMove.DASH && (applied || dashFromGround)) {
             CombatAttachments.data(player).feet.refused();
             DASH.stop();
@@ -581,6 +593,15 @@ public final class ClientMobility {
                 DASH.reset();
                 RollSounds.play(player);
                 MobilityGestures.slide(player);
+            }
+            case LEDGE, CLIMB_UP, VAULT -> {
+                DASH.reset();
+                ClientLedge.begins(player, move, facts);
+            }
+            case LEDGE_JUMP -> {
+                leftWall = state.grip().held().wall();
+                leavingWall = tuning.moves().wallSteerTicks();
+                ClientLedge.begins(player, move, facts);
             }
             case GLIDE -> player.playSound(SoundEvents.PHANTOM_FLAP, 0.5F, 0.7F);
             case PLUNGE -> {

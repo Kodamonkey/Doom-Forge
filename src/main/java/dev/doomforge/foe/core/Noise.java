@@ -28,6 +28,7 @@ public enum Noise {
     /** Of its radius: up to here it is heard whole, and half as much at the end. */
     private static final double WHOLE = 0.5;
     private static final double HARD_FALL = 3;
+    private static final double HUSHED_FALL = 8;
 
     private final double radius;
     private final double most;
@@ -49,6 +50,15 @@ public enum Noise {
 
     /** Whether it is worth finding out if there is a wall between. */
     public boolean wallMatters(double distance) { return adds(distance, false) != adds(distance, true); }
+
+    /**
+     * Whether whoever holds their breath does not make it.
+     *
+     * @param fallen blocks they came down from
+     */
+    public boolean hushed(double fallen) {
+        return this == WALK || this == RUN || this == AIR_JUMP || this == FALL && fallen <= HUSHED_FALL;
+    }
 
     private double heardFrom(boolean walled) { return walled ? radius * THROUGH_A_WALL : radius; }
 

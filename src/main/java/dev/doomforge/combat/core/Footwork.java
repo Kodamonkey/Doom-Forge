@@ -33,6 +33,8 @@ public final class Footwork {
     /** When the last strike came out of a landing before its end. */
     private long hurriedAt = LONG_AGO;
     private long squeezesUntil = LONG_AGO;
+    /** Given in this stance. */
+    private int strikes;
     /** In the air because of a jump, and not of a fall. */
     private boolean jumping;
     private long foughtAt = LONG_AGO;
@@ -53,7 +55,12 @@ public final class Footwork {
                 combo.cutByRoll(now, early);
             }
             case PLUNGE -> stands(Stance.PLUNGE, now);
-            case DOUBLE_JUMP, WALL_JUMP -> jumped();
+            case DOUBLE_JUMP, WALL_JUMP, LEDGE_JUMP -> jumped();
+            case LEDGE, CLIMB_UP -> stands(move.stance(), now);
+            case VAULT -> {
+                stands(Stance.VAULT, now);
+                jumping = true;
+            }
             case GLIDE -> {}
         }
     }
@@ -84,6 +91,7 @@ public final class Footwork {
         stance = next;
         stanceAt = now;
         stanceTicks = StanceRules.of(next).ticks();
+        strikes = 0;
         if (next == Stance.ROLL) roll.open(now, stanceTicks);
         if (next == Stance.SLIDE) slide.open(now, stanceTicks);
     }
@@ -146,6 +154,11 @@ public final class Footwork {
             hurriedAt = now;
             endStance();
         }
+        if (stance(now) == Stance.LEDGE) {
+            // One more leaves the edge, and so does whatever goes to somebody by itself.
+            if (strikes < StanceRules.of(stance).strikes() && (move == Move.WALL || move == Move.CHAIN)) strikes++;
+            else endStance();
+        }
         if (move == Move.SLIDE) slide.close();
         if (move == Move.DASH) dash.close();
         if (move == Move.ROLL) roll.close();
@@ -154,6 +167,13 @@ public final class Footwork {
     /** The strike in progress reached somebody. */
     public void hit() {
         if (StanceRules.of(stance).endsOnHit()) endStance();
+    }
+
+    /** A blow got through to the player. Returns whether it took them out of what they were doing. */
+    public boolean hurt(long now) {
+        boolean out = StanceRules.of(stance(now)).endsWhenHurt();
+        if (out) endStance();
+        return out;
     }
 
     /** Every tick with a strike in progress or the guard up. */
@@ -169,6 +189,9 @@ public final class Footwork {
 
     /** How the feet hold the player, of those that have a row in {@link StanceRules}. */
     public Stance stance(long now) { return now - stanceAt < stanceTicks ? stance : Stance.NONE; }
+
+    /** Ticks since it began. */
+    public int stanceAge(long now) { return (int) Math.min(now - stanceAt, Integer.MAX_VALUE); }
 
     /** The body is curled up, or down on the floor. */
     public boolean low(long now) { return stance != Stance.NONE && now - stanceAt < StanceRules.of(stance).lowTicks(); }
@@ -243,6 +266,10 @@ public final class Footwork {
         facts.open = open;
         facts.paysCritical = pays;
         facts.moves = EnumSet.copyOf(StrikeChoice.ARENA);
+        if (stance(now) == Stance.LEDGE && strikes < StanceRules.of(stance).strikes()) {
+            facts.moves.add(Move.WALL);
+            facts.onWall = true;
+        }
         facts.moves.retainAll(table.moves());
         read(facts, now);
         return facts;
