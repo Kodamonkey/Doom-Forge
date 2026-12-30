@@ -299,6 +299,7 @@ final class Playtest {
         all.addAll(new PathScenes(this).all());
         all.addAll(new SagaScenes(this).all());
         all.addAll(new FolkScenes(this).all());
+        all.addAll(new StoryScenes(this).all());
         all.addAll(new ImpactScenes(this).all());
         all.addAll(new MeasureScenes(this).all());
         all.addAll(new ArenaMoveScenes(this).all());

@@ -547,5 +547,10 @@
   "book.doomforge.death.nothing": "En este mundo no pierdes nada al morir.",
   "book.doomforge.death.keep": "Nunca pierdes tus habilidades, tus ascuas, tus sellos, el frasco ni el Ascua guía.",
   "book.doomforge.death.back": "Vuelves con el frasco lleno en la última fragua donde descansaste. Si después usaste una cama, en la cama. Si esa fragua ya no arde, donde empieza el mundo.",
-  "book.doomforge.death.rival": "Si te mató un rival, puede quedarse esperándote donde caíste. El mapa lo señala en rojo. Vuelve y tómate la revancha."
+  "book.doomforge.death.rival": "Si te mató un rival, puede quedarse esperándote donde caíste. El mapa lo señala en rojo. Vuelve y tómate la revancha.",
+
+  "saga.doomforge.who.ember": "El Ascua",
+  "saga.doomforge.who.zarza": "Zarza",
+  "saga.doomforge.who.yesca": "Yesca",
+  "saga.doomforge.who.clavo": "Clavo"
 }

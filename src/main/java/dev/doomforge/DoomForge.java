@@ -43,6 +43,7 @@ import dev.doomforge.progress.ProgressModule;
 import dev.doomforge.rival.RivalModule;
 import dev.doomforge.ruin.RuinModule;
 import dev.doomforge.saga.SagaModule;
+import dev.doomforge.story.StoryModule;
 import dev.doomforge.twinblades.TwinBladesEntities;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.config.ModConfig;
@@ -92,6 +93,7 @@ public class DoomForge {
         RuinModule.register(modBus);
         PathModule.register(modBus);
         SagaModule.register(modBus);
+        StoryModule.register(modBus);
 
         NeoForge.EVENT_BUS.addListener(DebugCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onPlayerTick);

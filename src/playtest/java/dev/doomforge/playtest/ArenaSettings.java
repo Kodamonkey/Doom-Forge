@@ -13,6 +13,7 @@ final class ArenaSettings {
     private static final String MURK = "murk.enabled";
     private static final String SAGA = "saga.enabled";
     private static final String GIFTS = "saga.gifts.";
+    private static final String STORY = "story.scenes";
     private static final String IMPACT_PAUSE = "camera.impactPause";
 
     private ArenaSettings() {
@@ -38,6 +39,10 @@ final class ArenaSettings {
         ArenaSettings.<Boolean>setting(ServerConfig.SPEC, SAGA).set(on);
     }
 
+    static void story(boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, STORY).set(on);
+    }
+
     /** On the disk as well, as whoever edits the file: so that it is still so when a world opens. Put it back. */
     static void sagaForGood(boolean on) {
         saga(on);
@@ -60,6 +65,7 @@ final class ArenaSettings {
         restore(setting(ServerConfig.SPEC, GUARD));
         restore(setting(ServerConfig.SPEC, MURK));
         restore(setting(ServerConfig.SPEC, SAGA));
+        restore(setting(ServerConfig.SPEC, STORY));
         for (Gift gift : Gift.values()) {
             restore(setting(ServerConfig.SPEC, GIFTS + gift.id()));
         }

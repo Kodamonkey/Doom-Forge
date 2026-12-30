@@ -547,5 +547,10 @@
   "book.doomforge.death.nothing": "In this world you lose nothing when you die.",
   "book.doomforge.death.keep": "You never lose your abilities, embers, seals, flask or Guide Ember.",
   "book.doomforge.death.back": "You come back with a full flask at the last forge where you rested. If you have used a bed since, at the bed. If that forge no longer burns, where the world begins.",
-  "book.doomforge.death.rival": "If a rival killed you, it may stay waiting where you fell. The map shows it in red. Go back and take your revenge."
+  "book.doomforge.death.rival": "If a rival killed you, it may stay waiting where you fell. The map shows it in red. Go back and take your revenge.",
+
+  "saga.doomforge.who.ember": "The Ember",
+  "saga.doomforge.who.zarza": "Zarza",
+  "saga.doomforge.who.yesca": "Yesca",
+  "saga.doomforge.who.clavo": "Clavo"
 }

@@ -256,6 +256,7 @@ public final class ServerConfig {
         BestiaryConfig.define(b);
         DeepConfig.define(b);
         SagaConfig.define(b);
+        StoryConfig.define(b);
         SPEC = b.build();
     }
 
