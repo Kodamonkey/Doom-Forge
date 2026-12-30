@@ -1,7 +1,9 @@
 package dev.doomforge.foe;
 
 import dev.doomforge.foe.core.Blow;
+import dev.doomforge.foe.core.FoeRank;
 import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 
 /**
@@ -23,6 +25,18 @@ public interface MakesBlows {
      * @param hurt it hurt somebody. Blows with a longer active time go on hitting after this
      */
     default void onBlowImpact(Blow blow, boolean hurt) {
+    }
+
+    /**
+     * With the new core, this player has turned one of its blows back, or stepped out of it at the last moment. The common
+     * rewards are given by the caller, and the blow may have been cut already.
+     */
+    default void onAnswered(ServerPlayer by, boolean stepped) {
+    }
+
+    /** Ticks between two of its attacks, on top of the rest. */
+    default int pause() {
+        return Strikes.PAUSE;
     }
 
     /** The attack is over, or {@code cut} by a parry, a stagger or for lack of a target. */
@@ -48,6 +62,20 @@ public interface MakesBlows {
     /** Degrees it can turn each tick after its target while it warns. A slow one also begins from where it faces. */
     default float turnPerTick() {
         return Strikes.TURN_PER_TICK;
+    }
+
+    /**
+     * With the new core most enemies turn slower than this, by their {@link #rank}. Not whoever fights a duel: the
+     * numbers of those are measured with the speed they say.
+     */
+    default boolean turnsAsItSays() {
+        return false;
+    }
+
+    /** How big it is, or null for what its health says. */
+    @Nullable
+    default FoeRank rank() {
+        return null;
     }
 
     /**

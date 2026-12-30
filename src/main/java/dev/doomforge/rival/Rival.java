@@ -404,6 +404,11 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         return pace();
     }
 
+    @Override
+    public boolean turnsAsItSays() {
+        return true;
+    }
+
     /** Degrees that its body turns in a tick while it walks. */
     protected float turnsBy() {
         return 180;

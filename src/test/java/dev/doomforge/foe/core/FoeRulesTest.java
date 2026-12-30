@@ -71,4 +71,13 @@ class FoeRulesTest {
             assertEquals(kind.recovery(), attack.blows().getLast().recovery(), kind.name());
         }
     }
+
+    /** Whoever stands one block lower has their head under it. */
+    @Test
+    void aHighSweepPassesOverWhoeverIsABlockLower() {
+        assertTrue(FoeRules.sweepMeets(1));
+        assertTrue(FoeRules.sweepMeets(0));
+        assertTrue(FoeRules.sweepMeets(-0.5));
+        assertFalse(FoeRules.sweepMeets(-1));
+    }
 }

@@ -24,6 +24,7 @@ public final class FoeConfig {
     private static ModConfigSpec.DoubleValue damage;
     private static ModConfigSpec.DoubleValue damageCap;
     private static ModConfigSpec.DoubleValue approach;
+    private static ModConfigSpec.BooleanValue highSweeps;
     private static final Map<FoeKind, ModConfigSpec.IntValue> WINDUP = new EnumMap<>(FoeKind.class);
     private static final Map<FoeKind, ModConfigSpec.IntValue> RECOVERY = new EnumMap<>(FoeKind.class);
 
@@ -49,6 +50,9 @@ public final class FoeConfig {
                 .defineInRange("weakDamageCap", DAMAGE_CAP, 1.0, 100.0);
         approach = b.comment("Speed of the slow monsters while they go for a player.")
                 .defineInRange("slowSpeed", APPROACH, 1.0, 5.0);
+        highSweeps = b.comment("Some blows of the Rune Knight, Oren, zombies, vindicators and wither skeletons pass over whoever",
+                "rolls or slides. Only with combat.newCore.")
+                .define("highSweeps", true);
         b.push("times");
         for (FoeKind kind : FoeKind.values()) {
             WINDUP.put(kind, b.comment("Ticks of warning before the blow lands.")
@@ -67,6 +71,11 @@ public final class FoeConfig {
     /** Monsters warn, take turns and rest. Needs the combat to be on too. */
     public static boolean active() {
         return !loaded() || enabled.get() && ServerConfig.combatEnabled();
+    }
+
+    /** Some of their blows pass over whoever rolls or slides. Needs the new core. */
+    public static boolean highSweeps() {
+        return ServerConfig.newCore() && highSweeps.get();
     }
 
     public static int turns(Difficulty difficulty) {

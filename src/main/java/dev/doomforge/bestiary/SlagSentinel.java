@@ -1,6 +1,7 @@
 package dev.doomforge.bestiary;
 
 import dev.doomforge.bestiary.core.Creature;
+import dev.doomforge.bestiary.core.MurkBlows;
 import dev.doomforge.bestiary.core.SlagShield;
 import dev.doomforge.combat.CombatParticles;
 import dev.doomforge.combat.core.WeaponKind;
@@ -14,10 +15,9 @@ import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
-import dev.doomforge.foe.core.BlowShape;
+import dev.doomforge.foe.core.FoeTable;
 import dev.doomforge.foe.core.StrikePhase;
 import dev.doomforge.foe.core.WaveRing;
-import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -56,9 +56,7 @@ import net.minecraft.world.phys.Vec3;
  * for good once somebody falls on the shield with a plunge.
  */
 public class SlagSentinel extends MurkCreature implements ReactsToBlows {
-    /** The rest is also how long it stays open. */
-    public static final Attack HAMMER = Attack.of(
-            Blow.of("slag_hammer", 18, 24, 2.9).shape(BlowShape.cone(2.9, 70)).advance(0.3).lock(5));
+    public static final Attack HAMMER = MurkBlows.SLAG_SENTINEL.rows().getFirst().attack();
     private static final Blow WAVE = Blow.of("slag_wave", 1, 0, 4).defences(true, false).factor(0.45f);
     private static final WaveRing RING = new WaveRing(4, 0.4);
     /** Where the head of the hammer meets the ground, ahead of it. */
@@ -87,9 +85,9 @@ public class SlagSentinel extends MurkCreature implements ReactsToBlows {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new WaitTurnGoal(this));
-        goalSelector.addGoal(2, new StrikeGoal(this, 1, List.of(StrikeGoal.Option.of(HAMMER, 1, 30))) {
+        goalSelector.addGoal(2, new StrikeGoal(this, 1, MurkBlows.SLAG_SENTINEL) {
             @Override
-            protected boolean allows(Option option, LivingEntity target) {
+            protected boolean allows(FoeTable.Row row, LivingEntity target) {
                 return angleTo(target) <= AHEAD;
             }
         });

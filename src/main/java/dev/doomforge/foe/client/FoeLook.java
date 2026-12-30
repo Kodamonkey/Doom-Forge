@@ -1,6 +1,7 @@
 package dev.doomforge.foe.client;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.FoeMove;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -58,6 +59,9 @@ public final class FoeLook {
             event.getPoseStack().popPose();
         }
         if (move != null && !event.getEntity().isInvisible()) {
+            if (ServerConfig.newCore()) {
+                BlowSigns.draw(event.getEntity(), move, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource());
+            }
             FoeCues.draw(event.getEntity(), move, event.getRenderer().getModel(), event.getPartialTick(),
                     event.getPoseStack(), event.getMultiBufferSource());
         }

@@ -1,6 +1,7 @@
 package dev.doomforge.bestiary;
 
 import dev.doomforge.bestiary.core.Creature;
+import dev.doomforge.bestiary.core.MurkBlows;
 import dev.doomforge.bestiary.core.Stalk;
 import dev.doomforge.bestiary.core.Veil;
 import dev.doomforge.combat.core.WeaponKind;
@@ -37,7 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * parry tears its veil: it can be seen whole and is held for three seconds.
  */
 public class Stalker extends MurkCreature implements ReactsToBlows {
-    public static final Attack RAKE = Attack.of(Blow.of("stalker_rake", 14, 18, 2.4).advance(1.2));
+    public static final Attack RAKE = MurkBlows.STALKER.rows().getFirst().attack();
     public static final int TORN = 60;
     private static final int SHAKEN = 10;
 

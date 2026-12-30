@@ -15,6 +15,7 @@ import dev.doomforge.foe.core.StrikeCycle;
 import dev.doomforge.foe.core.StrikePhase;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.PerfectStep;
+import dev.doomforge.saga.Doing;
 import dev.doomforge.sorcery.SorceryDamage;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -33,6 +34,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -64,7 +66,7 @@ public final class Strikes {
     private static final ResourceLocation FACTOR =
             ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "blow_factor");
     /** Ticks between two attacks of the same mob, on top of the rest. */
-    private static final int PAUSE = 10;
+    static final int PAUSE = 10;
     static final float TURN_PER_TICK = 30;
     private static final double GIVE_UP_BEYOND = 12;
     private static final double SPEED_OF_A_STEP = Blow.STEP_TICKS;
@@ -130,7 +132,7 @@ public final class Strikes {
         }
         target = at;
         aimedByAi = mob.getTarget() == at;
-        yaw = turnPerTick() < TURN_PER_TICK ? mob.getYRot() : towardsTarget();
+        yaw = turnPerTick(mob) < TURN_PER_TICK ? mob.getYRot() : towardsTarget();
         cycle.begin(attack);
         Root.STRIKING.hold(mob);
         mob.setDeltaMovement(0, mob.getDeltaMovement().y, 0);
@@ -200,9 +202,9 @@ public final class Strikes {
                 && strikes.target == player && strikes.cycle.blow().windup() - strikes.cycle.elapsed() <= ticks;
     }
 
-    /** Whether the first blow of this attack would reach somebody who stood still, counting the step forward. */
+    /** Whether the first real blow of this attack would reach somebody who stood still, counting the step forward. */
     public static boolean inReach(Mob mob, Attack attack, LivingEntity target) {
-        Blow blow = attack.blows().getFirst();
+        Blow blow = attack.opener();
         double reach = blow.shape().reach() + blow.advance() + target.getBbWidth() / 2 - BlowShape.PLAYER_HALF_WIDTH;
         return Turns.distance(mob, target) <= reach - 0.1
                 && target.getY() < mob.getY() + mob.getBbHeight() && target.getY() + target.getBbHeight() > mob.getY()
@@ -213,7 +215,9 @@ public final class Strikes {
         struck.clear();
         settled.clear();
         tell(elapsed);
-        FoeSounds.warn(mob, cycle.blow());
+        if (!cycle.blow().isFeint()) {
+            FoeSounds.warn(mob, cycle.blow());
+        }
         if (mob instanceof MakesBlows m) {
             m.onBlowStart(cycle.blow());
         }
@@ -221,7 +225,7 @@ public final class Strikes {
 
     private void tell(int elapsed) {
         mob.setData(FoeAttachments.MOVE,
-                FoeMove.of(cycle.blow(), cycle.activeTicks(), target.getId(), mob, elapsed));
+                FoeMove.of(cycle.blow(), cycle.activeTicks(), target.getId(), mob, elapsed, cycle.firm()));
     }
 
     /** Before the mob's own tick. */
@@ -249,7 +253,7 @@ public final class Strikes {
             begin(cycle.elapsed());
         }
         if (!cycle.locked()) {
-            yaw = Mth.approachDegrees(yaw, towardsTarget(), turnPerTick());
+            yaw = Mth.approachDegrees(yaw, towardsTarget(), turnPerTick(mob));
         }
         face();
         if (cycle.stepping()) {
@@ -286,8 +290,16 @@ public final class Strikes {
                 && Turns.distance(mob, target) <= Math.max(GIVE_UP_BEYOND + blow.shape().reach(), runs);
     }
 
-    private float turnPerTick() {
-        return mob instanceof MakesBlows m ? m.turnPerTick() : TURN_PER_TICK;
+    /** Degrees it can turn in a tick. With the new core nobody snaps round to whoever has got behind it. */
+    static float turnPerTick(Mob mob) {
+        MakesBlows ours = mob instanceof MakesBlows m ? m : null;
+        float own = ours != null ? ours.turnPerTick() : TURN_PER_TICK;
+        return ServerConfig.newCore() && (ours == null || !ours.turnsAsItSays()) ? Math.min(own, Opponents.rank(mob).turn()) : own;
+    }
+
+    /** The same outside its blows, where it turned so many degrees until now. */
+    static float turnPerTick(Mob mob, float usual) {
+        return ServerConfig.newCore() ? Math.min(usual, turnPerTick(mob)) : usual;
     }
 
     private float towardsTarget() {
@@ -324,6 +336,9 @@ public final class Strikes {
 
     private void land() {
         Blow blow = cycle.blow();
+        if (blow.isFeint()) {
+            return;
+        }
         mob.swing(InteractionHand.MAIN_HAND);
         if (blow.lunge().leaps()) {
             double speed = blow.lunge().leapSpeed(Turns.distance(mob, target));
@@ -366,6 +381,9 @@ public final class Strikes {
             for (LivingEntity who : waiting.due(now)) {
                 ServerPlayer player = who instanceof ServerPlayer p ? p : null;
                 boolean reached = who.isAlive() && who.level() == mob.level() && reaches(waiting.blow, who);
+                if (!reached && player != null) {
+                    goesOver(waiting.blow, player);
+                }
                 waiting.saw(who, new PendingBlow.Seen(reached, reached && player != null ? defended(waiting.blow, player) : null,
                         player != null && dodged(waiting.blow, player)));
             }
@@ -471,7 +489,14 @@ public final class Strikes {
             if (!busy()) {
                 break; // Somebody has turned it back.
             }
-            if (!struck.contains(victim) && reaches(blow, victim)) {
+            if (struck.contains(victim)) {
+                continue;
+            }
+            if (!reaches(blow, victim)) {
+                if (victim instanceof ServerPlayer player) {
+                    goesOver(blow, player);
+                }
+            } else {
                 struck.add(victim);
                 if (harm(mob, blow, victim)) {
                     hurt = true;
@@ -491,6 +516,9 @@ public final class Strikes {
         if (strikes != null && strikes.busy()) {
             (strikes.resolving != null ? strikes.resolving.settled : strikes.settled).add(victim);
         }
+        if (attacker instanceof MakesBlows m && victim instanceof ServerPlayer player) {
+            m.onAnswered(player, false);
+        }
     }
 
     /** Every player who dashed out of it at the last moment. The first may cut the blow, and the others count too. */
@@ -509,7 +537,12 @@ public final class Strikes {
     private void reward(Blow blow, List<ServerPlayer> stepped, Set<LivingEntity> settled) {
         List<ServerPlayer> steps = stepped.stream().filter(p -> p.isAlive() && p.level() == mob.level() && !settled.contains(p)).toList();
         settled.addAll(steps);
-        steps.forEach(player -> DefenseRewards.stepped(player, mob, blow));
+        steps.forEach(player -> {
+            DefenseRewards.stepped(player, mob, blow);
+            if (mob instanceof MakesBlows m) {
+                m.onAnswered(player, true);
+            }
+        });
     }
 
     private boolean dodged(Blow blow, ServerPlayer player) {
@@ -544,6 +577,15 @@ public final class Strikes {
             return mob.getBoundingBox().inflate(blow.shape().reach()).intersects(victim.getBoundingBox());
         }
         return blow.shape().catches(spot(victim.position(), victim), mob.getBbHeight()) && mob.hasLineOfSight(victim);
+    }
+
+    /** Rolling is worth something when a blow goes over whoever does it. */
+    private void goesOver(Blow blow, ServerPlayer player) {
+        if (player.isAlive() && player.level() == mob.level() && blow.shape().kind() != BlowShape.Kind.CONTACT
+                && blow.shape().goesOver(spot(player.position(), player), mob.getBbHeight(), player.getDimensions(Pose.STANDING).height())
+                && mob.hasLineOfSight(player)) {
+            Doing.ducks(player, mob);
+        }
     }
 
     /** Where somebody is for this blow if they stand at {@code at}. */
@@ -617,7 +659,7 @@ public final class Strikes {
         settled.clear();
         Root.STRIKING.release(mob);
         mob.removeData(FoeAttachments.MOVE);
-        freeAt = mob.tickCount + PAUSE;
+        freeAt = mob.tickCount + (mob instanceof MakesBlows m ? m.pause() : PAUSE);
         if (target instanceof ServerPlayer player) {
             Turns.ended(mob, player, cut);
         }

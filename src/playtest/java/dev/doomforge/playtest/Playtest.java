@@ -329,6 +329,9 @@ final class Playtest {
         all.addAll(new DefenseScenes(this).all());
         all.addAll(new GuardScenes(this).all());
         all.addAll(new FoeScenes(this).all());
+        all.addAll(new SweepScenes(this).all());
+        all.addAll(new CandleScenes(this).all());
+        all.addAll(new FaceOffScenes(this).all());
         all.addAll(new MoveScenes(this).all());
         all.addAll(new GraveScenes(this).all());
         all.addAll(new ProgressScenes(this).all());
@@ -563,7 +566,9 @@ final class Playtest {
     }
 
     void sound(PlaySoundEvent event) {
-        heard.add(event.getName());
+        if (event.getSound() != null) { // Or somebody has silenced it.
+            heard.add(event.getName());
+        }
     }
 
     /** Whether this sound has reached the player since the scene started or since {@link #forgetSounds}. */

@@ -12,6 +12,7 @@ import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.core.MobilityState;
 import dev.doomforge.mobility.core.PerfectStep;
+import dev.doomforge.mobility.core.Roll;
 import dev.doomforge.saga.core.Act;
 import dev.doomforge.saga.core.OpenAct;
 import dev.doomforge.sorcery.FarnessField;
@@ -40,7 +41,7 @@ public final class Doing {
         STRIKE, FORM, PLUNGE,
         /** A spell that is over in the tick in which it begins. */
         BURST,
-        AEGIS, FARNESS, EDGE, STEP, GUARD
+        AEGIS, FARNESS, EDGE, STEP, TUMBLE, GUARD
     }
 
     public static final Supplier<AttachmentType<Doing>> DATA = SagaRecord.REGISTRY.register("doing",
@@ -142,7 +143,10 @@ public final class Doing {
                 begins(player, What.STEP, Act.Kind.STEP, false);
                 of(player, What.STEP).waitUntil(now(player) + PerfectStep.TICKS + late());
             }
-            case ROLL -> tell(player, Act.Kind.TUMBLE, null, false);
+            case ROLL -> {
+                begins(player, What.TUMBLE, Act.Kind.TUMBLE, false);
+                of(player, What.TUMBLE).waitUntil(now(player) + Roll.TICKS + late());
+            }
             case GLIDE -> tell(player, Act.Kind.GLIDE, null, false);
             case DOUBLE_JUMP, WALL_JUMP, PLUNGE, SLIDE, LEDGE, CLIMB_UP, LEDGE_JUMP, VAULT -> {
             }
@@ -190,6 +194,11 @@ public final class Doing {
         }
     }
 
+    /** A blow of this one has gone over the player, who was low. */
+    public static void ducks(ServerPlayer player, Entity from) {
+        serves(player, What.TUMBLE, from, false);
+    }
+
     /** The dash was a perfect step. */
     public static void steps(ServerPlayer player, Entity from) {
         of(player, What.STEP).becomes(Act.Kind.JUST_STEP);
@@ -228,6 +237,7 @@ public final class Doing {
             step.waitUntil(now + late());
         }
         overUnless(player, What.STEP, !step.due(now));
+        overUnless(player, What.TUMBLE, !of(player, What.TUMBLE).due(now));
         overUnless(player, What.GUARD, data.guard.held() || !of(player, What.GUARD).due(now));
     }
 

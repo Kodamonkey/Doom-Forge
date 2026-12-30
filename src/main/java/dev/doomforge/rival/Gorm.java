@@ -13,6 +13,7 @@ import dev.doomforge.foe.Strikes;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.foe.core.FoeRank;
 import dev.doomforge.foe.core.Lunge;
 import dev.doomforge.foe.core.StrikePhase;
 import dev.doomforge.progress.ProgressRegistry;
@@ -132,6 +133,11 @@ public class Gorm extends Rival implements Guardian {
 
     private static GormTuning tuning() {
         return GormConfig.gorm();
+    }
+
+    @Override
+    public FoeRank rank() {
+        return FoeRank.GUARDIAN;
     }
 
     @Override

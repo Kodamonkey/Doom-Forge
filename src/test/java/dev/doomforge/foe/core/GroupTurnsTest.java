@@ -180,4 +180,71 @@ class GroupTurnsTest {
         assertFalse(turns.reachable(19));
         assertTrue(turns.reachable(20));
     }
+
+    /** Nobody finds a way up from {@code from} to {@code to}, looking every so often. */
+    private void lookUp(int from, int to) {
+        for (int now = from; now <= to; now += 20) turns.noWayUp(now);
+    }
+
+    @Test
+    void afterThreeSecondsBelowThemTheGroupTakesCover() {
+        lookUp(0, 40);
+        assertFalse(turns.covers(59));
+        lookUp(60, 60);
+        assertTrue(turns.covers(60));
+        assertTrue(turns.covers(80));
+        assertFalse(turns.covers(60 + GroupTurns.LOOKS_UP_AGAIN + 1), "They have come down.");
+        lookUp(200, 240);
+        assertFalse(turns.covers(240), "And the count begins again.");
+    }
+
+    @Test
+    void whoeverCanReachThemAnswersForAll() {
+        lookUp(0, 60);
+        turns.answersUp(61);
+        assertFalse(turns.covers(61));
+        lookUp(80, 140);
+        assertTrue(turns.covers(61 + GroupTurns.ANSWERED + 1));
+    }
+
+    /** A face-off: whoever had the turn keeps out of it as the rest. */
+    @Test
+    void duringAFaceOffNobodyElseBegins() {
+        ask(0, 3, 2, 4, 5);
+        assertTrue(turns.holds(0));
+        turns.reserve(1, 3);
+        assertTrue(turns.barred(0, 4));
+        assertFalse(turns.barred(1, 4));
+        assertTrue(turns.mustWait(0, 4));
+        assertFalse(turns.ask(0, 2, 0, true, 4, TWO));
+        assertFalse(turns.barred(0, 3 + GroupTurns.RESERVED + 1), "Whoever stops asking for it loses it.");
+        turns.reserve(1, 10);
+        turns.free(2);
+        assertTrue(turns.barred(0, 10));
+        turns.free(1);
+        assertFalse(turns.barred(0, 10));
+    }
+
+    @Test
+    void theOnesAroundStepBackForAWhile() {
+        ask(0, 3, 2, 4, 5);
+        turns.stepBack(0, 23);
+        assertTrue(turns.barred(0, 22));
+        assertTrue(turns.stepsBack(0, 22));
+        assertTrue(turns.mustWait(0, 5));
+        assertFalse(turns.barred(1, 22));
+        assertFalse(turns.barred(0, 23));
+    }
+
+    @Test
+    void itIsQuietWhenNoBlowOfOthersIsUnderWay() {
+        assertTrue(turns.quiet(1, 0));
+        turns.started(0, 14, 25);
+        assertFalse(turns.quiet(1, 20));
+        assertTrue(turns.quiet(0, 20));
+        assertTrue(turns.quiet(1, 26));
+        turns.started(0, 60, 60);
+        turns.cut(0, 50);
+        assertTrue(turns.quiet(1, 50));
+    }
 }

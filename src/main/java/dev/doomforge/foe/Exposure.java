@@ -24,6 +24,8 @@ final class Exposure {
             ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "hides"));
     private static final int READS_PLACE_EVERY = 4;
     private static final long NEVER = Long.MIN_VALUE / 2;
+    /** Less than this is not leaving their place. */
+    private static final double STEP = 0.05;
 
     /** Who goes around looking for them. */
     final Searchers searchers = new Searchers();
@@ -40,6 +42,8 @@ final class Exposure {
     private Posture posture = Posture.STANDING;
     private double cover = 1;
     private Vec3 chest = Vec3.ZERO;
+    private Vec3 stoodAt = Vec3.ZERO;
+    private long stoodSince = Long.MAX_VALUE;
 
     Exposure(ServerPlayer player) {
         this.player = player;
@@ -64,6 +68,16 @@ final class Exposure {
     Vec3 chest() {
         update();
         return chest;
+    }
+
+    /** Ticks since they last left their place, as far as whoever fights them has noticed. */
+    int still() {
+        long now = player.level().getGameTime();
+        if (stoodSince > now || player.position().distanceToSqr(stoodAt) > STEP * STEP) {
+            stoodAt = player.position();
+            stoodSince = now;
+        }
+        return (int) (now - stoodSince);
     }
 
     private void update() {

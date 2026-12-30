@@ -1,18 +1,22 @@
 package dev.doomforge.foe;
 
 import dev.doomforge.config.FoeConfig;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.core.ArrowRule;
 import dev.doomforge.foe.core.Attack;
+import dev.doomforge.foe.core.BlowCue;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.FoeKind;
 import dev.doomforge.foe.core.FoeRules;
 import dev.doomforge.foe.core.GroupTurns;
 import dev.doomforge.foe.core.NoWay;
+import dev.doomforge.foe.core.OneInThree;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -64,6 +68,7 @@ final class WarnedMelee extends Goal {
     private final Mob mob;
     private final boolean brain;
     private final NoWay noWay = new NoWay();
+    private final OneInThree wide;
     private long lastMelee = Long.MIN_VALUE / 2;
     private boolean fighting;
     private boolean waitingRooted;
@@ -75,6 +80,7 @@ final class WarnedMelee extends Goal {
 
     private WarnedMelee(Mob mob) {
         this.mob = mob;
+        wide = new OneInThree(() -> mob.getRandom().nextBoolean());
         brain = mob.getBrain().checkMemory(MemoryModuleType.ATTACK_COOLING_DOWN, MemoryStatus.REGISTERED);
         setFlags(EnumSet.noneOf(Flag.class));
     }
@@ -165,7 +171,7 @@ final class WarnedMelee extends Goal {
         }
         FoeKind kind = kind();
         if (attack == null || kind != attackOf) {
-            attack = VanillaFoes.attack(mob, kind);
+            attack = VanillaFoes.attack(mob, kind, wide.next(), player);
             attackOf = kind;
         }
         boolean near = Strikes.inReach(mob, attack, player);
@@ -180,23 +186,35 @@ final class WarnedMelee extends Goal {
             return;
         }
         noticeNoWay(player, near);
+        if (near && ServerConfig.newCore()) {
+            follow(player);
+        }
         if (strikes.ready() && canPlant()) {
             if (kind == FoeKind.SPIDER_BITE && leaps(player, distance)) {
-                strike(strikes, VanillaFoes.attack(mob, FoeKind.SPIDER_LEAP), player);
+                strike(strikes, VanillaFoes.attack(mob, FoeKind.SPIDER_LEAP, false, player), player);
                 return;
             }
             if (near) {
-                strike(strikes, attack, player);
-                attack = null; // Its weapon or the configuration may be different the next time.
+                // Its weapon, the configuration or the ground may be different by now.
+                strike(strikes, VanillaFoes.attack(mob, kind, wide.next(), player), player);
+                attack = null;
                 return;
             }
         }
         hurry();
     }
 
+    /** Its next blow begins from where its body looks, and Minecraft only turns the body of whoever walks. */
+    private void follow(ServerPlayer player) {
+        float yaw = (float) (Mth.atan2(player.getZ() - mob.getZ(), player.getX() - mob.getX()) * Mth.RAD_TO_DEG) - 90;
+        mob.setYRot(Mth.approachDegrees(mob.getYRot(), yaw, Strikes.turnPerTick(mob)));
+    }
+
     private void strike(Strikes strikes, Attack what, ServerPlayer player) {
         if (Turns.clear(mob, player, what)) {
-            strikes.start(what, player);
+            if (strikes.start(what, player)) {
+                wide.made();
+            }
         }
     }
 
@@ -245,6 +263,7 @@ final class WarnedMelee extends Goal {
         if (fighting) {
             fighting = false;
             attack = null;
+            wide.forget();
             if (mob.getTarget() == null) {
                 mob.setAggressive(false);
             }
@@ -284,6 +303,7 @@ final class WarnedMelee extends Goal {
         boolean walking = path != null && !path.isDone();
         if (noWay.tick(walking, walking && path.canReach(), near) && player.onGround()) {
             Turns.of(player).unreachable(mob.level().getGameTime() + NO_WAY_TICKS);
+            Turns.noWay(mob, player);
         }
     }
 
@@ -297,6 +317,10 @@ final class WarnedMelee extends Goal {
         if (mob.getTicksUsingItem() != ArrowRule.warnAfter()) {
             return;
         }
+        if (Turns.barred(mob, player)) {
+            mob.useItemRemaining++;
+            return;
+        }
         GroupTurns turns = Turns.of(player);
         long arrival = ArrowRule.arrival(mob.level().getGameTime(), mob.distanceTo(player));
         if (ArrowRule.holds(turns.fits(mob.getId(), arrival, arrival, FoeConfig.impactGap()), bowHeld)) {
@@ -306,7 +330,7 @@ final class WarnedMelee extends Goal {
         }
         bowHeld = 0;
         mob.setData(FoeAttachments.MOVE, new FoeMove(FoeMove.BOW, ArrowRule.WARNING, 1, 2, BlowPower.NORMAL,
-                player.getId(), mob.tickCount, 0, mob.level().getGameTime()));
+                player.getId(), mob.tickCount, 0, mob.level().getGameTime(), BlowCue.PLAIN, false));
         FoeSounds.drawBow(mob);
     }
 }

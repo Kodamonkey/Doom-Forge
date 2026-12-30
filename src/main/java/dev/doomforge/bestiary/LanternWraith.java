@@ -1,15 +1,13 @@
 package dev.doomforge.bestiary;
 
 import dev.doomforge.bestiary.core.Creature;
+import dev.doomforge.bestiary.core.MurkBlows;
 import dev.doomforge.bestiary.core.Tether;
 import dev.doomforge.bestiary.core.Volley;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.Strikes;
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
-import dev.doomforge.foe.core.BlowPower;
-import dev.doomforge.foe.core.BlowShape;
-import dev.doomforge.foe.core.Lunge;
 import dev.doomforge.foe.core.StrikePhase;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,8 +48,7 @@ import net.neoforged.neoforge.common.Tags;
  * it: then it sinks to the ground.
  */
 public class LanternWraith extends MurkCreature {
-    public static final Attack ORBS = Attack.of(new Blow("wraith_orbs", 16, Volley.TICKS, Volley.TIRED, 0,
-            BlowShape.none(), 0, Lunge.NONE, BlowPower.MAGIC, false, false, false, Blow.OWN_DAMAGE, 1));
+    public static final Attack ORBS = MurkBlows.LANTERN_WRAITH.rows().getFirst().attack();
     private static final double ORB_SPEED = 0.36;
     private static final int LOOKS_EVERY = 10;
     /** Of the effect; renewed well before it ends. */

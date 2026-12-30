@@ -41,6 +41,9 @@ public final class StrikeCycle {
 
     public int index() { return index; }
 
+    /** A parry of the current blow does not cut the attack. */
+    public boolean firm() { return attack != null && attack.holds(index); }
+
     /** Ticks since the warning of the current blow began. */
     public int elapsed() { return tick; }
 

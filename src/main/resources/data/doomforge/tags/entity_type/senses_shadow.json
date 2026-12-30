@@ -17,6 +17,9 @@
     "doomforge:lantern_wraith",
     "doomforge:slag_sentinel",
     "doomforge:rune_knight",
-    "doomforge:renegade_arcanist"
+    "doomforge:renegade_arcanist",
+    "doomforge:candle",
+    "doomforge:candle_archer",
+    "doomforge:candle_sergeant"
   ]
 }

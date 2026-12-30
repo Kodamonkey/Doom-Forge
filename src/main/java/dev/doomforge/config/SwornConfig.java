@@ -95,8 +95,9 @@ public final class SwornConfig {
         KnightTuning knight = k.withBody(body).withPosture(posture).withStrong(strong)
                 .withSlashes(new KnightTuning.Slashes(s.reach(), s.lunge(), s.step(), slash, s.firstWindup(), s.nextWindup(),
                         s.recovery(), s.longest(), s.pauseMin(), s.pauseMax()));
-        return new OrenTuning(knight, four, new OrenTuning.Oath(r.d(), r.i(), r.i(), r.i(), o.recovery(), r.f(), o.reach(),
+        OrenTuning oren = new OrenTuning(knight, four, new OrenTuning.Oath(r.d(), r.i(), r.i(), r.i(), o.recovery(), r.f(), o.reach(),
                 o.speed(), r.f(), r.f()), O.steady(), plate);
+        return FoeConfig.highSweeps() ? oren.withHighSweep() : oren;
     }
 
     public static YsraTuning ysra() {

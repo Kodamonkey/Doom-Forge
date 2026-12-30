@@ -20,10 +20,13 @@ public final class WaitTurnGoal extends Goal {
     private static final int KEEP_WAY_TICKS = 25;
     private static final double LOOK_AHEAD = 0.9;
     private static final double SLACK = 1;
+    private static final float TURN = 20;
+    private static final int LOOKS_UP_EVERY = 20;
 
     private final PathfinderMob mob;
     private int way = 1;
     private int keepWay;
+    private int lookUp;
 
     public WaitTurnGoal(PathfinderMob mob) {
         this.mob = mob;
@@ -34,12 +37,19 @@ public final class WaitTurnGoal extends Goal {
     @Nullable
     private ServerPlayer waitsFor(double slack) {
         if (!(mob.getTarget() instanceof ServerPlayer player) || mob.isPassenger() || Strikes.of(mob).busy()
-                || !Turns.mustWait(mob, player)) {
+                || !Turns.mustWait(mob, player) && !Turns.covers(mob, player) && !stepsBack(player)) {
             return null;
         }
         GroupTurns turns = Turns.of(player);
+        if (Turns.covers(mob, player) || stepsBack(player)) {
+            return Turns.distance(mob, player) <= RingRule.COVERS_WITHIN + slack ? player : null;
+        }
         return turns.reachable(mob.level().getGameTime())
                 && Turns.distance(mob, player) <= RingRule.outer(turns.rank(mob.getId())) + slack ? player : null;
+    }
+
+    private boolean stepsBack(ServerPlayer player) {
+        return Turns.of(player).stepsBack(mob.getId(), mob.level().getGameTime());
     }
 
     @Override
@@ -78,12 +88,19 @@ public final class WaitTurnGoal extends Goal {
         if (!(mob.getTarget() instanceof ServerPlayer player)) {
             return;
         }
-        Turns.ask(mob, player, false); // Nobody else does it for the ones whose goal of striking gives way to this one.
+        boolean covers = Turns.covers(mob, player);
+        if (!covers) { // Or it would keep the turn from whoever can do something up there.
+            Turns.ask(mob, player, false); // Nobody else does it for the ones whose goal of striking gives way to this one.
+        }
         mob.getLookControl().setLookAt(player, 30, 30);
         mob.setXxa(0); // Minecraft leaves the last sideways step on.
         mob.setZza(0);
         float yaw = (float) (Mth.atan2(player.getZ() - mob.getZ(), player.getX() - mob.getX()) * Mth.RAD_TO_DEG) - 90;
-        mob.setYRot(Mth.approachDegrees(mob.getYRot(), yaw, 20));
+        mob.setYRot(Mth.approachDegrees(mob.getYRot(), yaw, Strikes.turnPerTick(mob, TURN)));
+        if (covers && --lookUp <= 0) {
+            lookUp = LOOKS_UP_EVERY;
+            Turns.lookUp(mob, player);
+        }
         if (!mob.onGround() || !Footing.at(mob, mob.position(), 0)) {
             return;
         }
@@ -95,11 +112,12 @@ public final class WaitTurnGoal extends Goal {
         }
         double distance = Turns.distance(mob, player);
         int rank = turns.rank(mob.getId());
-        RingRule.Step step = RingRule.step(distance, rank, way);
+        covers |= stepsBack(player);
+        RingRule.Step step = covers ? RingRule.cover(distance) : RingRule.step(distance, rank, way);
         if (!fits(step, yaw)) {
             way = -way;
             keepWay = KEEP_WAY_TICKS;
-            step = RingRule.step(distance, rank, way);
+            step = covers ? step : RingRule.step(distance, rank, way);
             if (!fits(step, yaw)) {
                 return;
             }

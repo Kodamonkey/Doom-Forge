@@ -150,7 +150,7 @@ class BookTest {
         assertTrue(controls.containsAll(List.of("book.doomforge.new.roll")) && controls(knowing(all, true)).stream()
                 .flatMap(c -> c.keys().stream()).filter(k -> k.contains("quick")).count() == 2, controls.toString());
         List<String> fight = ids(Chapter.FIGHT, knowing(all, true));
-        assertTrue(fight.containsAll(List.of("new.fight.roll", "new.fight.beat", "new.fight.open")), fight.toString());
+        assertTrue(fight.containsAll(List.of("new.fight.roll", "new.fight.signs", "new.fight.beat", "new.fight.open")), fight.toString());
         assertFalse(quick(knowing(Set.of(), true), 1).learnt());
         assertTrue(quick(knowing(Set.of(Ability.REPULSION), true), 2).learnt());
     }

@@ -20,7 +20,16 @@ public final class GroupTurns {
 
     /** Further away than this a turn is lost. */
     public static final double LOSE_AT = 10;
+    /** Once somebody has found no way up, it has to be said again within so many ticks. */
+    public static final int LOOKS_UP_AGAIN = 30;
+    /** How long whoever can answer from below keeps the others there. */
+    public static final int ANSWERED = 40;
+    /** The group stands that long under somebody it cannot reach. */
+    private static final int STANDS_BELOW = 60;
+    /** A face-off is somebody's only while they go on saying so. */
+    static final int RESERVED = 2;
     private static final int LOAN_TICKS = 5;
+    private static final long NEVER = Long.MIN_VALUE / 2;
     /** Blocks nearer that a tick of waiting is worth: after two seconds, whoever is outside goes before the ones inside. */
     private static final double PATIENCE = 0.08;
 
@@ -44,6 +53,12 @@ public final class GroupTurns {
     private long settled = Long.MIN_VALUE;
     private long unreachableUntil = Long.MIN_VALUE;
     private int slots;
+    private long belowSince = NEVER;
+    private long belowAt = NEVER;
+    private long answeredUntil = NEVER;
+    private int duellist;
+    private long reservedUntil = NEVER;
+    private final Map<Integer, Long> backUntil = new HashMap<>();
 
     /**
      * Asks for the turn, or keeps it. Call it on every tick on which the monster wants to attack.
@@ -63,7 +78,7 @@ public final class GroupTurns {
         m.angle = angle;
         m.asked = now;
         if (arrived) m.since = now;
-        return m.holds;
+        return m.holds && !barred(id, now);
     }
 
     /** For a rival: it always has one of the turns, and the others share what is left. Call it on every tick. */
@@ -78,6 +93,7 @@ public final class GroupTurns {
         if (settled == now) return;
         settled = now;
         slots = tuning.slots();
+        backUntil.values().removeIf(until -> now >= until);
         members.values().removeIf(m -> now - m.asked > LOAN_TICKS && now >= m.restUntil);
         impacts.values().removeIf(i -> i.last() + tuning.impactGap() < now);
         int free = slots;
@@ -142,7 +158,9 @@ public final class GroupTurns {
     /** It wants to attack and all the turns are taken by others. */
     public boolean mustWait(int id, long now) {
         Member me = members.get(id);
-        if (me == null || me.holds || now - me.asked > LOAN_TICKS) return false;
+        if (me == null || now - me.asked > LOAN_TICKS) return false;
+        if (barred(id, now)) return true;
+        if (me.holds) return false;
         int taken = 0;
         for (Member m : members.values()) {
             if (m.holds) taken++;
@@ -159,6 +177,29 @@ public final class GroupTurns {
         return true;
     }
 
+    /** The player has a face-off with this one, now: nobody else begins a blow. Call it on every tick of it. */
+    public void reserve(int id, long now) {
+        duellist = id;
+        reservedUntil = now + RESERVED;
+    }
+
+    public void free(int id) {
+        if (id == duellist) reservedUntil = NEVER;
+    }
+
+    /** It gives ground until then. */
+    public void stepBack(int id, long until) { backUntil.put(id, until); }
+
+    public boolean stepsBack(int id, long now) { return now < backUntil.getOrDefault(id, NEVER); }
+
+    /** It may not begin a blow, whoever has the turn. */
+    public boolean barred(int id, long now) { return id != duellist && now <= reservedUntil || stepsBack(id, now); }
+
+    /** Nobody else's attack is under way. */
+    public boolean quiet(int id, long now) {
+        return impacts.entrySet().stream().allMatch(other -> other.getKey() == id || other.getValue().last() < now);
+    }
+
     public void started(int id, long first, long last) { impacts.put(id, new Impacts(first, last)); }
 
     /** The attack was cut: only what has already hit still counts. */
@@ -170,6 +211,20 @@ public final class GroupTurns {
     public void unreachable(long until) { unreachableUntil = Math.max(unreachableUntil, until); }
 
     public boolean reachable(long now) { return now >= unreachableUntil; }
+
+    /** Somebody has looked for a way up to a player who stands high, and there is none. */
+    public void noWayUp(long now) {
+        if (now - belowAt > LOOKS_UP_AGAIN) belowSince = now;
+        belowAt = now;
+    }
+
+    /** Somebody has a blow that gets up there. */
+    public void answersUp(long now) { answeredUntil = now + ANSWERED; }
+
+    /** Nobody can do anything to them up there: better to wait out of their reach. */
+    public boolean covers(long now) {
+        return now - belowAt <= LOOKS_UP_AGAIN && now - belowSince >= STANDS_BELOW && now > answeredUntil;
+    }
 
     /** How many of those waiting are nearer. */
     public int rank(int id) {

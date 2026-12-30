@@ -2,6 +2,7 @@ package dev.doomforge.playtest;
 
 import com.mojang.authlib.GameProfile;
 import dev.doomforge.bestiary.BestiaryEntities;
+import dev.doomforge.candle.CandleEntities;
 import dev.doomforge.foe.Alertness;
 import dev.doomforge.foe.SenseHooks;
 import dev.doomforge.foe.client.SenseCues;
@@ -805,7 +806,7 @@ final class ShadowScenes {
             () -> EntityType.ZOMBIE_VILLAGER, () -> EntityType.DROWNED, () -> EntityType.SKELETON, () -> EntityType.STRAY,
             () -> EntityType.BOGGED, () -> EntityType.WITHER_SKELETON, () -> EntityType.CREEPER, () -> EntityType.WITCH,
             () -> EntityType.VINDICATOR, () -> EntityType.PILLAGER, BestiaryEntities.CINDERLING, BestiaryEntities.LANTERN_WRAITH,
-            BestiaryEntities.SLAG_SENTINEL, RivalEntities.RUNE_KNIGHT, RivalEntities.RENEGADE_ARCANIST);
+            BestiaryEntities.SLAG_SENTINEL, CandleEntities.CANDLE, CandleEntities.ARCHER, CandleEntities.SERGEANT, RivalEntities.RUNE_KNIGHT, RivalEntities.RENEGADE_ARCANIST);
     /** The rivals, at the end, let go when they say so. */
     private static final int COMMON = KINDS.size() - 2;
 

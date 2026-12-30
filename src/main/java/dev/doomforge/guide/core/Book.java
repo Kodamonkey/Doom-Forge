@@ -164,6 +164,7 @@ public final class Book {
         if (facts.newCore()) {
             heading("new.fight");
             text("new.fight.roll", new Key("key.sneak"));
+            text("new.fight.signs");
             if (facts.combat()) {
                 text("new.fight.beat", STRIKE);
                 text(guarding("new.fight.open"), STRIKE);

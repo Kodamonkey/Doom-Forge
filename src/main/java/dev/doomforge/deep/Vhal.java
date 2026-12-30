@@ -30,6 +30,7 @@ import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.BlowResult;
 import dev.doomforge.foe.core.BlowShape;
+import dev.doomforge.foe.core.FoeRank;
 import dev.doomforge.foe.core.StrikePhase;
 import dev.doomforge.foe.core.WaveRing;
 import dev.doomforge.mobility.QuickFeet;
@@ -192,6 +193,11 @@ public final class Vhal extends Monster implements MakesBlows, ReactsToBlows {
         blows = new VhalBlows(DeepConfig.echo().harm(echo) * tuning.harm());
         mind = new VhalMind(blows, dice);
         bar.setName(getDisplayName());
+    }
+
+    @Override
+    public FoeRank rank() {
+        return FoeRank.GUARDIAN;
     }
 
     @Override

@@ -114,7 +114,7 @@ public class ArcanistMind extends Mind {
         if (!s.sees()) return null;
         if (close > tuning.repulsion().patience() && now >= repulsionAt) return ArcanistBlows.repulsion(tuning);
         if (s.distance() <= tuning.palm().reach() + 0.2 && s.front()) return ArcanistBlows.palm(tuning);
-        Attack own = trick(now, s.distance());
+        Attack own = trick(now, s);
         if (own != null) return own;
         if (s.distance() > tuning.bolts().far() + 6) return null;
         if (now >= chargedAt && (s.distance() > tuning.bolts().near() - ROOM || s.cornered())) return ArcanistBlows.charged(tuning);

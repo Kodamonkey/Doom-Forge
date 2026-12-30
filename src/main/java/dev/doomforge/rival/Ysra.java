@@ -4,6 +4,7 @@ import dev.doomforge.config.SwornConfig;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.Strikes;
 import dev.doomforge.foe.core.Blow;
+import dev.doomforge.foe.core.FoeRank;
 import dev.doomforge.progress.core.EmberSource;
 import dev.doomforge.progress.core.Seal;
 import dev.doomforge.rival.core.ArcanistTuning;
@@ -100,6 +101,11 @@ public class Ysra extends RenegadeArcanist implements Guardian {
 
     static AttributeSupplier.Builder attributes() {
         return Rival.attributes(YsraTuning.defaults().arcanist().body()).add(Attributes.SCALE, SCALE);
+    }
+
+    @Override
+    public FoeRank rank() {
+        return FoeRank.GUARDIAN;
     }
 
     @Override

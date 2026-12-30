@@ -38,6 +38,7 @@ import dev.doomforge.sorcery.server.ServerEdge;
 import dev.doomforge.sorcery.server.ServerFarness;
 import dev.doomforge.stamina.Stamina;
 import dev.doomforge.bestiary.BestiaryModule;
+import dev.doomforge.candle.CandleModule;
 import dev.doomforge.deep.DeepModule;
 import dev.doomforge.foe.FoeModule;
 import dev.doomforge.folk.FolkModule;
@@ -88,6 +89,7 @@ public class DoomForge {
         modBus.addListener(CombatNetwork::register);
         modBus.addListener(AnimNetwork::register);
         BestiaryModule.register(modBus);
+        CandleModule.register(modBus);
         DeepModule.register(modBus);
         FoeModule.register(modBus);
         GraveModule.register(modBus);

@@ -1,5 +1,6 @@
 package dev.doomforge.playtest;
 
+import dev.doomforge.candle.core.Soldier;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.core.Stealth;
@@ -12,12 +13,15 @@ final class ArenaSettings {
     private static final String NEW_CORE = "combat.newCore";
     private static final String COMBAT = "combat.combatEnabled";
     private static final String GUARD = "combat.guardEnabled";
+    private static final String HIGH_SWEEPS = "enemies.highSweeps";
     private static final String MURK = "murk.enabled";
     private static final String SAGA = "saga.enabled";
     private static final String GIFTS = "saga.gifts.";
     private static final String STORY = "story.scenes";
     private static final String STEALTH = "stealth.world";
     private static final String PARKOUR = "parkour.world";
+    private static final String FOES = "foes.";
+    private static final String BELL = FOES + Soldier.SERGEANT.id() + ".bell";
     private static final String IMPACT_PAUSE = "camera.impactPause";
 
     private ArenaSettings() {
@@ -33,6 +37,19 @@ final class ArenaSettings {
 
     static void guard(boolean on) {
         ArenaSettings.<Boolean>setting(ServerConfig.SPEC, GUARD).set(on);
+    }
+
+    static void highSweeps(boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, HIGH_SWEEPS).set(on);
+    }
+
+    /** Whether this soldier of the candle appears by itself. */
+    static void foe(Soldier who, boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, FOES + who.id() + ".enabled").set(on);
+    }
+
+    static void bell(boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, BELL).set(on);
     }
 
     static void murk(boolean on) {
@@ -82,6 +99,11 @@ final class ArenaSettings {
         }
         restore(setting(ServerConfig.SPEC, COMBAT));
         restore(setting(ServerConfig.SPEC, GUARD));
+        restore(setting(ServerConfig.SPEC, HIGH_SWEEPS));
+        for (Soldier who : Soldier.values()) {
+            restore(setting(ServerConfig.SPEC, FOES + who.id() + ".enabled"));
+        }
+        restore(setting(ServerConfig.SPEC, BELL));
         restore(setting(ServerConfig.SPEC, MURK));
         restore(setting(ServerConfig.SPEC, SAGA));
         restore(setting(ServerConfig.SPEC, STORY));

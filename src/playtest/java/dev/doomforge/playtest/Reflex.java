@@ -24,6 +24,8 @@ final class Reflex {
     private static Move next;
     private static int after;
     private static int since;
+    /** Only to this blow; empty for the first one there is. */
+    private static String blow = "";
 
     private Reflex() {
     }
@@ -41,6 +43,13 @@ final class Reflex {
         Reflex.move = move;
         Reflex.early = early;
         since = -1;
+        blow = "";
+    }
+
+    /** The same, but it lets everything else go by: its feints, or the blows before this one. */
+    static void to(int foe, String blow, Move move, int early) {
+        to(foe, move, early);
+        Reflex.blow = blow;
     }
 
     /** After the click of the last {@link #to}: a dash back, or the guard again. */
@@ -83,6 +92,7 @@ final class Reflex {
         }
         // It has not moved in this tick yet, and what is pressed now counts for it.
         if (!(t.player().level().getEntity(foe) instanceof LivingEntity by) || FoeMove.of(by) == null
+                || !blow.isEmpty() && !FoeMove.of(by).id().equals(blow)
                 || FoeMove.of(by).windup() - FoeMove.of(by).elapsed(by, 0) - 1 > early) {
             return;
         }

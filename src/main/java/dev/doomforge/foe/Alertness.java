@@ -4,6 +4,7 @@ import dev.doomforge.DoomForge;
 import dev.doomforge.config.StealthConfig;
 import dev.doomforge.foe.core.Awareness;
 import dev.doomforge.foe.core.Bulk;
+import dev.doomforge.foe.core.FoeRank;
 import dev.doomforge.foe.core.Looks;
 import dev.doomforge.foe.core.Noise;
 import dev.doomforge.foe.core.SenseKind;
@@ -55,8 +56,6 @@ public final class Alertness {
     private static final int PLAYERS = 4;
     private static final double SEEN_FROM = Bulk.FARTHEST * Bulk.MOST;
     private static final double TOUCHES = 0.05;
-    /** More health than this and it is no common enemy. */
-    private static final float COMMON = 40;
     /** What Minecraft takes from whoever crouches, which is in the posture already. */
     private static final double DISCRETE = 0.8;
 
@@ -176,11 +175,7 @@ public final class Alertness {
 
     /** One of those that shadow and silence are for, and not one of the hard ones among them. */
     static boolean common(Mob mob) {
-        return kind(mob) != SenseKind.NONE && !hard(mob);
-    }
-
-    private static boolean hard(Mob mob) {
-        return mob.getMaxHealth() > COMMON || mob instanceof ReactsToBlows;
+        return kind(mob) != SenseKind.NONE && Opponents.rank(mob) == FoeRank.COMMON;
     }
 
     /** This player has blown ash into its eyes: it has forgotten what it saw, and knows where that came from. */
@@ -513,7 +508,7 @@ public final class Alertness {
     private Memory remember(ServerPlayer player) {
         Memory memory = memory(player);
         if (memory == null) {
-            memory = new Memory(player, new Awareness(hard(mob), now()));
+            memory = new Memory(player, new Awareness(Opponents.rank(mob) != FoeRank.COMMON, now()));
             memories.add(memory);
         }
         return memory;

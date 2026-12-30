@@ -7,6 +7,10 @@ public final class RingRule {
     private static final double FAR = 5.2;
     private static final double BACK_NEAR = 7;
     private static final double BACK_FAR = 9;
+    /** How far they keep from whoever they cannot reach. */
+    public static final double COVER = 8;
+    /** From further away than this they come closer first. */
+    public static final double COVERS_WITHIN = 9;
     /** Share of its walking pace: it watches, it does not run. */
     private static final float PACE = 0.65f;
     private static final float RETREAT = 0.8f;
@@ -20,6 +24,9 @@ public final class RingRule {
 
     /** Within this distance it stops coming closer. */
     public static double outer(int rank) { return rank < CIRCLERS ? FAR + 0.3 : BACK_FAR; }
+
+    /** Away from somebody who stands high, facing them. */
+    public static Step cover(double distance) { return distance < COVER ? new Step(-RETREAT, 0) : Step.STAY; }
 
     /** @param way which way round, 1 or -1 */
     public static Step step(double distance, int rank, int way) {

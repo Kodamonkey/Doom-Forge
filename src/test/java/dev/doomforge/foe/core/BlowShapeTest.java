@@ -58,6 +58,17 @@ class BlowShapeTest {
         assertTrue(cone.catches(new Spot(1, 0, 1.2, 1.8, 0.3), TALL));
     }
 
+    /** What it misses only because they are low, and not what would have missed them anyway. */
+    @Test
+    void itIsKnownWhomItGoesOver() {
+        BlowShape high = BlowShape.cone(2, 120).above(1.2);
+        assertTrue(high.goesOver(new Spot(1, 0, 0, 0.6, 0.3), TALL, 1.8));
+        assertFalse(high.goesOver(new Spot(1, 0, 0, 1.8, 0.3), TALL, 1.8));
+        assertFalse(high.goesOver(new Spot(5, 0, 0, 0.6, 0.3), TALL, 1.8));
+        assertFalse(BlowShape.cone(2, 120).goesOver(new Spot(1, 0, 0, 0.6, 0.3), TALL, 1.8));
+        assertFalse(BlowShape.cone(2, 120).goesOver(new Spot(5, 0, 0, 0.6, 0.3), TALL, 1.8));
+    }
+
     @Test
     void aLowOneCanBeJumpedOver() {
         BlowShape low = BlowShape.line(6, 1.6).upTo(0.6);

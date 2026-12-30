@@ -10,18 +10,24 @@ import dev.doomforge.foe.Strikes;
 import dev.doomforge.foe.core.Attack;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.BlowResult;
+import dev.doomforge.foe.core.BlowShape;
 import dev.doomforge.gear.GearItems;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.client.MobilityKeys;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityMove;
 import dev.doomforge.mobility.server.ServerMobility;
+import dev.doomforge.murk.MurkAttachments;
+import dev.doomforge.murk.MurkWorld;
+import dev.doomforge.murk.client.ClientBreath;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.rival.core.KnightBlows;
 import dev.doomforge.saga.Acts;
 import dev.doomforge.saga.Doing;
+import dev.doomforge.saga.Gifts;
 import dev.doomforge.saga.core.Act;
+import dev.doomforge.saga.core.Gift;
 import dev.doomforge.sorcery.SorceryAttachments;
 import dev.doomforge.sorcery.client.SorceryKeys;
 import dev.doomforge.sorcery.core.SorceryState;
@@ -78,7 +84,7 @@ final class ActScenes {
 
     List<Scene> all() {
         List<Scene> all = new ArrayList<>(List.of(chain(false).tags("c0"), chain(true), sweep(false).tags("c0"), sweep(true), beat(), swing(0),
-                swing(5).tags("red"), feet(), critical(), guards(), answer(), steps(), falls(), plunge(), spells(), shields(), edge(),
+                swing(5).tags("red"), feet(), critical(), guards(), answer(), steps(), under(), breath(), falls(), plunge(), spells(), shields(), edge(),
                 twinForms(false).tags("c0"), twinForms(true), wind(), off(), death()));
         all.add(far(4).tags("pair", "red"));
         all.add(far(8).tags("pair", "red"));
@@ -400,6 +406,52 @@ final class ActScenes {
     }
 
     /** A fall that ends in a roll, and one with the wings open. */
+    /** One roll with nothing over it, one under a high sweep, and one that comes too late. */
+    private Scene under() {
+        Scene scene = scene("under", true, Items.IRON_SWORD).at(-9, () -> t.orbit(120, 12, 5)).at(-1, () -> t.press(keys.keyUp))
+                .at(0, () -> t.tap(keys.keyShift)).at(1, () -> t.release(keys.keyUp));
+        int at = 40;
+        for (int early : new int[] {3, -2}) {
+            scene.at(at, () -> {
+                clear();
+                on(p -> {
+                    p.setHealth(20);
+                    p.invulnerableTime = 0;
+                    p.removeData(CombatAttachments.DATA);
+                    p.teleportTo(p.serverLevel(), t.x, t.y, t.z, 0, 0);
+                });
+                put(new ArenaDefenceScenes.Doll(level()), 2, 0);
+            }).at(at + 8, () -> on(p -> {
+                Attack attack = Attack.of(CUT.shape(BlowShape.cone(3.4, 130).above(BlowShape.HIGH_SWEEP)));
+                ArenaDefenceScenes.Doll doll = (ArenaDefenceScenes.Doll) foes.getFirst();
+                doll.eachTick = elapsed -> {
+                    if (elapsed == attack.firstImpact() - early) {
+                        ServerMobility.request(p, MobilityMove.ROLL, new Dir(0, early > 0 ? 1 : -1), 0);
+                    }
+                };
+                Strikes.of(doll).start(attack, p);
+            })).shots(t, at + 26, at + 28, at + 30);
+            at += 60;
+        }
+        return ends(scene.at(at, () -> tells("only the roll that a blow went over has served", "TUMBLE- 0", "TUMBLE+ 1", "TUMBLE- 0")), at + 1);
+    }
+
+    /** One breath in the face of two who fight, one in that of a cow and one on the air. */
+    private Scene breath() {
+        return ends(scene("breath", true, Items.IRON_SWORD).at(-9, () -> {
+            t.orbit(100, 8, 5);
+            on(p -> {
+                Gifts.lend(p, List.of(Gift.BREATH));
+                MurkWorld.reset(p.server);
+                MurkAttachments.breath(p).set(6000);
+                p.syncData(MurkAttachments.BREATH);
+            });
+            common(2);
+            common(2.6);
+        }).at(0, () -> t.tap(ClientBreath.KEY)).at(30, this::clear).at(34, () -> t.tap(ClientBreath.KEY)).shots(t, 2, 6, 36)
+                .at(69, () -> tells("each breath once", "BLOW+ 2", "BLOW- 0")), 70);
+    }
+
     private Scene falls() {
         return ends(scene("falls", true, Items.IRON_SWORD).at(-9, () -> t.orbit(90, 6, 6)).at(-1, () -> up(9)).at(0, () -> t.press(keys.keyUp))
                 .during(3, 40, () -> {

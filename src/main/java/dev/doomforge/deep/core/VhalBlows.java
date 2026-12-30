@@ -120,7 +120,7 @@ public final class VhalBlows {
 
     /** The same attack with his anvil in between: his feet cannot step forward, so his arms go that much further. */
     public static Attack over(Attack attack) {
-        return new Attack(attack.blows().stream().map(VhalBlows::over).toList());
+        return new Attack(attack.blows().stream().map(VhalBlows::over).toList(), attack.firm());
     }
 
     private static Blow over(Blow blow) {

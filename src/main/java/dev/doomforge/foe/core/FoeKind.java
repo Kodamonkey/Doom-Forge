@@ -25,6 +25,8 @@ public enum FoeKind {
 
     /** Of the vindicator's own damage, in each of its two slashes. */
     public static final float SLASH_SHARE = 0.6f;
+    /** What the wide swing of a zombie warns on top of the usual one. */
+    private static final int WIDER_WARNS = 2;
 
     private final String configName;
     private final int windup;
@@ -70,6 +72,29 @@ public enum FoeKind {
                     Blow.of("vindicator_second", windup, recovery, reach).factor(SLASH_SHARE));
             default -> Attack.of(Blow.of(blowId(), windup, recovery, reach).advance(advance));
         };
+    }
+
+    /**
+     * The same with the high sweeps: whoever rolls or slides goes under them.
+     *
+     * @param wide it is the turn of the odd one of a zombie. The others always strike in the same way
+     */
+    public Attack sweeping(int windup, int recovery, double reach, boolean wide) {
+        Attack usual = attack(windup, recovery, reach);
+        return switch (this) {
+            case ZOMBIE -> wide ? Attack.of(high("zombie_wide", windup + WIDER_WARNS, recovery, reach, 140)) : usual;
+            case WITHER_SKELETON -> Attack.of(high("wither_sweep", windup, recovery, reach, 130));
+            case VINDICATOR -> {
+                Blow second = usual.blows().getLast();
+                yield Attack.of(usual.blows().getFirst(), second.shape(second.shape().above(BlowShape.HIGH_SWEEP)));
+            }
+            default -> usual;
+        };
+    }
+
+    private Blow high(String id, int windup, int recovery, double reach, double degrees) {
+        return Blow.of(id, windup, recovery, reach).advance(advance)
+                .shape(BlowShape.cone(reach, degrees).above(BlowShape.HIGH_SWEEP));
     }
 
     private String blowId() {

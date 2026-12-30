@@ -11,6 +11,8 @@ package dev.doomforge.foe.core;
  */
 public record BlowShape(Kind kind, double reach, double spread, double height, double from) {
     public static final double WHOLE_BODY = -1;
+    /** Where the high sweeps begin: over a low body, and under everybody else's head. */
+    public static final double HIGH_SWEEP = 1.2;
     /** Half the width of a player. */
     public static final double PLAYER_HALF_WIDTH = 0.3;
     /** Closer than this there is no telling on which side of the attacker somebody stands. */
@@ -56,10 +58,18 @@ public record BlowShape(Kind kind, double reach, double spread, double height, d
 
     public BlowShape withReach(double blocks) { return new BlowShape(kind, blocks, spread, height, from); }
 
+    /** How far above the attacker's feet it still hits. */
+    public double top(double attackerHeight) { return height == WHOLE_BODY ? attackerHeight : height; }
+
+    /** It misses this one only for being low: standing up they would have been hit. */
+    public boolean goesOver(Spot at, double attackerHeight, double standing) {
+        return !catches(at, attackerHeight)
+                && catches(new Spot(at.ahead(), at.aside(), at.up(), standing, at.halfWidth()), attackerHeight);
+    }
+
     /** Whether it lands there. {@link Kind#CONTACT} is a matter of bodies and is not decided here. */
     public boolean catches(Spot at, double attackerHeight) {
-        double top = height == WHOLE_BODY ? attackerHeight : height;
-        if (at.up() >= top || at.up() + at.height() <= from) return false;
+        if (at.up() >= top(attackerHeight) || at.up() + at.height() <= from) return false;
         double wider = at.halfWidth() - PLAYER_HALF_WIDTH;
         return switch (kind) {
             case CONE -> {
