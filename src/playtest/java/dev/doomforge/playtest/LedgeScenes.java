@@ -585,7 +585,7 @@ final class LedgeScenes {
                 p.serverLevel().setBlockAndUpdate(b, Blocks.STONE_BRICKS.defaultBlockState());
             }
             return null;
-        })).at(-9, () -> t.film(new Vec3(t.x - 1, t.y + 2.4, t.z - 1), new Vec3(t.x + Other.LEFT, t.y + 2, t.z + 1.6))).at(-3, () -> t.delay(LAG))
+        })).at(-9, () -> t.film(new Vec3(t.x + Other.LEFT + 3, t.y + 2.6, t.z - 2.5), new Vec3(t.x + Other.LEFT, t.y + 2, t.z + 1.6))).at(-3, () -> t.delay(LAG))
                 .at(0, () -> t.other().play(o -> o.press(o.mc.options.keyUp))).at(8, () -> t.other().play(o -> o.tap(o.mc.options.keyJump)))
                 .at(15, () -> t.other().play(o -> o.tap(o.mc.options.keyJump))).at(18, () -> t.other().play(o -> o.release(o.mc.options.keyUp)))
                 .during(20, 139, () -> floated[0] = Math.max(floated[0], t.other().server(p -> p.connection.aboveGroundTickCount)))

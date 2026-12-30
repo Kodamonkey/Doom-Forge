@@ -599,7 +599,8 @@ final class ActScenes {
             });
             foes.clear();
             t.delay(trip / 2, trip - trip / 2);
-            t.film(new Vec3(t.x + Other.LEFT + 5, t.y + 2.4, t.z - 1), new Vec3(t.x + Other.LEFT, t.y + 0.9, t.z + 1.5));
+            // A dash back ends five blocks behind and one ahead, five in front.
+            t.film(new Vec3(t.x + Other.LEFT + 6.5, t.y + 2.4, t.z - 0.5), new Vec3(t.x + Other.LEFT, t.y + 0.9, t.z + 0.3));
         });
         int at = MEASURED;
         part(scene, at, trip, "a sweep of five", () -> five(Other.LEFT), () -> t.other().play(o -> o.tap(o.mc.options.keyAttack)), "CHAIN+ 5");
@@ -659,6 +660,6 @@ final class ActScenes {
             tellsOf("Second", name, wanted);
             t.check(name + ": nothing of whoever only watches", of("Dev").isEmpty(), of("Dev"));
         });
-        scene.shots(t, at + 14, at + 30, at + 34, at + 40);
+        scene.shots(t, at + 14, at + 18, at + 30, at + 34, at + 40, at + 44, at + 44 + trip / 2);
     }
 }

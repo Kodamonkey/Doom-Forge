@@ -599,11 +599,11 @@ final class BreathScenes {
                 return null;
             });
             foe = still(9, Other.LEFT + 1.5);
-            t.film(new Vec3(t.x + Other.LEFT + 4, t.y + 2, t.z + 1), new Vec3(t.x + Other.LEFT, t.y + 1, t.z + 1.6));
+            t.film(new Vec3(t.x + Other.LEFT + 6, t.y + 2.4, t.z + 1.5), new Vec3(t.x + Other.LEFT, t.y + 1, t.z + 3.5));
         }).at(-3, () -> t.delay(3)).at(-1, () -> {
-            other = still(2.6, Other.LEFT + 1);
+            other = still(2.6, Other.LEFT - 1);
             change(p -> Alertness.suspect(other, p, 10));
-        }).at(0, () -> t.other().play(o -> o.tap(ClientBreath.KEY))).shots(t, 5, 7, 9, 12, 16).at(14, () -> {
+        }).at(0, () -> t.other().play(o -> o.tap(ClientBreath.KEY))).shots(t, 5, 7, 9, 12, 16, 30, 45, 58).at(14, () -> {
             double knows = t.other().server(p -> Alertness.suspicion(other, p));
             t.check("whoever is blinded looks for the one who blew", blind(other) && knows == Awareness.GOES_TO_LOOK, knows);
             t.check("and suspects their friend no more than before", knows(other) <= 10, knows(other));

@@ -6,10 +6,13 @@ import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.anim.core.BodyHalf;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.config.MurkConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.folk.Folk;
 import dev.doomforge.grave.Graves;
+import dev.doomforge.murk.MurkAttachments;
+import dev.doomforge.murk.core.BreathState;
 import dev.doomforge.path.PlayerPath;
 import dev.doomforge.path.core.Hint;
 import dev.doomforge.playtest.core.SceneTags;
@@ -620,6 +623,12 @@ final class Playtest {
             if (!terrain) {
                 BlockPos.betweenClosed(feet.offset(-4, 0, -4), feet.offset(4, 5, 6))
                         .forEach(b -> level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
+                // Under the walls of the scene before the grass has died.
+                BlockPos.betweenClosed(feet.offset(-4, -1, -4), feet.offset(4, -1, 6)).forEach(b -> {
+                    if (level.getBlockState(b).is(Blocks.DIRT)) {
+                        level.setBlockAndUpdate(b, Blocks.GRASS_BLOCK.defaultBlockState());
+                    }
+                });
             }
             p.setGameMode(GameType.SURVIVAL);
             asNew(p);
@@ -672,6 +681,8 @@ final class Playtest {
         p.setStingerCount(0);
         p.setData(SorceryAttachments.STATE, SorceryState.full(ServerConfig.sorcery()));
         p.syncData(SorceryAttachments.STATE);
+        p.setData(MurkAttachments.BREATH, BreathState.full(MurkConfig.breath()));
+        p.syncData(MurkAttachments.BREATH);
         p.removeData(Graves.DATA);
         p.removeData(DeepAttachments.DEEDS);
         p.removeData(SagaRecord.DATA);
