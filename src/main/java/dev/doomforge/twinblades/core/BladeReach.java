@@ -3,9 +3,11 @@ package dev.doomforge.twinblades.core;
 import dev.doomforge.anim.core.Clip;
 import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.ClipSampler;
+import dev.doomforge.anim.core.HalfMix;
 import dev.doomforge.anim.core.Part;
 import dev.doomforge.anim.core.PartPose;
 import dev.doomforge.anim.core.Rot;
+import dev.doomforge.anim.core.Seen;
 import dev.doomforge.anim.core.Track;
 import java.util.function.Function;
 
@@ -39,6 +41,26 @@ public final class BladeReach {
     /** The same for a point of any weapon: where its own model puts it in the hand, in pixels, with y up as Minecraft has it there. */
     public static double[] at(ClipPlayback clip, boolean left, double now, float hips, double[] held) {
         return at(part -> clip.sample(part, now).map(ClipPlayback.Sample::pose).orElse(PartPose.ZERO), left, hips, held);
+    }
+
+    public static double[] at(HalfMix mix, boolean left, double now, float walk, double along) {
+        return at(mix, left, now, walk, held(along));
+    }
+
+    /**
+     * The same of a body that plays two clips at once, as it is seen.
+     *
+     * @param left the blade in the left hand of that body, whoever is left-handed
+     * @param walk as in {@link HalfMix#of}
+     */
+    public static double[] at(HalfMix mix, boolean left, double now, float walk, double[] held) {
+        return at(part -> {
+            Seen seen = mix.of(part, now, walk);
+            float[] angles = seen.angles(0, 0, 0);
+            PartPose off = seen.add();
+            return new PartPose((float) Math.toDegrees(angles[0]), (float) Math.toDegrees(angles[1]), (float) Math.toDegrees(angles[2]),
+                    off.offX(), off.offY(), off.offZ());
+        }, left, 1, held);
     }
 
     /** At this tick of the drawing, with nothing before it. */

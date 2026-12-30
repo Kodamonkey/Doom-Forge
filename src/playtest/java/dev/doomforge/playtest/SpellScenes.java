@@ -65,6 +65,11 @@ final class SpellScenes {
         return PlayerAnimations.get(me()).map(Playing::id).orElse("nothing");
     }
 
+    /** What the feet do: with the new core, whatever the hands are at. */
+    private String stepping() {
+        return PlayerAnimations.feet(me()).map(Playing::id).orElse("nothing");
+    }
+
     private void play(String clip) {
         PlayerAnimations.play(me(), clip, SpellClips.offHand(t.player()));
     }
@@ -197,7 +202,7 @@ final class SpellScenes {
         String charge = SpellClips.charge(Spell.CONVERGENCE);
         return new Scene(name).at(0, () -> t.press(SorceryKeys.CONVERGENCE))
                 .at(22, () -> t.press(t.mc.options.keyUp)).at(24, () -> t.tap(MobilityKeys.DASH))
-                .at(26, () -> t.check("the dash shows", playing().contains("dash"), playing()))
+                .at(26, () -> t.check("the dash shows", stepping().contains("dash"), stepping()))
                 .at(30, () -> t.release(t.mc.options.keyUp))
                 .at(44, () -> t.check("the charge comes back after it", playing().equals(charge), playing()))
                 .at(48, () -> t.release(SorceryKeys.CONVERGENCE))

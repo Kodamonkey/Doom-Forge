@@ -5,7 +5,9 @@ import dev.doomforge.DoomForge;
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.anim.client.FirstPersonCombat;
 import dev.doomforge.anim.client.PlayerAnimations;
+import dev.doomforge.anim.client.WeaponMoves;
 import dev.doomforge.anim.core.ClipPlayback;
+import dev.doomforge.anim.core.HalfMix;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.gear.client.SecondDagger;
@@ -69,7 +71,8 @@ public final class BladeTrail {
     /** The two edges of the surface at some moment. */
     private interface Edges extends BiFunction<Double, Float, Vector3f> {}
 
-    private static void draw(MultiBufferSource buffers, String name, Look look, ClipPlayback clip, boolean left, double now,
+    /** @param since where the blade was before this moment is not known any more */
+    private static void draw(MultiBufferSource buffers, String name, Look look, ClipPlayback clip, boolean left, double now, double since,
             Edges edges) {
         Vector3f[] inner = new Vector3f[PIECES + 1];
         Vector3f[] outer = new Vector3f[PIECES + 1];
@@ -86,7 +89,7 @@ public final class BladeTrail {
             return;
         }
         for (int i = 0; i <= PIECES; i++) {
-            double then = now - look.lasts * i / PIECES;
+            double then = Math.max(since, now - look.lasts * i / PIECES);
             outer[i] = edges.apply(then, look.outer);
             // It gets thinner as it ages.
             inner[i] = edges.apply(then, look.inner).lerp(outer[i], 0.75F * i / PIECES);
@@ -130,7 +133,8 @@ public final class BladeTrail {
      * @param poses as it comes from the event
      */
     public static void inOwnHand(AbstractClientPlayer player, ItemStack stack, boolean right, boolean second,
-            ClipPlayback clip, PoseStack poses, MultiBufferSource buffers, double now) {
+            WeaponMoves moves, PoseStack poses, MultiBufferSource buffers, double now) {
+        ClipPlayback clip = moves == null ? null : moves.clip();
         String name = PlayerAnimations.get(player.getId()).filter(p -> p.clip() == clip).map(p -> name(p.id(), stack)).orElse(null);
         if (name == null) {
             return;
@@ -139,9 +143,9 @@ public final class BladeTrail {
             source.endBatch(); // The weapon first: drawn after its trail it would cover it.
         }
         BakedModel model = Minecraft.getInstance().getItemRenderer().getModel(stack, player.level(), player, player.getId());
-        draw(buffers, name, Look.of(name, stack), clip, second, now, (then, along) -> {
+        draw(buffers, name, Look.of(name, stack), clip, second, now, moves.since(), (then, along) -> {
             poses.pushPose();
-            FirstPersonCombat.follow(poses, clip, second, right, then);
+            FirstPersonCombat.follow(poses, moves, right, then);
             ClientHooks.handleCameraTransforms(poses, model, right ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
                     : ItemDisplayContext.FIRST_PERSON_LEFT_HAND, !right);
             Vector3f at = poses.last().pose().transformPosition(new Vector3f(along - 0.5F, along - 0.5F, 0));
@@ -185,9 +189,12 @@ public final class BladeTrail {
             }
             ClipPlayback clip = playing.clip();
             // Clips are drawn for right-handed players.
-            int mirror = player.getMainArm() == HumanoidArm.LEFT ? -1 : 1;
+            boolean leftHanded = player.getMainArm() == HumanoidArm.LEFT;
+            int mirror = leftHanded ? -1 : 1;
             double now = AnimClock.ticks() + (double) partialTick;
             float hips = clip.legShare(now, Math.min(1, limbSwingAmount));
+            HalfMix mix = PlayerAnimations.mix(player.getId()).orElse(null);
+            float walk = PlayerAnimations.walk(player, partialTick);
             Look look = Look.of(name, weapon);
             // In the blows of any weapon the other arm only keeps the balance.
             boolean both = look == VIOLET && SecondDagger.drawn(player);
@@ -196,7 +203,14 @@ public final class BladeTrail {
             EnergyQueue.draw(poses, buffers, (at, out) -> {
                 Matrix4f pose = at.last().pose();
                 for (boolean left : both ? new boolean[] {false, true} : new boolean[] {false}) {
-                    draw(out, name, look, clip, left, now, (then, along) -> {
+                    if (mix != null) {
+                        draw(out, name, look, clip, left, now, mix.since(), (then, along) -> {
+                            double[] v = BladeReach.at(mix, left != leftHanded, then, walk, along == look.inner ? inner : outer);
+                            return pose.transformPosition(new Vector3f((float) v[0], (float) v[1], (float) v[2]).div(16));
+                        });
+                        continue;
+                    }
+                    draw(out, name, look, clip, left, now, Double.NEGATIVE_INFINITY, (then, along) -> {
                         double[] v = BladeReach.at(clip, left, then, hips, along == look.inner ? inner : outer);
                         return pose.transformPosition(new Vector3f((float) v[0] * mirror, (float) v[1], (float) v[2]).div(16));
                     });

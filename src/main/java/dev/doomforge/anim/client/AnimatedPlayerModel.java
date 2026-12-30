@@ -4,6 +4,7 @@ import dev.doomforge.anim.client.PlayerAnimations.Playing;
 import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.ClipPlayback.Sample;
 import dev.doomforge.anim.core.Gait;
+import dev.doomforge.anim.core.HalfMix;
 import dev.doomforge.anim.core.Joint;
 import dev.doomforge.anim.core.Leg;
 import dev.doomforge.anim.core.Mode;
@@ -11,6 +12,8 @@ import dev.doomforge.anim.core.Motion;
 import dev.doomforge.anim.core.Part;
 import dev.doomforge.anim.core.PartPose;
 import dev.doomforge.anim.core.Rot;
+import dev.doomforge.anim.core.Seen;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.twinblades.core.BladeReach;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
@@ -85,11 +88,13 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
         if (!bareArm) { // else Minecraft is drawing the arm in first person
             float partial = Mth.clamp(ageInTicks - player.tickCount, 0.0F, 1.0F);
             Motion.Now motion = BodyMotion.of(player, partial);
-            boolean ownLegs = riding || specialPose(player);
-            // Crouching or in the air, the legs already are where they should be.
-            float walk = crouching ? 1 : Math.max(motion.speed(), motion.air());
-            Pose pose = PlayerAnimations.get(player.getId()).map(playing -> Pose.at(AnimClock.ticks() + (double) partial,
-                    playing, player.getMainArm() == HumanoidArm.LEFT, ownLegs, walk)).orElse(null);
+            boolean ownLegs = riding || BodyMotion.hasItsOwnWay(player, swimAmount);
+            float walk = BodyMotion.walk(crouching, motion);
+            double now = AnimClock.ticks() + (double) partial;
+            Pose pose = ServerConfig.newCore()
+                    ? PlayerAnimations.mix(player.getId()).map(mix -> (Pose) new MixPose(mix, now, walk)).orElse(null)
+                    : PlayerAnimations.get(player.getId()).map(playing -> (Pose) ClipPose.at(now, playing,
+                            player.getMainArm() == HumanoidArm.LEFT, ownLegs, walk)).orElse(null);
             float waistY = rightLeg.y;
             float waistZ = rightLeg.z;
             if (riding) {
@@ -105,11 +110,6 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
             }
         }
         dressUp();
-    }
-
-    /** Swimming, gliding, asleep or spinning with a trident: Minecraft has its own way for the whole body. */
-    private boolean specialPose(AbstractClientPlayer player) {
-        return swimAmount > 0 || player.isFallFlying() || player.isSleeping() || player.isAutoSpinAttack();
     }
 
     /** Knees over the edge of the seat; on the floor of a boat or a cart, drawn up. */
@@ -185,26 +185,26 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
     }
 
     private void applyClip(Pose pose, float waistY, float waistZ) {
-        turn(head, pose.of(Part.HEAD));
-        turn(rightArm, pose.of(Part.RIGHT_ARM));
-        turn(leftArm, pose.of(Part.LEFT_ARM));
-        turn(rightLeg, pose.of(Part.RIGHT_LEG));
-        turn(leftLeg, pose.of(Part.LEFT_LEG));
-        bend(rightArmLimb, pose.of(Part.RIGHT_FOREARM));
-        bend(leftArmLimb, pose.of(Part.LEFT_FOREARM));
-        bend(rightLegLimb, pose.of(Part.RIGHT_SHIN));
-        bend(leftLegLimb, pose.of(Part.LEFT_SHIN));
-        grip(rightGrip, pose.of(Part.RIGHT_ITEM));
-        grip(leftGrip, pose.of(Part.LEFT_ITEM));
+        pose.turn(Part.HEAD, head);
+        pose.turn(Part.RIGHT_ARM, rightArm);
+        pose.turn(Part.LEFT_ARM, leftArm);
+        pose.turn(Part.RIGHT_LEG, rightLeg);
+        pose.turn(Part.LEFT_LEG, leftLeg);
+        pose.bend(Part.RIGHT_FOREARM, rightArmLimb);
+        pose.bend(Part.LEFT_FOREARM, leftArmLimb);
+        pose.bend(Part.RIGHT_SHIN, rightLegLimb);
+        pose.bend(Part.LEFT_SHIN, leftLegLimb);
+        pose.grip(Part.RIGHT_ITEM, rightGrip);
+        pose.grip(Part.LEFT_ITEM, leftGrip);
 
-        Sample lean = pose.of(Part.BODY);
+        PartPose lean = pose.carry(Part.BODY);
         if (lean != null) {
             carryTorso(rot(lean), waistY, waistZ);
             for (ModelPart part : List.of(body, rightArm, leftArm, head)) {
                 shift(part, lean);
             }
         }
-        Sample whole = pose.of(Part.ROOT);
+        PartPose whole = pose.carry(Part.ROOT);
         if (whole != null) {
             Rot by = rot(whole);
             for (ModelPart part : solidParts) {
@@ -274,19 +274,75 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
         return solidParts.get(random.nextInt(solidParts.size()));
     }
 
+    /** What the clips do to the body at this moment, on top of what the game and the walk did. */
+    private interface Pose {
+        /** How much whatever else moves this part has to give way, 0 to 1. */
+        float weight(Part part);
+
+        void turn(Part part, ModelPart to);
+
+        /** An elbow or a knee. */
+        void bend(Part part, Limb to);
+
+        /** What a hand holds, in radians. */
+        void grip(Part part, Vector3f to);
+
+        /** How the torso or the hips move all that hangs from them, or null if they do not. */
+        PartPose carry(Part part);
+    }
+
+    /** Both halves of the body with the new core. */
+    private record MixPose(HalfMix mix, double now, float walk) implements Pose {
+        @Override
+        public float weight(Part part) {
+            return mix.of(part, now, walk).share();
+        }
+
+        @Override
+        public void turn(Part part, ModelPart to) {
+            Seen seen = mix.of(part, now, walk);
+            if (seen.nothing()) {
+                return;
+            }
+            float[] angles = seen.angles(to.xRot, to.yRot, to.zRot);
+            to.setRotation(angles[0], angles[1], angles[2]);
+            shift(to, seen.add());
+        }
+
+        @Override
+        public void bend(Part part, Limb to) {
+            Seen seen = mix.of(part, now, walk);
+            if (!seen.nothing()) {
+                float[] angles = seen.angles(to.lower.xRot, to.lower.yRot, to.lower.zRot);
+                to.bend(angles[0], angles[1], angles[2]);
+            }
+        }
+
+        @Override
+        public void grip(Part part, Vector3f to) {
+            to.set(mix.of(part, now, walk).angles(0, 0, 0));
+        }
+
+        @Override
+        public PartPose carry(Part part) {
+            Seen seen = mix.of(part, now, walk);
+            return seen.nothing() ? null : seen.add();
+        }
+    }
+
     /** The clip a player is playing, at this moment and on the right side of the body. */
-    private record Pose(Playing playing, boolean mirror, double now, float legs) {
+    private record ClipPose(Playing playing, boolean mirror, double now, float legs) implements Pose {
         /**
          * @param ownLegs the body sits or lies: the clip has no say in the legs
          * @param walk    how much the legs are needed for walking, as in {@link ClipPlayback#legShare}
          */
-        static Pose at(double now, Playing playing, boolean leftHanded, boolean ownLegs, float walk) {
+        static ClipPose at(double now, Playing playing, boolean leftHanded, boolean ownLegs, float walk) {
             // Clips are drawn for right-handed players; the others, and the off hand, get them in a mirror.
-            return new Pose(playing, leftHanded != playing.offHand(), now,
+            return new ClipPose(playing, leftHanded != playing.offHand(), now,
                     ownLegs ? 0 : playing.clip().legShare(now, walk));
         }
 
-        Sample of(Part part) {
+        private Sample of(Part part) {
             float share = switch (part) {
                 case ROOT, RIGHT_LEG, LEFT_LEG, RIGHT_SHIN, LEFT_SHIN -> legs;
                 default -> 1;
@@ -296,9 +352,65 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
                     .orElse(null);
         }
 
-        float weight(Part part) {
+        @Override
+        public float weight(Part part) {
             Sample s = of(part);
             return s == null ? 0 : s.weight();
+        }
+
+        /** Offsets always add to where vanilla left the part, so that crouching keeps the arms on the body. */
+        @Override
+        public void turn(Part part, ModelPart to) {
+            Sample s = of(part);
+            if (s == null) {
+                return;
+            }
+            PartPose pose = s.pose();
+            float w = s.weight();
+            float x = pose.rotX() * Mth.DEG_TO_RAD;
+            float y = pose.rotY() * Mth.DEG_TO_RAD;
+            float z = pose.rotZ() * Mth.DEG_TO_RAD;
+            if (s.mode() == Mode.SET) {
+                to.xRot = Mth.lerp(w, to.xRot, x);
+                to.yRot = Mth.lerp(w, to.yRot, y);
+                to.zRot = Mth.lerp(w, to.zRot, z);
+            } else {
+                to.xRot += x * w;
+                to.yRot += y * w;
+                to.zRot += z * w;
+            }
+            shift(to, scaled(s));
+        }
+
+        @Override
+        public void bend(Part part, Limb to) {
+            Sample s = of(part);
+            if (s == null) {
+                return;
+            }
+            ModelPart lower = to.lower;
+            float keep = s.mode() == Mode.SET ? 1 - s.weight() : 1;
+            float w = s.weight() * Mth.DEG_TO_RAD;
+            to.bend(lower.xRot * keep + s.pose().rotX() * w, lower.yRot * keep + s.pose().rotY() * w,
+                    lower.zRot * keep + s.pose().rotZ() * w);
+        }
+
+        @Override
+        public void grip(Part part, Vector3f to) {
+            Sample s = of(part);
+            if (s != null) {
+                to.set(s.pose().rotX(), s.pose().rotY(), s.pose().rotZ()).mul(s.weight() * Mth.DEG_TO_RAD);
+            }
+        }
+
+        @Override
+        public PartPose carry(Part part) {
+            Sample s = of(part);
+            return s == null ? null : scaled(s);
+        }
+
+        private static PartPose scaled(Sample s) {
+            return PartPose.ZERO.plus(s.pose(), s.weight());
         }
     }
 
@@ -312,54 +424,14 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
         limb.bend(degrees * Mth.DEG_TO_RAD, 0, 0);
     }
 
-    /** Offsets always add to where vanilla left the part, so that crouching keeps the arms on the body. */
-    private static void turn(ModelPart part, Sample s) {
-        if (s == null) {
-            return;
-        }
-        PartPose pose = s.pose();
-        float w = s.weight();
-        float x = pose.rotX() * Mth.DEG_TO_RAD;
-        float y = pose.rotY() * Mth.DEG_TO_RAD;
-        float z = pose.rotZ() * Mth.DEG_TO_RAD;
-        if (s.mode() == Mode.SET) {
-            part.xRot = Mth.lerp(w, part.xRot, x);
-            part.yRot = Mth.lerp(w, part.yRot, y);
-            part.zRot = Mth.lerp(w, part.zRot, z);
-        } else {
-            part.xRot += x * w;
-            part.yRot += y * w;
-            part.zRot += z * w;
-        }
-        shift(part, s);
+    private static void shift(ModelPart part, PartPose by) {
+        part.x += by.offX();
+        part.y += by.offY();
+        part.z += by.offZ();
     }
 
-    private static void shift(ModelPart part, Sample s) {
-        part.x += s.pose().offX() * s.weight();
-        part.y += s.pose().offY() * s.weight();
-        part.z += s.pose().offZ() * s.weight();
-    }
-
-    private static void bend(Limb limb, Sample s) {
-        if (s == null) {
-            return;
-        }
-        ModelPart lower = limb.lower;
-        float keep = s.mode() == Mode.SET ? 1 - s.weight() : 1;
-        float w = s.weight() * Mth.DEG_TO_RAD;
-        limb.bend(lower.xRot * keep + s.pose().rotX() * w, lower.yRot * keep + s.pose().rotY() * w,
-                lower.zRot * keep + s.pose().rotZ() * w);
-    }
-
-    private static void grip(Vector3f grip, Sample s) {
-        if (s != null) {
-            grip.set(s.pose().rotX(), s.pose().rotY(), s.pose().rotZ()).mul(s.weight() * Mth.DEG_TO_RAD);
-        }
-    }
-
-    private static Rot rot(Sample s) {
-        float w = s.weight();
-        return Rot.ofDegrees(s.pose().rotX() * w, s.pose().rotY() * w, s.pose().rotZ() * w);
+    private static Rot rot(PartPose by) {
+        return Rot.ofDegrees(by.rotX(), by.rotY(), by.rotZ());
     }
 
     private static Joint joint(ModelPart part) {

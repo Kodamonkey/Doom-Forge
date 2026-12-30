@@ -148,6 +148,11 @@ final class ArenaDefenceScenes {
         return CombatAttachments.data(t.player());
     }
 
+    /** What the feet do, whatever the hands are at. */
+    private String stepping() {
+        return PlayerAnimations.feet(t.player().getId()).map(PlayerAnimations.Playing::id).orElse("none");
+    }
+
     private String playing() {
         return PlayerAnimations.get(t.player().getId()).map(PlayerAnimations.Playing::id).orElse("none");
     }
@@ -1037,7 +1042,7 @@ final class ArenaDefenceScenes {
             t.check("the blow is turned back", !mine().combo.active(), playing());
             t.press(keys.keyDown);
             t.tap(MobilityKeys.DASH);
-        }).at(9, () -> t.check("and a dash gets out of it at once", playing().startsWith("doomforge:dash"), playing()))
+        }).at(9, () -> t.check("and a dash gets out of it at once", stepping().startsWith("doomforge:dash"), stepping()))
                 .shots(t, 7, 8, 9, 10, 12).at(12, () -> t.release(keys.keyDown)), 14);
     }
 

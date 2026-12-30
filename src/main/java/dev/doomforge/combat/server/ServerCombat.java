@@ -19,7 +19,9 @@ import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.PressResult;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.StrikeOrder;
+import dev.doomforge.combat.core.ToldPresses;
 import dev.doomforge.combat.core.twinblades.SecondEdge;
+import dev.doomforge.combat.net.ComboCorrectedPayload;
 import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.ComboRejectedPayload;
 import dev.doomforge.combat.net.CriticalPayload;
@@ -67,16 +69,32 @@ public final class ServerCombat {
             MoveTable table = CombatWeapons.moves(player);
             StrikeOrder told = payload.order();
             StrikeChoice.Facts facts = strikeFacts(data, table, now);
-            data.feetOffset = StrikeChoice.offset(told.move(), facts, tuning.serverSlackTicks());
-            StrikeOrder order = new StrikeOrder(StrikeChoice.choose(facts, data.feetOffset), told.place(), told.timed());
-            return data.combo.press(now, payload.seq(), order, payload.after(), CombatFacts.read(player, holdingSpell(player, now), now), table,
-                    tuning, true);
+            int offset = StrikeChoice.offset(told.move(), facts, tuning.serverSlackTicks());
+            StrikeChoice.Strike strike = StrikeChoice.strike(facts, offset);
+            StrikeOrder order = new StrikeOrder(strike.move(), told.place(), told.timed());
+            PressResult result = data.combo.press(now, payload.seq(), order, payload.after(),
+                    CombatFacts.read(player, holdingSpell(player, now), now), table, tuning, true);
+            if (result != PressResult.IGNORED) {
+                data.told.add(payload.seq(), told, payload.tick(), offset, strike.row());
+            }
+            if (result == PressResult.STARTED) {
+                correct(player, data, payload.seq(), data.combo.move(), data.combo.hitIndex(), false);
+            }
+            return result;
         }
         // The client never sends a press while it charges, and tells nobody when it cancels a charge:
         // a press means that the charge is over.
         SorceryAttachments.charge(player).clear();
         return data.combo.press(now, payload.seq(), payload.startOver(),
                 CombatFacts.read(player, holdingSpell(player, now), now), tuning, true);
+    }
+
+    /** With the new core: a press became this strike here. If its player made another one of it, they see this one too. */
+    private static void correct(ServerPlayer player, CombatData data, int seq, Move move, int place, boolean kept) {
+        ToldPresses.Correction news = data.told.became(seq, move, place, kept);
+        if (news != null) {
+            PacketDistributor.sendToPlayer(player, new ComboCorrectedPayload(seq, news.row(), move, place, news.tick()));
+        }
     }
 
     /** Never a critical: whoever wants one asks for it with {@link #onCritical}, and any other shows another strike. */
@@ -193,7 +211,10 @@ public final class ServerCombat {
         ServerForms.tick(player, data, CombatFacts.read(player, holdingSpell(player, now), now), now);
         if (ServerConfig.newCore()) {
             data.keepPlace(now);
-            data.combo.choose(StrikeChoice.choose(strikeFacts(data, CombatWeapons.moves(player), now), data.feetOffset));
+            int waiting = data.combo.waitingSeq();
+            StrikeChoice.Strike strike = StrikeChoice.strike(strikeFacts(data, CombatWeapons.moves(player), now), data.told.offset(waiting));
+            data.combo.choose(strike.move());
+            data.told.row(waiting, strike.row());
         }
         play(player, data, tuning, now, data.combo.tick(now, CombatFacts.read(player, holdingSpell(player, now), now), tuning, true));
         for (SecondEdge.Echo echo : data.second.due(now)) {
@@ -226,6 +247,9 @@ public final class ServerCombat {
                         break;
                     }
                     data.feet.struck(e.move());
+                    if (!e.critical()) {
+                        correct(player, data, e.seq(), e.move(), e.hit(), true);
+                    }
                     // Attacking gives up what is left of the dash's i-frames (design 7.3).
                     MobilityAttachments.state(player).endIFrames(now);
                     // Everyone watching this player, but not the player, whose client already plays it.

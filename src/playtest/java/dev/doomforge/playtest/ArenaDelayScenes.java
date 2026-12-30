@@ -1,6 +1,7 @@
 package dev.doomforge.playtest;
 
 import dev.doomforge.anim.client.AnimClock;
+import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.core.ComboState;
@@ -103,7 +104,8 @@ final class ArenaDelayScenes {
                 cutOnContact("food", 1, Items.BREAD, () -> t.player().getInventory().selected = 1),
                 cutOnContact("food-key", 1, Items.BREAD, () -> t.tap(keys.keyHotbarSlots[1])),
                 falseLanding(),
-                impatient(false), impatient(true), keptParries(), taken(5), bounced(5)));
+                impatient(false), impatient(true), keptParries(), taken(5), bounced(5), corrected(0), corrected(1), corrected(2),
+                correctedLater(0), correctedLater(1)));
         return Scene.tagged("red", "c1", all);
     }
 
@@ -529,6 +531,59 @@ final class ArenaDelayScenes {
             t.check("a critical that only the player saw begin", mine.moves.equals(List.of(Move.CHAIN, Move.CRITICAL)), mine.moves);
             t.check("and the server never plays it", served.moves.equals(List.of(Move.CHAIN)), served.moves);
             t.check("nor spends the opening", open(ahead), "");
+        });
+    }
+
+    /**
+     * The player's side gives the strike of a dash that the server never saw: there it is the first of the combo, and as
+     * soon as the news arrives it is here too. Only the gesture and its times change, and once it has landed only these.
+     */
+    private Scene corrected(int late) {
+        List<String> shown = new ArrayList<>();
+        double[] from = new double[2];
+        Scene scene = scene("corrected", late, 30).at(-9, () -> ahead = sparring(0, 2)).at(-1, () -> {
+            CombatAttachments.data(t.player()).feet.dashed(AnimClock.ticks() - 20, 20);
+            from[0] = t.player().getX();
+            from[1] = t.player().getZ();
+        }).at(0, click()).shots(t, 1, 2, 3, 4, 5, 6, 7, 8);
+        shows(scene, 0, 10, shown);
+        return scene.at(29, () -> {
+            t.check("the strike becomes the one of the server", shown.getLast().equals(late < 2 ? "CHAIN sword_slash_1" : "CHAIN dash_hit")
+                    && (late == 0 || shown.getFirst().equals("DASH dash_hit")), shown);
+            t.check("which was that one from the start", served.moves.equals(List.of(Move.CHAIN)), served.moves);
+            t.check("and it hits once", t.server(p -> ahead.asked.size()) == 1, ahead.asked);
+            double moved = Math.hypot(t.player().getX() - from[0], t.player().getZ() - from[1]);
+            t.check("nobody is moved", moved < 0.05, moved);
+        });
+    }
+
+    /** Writes down each strike that the player's side gives, with its clip. */
+    private void shows(Scene scene, int from, int to, List<String> shown) {
+        for (int tick = from; tick <= to; tick++) {
+            scene.at(tick, () -> PlayerAnimations.get(t.player().getId()).ifPresent(p -> {
+                String now = CombatAttachments.data(t.player()).combo.move() + " " + p.id().substring("doomforge:".length());
+                if (shown.isEmpty() || !shown.getLast().equals(now)) {
+                    shown.add(now);
+                }
+            }));
+        }
+    }
+
+    /**
+     * The same of a click kept during a strike: both sides agreed on it when it was made, and only then the player's side
+     * makes another one of it.
+     */
+    private Scene correctedLater(int late) {
+        List<String> shown = new ArrayList<>();
+        Scene scene = scene("corrected-kept", late, 30).at(-9, () -> ahead = sparring(0, 2)).at(0, click()).at(4, click())
+                .at(6, () -> CombatAttachments.data(t.player()).feet.dashed(AnimClock.ticks() - 20, 20))
+                .shots(t, 6, 7, 8, 9, 10, 11, 12, 13);
+        shows(scene, 0, 18, shown);
+        return scene.at(29, () -> {
+            t.check("a kept strike becomes the one of the server too", shown.contains("DASH dash_hit") || late == 0, shown);
+            t.check("and ends as it", shown.getLast().equals("CHAIN sword_slash_2"), shown);
+            t.check("which was that one from the start", served.moves.equals(List.of(Move.CHAIN, Move.CHAIN)), served.moves);
+            t.check("and each hits once", t.server(p -> ahead.asked.size()) == 2, ahead.asked);
         });
     }
 

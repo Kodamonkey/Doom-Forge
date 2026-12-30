@@ -74,7 +74,7 @@ public final class MobilityGestures {
     }
 
     private static void stopLeap(Player player) {
-        PlayerAnimations.get(player.getId()).map(PlayerAnimations.Playing::id).filter(MobilityClips::isLeap)
+        PlayerAnimations.feet(player.getId()).map(PlayerAnimations.Playing::id).filter(MobilityClips::isLeap)
                 .ifPresent(id -> PlayerAnimations.stop(player.getId(), id));
     }
 
@@ -108,7 +108,7 @@ public final class MobilityGestures {
             stopLeap(player);
         }
         // Minecraft turns the body to where it moves, and then a sideways lean would point elsewhere.
-        PlayerAnimations.get(player.getId()).map(PlayerAnimations.Playing::id)
+        PlayerAnimations.feet(player.getId()).map(PlayerAnimations.Playing::id)
                 .filter(SIDEWAYS::contains)
                 .ifPresent(id -> player.yBodyRot += Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot) * TURN);
     }

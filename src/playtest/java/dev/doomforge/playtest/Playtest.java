@@ -3,6 +3,8 @@ package dev.doomforge.playtest;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import dev.doomforge.anim.client.AnimClock;
+import dev.doomforge.anim.client.PlayerAnimations;
+import dev.doomforge.anim.core.BodyHalf;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.deep.DeepAttachments;
@@ -341,6 +343,7 @@ final class Playtest {
         all.addAll(new DeepScenes(this).all());
         all.addAll(new PathScenes(this).all());
         all.addAll(new ImpactScenes(this).all());
+        all.addAll(new LayerScenes(this).all());
         all.addAll(new MeasureScenes(this).all());
         all.addAll(new ArenaMoveScenes(this).all());
         all.addAll(new ArenaDefenceScenes(this).all());
@@ -659,6 +662,11 @@ final class Playtest {
     /** The same on the client, for what only it knows. */
     static void ownAsNew(LocalPlayer player) {
         player.removeData(CombatAttachments.DATA);
+        if (ServerConfig.newCore()) {
+            // The guard that would have taken its clip away is gone, and no step takes the place of what the hands do.
+            PlayerAnimations.stop(player.getId(), BodyHalf.HANDS);
+            PlayerAnimations.stop(player.getId(), BodyHalf.FEET);
+        }
         player.getInventory().selected = 0;
     }
 

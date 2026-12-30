@@ -29,6 +29,19 @@ public final class HandPose {
         return hand;
     }
 
+    /** The same of a hand that goes from one clip to the next: {@link HandView}. */
+    public static HandPose at(HandView view, FpPart side, double now) {
+        Seen arm = view.of(side, now);
+        // On its way out of view it goes with the pose it has, and not towards none.
+        HandPose hand = new HandPose(arm.share() <= 0 ? PartPose.ZERO : PartPose.ZERO.plus(arm.add(), 1 / arm.share()));
+        for (FpPart part : FpPart.values()) {
+            if (part.ordinal() < FpPart.WRIST.ordinal()) continue;
+            Seen shown = view.of(part, now);
+            hand.parts.put(part, shown.add().plus(REST.getOrDefault(part, PartPose.ZERO), 1 - shown.share()));
+        }
+        return hand;
+    }
+
     private static PartPose pose(ClipPlayback clip, FpPart part, double now) {
         return clip.sampleFirstPerson(part, now).map(ClipPlayback.Sample::pose)
                 .orElse(REST.getOrDefault(part, PartPose.ZERO));

@@ -31,6 +31,8 @@ public final class MobilityClips {
 
     private static final Set<String> DASHES = Set.of(DASH_FORWARD, DASH_BACK, DASH_RIGHT, DASH_LEFT);
 
+    private static final Set<String> ROLLS = Set.of(ROLL_FORWARD, ROLL_BACK, ROLL_RIGHT, ROLL_LEFT);
+
     private MobilityClips() {
     }
 
@@ -53,6 +55,12 @@ public final class MobilityClips {
         };
     }
 
+    /** The clip that, seen in a mirror, goes where this one does: the other way for one that goes sideways. */
+    public static String inAMirror(String clip) {
+        return clip.endsWith("_left") && isFeet(clip) ? clip.replace("_left", "_right")
+                : clip.endsWith("_right") && isFeet(clip) ? clip.replace("_right", "_left") : clip;
+    }
+
     /** Where the push off the wall sends the player: forward, the wall was behind them. */
     public static String wallJump(Heading heading) {
         return switch (heading) {
@@ -70,6 +78,15 @@ public final class MobilityClips {
 
     public static boolean isDash(String clip) {
         return DASHES.contains(clip);
+    }
+
+    public static boolean isRoll(String clip) {
+        return ROLLS.contains(clip);
+    }
+
+    /** All of them: what the feet do. */
+    public static boolean isFeet(String clip) {
+        return isLeap(clip) || isDash(clip) || isRoll(clip) || clip.equals(GLIDE) || clip.equals(HARD_LANDING);
     }
 
     /** Length of a dash clip whose push takes this long. The end of the push is the clip's contact. */

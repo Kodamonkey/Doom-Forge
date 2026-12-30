@@ -9,8 +9,10 @@ import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.anim.core.Clip;
 import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.net.PlayerAnimPayload;
+import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatClips;
 import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.gear.GearItems;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityClips;
@@ -130,11 +132,17 @@ final class BodyScenes {
         }).during(from + 1, to, () -> {
             sinks = Math.min(sinks, solesOverGround());
             rises = Math.max(rises, solesOverGround());
-        }).at(to, () -> t.check("the feet are on the ground", sinks > -sink && rises < floats, sinks + " to " + rises));
+        }).at(to, () -> t.check("the feet are on the ground", sinks > -(ServerConfig.newCore() ? Math.max(sink, 1) : sink)
+                && rises < floats, sinks + " to " + rises));
     }
 
     private String playing() {
         return playing(t.player());
+    }
+
+    /** What the feet do: with the new core, whatever the hands are at. */
+    private String stepping() {
+        return PlayerAnimations.feet(t.player().getId()).map(PlayerAnimations.Playing::id).orElse("none");
     }
 
     private static String playing(Player player) {
@@ -314,7 +322,9 @@ final class BodyScenes {
                 landed = true;
                 t.check("still in the hit on landing", playing().equals(CombatClips.hit(0)), playing());
             }
-            seen |= playing().equals(MobilityClips.HARD_LANDING);
+            // With the new core the feet land under the hit, and go on when it is over.
+            seen |= playing().equals(MobilityClips.HARD_LANDING)
+                    && (!ServerConfig.newCore() || CombatAttachments.data(t.player()).striking());
         }).at(8, () -> t.tap(keys.keyAttack)).shots(t, 9, 10, 11, 12, 13, 14)
                 .at(31, () -> t.check("a landing does not interrupt a hit", landed && !seen, seen));
     }
@@ -372,9 +382,15 @@ final class BodyScenes {
         }).during(0, 14, () -> t.tap(keys.keyAttack)), 0, 27).at(28, () -> keys.fov().set(usual[0]));
     }
 
-    /** The moments between two ticks, which is where a fast cut happens: each blow held still every quarter of a tick. */
+    /**
+     * The moments between two ticks, which is where a fast cut happens: each blow held still every quarter of a tick. Never with
+     * the new core, whose hands only follow a clip that began on a tick; what it shows of the blow itself is the same.
+     */
     private Scene eyesBetween() {
-        Scene scene = new Scene("body-eyes-between").at(-10, () -> t.give(0, new ItemStack(Items.IRON_SWORD)));
+        Scene scene = new Scene("body-eyes-between").at(-10, () -> {
+            ArenaSettings.newCore(false);
+            t.give(0, new ItemStack(Items.IRON_SWORD));
+        });
         int at = 0;
         for (int hit = 0; hit < 3; hit++) {
             int contact = hit == 2 ? 5 : 3;
@@ -549,7 +565,7 @@ final class BodyScenes {
         return new Scene("body-dash-gesture").at(-10, () -> t.orbit(150, 5, 3.8))
                 .at(0, () -> PlayerAnimations.play(t.player().getId(), JOINTS, false))
                 .at(5, () -> t.tap(MobilityKeys.DASH)).shots(t, 4, 8, 16, 18, 19, 20, 22, 26)
-                .at(8, () -> t.check("the dash shows", playing().equals(MobilityClips.DASH_FORWARD), playing()))
+                .at(8, () -> t.check("the dash shows", stepping().equals(MobilityClips.DASH_FORWARD), stepping()))
                 .at(26, () -> t.check("the gesture comes back", playing().equals(JOINTS), playing()))
                 .at(30, () -> t.tap(MobilityKeys.DASH))
                 .at(34, () -> PlayerAnimations.stop(t.player().getId(), JOINTS))

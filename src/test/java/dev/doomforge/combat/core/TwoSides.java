@@ -96,7 +96,8 @@ final class TwoSides {
     private final StreakState streak = new StreakState();
     private final UnheardParries unheard = new UnheardParries();
     private final StrikesBegun strikesBegun = new StrikesBegun();
-    private int streakShown, sent, seq, openFoe, offset, airTicks, serverAirTicks;
+    private final ToldPresses told = new ToldPresses();
+    private int streakShown, sent, seq, openFoe, airTicks, serverAirTicks;
     private long now, lastEnd = -100, openSince;
     private boolean clicked, down_, held, aloft, serverAloft;
     /** The weapon in the hand; and with the daggers, the forms that the player knows. */
@@ -504,7 +505,7 @@ final class TwoSides {
         if (serverForm.active()) landForm(serverForm.tick(now));
         if (formAsked != null) answerForm();
         serverFeet.keepPlace(now, server);
-        server.choose(StrikeChoice.choose(serverFacts(), offset));
+        server.choose(StrikeChoice.choose(serverFacts(), told.offset(server.waitingSeq())));
         for (ComboEvent e : server.tick(now, flags(serverFeet), T, true)) {
             switch (e.type()) {
                 case STARTED -> {
@@ -641,11 +642,12 @@ final class TwoSides {
         return true;
     }
 
-    private void pressed(int number, StrikeOrder told, int after) {
-        assertNotEquals(Move.CRITICAL, told.move(), "it is never told as a press");
-        offset = StrikeChoice.offset(told.move(), serverFacts(), T.serverSlackTicks());
-        StrikeOrder order = new StrikeOrder(StrikeChoice.choose(serverFacts(), offset), told.place(), told.timed());
+    private void pressed(int number, StrikeOrder said, int after) {
+        assertNotEquals(Move.CRITICAL, said.move(), "it is never told as a press");
+        int offset = StrikeChoice.offset(said.move(), serverFacts(), T.serverSlackTicks());
+        StrikeOrder order = new StrikeOrder(StrikeChoice.choose(serverFacts(), offset), said.place(), said.timed());
         if (!formOver() || server.press(now, number, order, after, flags(serverFeet), table, T, true) == PressResult.IGNORED) refuse(number);
+        else told.add(number, said, now, offset, 0);
     }
 
     private StrikeChoice.Facts serverFacts() { return serverFeet.facts(table, false, false, now); }

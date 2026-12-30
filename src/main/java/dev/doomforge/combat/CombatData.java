@@ -10,6 +10,7 @@ import dev.doomforge.combat.core.SpentStreak;
 import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.StrikesBegun;
+import dev.doomforge.combat.core.ToldPresses;
 import dev.doomforge.combat.core.Toll;
 import dev.doomforge.combat.core.UnheardParries;
 import dev.doomforge.combat.core.WeaponKind;
@@ -56,8 +57,8 @@ public final class CombatData {
     /** With the new core, whoever is open and the critical is for, and since when: see {@link CriticalPayload}. */
     public int openFoe = CriticalPayload.NOBODY;
     public long openSince;
-    /** Server only, with the new core: see {@link StrikeChoice#offset}, for the last press. */
-    public int feetOffset;
+    /** Server only, with the new core: the presses that were taken and have not become a strike yet. */
+    public final ToldPresses told = new ToldPresses();
     /** On the player's own side, with the new core. */
     public final AskedOpenings askedOpenings = new AskedOpenings();
     /** On the player's own side: whether the streak they see is still theirs to spend. */

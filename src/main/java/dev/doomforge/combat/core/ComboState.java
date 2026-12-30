@@ -159,6 +159,9 @@ public final class ComboState {
     /** True if a press is waiting for its turn. */
     public boolean buffered() { return buffered; }
 
+    /** The press that is waiting for its turn, or {@link #NO_PRESS}. */
+    public int waitingSeq() { return buffered ? bufferedSeq : NO_PRESS; }
+
     /** A press or a critical is waiting for its turn. */
     public boolean asked() { return buffered || critical != null; }
 
@@ -548,6 +551,21 @@ public final class ComboState {
         return false;
     }
 
+    /**
+     * On the player's own side, with the new core: the server made another strike of the press {@code seq}. The one in
+     * progress becomes that one, begun when it did, so that the next one waits as long here as there. One that has landed
+     * does not land again.
+     *
+     * @return whether anything changed
+     */
+    public boolean correct(int seq, Move other, int place, MoveTable table) {
+        if (!active || !newRules || activeSeq != seq || hitIndex == CRITICAL || other == Move.CRITICAL
+                || !table.moves().contains(other) || place < 0 || place >= places || move == other && hitIndex == place) return false;
+        become(other, place, numbers(other, place, table));
+        if (impactDone) lastMove = other;
+        return true;
+    }
+
     private static boolean blocked(Set<ComboFlag> flags, MoveTable table, ComboTuning t) {
         return !t.enabled() || flags.stream().anyMatch(f -> BLOCKING.contains(f) && (table == null || !BUSY.contains(f)));
     }
@@ -572,11 +590,22 @@ public final class ComboState {
         nextHit = now - lastEnd <= t.chainWindow(server) ? nextHit % places : 0;
         int place = Math.min(order.place(), nextHit);
         memory = t.chainWindowTicks();
-        MoveSpec numbers = table == null ? MoveSpec.of(t.hit(place))
-                : table.spec(order.move(), order.move() == Move.CHAIN ? place : 0);
-        if (order.move().harderThird() && place == THIRD) numbers = numbers.harder(THIRD_BONUS);
+        MoveSpec numbers = table == null ? MoveSpec.of(t.hit(place)) : numbers(order.move(), place, table);
         begin(now, seq, order.move(), order.move() == Move.CRITICAL ? CRITICAL : place, numbers, table != null);
         timed = onBeat;
+    }
+
+    private static MoveSpec numbers(Move kind, int place, MoveTable table) {
+        MoveSpec numbers = table.spec(kind, kind == Move.CHAIN ? place : 0);
+        return kind.harderThird() && place == THIRD ? numbers.harder(THIRD_BONUS) : numbers;
+    }
+
+    private void become(Move kind, int index, MoveSpec numbers) {
+        hitIndex = index;
+        move = kind;
+        spec = numbers;
+        hit = numbers.hit();
+        repeated = kind.ofMovement() && kind == lastMove;
     }
 
     private void startCritical(long now, Set<ComboFlag> flags, ComboTuning t) {
@@ -593,13 +622,9 @@ public final class ComboState {
         previousSeq = activeSeq;
         previousEnd = hit == null ? now : hitStart + hit.durationTicks();
         previousLink = hit == null ? now : hitStart + spec.link();
-        hitIndex = index;
-        move = kind;
-        spec = numbers;
-        hit = numbers.hit();
+        become(kind, index, numbers);
         newRules = newCore;
         timed = false;
-        repeated = kind.ofMovement() && kind == lastMove;
         cutShort = false;
         struck.clear();
         hitStart = now;

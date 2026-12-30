@@ -135,6 +135,7 @@ Las filas desde "Daño entrante" las leyó un revisor en el código de NeoForge 
   - *Mapas de altura:* el cliente solo recibe `MOTION_BLOCKING` y `WORLD_SURFACE` (leído).
   - *Pruebas:* `PlaySoundEvent` se dispara con el volumen en 0. Las etiquetas de objetos no están cargadas cuando se construyen las escenas. Un `FakePlayer` empieza sin habilidades. Apretar una tecla en cada tick equivale a mantenerla apretada.
 
+- **2026-12-28, dato adjunto de un enum:** compila `AttachmentType.builder(...).sync((dueño, a) -> dueño != a, ByteBufCodecs.idMapper(Stance::byId, Stance::ordinal))` para que lo vean todos menos el propio jugador (`MobilityAttachments.STANCE`). Coincide con el sources.jar; todavía nada lo cambia, así que no se ha visto viajar.
 - **2026-12-25, segunda tanda de la primera versión.** Igual que arriba: "(leído)" es lo visto en las fuentes; el resto está **comprobado**.
   - *Estructuras:* `/locate` evalúa `Structure.findGenerationPoint` y el bioma se mira después: si un lugar sirve se decide ahí, sin construir (leído). `StructurePiece.postProcess` corre una vez por chunk con otro azar: todo sale de la posición o de una semilla guardada. `PieceBeardifierModifier` deja que cada pieza elija su ajuste al terreno, pero `terrain_adaptation` no puede ser `none`. La búsqueda devuelve la esquina del chunk.
   - *Altura del terreno:* `ChunkGenerator.getBaseHeight` cuesta 1,8 ms por columna; bajar por `finalDensity()` desde `initialDensityWithoutJaggedness()` da casi lo mismo tres veces más rápido.

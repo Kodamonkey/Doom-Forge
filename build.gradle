@@ -91,6 +91,8 @@ neoForge {
             systemProperty 'doomforge.playtest.scenes', providers.gradleProperty('scenes').getOrElse('')
             // -Ptags=altura,c1 plays only the scenes about that (core/SceneTags).
             systemProperty 'doomforge.playtest.tags', providers.gradleProperty('tags').getOrElse('')
+            // -Pcore=new turns combat.newCore on in the scenes of today, to see them with it.
+            systemProperty 'doomforge.playtest.core', providers.gradleProperty('core').getOrElse('')
             // -Pterrain=7 plays the scenes for real landscapes (Scene.inTerrain) in a normal world with that seed.
             systemProperty 'doomforge.playtest.terrain', providers.gradleProperty('terrain').getOrElse('')
             def world = providers.gradleProperty('world').getOrElse('')

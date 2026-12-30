@@ -36,9 +36,12 @@ final class ArenaSettings {
         ArenaSettings.<Double>setting(ClientConfig.SPEC, IMPACT_PAUSE).set(times);
     }
 
-    /** As the mod comes. */
+    /** As the mod comes; with {@code -Pcore=new}, the new core is on in every scene that does not say otherwise. */
     static void standard() {
         restore(setting(ServerConfig.SPEC, NEW_CORE));
+        if (System.getProperty("doomforge.playtest.core", "").equals("new")) {
+            newCore(true);
+        }
         restore(setting(ServerConfig.SPEC, COMBAT));
         restore(setting(ServerConfig.SPEC, GUARD));
         restore(setting(ServerConfig.SPEC, MURK));

@@ -3,7 +3,6 @@ package dev.doomforge.anim.client;
 import static org.junit.jupiter.api.Assertions.*;
 
 import dev.doomforge.anim.core.Clip;
-import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.ClipSampler;
 import dev.doomforge.anim.core.FpPart;
 import dev.doomforge.anim.core.Layer;
@@ -22,7 +21,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 /** The shipped clips of the new core: the roll and what comes out of it and of the dash. */
 class ArenaClipsTest {
-    private static final double GROUND = 24;
+    static final double GROUND = 24;
 
     @ParameterizedTest @CsvSource({"doomforge:roll_forward,10,6,1", "doomforge:roll_back,10,6,1", "doomforge:roll_left,10,6,1",
             "doomforge:roll_right,10,6,1", "doomforge:dash_hit,11,3,1.5", "doomforge:roll_hit,10,3,2.5"})
@@ -75,22 +74,8 @@ class ArenaClipsTest {
         }
     }
 
-    /** The strike of a roll starts with the body upside down, and its legs come round over the floor and not through it. */
-    @ParameterizedTest @EnumSource
-    void theFeetDoNotSinkBetweenTheRollAndItsStrike(Heading heading) throws Exception {
-        ClipPlayback roll = new ClipPlayback(SwordClipsTest.clip(MobilityClips.roll(heading)), 0, 6, 10, null).unwinding();
-        ClipPlayback strike = new ClipPlayback(SwordClipsTest.clip(CombatClips.ROLL_HIT), 3, 3, 10, roll).unwinding();
-        for (double now = 3; now <= 6; now += 0.125) {
-            double at = now;
-            for (int side = -1; side <= 1; side += 2) {
-                double low = foot(part -> strike.sample(part, at).orElseThrow().pose(), side)[1];
-                assertTrue(low <= GROUND + 1, heading + " " + (at - 3) + ": " + (low - GROUND));
-            }
-        }
-    }
-
     /** The middle of a sole, with the height of its lowest corner, in the model's pixels, which grow downwards. */
-    private static double[] foot(Function<Part, PartPose> pose, int side) {
+    static double[] foot(Function<Part, PartPose> pose, int side) {
         PartPose root = pose.apply(Part.ROOT);
         Rot hips = turn(root);
         Rot thigh = turn(pose.apply(side < 0 ? Part.RIGHT_LEG : Part.LEFT_LEG));

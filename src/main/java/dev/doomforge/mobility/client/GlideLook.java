@@ -4,6 +4,7 @@ import com.google.common.collect.MapMaker;
 import dev.doomforge.DoomForge;
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.anim.client.PlayerAnimations;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.MobilityClips;
 import java.util.Map;
@@ -110,10 +111,10 @@ public final class GlideLook {
     /** The body hangs from the wings unless a spell or a blow needs it, and goes back to it afterwards. */
     private static void pose(Player player) {
         double now = AnimClock.ticks();
-        if (PlayerAnimations.gesture(player.getId()).filter(g -> !g.clip().ending(now)).isPresent()) {
+        if (!ServerConfig.newCore() && PlayerAnimations.gesture(player.getId()).filter(g -> !g.clip().ending(now)).isPresent()) {
             return; // Even one a leap cut into: starting a loop here would forget it.
         }
-        PlayerAnimations.Playing playing = PlayerAnimations.get(player.getId()).orElse(null);
+        PlayerAnimations.Playing playing = PlayerAnimations.feet(player.getId()).orElse(null);
         if (playing == null || playing.clip().ending(now) || MobilityClips.isLeap(playing.id())
                 || MobilityClips.isDash(playing.id())) {
             PlayerAnimations.play(player.getId(), MobilityClips.GLIDE, false);
