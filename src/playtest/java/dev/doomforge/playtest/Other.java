@@ -91,6 +91,7 @@ final class Other {
         server(p -> {
             p.setGameMode(GameType.SURVIVAL);
             Playtest.asNew(p);
+            Playtest.canBeHurt(p);
             p.setRespawnPosition(p.server.overworld().dimension(), null, 0, false, false);
             p.teleportTo(p.server.overworld(), x + LEFT, y, z, 0, 0);
             return null;

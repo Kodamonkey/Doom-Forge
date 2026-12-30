@@ -335,6 +335,7 @@ final class MurkScenes {
             breathe(5);
             t.server(p -> {
                 p.setHealth(1);
+                p.getFoodData().setFoodLevel(10); // Well fed, it would heal as fast as it is hurt.
                 return null;
             });
         }).at(50, () -> {

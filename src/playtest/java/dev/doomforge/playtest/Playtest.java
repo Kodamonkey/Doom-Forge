@@ -583,6 +583,7 @@ final class Playtest {
             }
             p.setGameMode(GameType.SURVIVAL);
             asNew(p);
+            canBeHurt(p);
             p.setRespawnPosition(level.dimension(), null, 0, false, false);
             p.teleportTo(level, x, y, z, 0, 0);
             return null;
@@ -631,6 +632,20 @@ final class Playtest {
         p.removeData(Graves.DATA);
         p.removeData(DeepAttachments.DEEDS);
         p.setData(PlayerPath.DATA, PlayerPath.veteran().with(Hint.GUIDE).with(Hint.FORMS)); // No advice over the pictures, and no place on the map.
+    }
+
+    /**
+     * Minecraft spares whoever has just come in or back from a death for three seconds, and the scene before may have
+     * been one. Not in {@link #asNew}: the arena uses it too, and a person who gets up there keeps those seconds.
+     */
+    static void canBeHurt(ServerPlayer p) {
+        try {
+            var spared = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            spared.setAccessible(true);
+            spared.setInt(p, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** The same on the client, for what only it knows. */
