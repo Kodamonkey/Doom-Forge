@@ -3,6 +3,7 @@ package dev.doomforge.foe;
 import dev.doomforge.foe.core.Blow;
 import dev.doomforge.foe.core.FoeRank;
 import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 
 /**
@@ -24,6 +25,18 @@ public interface MakesBlows {
      * @param hurt it hurt somebody. Blows with a longer active time go on hitting after this
      */
     default void onBlowImpact(Blow blow, boolean hurt) {
+    }
+
+    /**
+     * With the new core, this player has turned one of its blows back, or stepped out of it at the last moment. The common
+     * rewards are given by the caller, and the blow may have been cut already.
+     */
+    default void onAnswered(ServerPlayer by, boolean stepped) {
+    }
+
+    /** Ticks between two of its attacks, on top of the rest. */
+    default int pause() {
+        return Strikes.PAUSE;
     }
 
     /** The attack is over, or {@code cut} by a parry, a stagger or for lack of a target. */

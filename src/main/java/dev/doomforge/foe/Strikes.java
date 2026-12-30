@@ -64,7 +64,7 @@ public final class Strikes {
     private static final ResourceLocation FACTOR =
             ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "blow_factor");
     /** Ticks between two attacks of the same mob, on top of the rest. */
-    private static final int PAUSE = 10;
+    static final int PAUSE = 10;
     static final float TURN_PER_TICK = 30;
     private static final double GIVE_UP_BEYOND = 12;
     private static final double SPEED_OF_A_STEP = Blow.STEP_TICKS;
@@ -494,6 +494,9 @@ public final class Strikes {
         if (strikes != null && strikes.busy()) {
             (strikes.resolving != null ? strikes.resolving.settled : strikes.settled).add(victim);
         }
+        if (attacker instanceof MakesBlows m && victim instanceof ServerPlayer player) {
+            m.onAnswered(player, false);
+        }
     }
 
     /** Every player who dashed out of it at the last moment. The first may cut the blow, and the others count too. */
@@ -512,7 +515,12 @@ public final class Strikes {
     private void reward(Blow blow, List<ServerPlayer> stepped, Set<LivingEntity> settled) {
         List<ServerPlayer> steps = stepped.stream().filter(p -> p.isAlive() && p.level() == mob.level() && !settled.contains(p)).toList();
         settled.addAll(steps);
-        steps.forEach(player -> DefenseRewards.stepped(player, mob, blow));
+        steps.forEach(player -> {
+            DefenseRewards.stepped(player, mob, blow);
+            if (mob instanceof MakesBlows m) {
+                m.onAnswered(player, true);
+            }
+        });
     }
 
     private boolean dodged(Blow blow, ServerPlayer player) {
@@ -620,7 +628,7 @@ public final class Strikes {
         settled.clear();
         Root.STRIKING.release(mob);
         mob.removeData(FoeAttachments.MOVE);
-        freeAt = mob.tickCount + PAUSE;
+        freeAt = mob.tickCount + (mob instanceof MakesBlows m ? m.pause() : PAUSE);
         if (target instanceof ServerPlayer player) {
             Turns.ended(mob, player, cut);
         }

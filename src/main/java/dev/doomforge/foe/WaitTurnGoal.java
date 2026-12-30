@@ -37,15 +37,19 @@ public final class WaitTurnGoal extends Goal {
     @Nullable
     private ServerPlayer waitsFor(double slack) {
         if (!(mob.getTarget() instanceof ServerPlayer player) || mob.isPassenger() || Strikes.of(mob).busy()
-                || !Turns.mustWait(mob, player) && !Turns.covers(player)) {
+                || !Turns.mustWait(mob, player) && !Turns.covers(player) && !stepsBack(player)) {
             return null;
         }
         GroupTurns turns = Turns.of(player);
-        if (Turns.covers(player)) {
+        if (Turns.covers(player) || stepsBack(player)) {
             return Turns.distance(mob, player) <= RingRule.COVERS_WITHIN + slack ? player : null;
         }
         return turns.reachable(mob.level().getGameTime())
                 && Turns.distance(mob, player) <= RingRule.outer(turns.rank(mob.getId())) + slack ? player : null;
+    }
+
+    private boolean stepsBack(ServerPlayer player) {
+        return Turns.of(player).stepsBack(mob.getId(), mob.level().getGameTime());
     }
 
     @Override
@@ -106,6 +110,7 @@ public final class WaitTurnGoal extends Goal {
         }
         double distance = Turns.distance(mob, player);
         int rank = turns.rank(mob.getId());
+        covers |= stepsBack(player);
         RingRule.Step step = covers ? RingRule.cover(distance) : RingRule.step(distance, rank, way);
         if (!fits(step, yaw)) {
             way = -way;

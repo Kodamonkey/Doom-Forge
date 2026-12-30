@@ -75,6 +75,12 @@ public record Blow(String id, int windup, int active, int recovery, int lock, Bl
                 damage, times);
     }
 
+    /** With so many ticks of rest after it. */
+    public Blow rest(int ticks) {
+        return new Blow(id, windup, active, ticks, lock, shape, advance, lunge, power, guardable, parryable, sweeping,
+                damage, factor);
+    }
+
     public Blow lock(int ticks) {
         return new Blow(id, windup, active, recovery, ticks, shape, advance, lunge, power, guardable, parryable, sweeping,
                 damage, factor);

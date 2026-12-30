@@ -316,6 +316,10 @@ final class WarnedMelee extends Goal {
         if (mob.getTicksUsingItem() != ArrowRule.warnAfter()) {
             return;
         }
+        if (Turns.barred(mob, player)) {
+            mob.useItemRemaining++;
+            return;
+        }
         GroupTurns turns = Turns.of(player);
         long arrival = ArrowRule.arrival(mob.level().getGameTime(), mob.distanceTo(player));
         if (ArrowRule.holds(turns.fits(mob.getId(), arrival, arrival, FoeConfig.impactGap()), bowHeld)) {

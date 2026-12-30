@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.doomforge.bestiary.core.MurkBlows;
+import dev.doomforge.candle.core.CandleBlows;
 import dev.doomforge.deep.core.VhalBlows;
 import dev.doomforge.mobility.core.Roll;
 import dev.doomforge.rival.core.ArcanistBlows;
@@ -43,6 +44,8 @@ class FoeTableTest {
             all.add(kind.sweeping(kind.windup(), kind.recovery(), REACH, true));
         }
         for (FoeTable table : MurkBlows.TABLES) table.rows().forEach(row -> all.add(row.attack()));
+        for (FoeTable table : CandleBlows.TABLES) table.rows().forEach(row -> all.add(row.attack()));
+        for (Blow duel : List.of(CandleBlows.CANDLE_DUEL, CandleBlows.SERGEANT_DUEL)) all.add(FaceOff.attack(duel, "feint", n -> 0));
         for (KnightTuning t : List.of(KNIGHT, KnightTuning.defaults(), OREN.knight(), OREN.sworn())) {
             all.addAll(List.of(KnightBlows.chain(t, 3), KnightBlows.strong(t, false), KnightBlows.strong(t, true),
                     KnightBlows.thrust(t), KnightBlows.jab(t), KnightBlows.reply(t)));
@@ -104,14 +107,15 @@ class FoeTableTest {
     }
 
     @Test
-    void theFiveHighSweeps() {
+    void theHighSweeps() {
         Set<String> high = new TreeSet<>();
         for (Attack attack : all()) {
             for (Blow blow : attack.blows()) {
                 if (BlowCue.of(blow) == BlowCue.SWEEP_HIGH) high.add(blow.id());
             }
         }
-        assertEquals(new TreeSet<>(List.of("knight_slash_2", "zombie_wide", "vindicator_second", "wither_sweep")), high);
+        assertEquals(new TreeSet<>(List.of("knight_slash_2", "zombie_wide", "vindicator_second", "wither_sweep", "candle_backhand",
+                "sergeant_staff_high")), high);
         assertEquals(BlowCue.SWEEP_HIGH, BlowCue.of(OrenBlows.four(OREN).blows().get(1)));
     }
 
@@ -175,11 +179,13 @@ class FoeTableTest {
     @Test
     void tablesHaveTheirOwnNames() {
         Set<String> seen = new HashSet<>();
-        for (FoeTable table : MurkBlows.TABLES) {
+        List<FoeTable> tables = new ArrayList<>(MurkBlows.TABLES);
+        tables.addAll(CandleBlows.TABLES);
+        for (FoeTable table : tables) {
             assertTrue(seen.add(table.id()), table.id());
             for (FoeTable.Row row : table.rows()) assertTrue(row.from() < row.to() && row.weight() > 0, table.id());
         }
-        assertEquals(4, seen.size());
+        assertEquals(7, seen.size());
     }
 
     /** A blow that goes by under the feet of whoever stands high is not even begun. */

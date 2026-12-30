@@ -1,5 +1,6 @@
 package dev.doomforge.progress;
 
+import dev.doomforge.candle.CandleSoldier;
 import dev.doomforge.path.Hints;
 import dev.doomforge.path.core.Hint;
 import dev.doomforge.progress.net.SparkPayload;
@@ -35,6 +36,7 @@ public final class GuideEmberItem extends Item {
         if (player instanceof ServerPlayer serverPlayer) {
             player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
             throwSpark(serverPlayer);
+            CandleSoldier.emberUsed(serverPlayer);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

@@ -40,6 +40,11 @@ public final class Turns {
         return of(player).ask(mob.getId(), distance(mob, player), angle(mob, player), arrived, now(mob), tuning(mob));
     }
 
+    /** For whoever shoots from further away than a turn is given at: as if it stood at the edge. */
+    public static boolean askFromAfar(Mob mob, ServerPlayer player) {
+        return of(player).ask(mob.getId(), Math.min(distance(mob, player), ASK_FROM), angle(mob, player), true, now(mob), tuning(mob));
+    }
+
     /** For a rival, on every tick of its fight: it always has one of the turns. */
     public static void claim(Mob mob, ServerPlayer player) {
         of(player).claim(mob.getId(), distance(mob, player), angle(mob, player), now(mob), tuning(mob));
@@ -49,14 +54,19 @@ public final class Turns {
         return of(player).mustWait(mob.getId(), now(mob));
     }
 
+    /** Somebody else has a face-off with this player, or it has just been made to step back. */
+    static boolean barred(Mob mob, ServerPlayer player) {
+        return of(player).barred(mob.getId(), now(mob));
+    }
+
     /** Whether this attack, started now, would land far enough from everybody else's blows. */
     public static boolean clear(Mob mob, ServerPlayer player, Attack attack) {
-        return of(player).fits(mob.getId(), now(mob) + attack.firstImpact(), now(mob) + attack.lastImpact(),
+        return !barred(mob, player) && of(player).fits(mob.getId(), now(mob) + attack.firstImpact(), now(mob) + attack.lastImpact(),
                 FoeConfig.impactGap());
     }
 
     /** With the new core: this mob has a blow for whoever stands high, so the others stay. */
-    static void answersUp(Mob mob, ServerPlayer player) {
+    public static void answersUp(Mob mob, ServerPlayer player) {
         if (ServerConfig.newCore() && Opponents.look(mob, player).high()) {
             of(player).answersUp(now(mob));
         }
