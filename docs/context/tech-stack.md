@@ -206,5 +206,22 @@ Las filas desde "Daño entrante" las leyó un revisor en el código de NeoForge 
   - *Un ser con `noSave()`* no se descarga con su chunk: quien lo crea guarda la referencia y lo quita (**coincide con el sources.jar**). `Entity.teleportTo` a otra dimensión crea otro ser del mismo tipo (**comprobado**).
   - *Andar de espaldas* necesita un `MoveControl` propio; `Mob.setSpeed` pisa `zza`, así que `zza` y `xxa` van después (**comprobado**). Una puerta abierta tiene caja de un bloque de alto: `getBlockFloorHeight` da 1 ahí (**comprobado**).
   - *Una escena del robot empieza en el tick -12:* un paso anterior no corre y nada avisa (**comprobado**).
+- **2026-12-30, cornisas, Aliento, espada y soldados de cera:**
+  - **Comprobado:** quien cuelga 120 ticks en un servidor que no deja volar no es expulsado: `aboveGroundTickCount` se queda en 0 mientras el mod lo sostiene.
+  - **Comprobado:** Minecraft hace el daño de una caída antes de emitir `GameEvent.HIT_GROUND` (`Entity.checkFallDamage` llama primero a `Block.fallOn`). Lo que reaccione al daño ya ha corrido cuando suena el golpe.
+  - **Comprobado:** un bloque guardado sin una propiedad nueva se carga con el valor de fábrica de esa propiedad (braseros de la primera versión).
+  - **Comprobado:** los objetivos (`Goal`) de un mob corren antes que `customServerAiStep`: lo que se decida ahí llega después de que un objetivo haya empezado un golpe.
+  - **Comprobado:** Minecraft solo gira el cuerpo de un mob que anda; el que está quieto gira la cabeza.
+  - **Comprobado:** un salto normal sube 1,25 bloques; un jugador agachado mide 1,5 y uno que rueda, 0,6.
+  - **Comprobado:** `LivingEntity.hurt` con un causante ya empuja 0,4 antes de cualquier empuje del mod.
+  - **Comprobado:** un dato sin serializador puede sobrevivir a la muerte si se copia en `PlayerEvent.Clone`.
+  - **Coincide con el sources.jar:** `Entity.discard()` pasa por `remove(RemovalReason)`, pero descargar un trozo llama a `setRemoved` y no pasa por ahí.
+  - **Coincide con el sources.jar:** `SwellGoal.stop()` no baja la mecha de un creeper: hay que llamar a `setSwellDir(-1)`.
+  - **Coincide con el sources.jar:** en el hilo del servidor, `MinecraftServer.execute` corre en el acto; `tell(new TickTask(...))` lo deja para luego.
+  - **Visto en el robot, causa sin comprobar:** `teleportTo` a mitad de una caída no borra la distancia caída: llama antes a `resetFallDistance()`.
+  - **Visto en el robot, causa deducida:** tras `teleportTo` con otra inclinación, si el cliente conserva la suya, el servidor sigue mirando adonde dijo el teletransporte.
+  - **Coincide con el sources.jar:** `/tick rate` acelera el servidor, pero nunca el juego del jugador: `Minecraft.getTickTargetMillis` se queda con el mayor de los dos tiempos. El robot cambia el reloj `Minecraft.timer` por reflexión.
+  - **Coincide con el sources.jar:** con la ventana detrás de otra, Minecraft no agarra el ratón: no deja picar bloques ni lo lleva al centro al abrir una pantalla.
+  - **Para el robot:** dos fotos con el mismo nombre en una escena se pisan y la lámina enseña dos veces la última.
 
 Cuando algo de este archivo se confirme compilando o ejecutando, anótalo aquí con la fecha.

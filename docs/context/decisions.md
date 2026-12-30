@@ -100,6 +100,12 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-090 | 2026-12-30 | Sentidos de los enemigos (`stealth.world`): quién duda, quién grita y qué los despierta siempre | Asistente | Vigente; el dueño juzga si se entiende |
 | D-091 | 2026-12-30 | Zarza y Yesca: su cuerpo no se guarda, y con arma en mano un toque habla y mantener cubre | Asistente | Vigente; el dueño juzga su aspecto y sus frases |
 | D-092 | 2026-12-30 | Cada entrega de la saga se publica como beta al cerrarla, sin volver a preguntar | Dueño | Vigente |
+| D-093 | 2026-12-30 | Cornisas y Aliento: cuándo se agarra, qué no se puede colgar ni apagar, y el aire que se guarda en la Bruma | Asistente | Vigente; el dueño juzga cómo se siente |
+| D-094 | 2026-12-30 | La espada tras un parry, elegir los hechizos de X y C, y un registro único de lo que hace el jugador | Asistente | Vigente; el dueño juzga cómo se siente |
+| D-095 | 2026-12-30 | Barridos altos, grupos que se apartan, soldados de cera y duelo cara a cara | Asistente | Vigente; el dueño juzga si es justo |
+| D-096 | 2026-12-30 | Primero toda la historia de la saga; hacha, lanza y opcionales, al final | Dueño | Vigente |
+| D-097 | 2026-12-30 | Mientras se construye, cada tarea juega sus escenas una vez al terminar y otra al unirse | Asistente | Vigente |
+| D-098 | 2026-12-30 | El juego del robot se abre sin ventana: no toca el ratón ni el teclado de quien usa el ordenador | Dueño | Vigente |
 | D-100 | 2026-12-26 | GitHub Actions compila y prueba cada push, y una etiqueta `vX.Y.Z` crea la release en GitHub y, cuando el dueño ponga su clave, la sube a CurseForge. `main` es la rama de producción: solo se publica desde ella. Modrinth queda fuera | Dueño (el alcance, `main` y CurseForge); asistente (detalle) | Vigente |
 
 ---
@@ -1166,6 +1172,66 @@ El dueño eligió: "Publicar cada entrega / Al cerrar y probar cada una, la subo
 - **Siempre beta** (`X.Y.Z-beta.N`). Una versión estable, retirar una publicada o cambiar la página de la tienda se le pide al dueño.
 - **Una tanda suelta no se publica,** aunque esté unida y probada.
 - **Al publicar se le avisa,** con lo que trae y el enlace, y se comprueba que los tres trabajos de GitHub acabaron bien.
+
+## D-093 · Cornisas y Aliento
+
+Con `combat.newCore`, el don «Cuerpo suelto» y `parkour.world` (de fábrica, `ALL`); el Aliento pide su don.
+
+- **Nada se agarra solo.** Un toque de salto junto al borde cuelga; mantenerlo 4 ticks sube, y solo yendo o mirando hacia el muro.
+- **No se cuelga** de vallas, muretes, verjas ni barrotes, ni de un borde con menos de medio bloque de fondo. Sí se saltan corriendo, de 0,6 a 1,5 de alto.
+- **Si el servidor no ve el borde, el jugador cae;** nunca lo mueve. En pelea se cuelga 60 ticks como mucho, con dos golpes.
+- **La Torre velada no se trepa por fuera** mientras Ysra viva, ni la sala de un guardián vivo. Cae ceniza y una frase lo dice.
+- **Quien entra al juego en el aire** no recibe daño en esa primera caída: colgarse no se guarda.
+- **El último minuto de aire de la Bruma** (o un tercio, si es menos) solo sirve para respirar: ni callar ni soplar lo gastan.
+- **Soplar apaga lo que puso el mundo, no el jugador:** braseros y farolas llevan la marca `placed` si los colocó alguien. Vuelven solos a los 60 segundos. Límite: los puestos antes de esta versión no la tienen.
+- **Una fragua no se apaga ni se enciende soplando.**
+- **Quien queda ciego olvida también a los demás,** pero solo busca a quien sopló.
+
+## D-094 · La espada y el registro de acciones
+
+- **Tras un parry, el cliente adivina:** contra los de la etiqueta `never_staggered` sale la Respuesta; contra el resto, el crítico. Si falla se corrige el gesto, nunca se pierde el golpe ni la estamina. Un parry da un solo golpe.
+- **Si el clic llega antes que el golpe desviado,** el servidor lo guarda hasta margen + 4 ticks y lo suelta antes de cualquier otra cosa que haga el jugador. Empezarlo antes bajaba la guardia y hería a quien había desviado bien.
+- **La Respuesta y el paso adelante de la cadena son solo de la espada** en E1. El paso exige andar hacia delante y un rival casi a tiro: sin eso, aporrear ganaba a Ysra una de cada tres veces.
+- **X y C se eligen en el árbol,** junto a una fragua encendida, con el hechizo marcado. Se guarda en lo que ya existía (`Skills.Chosen`).
+- **`Acts` cuenta cuando se sabe el resultado,** no al empezar: quien lo use ordena por `act.tick()`. Un barrido a cinco es una acción. Depende de `saga.enabled`, no del núcleo. No se guarda en disco.
+- **Al unir:** el soplo cuenta (`BLOW`, útil si ciega a quien pelea) y rodar cuenta como útil si un golpe pasa por encima. Colgarse, trepar y saltar muros no son acciones.
+
+## D-095 · Barridos altos, cera y duelo
+
+Con `combat.newCore`; los barridos, además, con `enemies.highSweeps`.
+
+- **Un barrido alto empieza a 1,2 bloques:** rodar o deslizarse lo evita; agacharse o saltar, no. No se usa contra quien está un bloque más abajo, porque pasaría siempre por encima.
+- **Todo enemigo nuevo es una tabla** (`FoeTable`). `FoeMove` lleva dos datos más al final.
+- **Los rivales con mente giran 30 grados por tick,** no los 18 del diseño: con 18, rodar a ciegas ganaba al Caballero el 28 % de las veces.
+- **Un grupo que no llega a quien está en alto** se aparta a 8 bloques, salvo quien trepa, vuela, dispara o ya está arriba.
+- **Los soldados de cera** (Cirio, Cirio alto y Cabo) no los coloca nadie hasta la 1.28.
+- **Cara a cara:** guardia en alto y quieto 20 ticks, de 4 a 8 bloques y con menos de 1,5 de desnivel. Golpear primero lo anula. Si se agota el tiempo no se vuelve a ofrecer. El silencio nunca tapa el aviso de un creeper, un ghast o un evocador.
+
+## D-096 · Primero la historia, los extras al final
+
+El dueño preguntó cómo agilizar y eligió terminar antes la historia de E2 a E7. No se quita nada: se cambia el orden.
+
+- **Pasan al final, tras cerrar E7:** 3.12 (Golpes, Oficio, opcionales), 4.11 (hacha), 5.11 (lanza como arma), la parte de adornos y tipos de 4.10, «Los de casa» de 4.12, y las misiones opcionales de 5.10, 6.09 y 7.09, con los trozos de lugares.
+- **Se quedan en su entrega,** porque la historia los usa: los encuentros con Clavo (4.12, 5.10, 6.09), las lecciones 11 y 12, el mapa de los Remansos y su cierre con cama (4.10), y la lanza que amenaza a Zarza (7.06), que es una escena y no un arma.
+- El cierre de cada entrega no espera a sus extras.
+
+## D-097 · Menos partidas repetidas al construir
+
+Medido en las dos últimas tandas: los agentes pasan cerca del 78 % del tiempo parados, y la cuarta parte del total es cola para los dos juegos.
+
+- **Quien construye** juega sus escenas una vez al terminar y repite solo las que fallen. **Quien revisa** juega solo lo que cambie o quiera demostrar. **Al unir** se juega lo tocado y su sistema.
+- **El robot juega al doble de velocidad** (`-Pspeed=2`) al construir y al unir. Comprobado: 171 escenas, las mismas 552 comprobaciones, 487 segundos en vez de 1131, aunque la lenta tenía otro juego al lado. Lo que falle así se repite a velocidad normal.
+- La partida que cierra una entrega va a velocidad normal: esa manda.
+- La partida completa al cerrar cada entrega (D-080) no cambia, ni la regla de que nada se une sin jugar (D-049).
+
+## D-098 · El robot juega sin ventana
+
+Lo pidió el dueño: cada partida le robaba el cursor.
+
+- `runPlaytest` y `runPlaytestPair` abren el juego con una ventana que nunca se enseña (`src/hidden`, `HiddenWindow`). Windows no da el foco a una ventana oculta, y sin foco Minecraft no puede encerrar el cursor.
+- **Cómo:** el cargador de NeoForge deja elegir quién crea la ventana (`ImmediateWindowProvider`). La nuestra solo añade "invisible" a lo que hace la suya. Va en un `.jar` aparte, fuera del mod publicado, y solo en esas dos tareas.
+- `runArena` y `runClient` los usa una persona y siguen con su ventana normal.
+- **Ningún agente abre otra ventana del juego** mientras el dueño trabaja. Si una prueba necesita verse en pantalla, se le pide antes.
 
 ## D-100 · Comprobar cada push y publicar en GitHub
 
