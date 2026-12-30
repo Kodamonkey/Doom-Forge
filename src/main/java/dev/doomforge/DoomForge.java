@@ -24,6 +24,7 @@ import dev.doomforge.mobility.MobilityTicker;
 import dev.doomforge.mobility.net.MobilityNetwork;
 import dev.doomforge.mobility.server.ServerMobility;
 import dev.doomforge.path.PathModule;
+import dev.doomforge.place.PlaceModule;
 import dev.doomforge.sorcery.AegisDeflection;
 import dev.doomforge.sorcery.FarnessField;
 import dev.doomforge.sorcery.SorceryAttachments;
@@ -92,6 +93,7 @@ public class DoomForge {
         RuinModule.register(modBus);
         PathModule.register(modBus);
         SagaModule.register(modBus);
+        PlaceModule.register(modBus);
 
         NeoForge.EVENT_BUS.addListener(DebugCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onPlayerTick);

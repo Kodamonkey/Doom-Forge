@@ -1,0 +1,297 @@
+package dev.doomforge.place;
+
+import dev.doomforge.DoomForge;
+import dev.doomforge.config.SagaConfig;
+import dev.doomforge.deep.Hall;
+import dev.doomforge.place.core.AnvilRoom;
+import dev.doomforge.place.core.Box;
+import dev.doomforge.place.core.Drawing;
+import dev.doomforge.place.core.PlaceId;
+import dev.doomforge.place.core.PlacePlan;
+import dev.doomforge.place.core.WayBack;
+import dev.doomforge.progress.Forges;
+import dev.doomforge.progress.ProgressRegistry;
+import dev.doomforge.progress.net.NoticePayload;
+import dev.doomforge.saga.SagaRecord;
+import dev.doomforge.saga.core.Section;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+/**
+ * Into the places of the held days and out of them. Where each player came from is in their own record from the moment
+ * they go in, and whoever opens the world inside a place is taken back there: neither leaving the game nor a server that
+ * stops can lose anybody.
+ */
+public final class Places {
+    /** The one dimension of all of them. */
+    public static final ResourceKey<Level> HELD = ResourceKey.create(Registries.DIMENSION,
+            ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "held_days"));
+
+    /** Blocks that somebody is lifted if what was air when they left is not any more. */
+    private static final int LIFT = 3;
+    /** Somebody who crawls. If this fits, so do they. */
+    private static final double LOW = 0.6;
+
+    /** See {@link AnvilRoom#onRim}. */
+    private static final Map<UUID, Integer> ON_RIM = new HashMap<>();
+
+    private Places() {
+    }
+
+    public static boolean is(Level level) {
+        return level.dimension() == HELD;
+    }
+
+    /** Both sides: the room of the Small Anvil that they are in. */
+    public static Optional<AnvilRoom> room(Player player) {
+        return is(player.level()) ? Drawing.around(player.getX(), player.getZ())
+                .flatMap(plan -> plan instanceof AnvilRoom room ? Optional.of(room) : Optional.empty()) : Optional.empty();
+    }
+
+    // In.
+
+    /** Why this player cannot go into that place now, or nothing if they can. */
+    public static Optional<Component> refusal(ServerPlayer player, PlaceId place) {
+        ServerLevel held = player.server.getLevel(HELD);
+        if (!SagaConfig.enabled() || held == null) {
+            return no("place_closed");
+        }
+        // One leads to another only if that is not where they are, nor the hall of the last smith, which nobody leaves so.
+        if (!player.isAlive() || player.isSpectator() || Hall.is(player.level())
+                || is(player.level()) && Drawing.around(player.getX(), player.getZ()).filter(in -> in.place() == place).isPresent()) {
+            return no("place_from_here");
+        }
+        if (Forges.chased(player)) {
+            return no("chased");
+        }
+        return switch (place) {
+            case SMALL_ANVIL -> free(held).isEmpty() ? no("small_anvil_full") : Optional.empty();
+        };
+    }
+
+    private static Optional<Component> no(String why) {
+        return Optional.of(Component.translatable("refused.doomforge." + why));
+    }
+
+    /** The first room with nobody in it, dead or alive. */
+    private static Optional<AnvilRoom> free(ServerLevel held) {
+        return AnvilRoom.ALL.stream().filter(room -> held.players().stream()
+                .noneMatch(other -> room.bounds().column(other.getX(), other.getZ()))).findFirst();
+    }
+
+    /**
+     * Takes the player there, from wherever they are, into the place as it is drawn. If it cannot be, they are told why
+     * and nothing happens.
+     *
+     * @return whether they are in
+     */
+    public static boolean enter(ServerPlayer player, PlaceId place) {
+        Optional<Component> refusal = refusal(player, place);
+        if (refusal.isPresent()) {
+            NoticePayload.send(player, NoticePayload.Kind.REFUSED, refusal.get(), Component.empty());
+            return false;
+        }
+        ServerLevel held = player.server.getLevel(HELD);
+        AnvilRoom room = free(held).orElseThrow();
+        player.stopRiding();
+        WayBack from = new WayBack(player.level().dimension().location().toString(), player.getX(), player.getY(), player.getZ(),
+                player.getYRot(), player.getXRot());
+        // The floor has to be there before anybody stands on it.
+        PlaceBlocks.restore(held, room);
+        clear(held, room);
+        ON_RIM.remove(player.getUUID());
+        SagaRecord.change(player, saga -> saga.page(Section.TRAVEL, page -> from.to(page, place)));
+        burst(player);
+        carry(player, new Way(held, new Vec3(room.middleX() + 0.5, AnvilRoom.FLOOR + 1, room.middleZ() + 0.5 + AnvilRoom.ARRIVAL),
+                AnvilRoom.ARRIVAL_YAW, 0));
+        if (!is(player.level())) {
+            return false; // Another mod did not let them.
+        }
+        burst(player);
+        player.displayClientMessage(Component.translatable("place.doomforge." + place.id() + ".way_out"), true);
+        return true;
+    }
+
+    // Out.
+
+    /**
+     * Takes them back to where they were when they came in, with whatever of theirs is still on the floor. From anywhere
+     * in the held days, however they got there; nothing if they are somewhere else.
+     */
+    public static void leave(ServerPlayer player) {
+        if (!is(player.level())) {
+            return;
+        }
+        ServerLevel held = player.serverLevel();
+        Optional<PlacePlan> in = Drawing.around(player.getX(), player.getZ());
+        List<ItemStack> tooMuch = in.map(plan -> pickUp(held, plan, player)).orElse(List.of());
+        PlaceId place = in.map(PlacePlan::place).orElse(PlaceId.SMALL_ANVIL);
+        burst(player);
+        carry(player, wayOut(player, place));
+        tooMuch.forEach(stack -> player.drop(stack, false));
+        if (is(player.level())) {
+            return; // Another mod did not let them. Their way back stays.
+        }
+        in.ifPresent(plan -> clear(held, plan));
+        ON_RIM.remove(player.getUUID());
+        SagaRecord.change(player, saga -> saga.page(Section.TRAVEL, page -> WayBack.forget(page, place)));
+        burst(player);
+    }
+
+    /** Where they were when they went into the place where they are now. */
+    static Optional<WayBack> wayBack(ServerPlayer player) {
+        return Drawing.around(player.getX(), player.getZ())
+                .flatMap(plan -> WayBack.from(SagaRecord.of(player).page(Section.TRAVEL), plan.place()));
+    }
+
+    /** Nothing if that world does not exist any more. */
+    static Optional<ServerLevel> level(MinecraftServer server, WayBack back) {
+        return Optional.ofNullable(ResourceLocation.tryParse(back.dimension()))
+                .map(id -> server.getLevel(ResourceKey.create(Registries.DIMENSION, id)));
+    }
+
+    private static Way wayOut(ServerPlayer player, PlaceId place) {
+        return WayBack.from(SagaRecord.of(player).page(Section.TRAVEL), place).flatMap(back -> level(player.server, back)
+                .filter(level -> !is(level) || Drawing.around(back.x(), back.z()).filter(in -> in.place() != place).isPresent())
+                .flatMap(level -> room(player, level, new Vec3(back.x(), back.y(), back.z()))
+                        .map(at -> new Way(level, at, back.yaw(), back.pitch())))).orElseGet(() -> home(player));
+    }
+
+    /** That point or just over it, if somebody has built there since. Nothing if they built a lot. */
+    private static Optional<Vec3> room(ServerPlayer player, ServerLevel level, Vec3 at) {
+        level.getChunkAt(BlockPos.containing(at)); // What is not loaded would seem to be air.
+        for (int up = 0; up <= LIFT; up++) {
+            Vec3 there = at.add(0, up, 0);
+            if (level.noCollision(player, AABB.ofSize(there.add(0, LOW / 2, 0), LOW, LOW, LOW).deflate(1.0E-5))) {
+                return Optional.of(there);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Where they would wake up after dying. */
+    private static Way home(ServerPlayer player) {
+        DimensionTransition home = player.findRespawnPositionAndUseSpawnBlock(true, DimensionTransition.DO_NOTHING);
+        if (is(home.newLevel()) || Hall.is(home.newLevel())) {
+            ServerLevel world = player.server.overworld();
+            return new Way(world, world.getSharedSpawnPos().getBottomCenter(), 0, 0);
+        }
+        return new Way(home.newLevel(), home.pos(), home.yRot(), home.xRot());
+    }
+
+    private record Way(ServerLevel level, Vec3 at, float yaw, float pitch) {
+    }
+
+    private static void carry(ServerPlayer player, Way to) {
+        player.stopFallFlying();
+        player.ejectPassengers();
+        player.setDeltaMovement(Vec3.ZERO);
+        player.resetFallDistance();
+        player.teleportTo(to.level(), to.at().x, to.at().y, to.at().z, Set.of(), to.yaw(), to.pitch());
+    }
+
+    private static void burst(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        level.sendParticles(ProgressRegistry.EMBER.get(), player.getX(), player.getY(0.5), player.getZ(), 40, 0.3, 0.6, 0.3, 0.08);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.8F, 0.7F);
+    }
+
+    // What is in a place besides its drawing.
+
+    private static AABB all(PlacePlan plan) {
+        Box box = plan.bounds();
+        return new AABB(box.minX(), Drawing.MIN_Y, box.minZ(), box.maxX() + 1, Drawing.MIN_Y + Drawing.HEIGHT, box.maxZ() + 1);
+    }
+
+    private static void clear(ServerLevel held, PlacePlan plan) {
+        held.getEntities((Entity) null, all(plan), entity -> !(entity instanceof Player)).forEach(Entity::discard);
+    }
+
+    /** Everything on the floor goes to their pack. Returns what does not fit. */
+    private static List<ItemStack> pickUp(ServerLevel held, PlacePlan plan, ServerPlayer player) {
+        List<ItemStack> tooMuch = new ArrayList<>();
+        if (player.isAlive()) {
+            for (ItemEntity item : held.getEntitiesOfClass(ItemEntity.class, all(plan))) {
+                ItemStack stack = item.getItem().copy();
+                item.discard();
+                player.getInventory().add(stack);
+                if (!stack.isEmpty()) {
+                    tooMuch.add(stack);
+                }
+            }
+        }
+        return tooMuch;
+    }
+
+    // Looking after them.
+
+    /** After everybody has moved, so that nobody is taken away in the middle of it. */
+    static void onLevelTick(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel held && is(held)) {
+            List.copyOf(held.players()).forEach(Places::watch);
+        }
+    }
+
+    private static void watch(ServerPlayer player) {
+        if (!player.isAlive() || player.isSpectator() || player.getAbilities().flying) {
+            ON_RIM.remove(player.getUUID());
+            return;
+        }
+        if (player.isFallFlying()) {
+            player.stopFallFlying();
+        }
+        Optional<AnvilRoom> room = room(player);
+        int onRim = room.map(in -> in.onRim(ON_RIM.getOrDefault(player.getUUID(), 0), player.getX(), player.getY(), player.getZ(),
+                player.onGround())).orElse(0);
+        ON_RIM.put(player.getUUID(), onRim);
+        if (room.isEmpty() || AnvilRoom.leaves(onRim)) {
+            leave(player);
+        }
+    }
+
+    /** Whoever left the game from inside, or was inside when it stopped. Also with the saga off by now. */
+    static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.isAlive()) {
+            leave(player);
+        }
+    }
+
+    /** Before they are saved: the next one in this room would find their things. */
+    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && is(player.level())) {
+            ON_RIM.remove(player.getUUID());
+            Drawing.around(player.getX(), player.getZ()).ifPresent(plan -> pickUp(player.serverLevel(), plan, player)
+                    .forEach(stack -> player.drop(stack, false)));
+        }
+    }
+
+    static void onServerStopped(ServerStoppedEvent event) {
+        ON_RIM.clear();
+    }
+}
