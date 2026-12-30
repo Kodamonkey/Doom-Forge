@@ -27,6 +27,8 @@ Fuera de esta carpeta:
 | `CLAUDE.md` | Importa `AGENTS.md` y añade notas de Claude Code |
 | `docs/superpowers/specs/` | Documentos de diseño |
 | `docs/superpowers/plans/` | Planes de implementación |
+| `docs/store/` | La página de CurseForge: textos para pegar, icono e imágenes |
+| `CHANGELOG.md` | Qué cambia para los jugadores en cada versión; de ahí salen las notas de cada release (D-100) |
 
 ## Orden de lectura para un agente nuevo
 
