@@ -61,8 +61,15 @@ class RefugeTest {
         Set<String> said = new HashSet<>();
         for (int i = 0; i < Who.ZARZA.sayings(); i++) {
             assertTrue(said.add(sayings.next()));
+            sayings.said();
         }
         assertTrue(said.contains(sayings.next()));
+    }
+
+    /** Whoever was near was listening to somebody else. */
+    @Test void whatNobodyHeardIsStillToBeSaid() {
+        Sayings sayings = new Sayings(Who.YESCA, 0);
+        assertEquals(sayings.next(), sayings.next());
     }
 
     @Test void allOfItIsWritten() throws IOException {
@@ -74,6 +81,7 @@ class RefugeTest {
                     Sayings sayings = new Sayings(who, 0);
                     for (int i = 0; i < who.sayings(); i++) {
                         String key = sayings.next();
+                        sayings.said();
                         assertTrue(texts.has(key), language + " " + key);
                     }
                     assertTrue(texts.has(who.shout()), language + " " + who.shout());

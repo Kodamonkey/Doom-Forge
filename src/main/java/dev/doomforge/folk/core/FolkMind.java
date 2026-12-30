@@ -22,7 +22,8 @@ public final class FolkMind {
     private static final double GREETS_AT = 6;
     private static final double GONE_AT = 12;
     private static final double AWAY = 0.8;
-    private static final double ROOM = 2.5;
+    /** Whoever is this far from their place leaves them room: less than from the other side of an anvil. */
+    private static final double ROOM = 1.7;
     /** Before trying again a walk that may have been impossible. */
     private static final int TRY_AGAIN = 40;
     private static final int DAY = 24000;

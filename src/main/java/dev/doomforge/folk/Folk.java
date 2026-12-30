@@ -167,13 +167,18 @@ public final class Folk {
     /** Something for whoever passes by, if nobody has said anything for a while. */
     static void passing(Neighbour body) {
         int now = body.level().getServer().getTickCount();
-        if (now >= quietUntil && body(body.who()).filter(b -> b == body).isPresent() && say(body.who(), sayings(body).next())) {
-            quietUntil = now + QUIET;
+        if (now >= quietUntil && body(body.who()).filter(b -> b == body).isPresent()) {
+            speaks(body);
         }
     }
 
-    private static Sayings sayings(Neighbour body) {
-        return SAYINGS.computeIfAbsent(body.who(), who -> new Sayings(who, 0));
+    /** What comes next of what they have to say; then all of them are quiet for a while. */
+    private static void speaks(Neighbour body) {
+        Sayings sayings = SAYINGS.computeIfAbsent(body.who(), who -> new Sayings(who, 0));
+        if (say(body.who(), sayings.next())) {
+            sayings.said();
+            quietUntil = body.level().getServer().getTickCount() + QUIET;
+        }
     }
 
     /** Whether somebody has them in front of their eyes. */
@@ -300,11 +305,9 @@ public final class Folk {
         }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.CONSUME);
-        if (event.getEntity() instanceof ServerPlayer && event.getHand() == InteractionHand.MAIN_HAND && !body.isStaged()) {
-            body.talks();
-            if (say(body.who(), sayings(body).next())) {
-                quietUntil = body.level().getServer().getTickCount() + QUIET; // They have had their say.
-            }
+        if (event.getEntity() instanceof ServerPlayer player && event.getHand() == InteractionHand.MAIN_HAND && !body.isStaged()) {
+            body.talks(player);
+            speaks(body);
         }
     }
 }

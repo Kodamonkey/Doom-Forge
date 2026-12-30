@@ -120,6 +120,19 @@ class FolkMindTest {
         assertEquals(Walk.HOME, tick(mind).walk());
     }
 
+    /** Two blocks from her place, on the other side of the anvil, nobody is in her way. */
+    @Test void sheGoesOnWorkingForWhoeverWatchesFromAcrossTheAnvil() {
+        FolkMind mind = new FolkMind(Who.YESCA);
+        senses.player = 2;
+        senses.playerFromHome = 2;
+        int[] strikes = new int[1];
+        ticks(mind, 6000, o -> {
+            senses.fromHome = o.walk() == Walk.BACK ? 1 : o.walk() == Walk.HOME ? 0 : senses.fromHome;
+            strikes[0] += o.gesture() == Gesture.HAMMER ? 1 : 0;
+        });
+        assertTrue(strikes[0] > 3000, "" + strikes[0]);
+    }
+
     @Test void whileTheyWalkNothingElseIsAskedOfThem() {
         FolkMind mind = new FolkMind(Who.ZARZA);
         senses.walking = true;

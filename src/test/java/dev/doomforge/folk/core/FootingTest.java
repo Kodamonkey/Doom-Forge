@@ -4,11 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** Maps from above: # wall, . floor, D door, T somebody else, P the post, M where they are. The first row is z = 0. */
+/** Maps from above: # wall, . floor, D door, C one that is shut, T somebody else, P the post, M where they are. The first row is z = 0. */
 class FootingTest {
     private static final class Map implements Ground {
         final String[] rows;
@@ -27,8 +28,8 @@ class FootingTest {
             throw new AssertionError(what);
         }
 
-        @Override public boolean stands(Cell c) { return c.y() == 0 && at(c) != '#'; }
-        @Override public boolean gate(Cell c) { return at(c) == 'D'; }
+        @Override public boolean stands(Cell c) { return c.y() == 0 && at(c) != '#' && at(c) != 'C'; }
+        @Override public boolean gate(Cell c) { return at(c) == 'D' || at(c) == 'C'; }
         @Override public boolean taken(Cell c) { return at(c) == 'T'; }
     }
 
@@ -83,6 +84,14 @@ class FootingTest {
         assertFalse(aside(only, 1.5, 1.5).isEmpty(), "and if there is not, it is better than the corridor");
     }
 
+    @Test void norBeforeADoorThatIsShut() {
+        Map map = new Map("#####", "#...#", "#M..C", "#P..#", "#...#", "#####");
+        Cell end = aside(map, 1.5, 2.5).getLast();
+        assertFalse(end.equals(new Cell(3, 0, 2)), end.toString());
+        Map only = new Map("#####", "#M..C", "#P###");
+        assertTrue(aside(only, 1.5, 1.5).isEmpty(), "this is a passage");
+    }
+
     @Test void aCorridorWithoutEndKeepsThem() {
         Map map = new Map("###############", ".......M.......", "#######P#######");
         assertTrue(aside(map, 7.5, 1.5).isEmpty(), "they are walked through, which is better than going nowhere");
@@ -129,5 +138,24 @@ class FootingTest {
         assertEquals(2, Footing.back(map, 1.5, 0, 1.5, 0, 1, 2), 0.01);
         double short_ = Footing.back(map, 1.5, 0, 3.9, 0, 1, 2);
         assertTrue(short_ > 0.5 && short_ < 0.9, "" + short_);
+    }
+
+    /** They look for their place again every five seconds: a closed room in the open must not cost a search for each block outside. */
+    @Test void aPlaceThatCannotBeReachedIsNotSearchedForAgainAndAgain() {
+        String open = ".".repeat(15);
+        String[] rows = new String[15];
+        Arrays.fill(rows, open);
+        rows[6] = "......###......";
+        rows[7] = "......#P#......";
+        rows[8] = "......###......";
+        Map map = new Map(rows);
+        int[] asked = new int[1];
+        Ground counted = new Ground() {
+            @Override public boolean stands(Cell c) { asked[0]++; return map.stands(c); }
+            @Override public boolean gate(Cell c) { return map.gate(c); }
+            @Override public boolean taken(Cell c) { return map.taken(c); }
+        };
+        assertEquals(Optional.of(map.find('P')), Footing.near(counted, map.find('P')));
+        assertTrue(asked[0] < 1000, "" + asked[0]);
     }
 }

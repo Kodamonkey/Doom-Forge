@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.stream.StreamSupport;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -29,6 +30,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 
 /** Zarza and Yesca: what they do with their day, and that they are never in the way. */
@@ -53,7 +58,8 @@ final class PeopleScenes {
 
     List<Scene> all() {
         List<Scene> all = new ArrayList<>(List.of(stepsBack(false), stepsBack(true), tapOrGuard(), corridor(), aside(), lost(), relog(),
-                far(), off(), alert(), dawn(), night(), portrait(), forge(), road()));
+                far(), otherWorld(), pit(), off(), alert(), dawn(), night(), portrait(), forge(), road(), door(), nudge(), twoPlayers(),
+                talkFromFar()));
         for (Gesture[] some : new Gesture[][] {{Gesture.SIT, Gesture.GIVE_HAND, Gesture.TURN_BACK}, {Gesture.EAT, Gesture.LOOK_FAR, Gesture.WARY}}) {
             all.add(stage(some));
         }
@@ -231,6 +237,48 @@ final class PeopleScenes {
         });
     }
 
+    /** A room one block wide, whose door is three blocks ahead. */
+    private void closet(boolean there, boolean open) {
+        t.server(p -> {
+            BlockPos feet = BlockPos.containing(t.x, t.y, t.z);
+            BlockPos.betweenClosed(feet.offset(-1, 0, -1), feet.offset(1, 1, 3)).forEach(b -> {
+                boolean wall = b.getX() != feet.getX() || b.getZ() == feet.getZ() - 1;
+                p.serverLevel().setBlockAndUpdate(b, (there && wall ? Blocks.STONE_BRICKS : Blocks.AIR).defaultBlockState());
+            });
+            if (there) {
+                BlockState door = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.SOUTH).setValue(DoorBlock.OPEN, open);
+                BlockPos at = feet.offset(0, 0, 3);
+                p.serverLevel().setBlock(at, door, Block.UPDATE_CLIENTS);
+                p.serverLevel().setBlock(at.above(), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
+            }
+            return null;
+        });
+    }
+
+    /** They go through a door that is open and not through one that is shut. */
+    private Scene door() {
+        Neighbour[] her = new Neighbour[1];
+        return new Scene("people-door").at(-10, () -> {
+            ArenaSettings.saga(true);
+            closet(true, false);
+            her[0] = t.spawn(FolkEntities.TYPES.get(Who.ZARZA).get(), 1, 0, true);
+        }).at(-9, () -> t.film(new Vec3(t.x - 4, t.y + 6, t.z + 1), new Vec3(t.x, t.y, t.z + 3))).shots(t, 0).at(60, () -> {
+            Vec3 at = t.server(p -> her[0].position());
+            t.check("a shut door keeps her in", Math.abs(at.x - t.x) < 0.3 && at.z - t.z < 2.6, at.subtract(t.x, t.y, t.z));
+            closet(true, true);
+        }).shots(t, 70).at(180, () -> {
+            Vec3 at = t.server(p -> her[0].position());
+            t.check("she goes out by the open one", at.z - t.z > 3.4 || Math.abs(at.x - t.x) > 1.4, at.subtract(t.x, t.y, t.z));
+            t.check("and does not stay before it", Math.abs(at.x - t.x) > 0.6, at.subtract(t.x, t.y, t.z));
+        }).shots(t, 181).at(182, () -> {
+            t.server(p -> {
+                her[0].discard();
+                return null;
+            });
+            closet(false, false);
+        });
+    }
+
     private Scene aside() {
         return new Scene("people-step-aside").at(-12, () -> {
             settle(Who.ZARZA, 1, 0, 180);
@@ -320,6 +368,39 @@ final class PeopleScenes {
         }).at(20, () -> t.check("with nobody near they have no body", body(Who.ZARZA) == null && body(Who.YESCA) == null, "")).at(21, () ->
                 go(0, 0)).until(22, "they are there again", 100, () -> body(Who.ZARZA) != null && body(Who.YESCA) != null).at(24, () ->
                         oneEach("back")).shots(t, 26);
+    }
+
+    /** Minecraft makes another body for whoever goes to another dimension, and that one would be nobody's. */
+    private Scene otherWorld() {
+        Neighbour[] before = new Neighbour[1];
+        return new Scene("people-other-world").at(-12, () -> settle(Who.ZARZA, 4, 0, 180)).at(0, () -> {
+            before[0] = body(Who.ZARZA);
+            t.server(p -> {
+                p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack(),
+                        "execute in minecraft:the_nether run tp @e[type=doomforge:zarza] 0 100 0");
+                return null;
+            });
+        }).at(5, () -> t.check("nothing takes her to another world", before[0] != null && body(Who.ZARZA) == before[0], body(Who.ZARZA)));
+    }
+
+    private void floor(int left, int ahead, int from, int to, Block block) {
+        t.server(p -> {
+            for (int down = from; down <= to; down++) {
+                p.serverLevel().setBlockAndUpdate(BlockPos.containing(t.x + left, t.y - down, t.z + ahead), block.defaultBlockState());
+            }
+            return null;
+        });
+    }
+
+    /** Under the floor of her place she is not in it. */
+    private Scene pit() {
+        return new Scene("people-pit").at(-12, () -> settle(Who.YESCA, 4, 0, 180)).at(0, () -> floor(0, 4, 1, 3, Blocks.AIR)).at(16, () -> {
+            t.check("she falls", t.y - at(Who.YESCA).y > 2, at(Who.YESCA));
+            floor(0, 4, 1, 1, Blocks.GRASS_BLOCK);
+        }).at(140, () -> {
+            t.check("and is not left under the ground", Math.abs(at(Who.YESCA).y - t.y) < 0.1, at(Who.YESCA));
+            floor(0, 4, 2, 3, Blocks.DIRT);
+        }).shots(t, 141);
     }
 
     /** The mod as it comes. */
@@ -424,7 +505,8 @@ final class PeopleScenes {
 
     private Scene road() {
         return new Scene("people-road").at(-12, () -> settle(Who.ZARZA, 3, 0, 180)).at(-2, () ->
-                t.film(new Vec3(t.x + 2.3, t.y + 1.8, t.z + 1.2), new Vec3(t.x, t.y + 0.9, t.z + 3))).shots(t, 0, 12, 24, 36, 48, 70, 84, 100);
+                t.film(new Vec3(t.x + 2.3, t.y + 1.8, t.z + 1.2), new Vec3(t.x, t.y + 0.9, t.z + 3))).shots(t, 0, 12, 24, 36, 48, 70, 84, 100).at(50, () ->
+                        t.check("she goes through her pack", does(Who.ZARZA) == Gesture.PACK, does(Who.ZARZA)));
     }
 
     private Scene stage(Gesture... gestures) {
@@ -449,5 +531,94 @@ final class PeopleScenes {
             return null;
         })).at(end + 60, () -> t.check("then each goes home", at(Who.ZARZA).distanceTo(new Vec3(t.x + 2, t.y, t.z + 4)) < 0.9
                 && at(Who.YESCA).distanceTo(new Vec3(t.x - 2, t.y, t.z + 4)) < 0.9, at(Who.ZARZA) + " " + at(Who.YESCA)));
+    }
+
+    /** A scene that wants her half a step from where she is. */
+    private Scene nudge() {
+        double[] most = new double[1];
+        return new Scene("people-stage-half-step").at(-12, () -> settle(Who.ZARZA, 4, 0, 180)).at(0, () -> {
+            stood = at(Who.ZARZA);
+            most[0] = 0;
+            t.server(p -> Folk.stage(p.serverLevel(), Who.ZARZA, stood.add(0.45, 0, 0), 180F, Gesture.STAND, 100));
+        }).during(0, 30, () -> {
+            Vec3 now = at(Who.ZARZA);
+            most[0] = Math.max(most[0], now.distanceTo(stood));
+            stood = now;
+        }).at(31, () -> {
+            t.check("she gets there", Math.abs(at(Who.ZARZA).x - t.x - 0.45) < 0.15, at(Who.ZARZA).x - t.x);
+            t.check("on her feet", most[0] < 0.3, most[0]);
+        });
+    }
+
+    // ---- With somebody else
+
+    /** The second player, to her left, looks at her. */
+    private void secondBesideZarza(int ahead) {
+        t.other().server(p -> {
+            p.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
+            p.teleportTo(p.serverLevel(), t.x + 3, t.y, t.z + ahead, 90, 5);
+            return null;
+        });
+        t.other().play(o -> {
+            ArenaSettings.newCore(true);
+            o.holdLook = false;
+            o.player().setYRot(90);
+            o.player().setXRot(5);
+        });
+    }
+
+    /** What counts is who guards, and not who is nearest. */
+    private Scene twoPlayers() {
+        return new Scene("pair-people-guard").tags("pair").at(-12, () -> {
+            ArenaSettings.newCore(true);
+            settle(Who.ZARZA, 2, 0, 180);
+            settle(Who.YESCA, 5, -2, 180);
+            secondBesideZarza(2);
+        }).at(10, () -> t.server(p -> {
+            StoryRunner.reset();
+            stood = Folk.body(Who.ZARZA).get().position();
+            return null;
+        })).at(12, () -> t.other().play(o -> o.press(o.mc.options.keyUse))).shots(t, 24).at(40, () -> {
+            Vec3 gone = at(Who.ZARZA).subtract(stood);
+            t.check("she goes back from whoever guards", gone.x < -1.6 && Math.abs(gone.z) < 0.4, gone);
+            t.other().play(o -> o.release(o.mc.options.keyUse));
+        }).shots(t, 41).at(44, () -> { });
+    }
+
+    /** With delay, and the first player nearer to her. */
+    private Scene talkFromFar() {
+        return new Scene("pair-people-talk").tags("pair", "red").at(-12, () -> {
+            ArenaSettings.newCore(true);
+            settle(Who.ZARZA, 2, 0, 180);
+            secondBesideZarza(2);
+            t.delay(4);
+        }).at(20, () -> t.server(p -> {
+            StoryRunner.reset();
+            return null;
+        })).at(100, () -> {
+            guarded = false;
+            String aims = t.other().ask(o -> o.mc.crosshairPickEntity + " from " + o.player().position() + " " + o.player().getYRot());
+            t.check("the crosshair is on her", aims.startsWith("Neighbour"), aims + ", she is at " + at(Who.ZARZA));
+            t.other().play(o -> o.press(o.mc.options.keyUse));
+        }).at(102, () -> t.other().play(o -> o.release(o.mc.options.keyUse))).during(100, 125, () ->
+                guarded |= t.other().server(p -> CombatAttachments.data(p).guard.stance())).at(125, () -> {
+            String heard = t.other().ask(o -> StoryLines.shown() == null ? "" : StoryLines.shown().name().getString());
+            t.check("they hear her", heard.equals("Zarza"), heard);
+            t.check("and do not guard", !guarded, "");
+            float turned = t.server(p -> Mth.wrapDegrees(Folk.body(Who.ZARZA).get().getYHeadRot() + 90));
+            t.check("she looks at whoever talks to her", Math.abs(turned) < 25, turned);
+        }).at(98, () -> t.other().shot("t98")).shots(t, 125).at(130, () -> {
+            put(4, 3, Blocks.OAK_FENCE_GATE);
+            t.other().play(o -> {
+                o.player().setYRot(0);
+                o.player().setXRot(40);
+            });
+        }).at(145, () -> t.other().play(o -> o.press(o.mc.options.keyUse))).at(147, () -> t.other().play(o -> o.release(o.mc.options.keyUse)))
+                .at(162, () -> {
+                    boolean open = t.server(p -> p.serverLevel().getBlockState(BlockPos.containing(t.x + 3, t.y, t.z + 4))
+                            .getOptionalValue(BlockStateProperties.OPEN).orElse(false));
+                    t.check("a friend at hand does not keep them from opening a gate", open, "");
+                    put(4, 3, Blocks.AIR);
+                });
     }
 }

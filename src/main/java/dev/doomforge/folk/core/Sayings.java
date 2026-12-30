@@ -11,10 +11,8 @@ public final class Sayings {
         next = Math.floorMod(from, who.sayings());
     }
 
-    /** The key of its text. */
-    public String next() {
-        String key = "saga.doomforge.folk." + who.id() + "." + (next + 1);
-        next = (next + 1) % who.sayings();
-        return key;
-    }
+    /** The key of its text. The same one until it has been {@link #said}. */
+    public String next() { return "saga.doomforge.folk." + who.id() + "." + (next + 1); }
+
+    public void said() { next = (next + 1) % who.sayings(); }
 }

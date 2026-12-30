@@ -1,16 +1,21 @@
 package dev.doomforge.folk;
 
+import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.portal.DimensionTransition;
 
 /**
  * The body of a neighbour. Blows, spells and people go through it: nothing hurts it, moves it or stops at it, and it
@@ -174,6 +179,18 @@ public abstract class FolkBody extends PathfinderMob {
     @Override
     public boolean canUsePortal(boolean allowPassengers) {
         return false;
+    }
+
+    /** Another dimension would be given another body like this one, of which nobody would know. */
+    @Override
+    public boolean teleportTo(ServerLevel to, double x, double y, double z, Set<RelativeMovement> relative, float yRot, float xRot) {
+        return to == level() && super.teleportTo(to, x, y, z, relative, yRot, xRot);
+    }
+
+    @Nullable
+    @Override
+    public Entity changeDimension(DimensionTransition transition) {
+        return transition.newLevel() == level() ? super.changeDimension(transition) : null;
     }
 
     /** They set off no plate and no thread. */

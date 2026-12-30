@@ -6,11 +6,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -53,7 +55,11 @@ final class FolkGround implements Ground {
 
     private double height(BlockPos pos) {
         double height = level.getBlockFloorHeight(pos);
-        return height < 1 ? height : Double.NEGATIVE_INFINITY;
+        if (height < 1) {
+            return height;
+        }
+        // As high as an open door, which is beside whoever goes through: there is the floor below it.
+        return level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP) ? 0 : Double.NEGATIVE_INFINITY;
     }
 
     @Override
@@ -70,7 +76,8 @@ final class FolkGround implements Ground {
         BlockState below = level.getBlockState(pos.below());
         // Nobody stands on a forge, a chest or a bed, nor in the fire.
         if (Double.isInfinite(height) || !in.getFluidState().isEmpty() || in.hasBlockEntity() || in.isAir() && below.hasBlockEntity()
-                || in.getBlock() instanceof BaseFireBlock || in.getBlock() instanceof SweetBerryBushBlock || below.is(Blocks.MAGMA_BLOCK)) {
+                || in.getBlock() instanceof DoorBlock && !in.getValue(DoorBlock.OPEN) || in.getBlock() instanceof BaseFireBlock
+                || in.getBlock() instanceof SweetBerryBushBlock || below.is(Blocks.MAGMA_BLOCK)) {
             return false;
         }
         double y = pos.getY() + height;

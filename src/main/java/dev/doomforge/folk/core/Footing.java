@@ -33,9 +33,12 @@ public final class Footing {
                 || shut(ground, cell, 0, 1) && shut(ground, cell, 0, -1);
     }
 
-    /** Where whoever comes out of a passage or a door sets foot. */
+    /** Where whoever comes out of a passage or a door sets foot, also if the door is shut now. */
     private static boolean mouth(Ground ground, Cell cell) {
         for (int[] side : SIDES) {
+            if (ground.gate(cell.to(side[0], 0, side[1]))) {
+                return true;
+            }
             Cell at = cell;
             for (int i = 0; i < 2 && (at = next(ground, at, side[0], side[1])) != null; i++) {
                 if (narrow(ground, at)) {
@@ -48,10 +51,15 @@ public final class Footing {
 
     private static boolean shut(Ground ground, Cell cell, int dx, int dz) { return next(ground, cell, dx, dz) == null; }
 
-    /** Where they work: the post itself, unless it is in the way and there is another place near it. */
+    /**
+     * Where they work: the post itself, unless it is in the way and there is another place near it to which one can walk. If
+     * nobody can be at the post, the nearest place there is.
+     */
     public static Optional<Cell> near(Ground ground, Cell post) {
-        if (ground.stands(post) && !narrow(ground, post)) {
-            return Optional.of(post);
+        if (ground.stands(post)) {
+            List<Cell> way = narrow(ground, post)
+                    ? search(ground, post, cell -> cell.apart(post) <= REACH, cell -> !narrow(ground, cell), cell -> 0) : List.of();
+            return Optional.of(way.isEmpty() ? post : way.getLast());
         }
         List<Cell> all = new ArrayList<>();
         for (int x = -REACH; x <= REACH; x++) {
@@ -64,17 +72,7 @@ public final class Footing {
                 }
             }
         }
-        // One from which the post can be walked to: not the other side of a wall.
-        all.sort(Comparator.comparingDouble(post::apart));
-        if (ground.stands(post)) {
-            for (Cell cell : all) {
-                if (!to(ground, post, cell, REACH).isEmpty()) {
-                    return Optional.of(cell);
-                }
-            }
-            return Optional.of(post);
-        }
-        return all.stream().findFirst();
+        return all.stream().min(Comparator.comparingDouble(post::apart));
     }
 
     /**

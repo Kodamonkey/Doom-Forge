@@ -9,6 +9,7 @@ import dev.doomforge.folk.core.Who;
 import dev.doomforge.progress.ProgressRegistry;
 import dev.doomforge.rival.core.PoseTrack;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -54,6 +55,8 @@ public final class Neighbour extends FolkBody {
     private static final int LOOKS_DOWN_EVERY = 5;
     /** Near enough to their place to be in it. */
     private static final double HERE = 0.8;
+    /** More than a step above or below their place. */
+    private static final double OTHER_FLOOR = 1.5;
     private static final float TURNS = 14;
     /** They turn their head to whoever talks; further round, their body too. */
     private static final float NECK = 50;
@@ -75,6 +78,12 @@ public final class Neighbour extends FolkBody {
     private Float stageFacing;
     @Nullable
     private LivingEntity foe;
+    /** Whoever spoke to them last. */
+    @Nullable
+    private Player talker;
+    /** Whoever last raised their guard at them. */
+    @Nullable
+    private Player guard;
     private int glance;
     private boolean inPassage;
 
@@ -127,7 +136,9 @@ public final class Neighbour extends FolkBody {
             return;
         }
         FolkGround ground = new FolkGround(level(), position(), this);
-        List<Cell> way = Footing.to(ground, FolkGround.under(this), FolkGround.cell(BlockPos.containing(at.x, at.y + 0.01, at.z)), STAGE_REACH);
+        Cell here = FolkGround.under(this);
+        Cell there = FolkGround.cell(BlockPos.containing(at.x, at.y + 0.01, at.z));
+        List<Cell> way = here.equals(there) ? List.of(there) : Footing.to(ground, here, there, STAGE_REACH);
         if (way.isEmpty()) {
             moveTo(at.x, at.y, at.z, facing == null ? getYRot() : facing, 0);
             yBodyRot = yHeadRot = getYRot();
@@ -147,8 +158,9 @@ public final class Neighbour extends FolkBody {
         return mind.isStaged();
     }
 
-    /** Somebody has spoken to them. */
-    void talks() {
+    /** This player has spoken to them. */
+    void talks(Player player) {
+        talker = player;
         mind.talks();
     }
 
@@ -201,11 +213,13 @@ public final class Neighbour extends FolkBody {
         FolkMind.Senses s = new FolkMind.Senses();
         s.time = level().getDayTime();
         s.player = near.distanceTo(this);
-        s.guard = level().players().stream().anyMatch(this::isGuardedAgainst);
+        Player guards = level().players().stream().filter(this::isGuardedAgainst).min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        s.guard = guards != null;
+        guard = guards != null ? guards : guard;
         s.foe = foe != null && foe.isAlive();
         s.walking = feet.walking();
         if (place != null) {
-            s.fromHome = Math.hypot(getX() - place.x, getZ() - place.z);
+            s.fromHome = fromPlace();
             s.playerFromHome = near.position().distanceTo(place);
         }
         if (tickCount % LOOKS_DOWN_EVERY == 0) {
@@ -214,6 +228,16 @@ public final class Neighbour extends FolkBody {
         }
         s.narrow = inPassage && !s.walking;
         return s;
+    }
+
+    /** As seen from above, unless they are on another floor. */
+    private double fromPlace() {
+        return Math.abs(getY() - place.y) > OTHER_FLOOR ? position().distanceTo(place) : Math.hypot(getX() - place.x, getZ() - place.z);
+    }
+
+    /** Still there to be looked at. */
+    private Player orNear(@Nullable Player player, Player near) {
+        return player != null && player.isAlive() && player.level() == level() ? player : near;
     }
 
     private boolean isGuardedAgainst(Player player) {
@@ -235,7 +259,7 @@ public final class Neighbour extends FolkBody {
             case BACK -> {
                 // From somebody, turning to them; from their work, as they are.
                 if (orders.gesture() == Gesture.WARY) {
-                    setYRot(yawTo(near.position()));
+                    setYRot(yawTo(orNear(guard, near).position()));
                 }
                 Vec3 back = Vec3.directionFromRotation(0, getYRot()).scale(-1);
                 double far = Footing.back(ground, getX(), here.y(), getZ(), back.x, back.z, orders.far());
@@ -276,7 +300,7 @@ public final class Neighbour extends FolkBody {
         glance = Math.max(0, glance - 1);
         if (feet.walking()) {
             if (orders.gesture() == Gesture.WARY) {
-                getLookControl().setLookAt(near);
+                getLookControl().setLookAt(orNear(guard, near));
             }
             return;
         }
@@ -284,7 +308,8 @@ public final class Neighbour extends FolkBody {
         if (post == null) {
             wants = getYRot();
         }
-        LivingEntity looks = glance > 0 ? near : null;
+        Player whom = mind.isTalking() ? orNear(talker, near) : near;
+        LivingEntity looks = glance > 0 ? whom : null;
         if (orders.state() == FolkMind.State.STAGED) {
             wants = stageFacing != null ? stageFacing : yawTo(near.position()) + (orders.gesture() == Gesture.TURN_BACK ? 180 : 0);
             looks = switch (orders.gesture()) {
@@ -295,12 +320,12 @@ public final class Neighbour extends FolkBody {
             wants = yawTo(foe.position());
             looks = foe;
         } else if (orders.gesture() == Gesture.WARY) {
-            wants = yawTo(near.position());
-            looks = near;
-        } else if (mind.isTalking() || place != null && Math.hypot(getX() - place.x, getZ() - place.z) > HERE && orders.gesture() == Gesture.STAND) {
-            float to = yawTo(near.position());
+            looks = orNear(guard, near);
+            wants = yawTo(looks.position());
+        } else if (mind.isTalking() || place != null && fromPlace() > HERE && orders.gesture() == Gesture.STAND) {
+            float to = yawTo(whom.position());
             wants = Math.abs(Mth.wrapDegrees(to - getYRot())) > NECK ? to : getYRot();
-            looks = near;
+            looks = whom;
         }
         setYRot(Mth.approachDegrees(getYRot(), wants, TURNS));
         if (looks != null) {
