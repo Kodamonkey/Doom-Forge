@@ -15,7 +15,8 @@ The first version. It can be played from beginning to end: you wake up with an e
 
 ### Fighting
 
-- Swords, greatswords and daggers chain three blows, and you can keep moving while you strike.
+- Swords, greatswords and daggers chain three blows, and you can keep moving while you strike. You see each swing in first person, with a trail of steel behind the blade.
+- You move a fifth faster than in plain Minecraft, and so do the rivals and the guardians.
 - Hold a guard, which spends stamina with each blow, or raise it just before a blow lands to parry: it costs nothing and staggers most attackers.
 - Three hits in a row, or a parry, fill a streak; with it full, keep attack held and a critical hit follows.
 - A dash that lets blows and arrows go through you as it starts. It costs stamina, which comes back by itself.
@@ -48,6 +49,7 @@ The first version. It can be played from beginning to end: you wake up with an e
 
 ### Good to know
 
+- This is the first version anybody can download, so expect rough edges, and keep a copy of any world you care about.
 - Ruins and the new ore only appear in land that nobody has explored yet. The Murk does not wait for new land: in a world you already have, it can cover what you have built, except within 250 blocks of the world's spawn. A Ward Lantern keeps it away, and it can be turned off in the configuration.
 - Creating a world shows Minecraft's notice about experimental settings: it is expected, because the last hall is a dimension of its own.
 - A shield or a bow in the other hand takes the right click, and then there is no guard.
