@@ -17,6 +17,23 @@ Plantilla:
 
 ---
 
+## 2026-12-30 · Unidas las ramas de la primera entrega de la saga
+
+**Quién:** Claude Code, con agentes que revisaron la unión y miraron las láminas
+**Qué se hizo:** la rama `join/e1-second` junta, sobre la beta, `e1/pair` (1.03 y 1.04), `e1/layers` (1.07) y `e1/folk`, que ya traía `e1/record` (1.17, 1.18, 1.24 y 1.25). Nada se ha publicado ni subido. Decisiones D-082 a D-085.
+- **Pies y manos a la vez** (`combat.newCore`, apagado): las piernas corren, hacen dash o planean mientras los brazos dan el tajo.
+- **La saga empieza a existir** (`saga.enabled`, apagado): ficha por jugador, 18 dones, 8 nudos, la dimensión `held_days` con la Forja chica, y el motor de escenas con líneas sin ventana.
+- **Choque al unir, corregido:** la beta deja esperar dos clics en el servidor y `e1/layers` solo recordaba uno, así que el primero se quedaba sin corrección. Ahora los recuerda `ToldPresses`.
+- **Fallo encontrado jugando, corregido:** la corrección de un clic guardado podía llegar un instante antes de que el golpe empezara en la pantalla del jugador; se ignoraba y quedaba el gesto equivocado (`arena-corrected-kept`). `ComboState.correct` la guarda.
+- **Forja chica:** el borde de brasas se distingue en el mapa, y el aviso de cómo salir no sigue fuera.
+- **Robot:** una escena hablada seguía viva en la siguiente; leer otra vez el archivo de ajustes, medio segundo después de guardarlo, apagaba lo que la escena nueva había encendido; `gear-mining` dependía de tener la ventana delante.
+**Comprobado** (compilado o visto correr): `./gradlew build` en verde, 2127 pruebas, 0 fallos, y las reglas limpias. Jugadas las escenas de las ramas y las que tocan: 1727 comprobaciones en seis partidas, 18 fallos; dos del núcleo nuevo a la fuerza (uno esperado, otro de la escena), uno del mod y los demás del robot. Corregidos y jugados otra vez con todas las `deep-*`: 425 de 425. Los tres mundos de muestra, 322 de 322. `runPlaytestPair`, 44 de 44, con hasta 200 ms de retraso. Una parte vacía falla con su mensaje. Servidor: `Done (`. Cinco agentes revisaron la unión y otros cinco intentaron refutarlos; seis miraron las 285 láminas nuevas o cambiadas.
+**Falló o quedó raro:** lo visto en las láminas está en `pendientes-prueba-final.md`; casi todo es del dibujo del núcleo nuevo y va a la 1.08. Con `-Pcore=new` hay comprobaciones escritas para el combate de antes que fallan, y es normal (`body-dash-hit`).
+**Sin probar:** la partida completa sobre esta unión, que corre al cerrar la entrega (D-080). Los lugares y las escenas de la saga con dos jugadores.
+**Sigue:** 1.08 (Arena B), 1.10, 1.26 y 1.19; las demás de E1, según lo que espera cada una en la hoja de ruta.
+
+---
+
 ## 2026-12-29 · La primera beta: 0.1.0-beta.1
 
 **Quién:** Claude Code

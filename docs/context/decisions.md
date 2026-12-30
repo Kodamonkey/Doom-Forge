@@ -89,6 +89,10 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-079 | 2026-12-29 | Primero se construye la saga entera, solo con código; después se prueba y se mejora en rondas | Dueño | Reemplazada el mismo día por D-080 |
 | D-080 | 2026-12-29 | Entregas progresivas: cada una se construye, se juega entera y se corrige antes de la siguiente | Dueño (lo dejó al juicio del asistente) | Vigente |
 | D-081 | 2026-12-29 | La primera versión pública es la beta `0.1.0-beta.1`, con dash, velocidad y espadas en primera persona, y sin la saga | Dueño (qué lleva y publicarla); asistente (número y corte) | Vigente |
+| D-082 | 2026-12-29 | El robot de pruebas: etiquetas obligatorias, y una partida sin escenas falla | Asistente | Vigente |
+| D-083 | 2026-12-29 | Pies y manos a la vez: cómo se mezclan los gestos y cuándo corrige el servidor | Asistente | Vigente; el dueño juzga cómo se ve |
+| D-084 | 2026-12-29 | Lo que la saga guarda: una ficha por jugador, y los dones pendientes se deducen, no se guardan | Asistente | Vigente |
+| D-085 | 2026-12-29 | Los lugares de la saga y sus escenas: cómo se entra, cómo se sale y qué se pierde | Asistente | Vigente; el dueño juzga cómo se ve y suena |
 | D-100 | 2026-12-26 | GitHub Actions compila y prueba cada push, y una etiqueta `vX.Y.Z` crea la release en GitHub y, cuando el dueño ponga su clave, la sube a CurseForge. `main` es la rama de producción: solo se publica desde ella. Modrinth queda fuera | Dueño (el alcance, `main` y CurseForge); asistente (detalle) | Vigente |
 
 ---
@@ -1044,6 +1048,47 @@ El dueño creó la cuenta de CurseForge, guardó la clave y eligió entre tres o
 - **Fuera de la beta:** las ramas de la saga (`e1/layers`, `e1/record`, `e1/folk`), que nadie ha jugado. El núcleo de combate nuevo va dentro pero apagado (`combat.newCore`).
 - **Número `0.1.0-beta.1`:** el guion la marca como beta en GitHub y en CurseForge. La definitiva será `0.1.0`.
 - **Condición para publicar:** partida completa del robot, mundo con terreno y servidor sin fallos del mod, y láminas miradas.
+
+## D-082 · El robot de pruebas: etiquetas, y nunca una partida vacía
+
+- **Una partida sin ninguna escena falla,** también con `-Pshare`. Consecuencia: repartir en dos una selección de una sola escena hace fallar la segunda parte.
+- **Las etiquetas se comprueban dos veces:** `SceneFilesTest` lee los archivos y avisa en segundos; el juego, al arrancar, tiene la última palabra.
+- **Los 3 segundos de protección tras morir** se quitan solo entre escenas del robot. En `runArena`, donde juega una persona, se conservan.
+
+## D-083 · Pies y manos a la vez
+
+Solo con `combat.newCore`, apagado de fábrica.
+
+- **Los gestos se mezclan como giros completos,** no ángulo por ángulo: dos gestos escriben el mismo giro con números distintos y el brazo daba vueltas.
+- **El servidor avisa siempre de en qué golpe se convirtió un clic guardado.** Si coincide con lo que el jugador ve, su pantalla no hace nada. Cada clic se recuerda por separado (`ToldPresses`), porque puede haber dos esperando.
+- **Si la corrección llega después del contacto,** cambian los tiempos y no el gesto.
+- **La picada ocupa todo el cuerpo.** Un hechizo sostenido espera y vuelve al terminar la caída.
+- **Un clic en pleno planeo sigue cerrando las alas.** Dejar que el tajo salga con ellas abiertas es de otra tarea.
+- **Se admite que un pie se hunda hasta 1 píxel** en el combo (medido: 0,91) hasta que se redibujen los gestos.
+- **Guardar el arma cuenta como cambiar de arma:** el golpe que el jugador vio tocar se da antes (`WeaponKind.cutBy`).
+- **Riesgo aceptado:** un cliente tramposo puede adelantar cada contacto 2 ticks como mucho. No puede saltarse la recuperación.
+
+## D-084 · Lo que la saga guarda
+
+Todo queda detrás de `saga.enabled`, apagado de fábrica. Apagado no escribe nada en el mundo.
+
+- **Una ficha por jugador, con secciones.** Una sección dañada empieza de cero sin arrastrar a las demás. Lo que esta versión no entiende se conserva y se vuelve a escribir.
+- **La cola de dones no se guarda:** cada paso sigue abierto mientras falte alguno de sus dones ya construidos. Así nadie cobra dos veces, y quien venza hoy a un guardián cobrará cuando exista su don.
+- **«Llegó tarde» se decide una vez,** al crear la ficha: basta cualquier rastro de partida anterior. Recibe sus dones descansando en las fraguas.
+- **El capítulo del mundo** no baja de 2 si la niebla está dorada. El del jugador pasa a 2 cuando tiene todo lo del primero, así que en E1 se queda en 1.
+- **Un don cerrado por el servidor** no se borra a quien lo tenía ni detiene la cola. Con el progreso desactivado, todos se tienen.
+- **Las decisiones del mundo** se toman una vez: vale la primera respuesta.
+
+## D-085 · Los lugares de la saga y sus escenas
+
+- **La dimensión `held_days` existe siempre,** también con la saga apagada. El interruptor solo impide entrar.
+- **Una sala está ocupada si hay alguien dentro.** No se guarda nada, así que ninguna puede quedar bloqueada.
+- **Se sale** de pie en las brasas medio segundo, cayendo, con el botón del menú de pausa o al volver a abrir el mundo. No cuesta vida.
+- **No se entra** perseguido, muerto, como espectador, desde la sala de la Fragua Honda ni desde otra sala del mismo lugar.
+- **Dentro nada se pierde:** lo tirado vuelve, el daño para en medio corazón y lo que no cabe en la mochila espera en la ficha. Límite conocido: tras un corte, si otro entra en la sala antes de que vuelva su dueño, lo que estaba en el suelo puede perderse.
+- **El premio de una escena es para quien la ve entera por primera vez.** Quien ya la vio puede acompañar a un amigo.
+- **Quien muere en una escena sigue desde la línea en la que murió.**
+- **Con las escenas apagadas,** todos cuentan como llegados tarde y reciben los dones en las fraguas.
 
 ## D-100 · Comprobar cada push y publicar en GitHub
 
