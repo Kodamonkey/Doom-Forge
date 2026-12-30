@@ -14,7 +14,9 @@ public enum Blend {
     /** Hit, or thrown back. */
     REACTION(1),
     /** Back to nothing. */
-    REST(6);
+    REST(6),
+    /** The same when something cuts it: what does not happen is not to be seen. */
+    CUT(3);
 
     /** It is over this long before the contact, which shows the pose as it was drawn. */
     static final float BEFORE_CONTACT = 0.5f;

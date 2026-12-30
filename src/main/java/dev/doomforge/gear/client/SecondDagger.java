@@ -47,6 +47,11 @@ public final class SecondDagger {
         return (mainHand.is(GearItems.VESPERITE_DAGGERS) || mainHand.is(GearItems.VEILED_NEEDLE)) && offHand.isEmpty() && ServerConfig.combat().enabled();
     }
 
+    /** Whether this player has a blade in each hand, seen or not. */
+    public static boolean held(AbstractClientPlayer player) {
+        return isPair(player.getMainHandItem(), player.getOffhandItem());
+    }
+
     /** Whether the second blade is seen in this player's other hand from outside. */
     public static boolean drawn(AbstractClientPlayer player) {
         return isPair(player.getMainHandItem(), player.getOffhandItem())

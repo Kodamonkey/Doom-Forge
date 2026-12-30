@@ -441,7 +441,7 @@ final class ArenaMoveScenes {
                             if (guardedAt < 0 && CombatAttachments.data(t.player()).guard.stance()) {
                                 guardedAt = tick - 1; // This runs before the tick: it was already so in the last one.
                             }
-                        }), () -> {
+                        }).shots(t, 8, 10, 12), () -> {
                     t.check("the guard comes out in tick 2 of a roll", guardedAt == 7, guardedAt);
                     guardIsUp();
                 }),

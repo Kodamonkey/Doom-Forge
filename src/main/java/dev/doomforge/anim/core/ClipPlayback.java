@@ -20,6 +20,8 @@ public final class ClipPlayback {
     private static final float LYING = 8;
     /** Between the two moments that tell how fast something moves, in ticks. */
     private static final float STEP = 0.5f;
+    /** Slower than this, in degrees per tick, a hand is only being held out. */
+    private static final float HOMEWARD = 6;
 
     private final Clip clip;
     private final double startTick;
@@ -37,6 +39,8 @@ public final class ClipPlayback {
     /** How late it is drawn after an impact. The clip that comes next starts on time. */
     private final DrawClock clock = new DrawClock();
     private final Map<Part, Turns> turns = new EnumMap<>(Part.class);
+    /** The tick of the clip at which its hands set out for their rest: {@link #homewards}. Below 0 until somebody asks. */
+    private float homeFrom = -1;
     /** Ticks after the start at which the pose freezes and the fade-out begins. */
     private float endElapsed;
 
@@ -151,6 +155,9 @@ public final class ClipPlayback {
         return fromLegs < 0 ? owned : fromLegs + (owned - fromLegs) * fadeIn(now);
     }
 
+    /** Stopped before its end. One that goes on until it is let go has no other end. */
+    boolean cut() { return !clip.loop() && endElapsed < targetDuration; }
+
     /** Over or stopped, from that very tick on: a new gesture may take over. */
     public boolean ending(double now) { return elapsed(now) >= endElapsed; }
 
@@ -223,6 +230,27 @@ public final class ClipPlayback {
         FpPart own = !second || !clip.twoHanded() ? part : part == FpPart.ITEM ? FpPart.LEFT_ITEM : FpPart.LEFT_ARM;
         Track track = clip.firstPerson().get(own);
         return track == null ? Seen.NOTHING : Seen.of(ClipSampler.sample(track, clipTick(now)), Mode.ADD);
+    }
+
+    /** Whether the hand has only the way back to where it rests before it. Whoever joins clips can take longer for that. */
+    boolean homewards(double now) {
+        if (homeFrom < 0) homeFrom = !clip.loop() && clip.firstPerson().containsKey(FpPart.RIGHT_ARM) ? homeFrom(clip.firstPerson().get(FpPart.RIGHT_ARM)) : Float.MAX_VALUE;
+        return clipTick(now) >= homeFrom;
+    }
+
+    /** Where the last movement of a hand that ends at rest begins. */
+    private float homeFrom(Track hand) {
+        float tick = clip.lengthTicks();
+        Quat after = Quat.of(ClipSampler.sample(hand, tick));
+        if (after.from(Quat.of(PartPose.ZERO)) > 1) return Float.MAX_VALUE;
+        for (boolean moved = false; tick > clip.contactTick(); tick -= STEP) {
+            Quat before = Quat.of(ClipSampler.sample(hand, tick - STEP));
+            boolean moves = before.from(after) / STEP > HOMEWARD;
+            if (moved && !moves) return tick;
+            moved |= moves;
+            after = before;
+        }
+        return Float.MAX_VALUE;
     }
 
     /** How much of the legs it keeps from a player who walks: all, and none from a moment after its contact on. */

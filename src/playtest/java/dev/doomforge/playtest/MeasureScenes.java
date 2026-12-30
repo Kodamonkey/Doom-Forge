@@ -264,7 +264,7 @@ final class MeasureScenes {
         return scene("contact-" + name, newCore, 24).at(-9, () -> {
             t.give(0, new ItemStack(weapon.get()));
             foe = sparring();
-        }).at(0, () -> press(Act.STRIKE)).shots(t, 1, ticks, ticks + 2).at(20, () -> {
+        }).at(0, () -> press(Act.STRIKE)).shots(t, 1, ticks, ticks + 1, ticks + 2, ticks + 3, ticks + 4, ticks + 5).at(20, () -> {
             long took = landings.isEmpty() ? -1 : landings.get(0) - pressed.get(Act.STRIKE).get(0);
             t.check("from the click to the contact, " + ticks + " ticks", took == ticks, took);
             t.check("and as many on the server", servedLandings == 1 && servedLanding - servedStart == ticks,

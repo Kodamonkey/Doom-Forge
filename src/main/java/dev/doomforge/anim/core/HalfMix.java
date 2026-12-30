@@ -65,10 +65,13 @@ public final class HalfMix {
         change(half == BodyHalf.FEET ? with(playing, state.hands, share, now) : with(state.feet, playing, share, now), ticks, now, walk);
     }
 
-    /** This half has nothing more to play. */
+    /** This half has nothing more to play: it is let go, or something has cut it. */
     public void stop(BodyHalf half, double now, float walk) {
         State next = half == BodyHalf.FEET ? with(null, state.hands, state.share, now) : with(state.feet, null, state.share, now);
-        change(next, resting(next), now, walk);
+        Playing stopped = half == BodyHalf.FEET ? state.feet : state.hands;
+        // What was going round in a roll takes its time all the same.
+        boolean cut = stopped != null && !stopped.clip.clip().loop() && (half == BodyHalf.HANDS || state.share != HandsShare.ROLL);
+        change(next, cut ? Blend.CUT.ticks() : resting(next), now, walk);
     }
 
     /** The feet hold the body in another way. */
@@ -121,8 +124,8 @@ public final class HalfMix {
     public boolean still(double now) { return state.feet == null && state.hands == null && seams.over(now); }
 
     private static State with(Playing feet, Playing hands, HandsShare share, double now) {
-        boolean strike = hands != null && hands.clip.clip().contactTick() >= 0;
-        return new State(feet, hands, share, feet != null && hands != null && !share.opens(feet.clip.elapsedTicks(now), strike));
+        return new State(feet, hands, share,
+                feet != null && hands != null && !share.opens(feet.clip.elapsedTicks(now), hands.clip.clip()));
     }
 
     private static float resting(State next) {
@@ -131,13 +134,12 @@ public final class HalfMix {
 
     private void change(State next, float ticks, double now, float walk) {
         State old = state;
-        float time = ticks;
-        if (next.hands != null) {
-            // Too near the contact there is no time left to change without a jump: the blow itself is all in the arms.
-            float left = next.hands.clip.untilContact(now) - Blend.BEFORE_CONTACT;
-            if (left >= 1) time = Math.min(time, left);
-        }
-        seams.change(now, time, (part, t) -> seen(old, part, t, walk), (part, t) -> plain(old, part, t, walk),
+        // Too near the contact there is no time left to change without a jump: the blow itself is all in the arms.
+        float left = next.hands == null ? 0 : next.hands.clip.untilContact(now) - Blend.BEFORE_CONTACT;
+        float arms = left >= 1 ? Math.min(ticks, left) : ticks;
+        // From lying to upright in what is left of a blow would be a jump, and the blow does not need it.
+        boolean rises = old.share == HandsShare.GLIDE || next.share == HandsShare.GLIDE;
+        seams.change(now, part -> rises && BodyHalf.of(part) == BodyHalf.FEET ? Math.max(arms, Blend.STANCE.ticks()) : arms, (part, t) -> seen(old, part, t, walk), (part, t) -> plain(old, part, t, walk),
                 (part, t) -> plain(next, part, t, walk));
         state = next;
         Seam turn = seams.get(Part.ROOT, now);

@@ -18,6 +18,7 @@ class HalfMixTest {
     private static final Clip SLASH = clip(Layer.UPPER, 10, 4, false, 10);
     private static final Clip LUNGE = clip(Layer.FULL, 10, 4, false, 10);
     private static final Clip GUARD = clip(Layer.UPPER, 10, -1, true, 30);
+    private static final Clip SPELL = new Clip(10, -1, Layer.UPPER, true, GUARD.parts(), Map.of(FpPart.INDEX, GUARD.parts().get(Part.RIGHT_ARM)));
     private static final Clip GLIDE = clip(Layer.FULL, 10, -1, true, 40);
     private static final Clip DASH = clip(Layer.FULL, 12, 6, false, 50);
     private static final Clip ROLL = clip(Layer.FULL, 10, 6, false, 60);
@@ -151,7 +152,7 @@ class HalfMixTest {
     @Test void theArmsStayInARollUntilItOpens() {
         play(BodyHalf.FEET, ROLL, 0, WALKING);
         mix.stand(HandsShare.of(Stance.ROLL), 0, WALKING);
-        play(BodyHalf.HANDS, GUARD, 2, WALKING);
+        play(BodyHalf.HANDS, SPELL, 2, WALKING);
         for (int t = 2; t < 7; t++) {
             mix.tick(t, WALKING);
             assertEquals(60, x(Part.RIGHT_ARM, t + 0.5, WALKING), 1e-3f, "at " + t);
@@ -163,6 +164,47 @@ class HalfMixTest {
         play(BodyHalf.FEET, ROLL, 20, WALKING);
         play(BodyHalf.HANDS, SLASH, 23, WALKING);
         assertEquals(10, x(Part.RIGHT_ARM, 25.5, WALKING), 1e-3f, "a strike comes out of it at once");
+    }
+
+    /** From tick 2 of a roll the guard stops blows: whoever is behind it has to see it. */
+    @Test void theGuardShowsInARollAsSoonAsItWorks() {
+        play(BodyHalf.FEET, ROLL, 0, WALKING);
+        mix.stand(HandsShare.ROLL, 0, WALKING);
+        play(BodyHalf.HANDS, GUARD, 1, WALKING);
+        mix.tick(1, WALKING);
+        assertEquals(60, x(Part.RIGHT_ARM, 1.9, WALKING), 1e-3f);
+        for (int t = 2; t < 4; t++) mix.tick(t, WALKING);
+        assertEquals(30, x(Part.RIGHT_ARM, 3.5, WALKING), 1e-3f);
+    }
+
+    @Test void whatIsCutLetsGoInHalfTheTimeOfWhatEnds() {
+        play(BodyHalf.HANDS, SLASH, 0, STILL);
+        mix.stop(BodyHalf.HANDS, 2, STILL);
+        assertFalse(mix.still(4.9));
+        assertTrue(mix.still(5));
+        play(BodyHalf.HANDS, SLASH, 10, STILL);
+        for (int t = 11; t <= 20; t++) mix.tick(t, STILL);
+        assertFalse(mix.still(25.9));
+        play(BodyHalf.HANDS, GUARD, 30, STILL);
+        mix.stop(BodyHalf.HANDS, 35, STILL);
+        assertFalse(mix.still(40.9), "a guard is let go, and not cut");
+    }
+
+    /** The arms have to be in their place at the contact, and the body that was lying takes the time it needs. */
+    @Test void aBlowOutOfAGlideDoesNotStandTheBodyUpAtOnce() {
+        mix.play(BodyHalf.FEET, new ClipPlayback(clip(Layer.FULL, 10, -1, true, 70), 0, -1, 10, null), false, 4, HandsShare.GLIDE, 0, STILL);
+        mix.tick(HandsShare.GLIDE, 5, STILL);
+        mix.play(BodyHalf.HANDS, new ClipPlayback(SLASH, 10, 3, 10, null), false, 2, 10, STILL);
+        mix.stop(BodyHalf.FEET, 10, STILL);
+        mix.tick(HandsShare.GROUND, 10, STILL);
+        float before = 70;
+        for (double t = 10; t <= 14; t += 0.25) {
+            float at = x(Part.ROOT, t, STILL);
+            assertTrue(before - at < 8, "at " + t + " from " + before + " to " + at);
+            before = at;
+        }
+        assertEquals(10, before, 1e-3f);
+        assertEquals(10, x(Part.RIGHT_ARM, 12.5, STILL), 1e-3f);
     }
 
     @Test void walkingTheTorsoTakesHalfTheTurnOfTheHips() {
@@ -239,6 +281,7 @@ class HalfMixTest {
             assertEquals(0, body.of(Part.ROOT, cut, STILL).add().offY(), 0.01f);
         }
         mix.play(BodyHalf.FEET, new ClipPlayback(roll, 0, 6, 10, null), false, 1, 0, STILL);
+        mix.stand(HandsShare.ROLL, 0, STILL);
         mix.stop(BodyHalf.FEET, 4, STILL);
         assertTrue(mix.of(Part.ROOT, 7, STILL).add().rotX() < 0, "stopped, it does too");
     }
@@ -274,7 +317,7 @@ class HalfMixTest {
     }
 
     @Test void theLengthsAreThoseOfTheDesign() {
-        assertEquals(List.of(2f, 1.5f, 1.5f, 1.5f, 4f, 1f, 6f), java.util.Arrays.stream(Blend.values()).map(Blend::ticks).toList());
+        assertEquals(List.of(2f, 1.5f, 1.5f, 1.5f, 4f, 1f, 6f, 3f), java.util.Arrays.stream(Blend.values()).map(Blend::ticks).toList());
         assertEquals(2, Blend.STRIKE.ticks(SLASH));
         assertEquals(2.5f, Blend.STRIKE.ticks(new Clip(10, 3, Layer.FULL, false, 0, 2.5f, Map.of(), Map.of())));
     }
@@ -292,9 +335,14 @@ class HalfMixTest {
         assertEquals(20, view.of(FpPart.RIGHT_ARM, 5).add().rotX(), 1e-3f);
         assertEquals(-5, view.of(FpPart.RIGHT_ARM, 6).add().rotX(), 1e-3f);
         assertEquals(20, view.ofSecond(FpPart.RIGHT_ARM, 7).add().rotX(), 1e-3f);
-        view.tick(15);
+        view.tick(15, false);
         assertTrue(view.playing().isEmpty());
         assertEquals(-30, view.of(FpPart.RIGHT_ARM, 15).add().rotX(), 1e-3f);
         assertTrue(view.still(21) && view.of(FpPart.RIGHT_ARM, 21).nothing());
+        ClipPlayback cut = new ClipPlayback(two, 30, 4, 10, null);
+        view.play(cut, 2, 30);
+        cut.stop(33);
+        view.rest(33);
+        assertTrue(view.still(36) && !view.still(35.9), "what is cut goes sooner");
     }
 }
