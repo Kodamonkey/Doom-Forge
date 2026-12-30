@@ -154,6 +154,7 @@ public final class ClientGuard {
         boolean busy = waits || GuardState.busy(flags(player, now), tuning);
         data.guard.hold(down);
         if (pressed && !busy) {
+            ClientCombat.aboutToCut(data, now);
             ClientForms.cut(player);
             GuardPress.apply(player, data, now);
             data.guard.hold(down);

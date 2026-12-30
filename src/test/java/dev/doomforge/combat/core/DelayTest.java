@@ -225,6 +225,61 @@ class DelayTest {
         }
     }
 
+    /** The contact that a dash, a guard or a spell cuts short right after it hurts all the same, however late the server is. */
+    @Test void whatThePlayerSawLandHurts() {
+        for (int cut = 3; cut <= 6; cut++) {
+            int at = cut;
+            Consumer<TwoSides> judge = g -> {
+                assertEquals("CHAIN 0", g.touched.getFirst());
+                assertEquals(g.touched, names(g.landed));
+            };
+            unevenly(g -> g.click(0).dash(at).click(at + 8), judge);
+            unevenly(g -> g.click(0).guard(at).click(at + 12), judge);
+            unevenly(g -> g.click(0).spell(at).click(at + 8), judge);
+        }
+    }
+    /** A click waits for what the guard cut, and the next one is made as soon as that one is out. */
+    @Test void aClickRightBehindOneThatWaitedIsNotLost() {
+        for (int next = 9; next <= 12; next++) {
+            int at = next;
+            unevenly(g -> g.click(0).guard(4).click(6, at), g -> {
+                assertEquals(3, g.shown.size());
+                assertEquals(g.touched, names(g.landed));
+            });
+        }
+    }
+
+    /**
+     * Any keys, with a connection that now and then is a tick late. Without {@link ComboState#landedAlready} and
+     * {@link ComboState#follows} 4 % of what the player sees land is lost. What is left are kept strikes that the server
+     * begins a tick before the player, who by then had covered themselves.
+     */
+    @Test void almostNothingThatWasSeenToLandIsLost() {
+        int seen = 0, lost = 0;
+        for (int seed = 0; seed < 1000; seed++) {
+            Random keys = new Random(seed);
+            TwoSides game = new TwoSides(seed % 7, seed / 7 % 7).uneven(seed, 1).aims(2).rival(2, 9).stamina(500);
+            int dashed = -LAST;
+            for (int t = 0; t < LAST - 10; t++) {
+                switch (keys.nextInt(12)) {
+                    case 0, 1, 2 -> game.click(t);
+                    case 3 -> {
+                        if (t - dashed < 15) continue;
+                        dashed = t;
+                        game.dash(t);
+                    }
+                    case 4 -> game.guard(t);
+                    case 5 -> game.spell(t);
+                    default -> { }
+                }
+            }
+            game.play(LAST);
+            seen += game.touched.size();
+            lost += Math.max(0, game.touched.size() - game.landed.size());
+        }
+        assertTrue(seen > 3000 && lost * 100 < seen, lost + " of " + seen);
+    }
+
     /** Whatever arrives when: no contact is ever read with the numbers of the strike that follows it. */
     @Test void everyContactIsReadWithItsOwnNumbers() {
         for (int seed = 0; seed < 1000; seed++) {
@@ -319,6 +374,28 @@ class DelayTest {
     private static long tick(String strike) { return Long.parseLong(strike.replaceAll(".* at ", "")); }
 
     // A client that is not ours.
+
+    /** It says at once that its strike has landed, or that one that is not there has. */
+    @Test void nobodyLandsAStrikeLongBeforeItsTime() {
+        int contact = MoveTable.SWORD.spec(Move.CHAIN, 0).windup();
+        for (int told = 0; told <= contact; told++) {
+            TwoSides game = new TwoSides(0, 0).claimsPress(0, 10).claimsLanded(told, 10).claimsLanded(told, 11);
+            game.play(LAST);
+            assertEquals(List.of("CHAIN 0 at " + (told < contact - ComboTuning.defaults().serverSlackTicks() ? contact : told)), game.landed, "told at " + told);
+        }
+    }
+    /** Nor does it strike more often for it. */
+    @Test void norDoesItSkipARecovery() {
+        skipsNoRecovery(4, new TwoSides(0, 0), (t, last) -> { });
+        TwoSides game = new TwoSides(0, 0);
+        skipsNoRecovery(4, game, (t, last) -> game.claimsLanded(t, last).claimsGuard(t));
+        TwoSides early = new TwoSides(0, 0);
+        for (int i = 0; i < LAST - 10; i++) early.claimsPress(i, i + 1).claimsLanded(i, i + 1).claimsLanded(i, i).claimsGuard(i);
+        early.play(LAST);
+        for (int i = 1; i < early.landed.size(); i++) {
+            assertTrue(tick(early.landed.get(i)) - tick(early.landed.get(i - 1)) >= 8, early.landed.toString());
+        }
+    }
 
     /** Strikes as fast as it can and plays its trick after each contact. No contact may come before the link of the last strike. */
     private static void skipsNoRecovery(int every, TwoSides game, BiConsumer<Integer, Integer> trick) {

@@ -3,6 +3,7 @@ package dev.doomforge.sorcery.client;
 import dev.doomforge.DoomForge;
 import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.client.ClientCombat;
 import dev.doomforge.combat.client.ClientForms;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.CutMatrix.Action;
@@ -259,6 +260,7 @@ public final class ClientSorcery {
         held = spell;
         heldTicks = 0;
         if (!SpellHands.leaveSwordFree(spell)) {
+            ClientCombat.aboutToCut(CombatAttachments.data(player), AnimClock.ticks());
             chargeCount++;
         }
         farnessSeenUp = false;
@@ -441,6 +443,7 @@ public final class ClientSorcery {
         if (how == SorceryAction.CAST_ON_EDGE) {
             CombatAttachments.data(player).seenCasts++; // It does not cut the strike it leaves with.
         } else {
+            ClientCombat.aboutToCut(CombatAttachments.data(player), AnimClock.ticks());
             SpellGestures.cast(player, spell);
         }
         Vector3f aim = Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector();

@@ -23,10 +23,16 @@ final class Lag extends ChannelInboundHandlerAdapter {
     /** @param ticks each way; 0 puts it back as it was */
     static void set(Playtest t, int ticks) {
         on(t.mc.getConnection().getConnection().channel(), ticks);
-        on(t.<Channel>server(p -> p.connection.getConnection().channel()), ticks);
+        on(toServer(t), ticks);
     }
 
-    private static void on(Channel channel, int ticks) {
+    /** Where the server hears the player. */
+    static Channel toServer(Playtest t) {
+        return t.server(p -> p.connection.getConnection().channel());
+    }
+
+    /** Only one way, from now on. */
+    static void on(Channel channel, int ticks) {
         Lag lag = channel.pipeline().get(Lag.class);
         if (lag == null) {
             lag = new Lag();

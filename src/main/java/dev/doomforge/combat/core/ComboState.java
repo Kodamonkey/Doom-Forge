@@ -63,6 +63,11 @@ public final class ComboState {
     private MoveTable bufferedTable;
     private boolean bufferedTimed;
     private long bufferedAt;
+    /**
+     * On the server: a press behind the one that waits, or null. The player's own side never sends a second one until
+     * the first has come out there, so this side is only a moment late, and refusing it would take away a strike.
+     */
+    private Behind behind;
     private int nextHit;
     /** Hits of the combo being played. */
     private int places = 1;
@@ -81,6 +86,8 @@ public final class ComboState {
     private int criticalSeq;
     private int stops;
     private int begun;
+
+    private record Behind(int seq, StrikeOrder order, MoveTable table) {}
 
     public ComboState() {}
 
@@ -122,6 +129,18 @@ public final class ComboState {
         return true;
     }
 
+    /** On the player's own side: whatever cuts the hit in progress now leaves its contact done, and the server has to know. */
+    public boolean lands(long now) { return active && (impactDone || newRules && now - hitStart >= hit.impactTick()); }
+
+    /**
+     * On the server: the player's own side has seen the hit of that press land, and is about to cut it. The same as
+     * {@link #touched}, for a hit that is named. Not for whoever has lost their weapon or cannot fight any more, which
+     * the player may not know.
+     */
+    public boolean landedAlready(int seq, long now, int slack, Set<ComboFlag> flags) {
+        return activeSeq == seq && !flags.contains(ComboFlag.NO_WEAPON) && !flags.contains(ComboFlag.BAD_STATE) && touched(now, slack);
+    }
+
     /** It came out on the beat of the one before. */
     public boolean timed() { return timed; }
 
@@ -159,7 +178,7 @@ public final class ComboState {
     }
 
     /**
-     * An attack press. During a hit or a dash it is kept, one at most; it never shortens the hit.
+     * An attack press. During a hit or a dash it is kept, one at most, or one more on the server; it never shortens the hit.
      *
      * @param startOver true to go to the first hit even if the chain window is still open
      */
@@ -174,32 +193,68 @@ public final class ComboState {
      */
     public PressResult press(long now, int seq, StrikeOrder order, Set<ComboFlag> flags, MoveTable table,
             ComboTuning t, boolean server) {
+        return press(now, seq, order, NO_PRESS, flags, table, t, server);
+    }
+
+    /** @param after on the server, with the new core, what the client said of {@link #follows} */
+    public PressResult press(long now, int seq, StrikeOrder order, int after, Set<ComboFlag> flags, MoveTable table,
+            ComboTuning t, boolean server) {
         if (blocked(flags, table, t)) return PressResult.IGNORED;
         boolean onBeat = order.timed() && newRules && !cutShort
                 && spec.onBeat(now - hitStart, server ? t.serverSlackTicks() : 0);
         if (!active && !waits(now, flags, table != null)) {
-            if (buffered && table != null) { // Kept until this very tick: the last one is the one that counts.
-                emitDropped();
-                buffered = false;
+            if (buffered && (table == null || server && after == bufferedSeq)) { // Due on this very tick, and it was asked for first.
+                startKept(now, t, server);
+                keep(now, seq, order, table, false);
+                return PressResult.BUFFERED;
             }
+            dropKept(); // Kept until this very tick: the last one is the one that counts.
             start(now, seq, order, table, onBeat, t, server);
             return PressResult.STARTED;
         }
         if (buffered) {
+            if (server && behind == null && (table == null || after == bufferedSeq)) {
+                behind = new Behind(seq, order, table);
+                return PressResult.BUFFERED;
+            }
             if (active || table == null) return PressResult.IGNORED;
-            emitDropped();
+            dropKept();
         }
+        keep(now, seq, order, table, onBeat);
+        return PressResult.BUFFERED;
+    }
+
+    private void keep(long now, int seq, StrikeOrder order, MoveTable table, boolean onBeat) {
         buffered = true;
         bufferedSeq = seq;
         bufferedOrder = order;
         bufferedTable = table;
         bufferedTimed = onBeat;
         bufferedAt = now;
-        return PressResult.BUFFERED;
+    }
+
+    /** The kept press comes out, and the one behind it is the one that waits. */
+    private void startKept(long now, ComboTuning t, boolean server) {
+        start(now, bufferedSeq, bufferedOrder, bufferedTable, bufferedTimed, t, server);
+        nextWaits(now);
+    }
+
+    /** The kept press is gone, one way or another. */
+    private void nextWaits(long now) {
+        Behind next = behind;
+        behind = null;
+        buffered = false;
+        if (next != null) keep(now, next.seq, next.order, next.table, false);
     }
 
     /** With the new core: a strike asked for now would come out at once. */
     public boolean ready(long now, Set<ComboFlag> flags) { return !active && !waits(now, flags, true); }
+
+    /**
+     * The press whose hit was in progress when the last one was accepted, or {@link #NO_PRESS}. The client sends this
+     * with it: if that hit is still waiting on the server, the new press goes behind it and not in its place.
+     */
+    public int follows() { return active ? activeSeq : NO_PRESS; }
 
     /** What became of a press just accepted, with the new core: the client sends this with it. */
     public StrikeOrder order() {
@@ -257,7 +312,9 @@ public final class ComboState {
         if (active && activeSeq == seq) {
             if (impactDone) loseWeapon(); else cancelSeq(seq);
         } else if (buffered && bufferedSeq == seq) {
-            buffered = false;
+            nextWaits(bufferedAt);
+        } else if (behind != null && behind.seq == seq) {
+            behind = null;
         }
     }
 
@@ -270,8 +327,8 @@ public final class ComboState {
             if (newRules) cutByGuard(now); else loseWeapon();
         }
         if (!active && buffered && bufferedTable != null && now - bufferedAt > KEPT_TICKS) {
-            buffered = false;
             emitDropped();
+            nextWaits(now);
         }
         if (active) {
             // Before the hit cuts again: nobody would read it.
@@ -280,19 +337,25 @@ public final class ComboState {
             if (over || now - hitStart >= hit.durationTicks() || leavesEarly(now)) end(now);
         }
         if (!active && critical != null && !waits(now, flags, criticalNewRules)) {
-            if (buffered) emitDropped();
-            buffered = false;
+            dropKept();
             startCritical(now, flags, t);
         }
         if (!active && buffered && !waits(now, flags, bufferedTable != null)) {
-            buffered = false;
             if (!blocked(flags, bufferedTable, t)) {
-                start(now, bufferedSeq, bufferedOrder, bufferedTable, bufferedTimed, t, server);
+                startKept(now, t, server);
                 impactIfDue(now);
             } else {
-                emitDropped();
+                dropKept();
             }
         }
+        return news();
+    }
+
+    /**
+     * What has happened since the last call to this or to {@link #tick}, without going on. After {@link #landedAlready}
+     * the blow is dealt with this at once: by the end of the tick there may be another weapon in the hand.
+     */
+    public List<ComboEvent> news() {
         List<ComboEvent> events = List.copyOf(pending);
         pending.clear();
         return events;
@@ -372,9 +435,15 @@ public final class ComboState {
     }
 
     private void dropAsked() {
-        if (buffered) emitDropped();
-        buffered = false;
+        dropKept();
         dropCritical();
+    }
+
+    private void dropKept() {
+        if (buffered) emitDropped();
+        if (behind != null) emit(ComboEvent.Type.DROPPED, hitIndex, behind.seq, behind.order.move());
+        buffered = false;
+        behind = null;
     }
 
     private void dropCritical() {
@@ -465,12 +534,16 @@ public final class ComboState {
     public boolean cancelSeq(int seq) {
         if (active && activeSeq == seq) {
             boolean laterPress = buffered;
+            Behind evenLater = behind;
             buffered = false;
+            behind = null;
             cancel();
             buffered = laterPress;
+            behind = evenLater;
             return true;
         }
-        if (buffered && bufferedSeq == seq) buffered = false;
+        if (behind != null && behind.seq == seq) behind = null;
+        if (buffered && bufferedSeq == seq) nextWaits(bufferedAt);
         if (critical != null && criticalSeq == seq) critical = null;
         return false;
     }

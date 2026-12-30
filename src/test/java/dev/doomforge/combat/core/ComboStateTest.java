@@ -320,6 +320,122 @@ class ComboStateTest {
         assertEquals(BUFFERED, c.press(110, 3, OK, T, false));
         assertEquals("114 STARTED 0", run(c, 111, 130).get(1));
     }
+    // The server hears of a press a tick before it is ready for it.
+
+    /** Hit, guard after the contact, and two clicks: the second one as soon as the first comes out on the player's side. */
+    private static ComboState guardedWithTheServerLate(int late) {
+        ComboState server = new ComboState();
+        server.press(100, 1, OK, T, true); run(server, 100, 103, OK, true);
+        server.giveWay();
+        server.press(105 - late, 2, OK, T, true); run(server, 105 - late, 108 - late, OK, true);
+        assertEquals(BUFFERED, server.press(108 - late, 3, OK, T, true));
+        return server;
+    }
+    @Test void aPressAfterOneThatIsStillWaitingOnTheServerIsKept() {
+        for (int late = 1; late <= 2; late++) {
+            ComboState server = guardedWithTheServerLate(late);
+            assertEquals(List.of("108 STARTED 0", "111 IMPACT 0", "116 ENDED 0", "116 STARTED 1", "119 IMPACT 1", "124 ENDED 1"),
+                    run(server, 109 - late, 140, OK, true), late + " ticks late");
+            assertEquals(3, server.activeSeq());
+        }
+    }
+    @Test void soIsOneThatComesOnTheVeryTickOfTheOneBefore() {
+        ComboState server = new ComboState();
+        server.press(100, 1, OK, T, true); run(server, 100, 103, OK, true);
+        server.giveWay();
+        server.press(105, 2, OK, T, true); run(server, 105, 107, OK, true);
+        assertEquals(BUFFERED, server.press(108, 3, OK, T, true));
+        assertEquals(2, server.activeSeq(), "in their order");
+        assertEquals(List.of("116 STARTED 1"), run(server, 108, 116, OK, true).stream().filter(e -> e.endsWith("STARTED 1")).toList());
+        assertEquals(3, server.activeSeq());
+    }
+    /** The same on the player's own side: a click on the tick in which the kept one comes out is a strike more. */
+    @Test void aClickOnTheTickOfTheKeptOneComesAfterIt() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 103);
+        c.giveWay();
+        c.press(105, 2, OK, T, false); run(c, 105, 107);
+        c.press(108, 3, OK, T, false);
+        assertEquals(2, c.activeSeq());
+        run(c, 108, 116);
+        assertEquals(3, c.activeSeq());
+    }
+    @Test void soIsTheThirdOfThreeClicksInARow() {
+        ComboState server = new ComboState();
+        server.press(100, 1, OK, T, true); run(server, 100, 101, OK, true);
+        server.press(101, 2, OK, T, true); run(server, 102, 107, OK, true);
+        assertEquals(BUFFERED, server.press(107, 3, OK, T, true), "the second one is out on the player's side");
+        List<String> log = run(server, 108, 140, OK, true);
+        assertTrue(log.contains("108 STARTED 1"), log.toString());
+        assertTrue(log.contains("116 STARTED 2"), log.toString());
+    }
+    @Test void onlyOneWaitsBehindAnother() {
+        ComboState server = guardedWithTheServerLate(1);
+        assertEquals(IGNORED, server.press(107, 4, OK, T, true));
+    }
+    @Test void whateverDropsTheOneDropsTheOther() {
+        ComboState server = guardedWithTheServerLate(1);
+        server.giveWay();
+        assertEquals(List.of(2, 3), server.tick(108, OK, T, true).stream().map(ComboEvent::seq).toList());
+        assertFalse(server.buffered());
+        assertEquals(List.of(), run(server, 109, 130, OK, true));
+    }
+    @Test void takingOneBackLeavesTheOther() {
+        ComboState server = guardedWithTheServerLate(1);
+        server.cancelSeq(2);
+        run(server, 108, 108, OK, true);
+        assertEquals(3, server.activeSeq());
+        server = guardedWithTheServerLate(1);
+        server.cancelSeq(3);
+        assertEquals(1, run(server, 108, 140, OK, true).stream().filter(e -> e.contains("STARTED")).count());
+    }
+    /** On the player's own side there is nobody to be ahead of. */
+    @Test void thePlayersOwnSideStillKeepsOnlyOne() {
+        ComboState c = new ComboState();
+        c.press(100, 1, OK, T, false); run(c, 100, 103);
+        c.giveWay();
+        c.press(105, 2, OK, T, false);
+        assertEquals(IGNORED, c.press(106, 3, OK, T, false));
+    }
+
+    /** What the player saw land, and cut short right after, lands on a server that is a little behind. */
+    @Test void aHitThatLandedForThePlayerIsNotTakenAwayByWhatTheyDoNext() {
+        ComboState mine = new ComboState();
+        mine.press(100, 1, OK, T, false); run(mine, 100, 102);
+        assertFalse(mine.lands(103), "today the guard on the tick of the contact is before it");
+        run(mine, 103, 103);
+        assertTrue(mine.lands(104));
+
+        ComboState server = new ComboState();
+        server.press(101, 1, OK, T, true); run(server, 101, 103, OK, true);
+        assertFalse(server.landed());
+        assertTrue(server.landedAlready(1, 103, 2, OK));
+        server.giveWay();
+        assertEquals(List.of("IMPACT", "CANCELLED"), server.tick(104, OK, T, true).stream().map(e -> e.type().name()).toList());
+    }
+    @Test void nobodyIsBelievedAboutAnotherHitOrLongBefore() {
+        ComboState server = new ComboState();
+        server.press(100, 1, OK, T, true); run(server, 100, 100, OK, true);
+        assertFalse(server.landedAlready(1, 100, 2, OK), "three ticks early");
+        run(server, 101, 102, OK, true);
+        assertFalse(server.landedAlready(7, 102, 2, OK), "another one");
+        for (ComboFlag gone : List.of(ComboFlag.NO_WEAPON, ComboFlag.BAD_STATE))
+            assertFalse(server.landedAlready(1, 102, 2, EnumSet.of(gone)), "it is known only here: " + gone);
+        assertFalse(server.landed());
+    }
+
+    /** Daggers that touch and a greatsword in the hand on the same tick: the blow is dealt before, and only once. */
+    @Test void aBlowIsDealtBeforeTheNextWeaponIsInTheHand() {
+        ComboState server = new ComboState();
+        server.press(100, 1, OK, T, true); run(server, 100, 101, OK, true);
+        assertTrue(server.landedAlready(1, 101, 2, OK));
+        assertEquals(List.of(IMPACT), server.news().stream().map(ComboEvent::type).toList());
+        server.loseWeapon();
+        assertEquals(List.of(CANCELLED), server.tick(101, OK, T, true).stream().map(ComboEvent::type).toList());
+        assertTrue(server.owes(107), "and it owes its recovery");
+        assertFalse(server.owes(108));
+    }
+
     @Test void aRaisedGuardBetweenHitsLeavesTheComboAlone() {
         ComboState c = new ComboState();
         c.press(100, 1, OK, T, false); run(c, 100, 109);

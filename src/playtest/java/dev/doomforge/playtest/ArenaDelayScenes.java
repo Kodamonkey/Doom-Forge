@@ -10,6 +10,7 @@ import dev.doomforge.combat.net.ComboPressPayload;
 import dev.doomforge.combat.net.CriticalPayload;
 import dev.doomforge.combat.net.GuardPayload;
 import dev.doomforge.combat.net.ParryHeardPayload;
+import dev.doomforge.combat.net.StrikeLandedPayload;
 import dev.doomforge.combat.server.ServerCombat;
 import dev.doomforge.combat.server.ServerGuard;
 import dev.doomforge.foe.FoeMove;
@@ -95,6 +96,9 @@ final class ArenaDelayScenes {
             all.add(heldAcrossParry(late));
         }
         all.addAll(List.of(boltThenAnother(0), boltThenAnother(2), brokenThenRoll(), falseEdge(), unpaidEdge(), edgeThenCritical(),
+                cutOnContact("spell", 0, () -> t.tap(SorceryKeys.AEGIS)), cutOnContact("wheel", 1, () -> t.player().getInventory().selected = 1),
+                cutOnContact("hotbar-key", 1, () -> t.tap(keys.keyHotbarSlots[1])),
+                falseLanding(),
                 impatient(false), impatient(true), keptParries(), taken(5), bounced(5)));
         return all;
     }
@@ -333,7 +337,7 @@ final class ArenaDelayScenes {
     }
 
     private void press(int seq) {
-        PacketDistributor.sendToServer(new ComboPressPayload(seq, new StrikeOrder(Move.CHAIN, 0, false), 1, AnimClock.ticks()));
+        PacketDistributor.sendToServer(new ComboPressPayload(seq, new StrikeOrder(Move.CHAIN, 0, false), 1, AnimClock.ticks(), ComboState.NO_PRESS));
     }
 
     private void edge() {
@@ -361,6 +365,58 @@ final class ArenaDelayScenes {
         return scene.at(64, () -> {
             t.check("no contact before its tick", soonest[0] >= 3 && soonest[0] < 8, soonest[0]);
             t.check("and each strike lands", ahead.asked.stream().filter(a -> a.startsWith("COMBO")).count() == 4, ahead.asked);
+        });
+    }
+
+    /**
+     * The server hears of the click a tick late and of the rest in time, and as soon as the strike touches here the player
+     * does something that cuts it: what they saw land hurts. The dash and the guard are in {@code measure-phrase-late}.
+     *
+     * @param after ticks since the contact
+     */
+    private Scene cutOnContact(String how, int after, Runnable cut) {
+        boolean[] done = new boolean[1];
+        return scene("cut-late-by-" + how, 0, 40).at(-9, () -> {
+            done[0] = false;
+            ahead = sparring(0, 2);
+            t.give(1, new ItemStack(GearItems.VESPERITE_GREATSWORD.get()));
+        }).at(0, () -> Lag.on(Lag.toServer(t), 1)).at(0, click()).at(2, () -> Lag.on(Lag.toServer(t), 0)).during(1, 12, () -> {
+            ComboState combo = CombatAttachments.data(t.player()).combo;
+            if (!done[0] && combo.active() && AnimClock.ticks() - combo.hitStart() >= combo.hit().impactTick() + after) {
+                done[0] = true;
+                cut.run();
+            }
+        }).shots(t, 1, 3, 4, 5, 6, 8, 12).at(15, () -> t.check("it was cut short", done[0] && !CombatAttachments.data(t.player()).combo.active(), done[0]))
+                .at(30, () -> t.check("the strike that was seen to land hurts, once",
+                        ahead.asked.size() == 1 && ahead.asked.getFirst().startsWith("COMBO"), ahead.asked))
+                .at(39, () -> t.player().getInventory().selected = 0);
+    }
+
+    /** A client that says at once that each of its strikes has landed, and others that it never gave: none comes sooner. */
+    private Scene falseLanding() {
+        long[] soonest = new long[1];
+        Scene scene = scene("false-landing", 0, 66).at(-9, () -> {
+            ahead = sparring(0, 2);
+            soonest[0] = Long.MAX_VALUE;
+        }).during(-9, 66, () -> t.server(p -> {
+            ComboState combo = CombatAttachments.data(p).combo;
+            if (combo.landed()) {
+                soonest[0] = Math.min(soonest[0], p.level().getGameTime() - combo.hitStart());
+            }
+            return null;
+        }));
+        for (int i = 0; i < 4; i++) {
+            int seq = 1000 + 10 * i;
+            scene.at(16 * i, () -> {
+                press(seq);
+                for (int said = seq - 1; said <= seq + 1; said++) {
+                    PacketDistributor.sendToServer(new StrikeLandedPayload(said));
+                }
+            }).at(16 * i + 1, () -> PacketDistributor.sendToServer(new StrikeLandedPayload(seq + 1)));
+        }
+        return scene.at(64, () -> {
+            t.check("no contact before its tick", soonest[0] >= 3 && soonest[0] < 8, soonest[0]);
+            t.check("and each strike lands once", ahead.asked.size() == 4, ahead.asked);
         });
     }
 
@@ -428,7 +484,7 @@ final class ArenaDelayScenes {
                     ServerGuard.onButton(p, new GuardPayload(GuardPayload.Change.RELEASE));
                     ServerCombat.onParryHeard(p, new ParryHeardPayload(kept[turn - 1]));
                 }
-                ServerCombat.onPress(p, new ComboPressPayload(turn - 1000, new StrikeOrder(Move.CHAIN, 0, false), 1, 0));
+                ServerCombat.onPress(p, new ComboPressPayload(turn - 1000, new StrikeOrder(Move.CHAIN, 0, false), 1, 0, ComboState.NO_PRESS));
                 return null;
             }));
         }
