@@ -46,6 +46,14 @@ sourceSets {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
+    // The window of those games, which is never shown: they must not take the mouse of whoever is using the computer.
+    hidden
+}
+def hiddenJar = tasks.register('hiddenJar', Jar) {
+    archiveBaseName = 'doomforge_hidden'
+    destinationDirectory = layout.buildDirectory.dir('hidden')
+    manifest.attributes 'Automatic-Module-Name': 'doomforge_hidden', 'FMLModType': 'LIBRARY'
+    from sourceSets.hidden.output
 }
 configurations {
     playtestImplementation.extendsFrom implementation
@@ -176,8 +184,15 @@ neoForge {
     runs.configureEach {
         loadedMods = name in ['playtest', 'playtestPair', 'arena'] ? [mods.doomforge, mods.doomforge_playtest] : [mods.doomforge]
     }
+    // The loader opens the window before there are any mods, so this is no part of one. Not in the arena: a person plays there.
+    [runs.playtest, runs.playtestPair].each {
+        it.additionalRuntimeClasspathConfiguration.dependencies.add(project.dependencies.create(files(hiddenJar)))
+    }
     addModdingDependenciesTo(sourceSets.playtest)
+    addModdingDependenciesTo(sourceSets.hidden)
 }
+
+tasks.matching { it.name in ['runPlaytest', 'runPlaytestPair'] }.configureEach { dependsOn hiddenJar }
 
 // The first time, the arena takes the keys, the sound and the language of the owner's own game, or else only Spanish.
 tasks.matching { it.name == 'runArena' }.configureEach {
