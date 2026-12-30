@@ -10,6 +10,7 @@ import dev.doomforge.grave.Graves;
 import dev.doomforge.path.PlayerPath;
 import dev.doomforge.path.core.Hint;
 import dev.doomforge.playtest.core.SceneTags;
+import dev.doomforge.playtest.core.Share;
 import dev.doomforge.progress.PlayerProgress;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.client.ClientProgress;
@@ -352,13 +353,16 @@ final class Playtest {
                 scenes.add(s);
             }
         }
+        Share share = Share.of(System.getProperty("doomforge.playtest.share", ""));
+        List<Scene> mine = share.of(scenes, s -> s.lastTick() + SETTLE);
+        scenes.clear();
+        scenes.addAll(mine);
         if (scenes.isEmpty()) {
             check("there is a scene with these names and tags for " + (Pair.FIRST ? "two games" : "one game"), false,
-                    "names '" + only + "', tags " + tags);
+                    "names '" + only + "', tags " + tags + ", share " + share.mine() + " of " + share.shares());
             finish(); // Nothing played is not everything right.
             return;
         }
-        keepShare(System.getProperty("doomforge.playtest.share", ""));
         LOGGER.info("PLAYTEST plays {} of {} scenes: {}", scenes.size(), all.size(),
                 scenes.stream().map(s -> s.name + " [" + s.tags + "]").collect(Collectors.joining(", ")));
         giveUpAfter = SPARE_TICKS + scenes.stream().mapToLong(s -> 2L * (s.lastTick() + SETTLE)
@@ -382,23 +386,6 @@ final class Playtest {
             check("every scene has a system and a chapter", false, without);
         }
         return without.isEmpty();
-    }
-
-    /** "2/3" keeps the second third of the scenes, measured by how long they take. */
-    private void keepShare(String share) {
-        if (share.isBlank()) {
-            return;
-        }
-        int mine = Integer.parseInt(share.split("/")[0]);
-        int shares = Integer.parseInt(share.split("/")[1]);
-        long all = scenes.stream().mapToLong(s -> s.lastTick() + SETTLE).sum();
-        long before = 0;
-        for (Scene s : List.copyOf(scenes)) {
-            if (before * shares / Math.max(1, all) != mine - 1) {
-                scenes.remove(s);
-            }
-            before += s.lastTick() + SETTLE;
-        }
     }
 
     /** Plays on a copy: the original is only read. */
