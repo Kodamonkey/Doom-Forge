@@ -127,6 +127,8 @@ final class Playtest {
      */
     private static final Set<Ability> USUAL = EnumSet.complementOf(EnumSet.of(Ability.LONG_BREATH, Ability.ESSENCE_WELL,
             Ability.DOUBLE_EDGE, Ability.WIND_BLADE, Ability.STEEL_CROSS, Ability.COUNTER_EDGE, Ability.EDGE_STORM));
+    /** How the report says that something failed in a hurry. What came of it at the usual pace is further down. */
+    private static final String HURRIED = "HURRIED ";
     private static final int CLOSE_AFTER_TICKS = 60;
     private static final long CLOSE_WITHIN_MILLIS = 60_000;
     /** To open the world and close it, besides twice what the scenes last. */
@@ -171,6 +173,10 @@ final class Playtest {
     /** Playing in a normal world. */
     private boolean terrain;
     private int failures;
+    /** What has failed in the scene being played because of the hurry, or so it seems until it is played again. */
+    private int stumbles;
+    /** Those that can be written afresh to play them again: all but those of a world that is copied. */
+    private final Set<String> repeatable = new HashSet<>();
     private String wantedShot;
     /** The same in the second game, which has no scenes: the first one says where it goes. */
     private Path wantedFile;
@@ -319,6 +325,11 @@ final class Playtest {
             });
             return;
         }
+        choose(written(), only);
+    }
+
+    /** All there are. */
+    private List<Scene> written() {
         List<Scene> all = new ArrayList<>(new Scenes(this).all());
         all.addAll(new BodyScenes(this).all());
         all.addAll(new SpellScenes(this).all());
@@ -375,10 +386,15 @@ final class Playtest {
         all.addAll(new PairScenes(this).all());
         all.addAll(new WaitScenes(this).all());
         all.addAll(new GuideScenes(this).all()); // Last: its ending turns the Murk golden.
+        return all;
+    }
+
+    private void choose(List<Scene> all, String only) throws IOException {
         if (!allTagged(all)) {
             finish();
             return;
         }
+        all.forEach(s -> repeatable.add(s.name));
         Set<String> tags = SceneTags.asked(System.getProperty("doomforge.playtest.tags", ""));
         String seed = System.getProperty("doomforge.playtest.terrain", "");
         terrain = !seed.isBlank();
@@ -399,8 +415,7 @@ final class Playtest {
         }
         LOGGER.info("PLAYTEST plays {} of {} scenes: {}", scenes.size(), all.size(),
                 scenes.stream().map(s -> s.name + " [" + s.tags + "]").collect(Collectors.joining(", ")));
-        giveUpAfter = SPARE_TICKS + scenes.stream().mapToLong(s -> 2L * (s.lastTick() + SETTLE)
-                + s.waits.values().stream().mapToLong(Scene.Wait::atMostTicks).sum()).sum();
+        giveUpAfter = SPARE_TICKS + scenes.stream().mapToLong(Playtest::lasts).sum();
         if (pair != null) {
             giveUpAfter += Pair.COMES_WITHIN_TICKS;
             pair.start();
@@ -497,6 +512,9 @@ final class Playtest {
             if (pair != null && !secondReady()) {
                 return;
             }
+            if (stumbles > 0) {
+                playAgain();
+            }
             if (++current >= scenes.size()) {
                 finish();
                 return;
@@ -527,6 +545,26 @@ final class Playtest {
             steps.forEach(Runnable::run);
         }
         tick++;
+    }
+
+    /** Right after, at the usual pace and from the beginning, as if this time had not been. */
+    private void playAgain() {
+        String name = scenes.get(current).name;
+        Scene again = written().stream().filter(s -> s.name.equals(name)).findFirst().orElseThrow();
+        again.unhurried = true;
+        scenes.add(current + 1, again);
+        giveUpAfter += lasts(again);
+        report.removeIf(line -> line.startsWith("PASS " + name + " |"));
+        List<Path> pictures = shots.remove(name);
+        if (pictures != null) {
+            pictures.forEach(closeUps::remove);
+        }
+        stumbles = 0;
+        LOGGER.info("PLAYTEST AGAIN {}, at the usual pace", name);
+    }
+
+    private static long lasts(Scene s) {
+        return 2L * (s.lastTick() + SETTLE) + s.waits.values().stream().mapToLong(Scene.Wait::atMostTicks).sum();
     }
 
     private void beforeSteps() {
@@ -1128,17 +1166,21 @@ final class Playtest {
 
     void check(String what, boolean ok, Object got) {
         onlyFirst();
-        String line = (ok ? "PASS " : "FAIL ") + (current >= 0 && current < scenes.size() ? scenes.get(current).name : "-")
-                + " | " + what + " | got " + got;
+        Scene scene = current >= 0 && current < scenes.size() ? scenes.get(current) : null;
+        boolean again = !ok && scene != null && Pace.hurries(scene) && repeatable.contains(scene.name);
+        String line = (ok ? "PASS " : again ? HURRIED : "FAIL ") + (scene != null ? scene.name : "-") + " | " + what + " | got " + got;
         report.add(line);
         LOGGER.info("PLAYTEST {}", line);
-        if (!ok) {
+        if (again) {
+            stumbles++;
+        } else if (!ok) {
             failures++;
         }
     }
 
     private void finish() {
         finished = true;
+        failures += stumbles; // It ends here, and they will not be played again.
         develop();
         if (pair != null) {
             gatherOthers();
@@ -1151,8 +1193,8 @@ final class Playtest {
                 LOGGER.error("Could not make the sheet of {}", scene, e);
             }
         });
-        String summary = "PLAYTEST " + (failures == 0 ? "PASSED" : "FAILED") + ": " + report.size() + " checks, "
-                + failures + " failed";
+        String summary = "PLAYTEST " + (failures == 0 ? "PASSED" : "FAILED") + ": "
+                + report.stream().filter(line -> !line.startsWith(HURRIED)).count() + " checks, " + failures + " failed";
         report.add(summary);
         LOGGER.info(summary);
         try {
