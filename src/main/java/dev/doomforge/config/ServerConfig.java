@@ -255,6 +255,7 @@ public final class ServerConfig {
         GormConfig.define(b);
         BestiaryConfig.define(b);
         DeepConfig.define(b);
+        SagaConfig.define(b);
         SPEC = b.build();
     }
 

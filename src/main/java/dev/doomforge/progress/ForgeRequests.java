@@ -13,6 +13,7 @@ import dev.doomforge.progress.core.Tempering;
 import dev.doomforge.progress.net.ForgeRequestPayload;
 import dev.doomforge.progress.net.NextStepPayload;
 import dev.doomforge.progress.net.NoticePayload;
+import dev.doomforge.saga.Gifts;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -83,6 +84,7 @@ public final class ForgeRequests {
         if (player.isCreative()) {
             ProgressAttachments.of(player).state().setKnown(abilities);
             ProgressAttachments.sync(player);
+            Gifts.setAll(player, !abilities.isEmpty());
         }
     }
 
