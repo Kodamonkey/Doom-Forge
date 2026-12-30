@@ -157,4 +157,22 @@ class MobilityStateTest {
         s.record(MobilityMove.DASH, 106, t, true);
         assertTrue(s.groundDashTooSoon(112, t, 0), "it is worth one dash");
     }
+
+    @Test void aLandingRollHoldsTheNextRollBackAndNothingElse() {
+        var s = new MobilityState(); s.record(DASH, 100, T, true); s.tumbled(104, false);
+        assertTrue(s.rollTooSoon(113, 0)); assertFalse(s.rollTooSoon(114, 0));
+        assertTrue(s.groundDashTooSoon(105, T, 0));
+        assertFalse(s.jumped(106 + T.dashTicks() + T.moves().dashJumpTicks(), T, 0));
+    }
+    @Test void aPerfectOneGivesTheDashBackAndTheNextJumpItsSpeed() {
+        var s = new MobilityState(); s.record(DASH, 100, T, true); s.tumbled(104, true);
+        assertFalse(s.groundDashTooSoon(105, T, 0));
+        long late = 104 + MobilityState.TUMBLE_JUMP_TICKS;
+        assertTrue(s.offTumble(late, 0)); assertFalse(s.offTumble(late + 1, 0)); assertTrue(s.offTumble(late + 1, 1));
+        assertTrue(s.jumped(late, T, 0)); assertTrue(s.momentum());
+        s.land();
+        assertFalse(s.offTumble(late, 0)); assertFalse(s.jumped(late, T, 0));
+        s.record(DASH, 200, T, true);
+        assertTrue(s.groundDashTooSoon(201, T, 0));
+    }
 }

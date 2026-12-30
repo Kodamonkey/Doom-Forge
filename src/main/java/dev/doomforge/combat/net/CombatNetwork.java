@@ -5,6 +5,7 @@ import dev.doomforge.combat.client.ClientGuard;
 import dev.doomforge.combat.server.ServerCombat;
 import dev.doomforge.combat.server.ServerForms;
 import dev.doomforge.combat.server.ServerGuard;
+import dev.doomforge.combat.server.ServerLift;
 import dev.doomforge.combat.server.ServerPlunge;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -51,6 +52,12 @@ public final class CombatNetwork {
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         ServerCombat.onParryHeard(player, payload);
+                    }
+                });
+        registrar.playToServer(LiftPayload.TYPE, LiftPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        ServerLift.onLift(player, payload);
                     }
                 });
         registrar.playToServer(PlungeEndPayload.TYPE, PlungeEndPayload.STREAM_CODEC,

@@ -1,6 +1,7 @@
 package dev.doomforge.combat.server;
 
 import dev.doomforge.anim.net.AnimNetwork;
+import dev.doomforge.combat.AirStrikes;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatClips;
 import dev.doomforge.combat.CombatData;
@@ -9,6 +10,7 @@ import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.Forms;
 import dev.doomforge.combat.Openings;
+import dev.doomforge.combat.core.AirString;
 import dev.doomforge.combat.core.ComboEvent;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.ComboTuning;
@@ -44,6 +46,7 @@ import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -68,7 +71,9 @@ public final class ServerCombat {
         if (ServerConfig.newCore()) {
             MoveTable table = CombatWeapons.moves(player);
             StrikeOrder told = payload.order();
-            StrikeChoice.Facts facts = strikeFacts(data, table, now);
+            boolean flew = told.move().ofTheAir();
+            StrikeChoice.Facts facts = strikeFacts(player, data, table, told.move(),
+                    flew ? tuning.serverSlackTicks() : -tuning.serverSlackTicks(), now);
             int offset = StrikeChoice.offset(told.move(), facts, tuning.serverSlackTicks());
             StrikeChoice.Strike strike = StrikeChoice.strike(facts, offset);
             StrikeOrder order = new StrikeOrder(strike.move(), told.place(), told.timed());
@@ -98,8 +103,11 @@ public final class ServerCombat {
     }
 
     /** Never a critical: whoever wants one asks for it with {@link #onCritical}, and any other shows another strike. */
-    private static StrikeChoice.Facts strikeFacts(CombatData data, MoveTable table, long now) {
-        return data.strikeFacts(table, false, false, now);
+    private static StrikeChoice.Facts strikeFacts(ServerPlayer player, CombatData data, MoveTable table, Move told, int slack,
+            long now) {
+        StrikeChoice.Facts facts = AirStrikes.facts(player, data, table, false, false, slack, now);
+        facts.held = told == Move.SLAM; // Only they know how long the button has been down.
+        return facts;
     }
 
     /**
@@ -212,7 +220,9 @@ public final class ServerCombat {
         if (ServerConfig.newCore()) {
             data.keepPlace(now);
             int waiting = data.combo.waitingSeq();
-            StrikeChoice.Strike strike = StrikeChoice.strike(strikeFacts(data, CombatWeapons.moves(player), now), data.told.offset(waiting));
+            StrikeChoice.Facts facts = strikeFacts(player, data, CombatWeapons.moves(player), data.told.move(waiting), 0, now);
+            facts.launching = waiting != ComboState.NO_PRESS && waiting == data.liftSeq;
+            StrikeChoice.Strike strike = StrikeChoice.strike(facts, data.told.offset(waiting));
             data.combo.choose(strike.move());
             data.told.row(waiting, strike.row());
         }
@@ -247,6 +257,9 @@ public final class ServerCombat {
                         break;
                     }
                     data.feet.struck(e.move());
+                    if (e.move() == Move.SLAM) {
+                        setFall(player, Math.min(player.getDeltaMovement().y, -AirString.SLAM_FALL));
+                    }
                     if (!e.critical()) {
                         correct(player, data, e.seq(), e.move(), e.hit(), true);
                     }
@@ -300,9 +313,17 @@ public final class ServerCombat {
         if (grantedOpening(player, data)) {
             Stagger.close((LivingEntity) player.level().getEntity(data.openFoe), data.openSince); // One critical for each opening.
         }
+        data.spentHits = data.streak.hits();
         data.streak.lose();
         showStreak(player);
         return true;
+    }
+
+    /** The critical in progress is another strike after all: what it cost comes back. The opening has been used. */
+    static void giveBackCritical(ServerPlayer player, CombatData data) {
+        Stamina.restore(player, ServerGuard.critical(player).cost());
+        data.streak.giveBack(data.spentHits, player.level().getGameTime());
+        showStreak(player);
     }
 
     /** With the streak full, or for nothing against somebody open. */
@@ -320,6 +341,10 @@ public final class ServerCombat {
         StrikeExecutor.Landed landed = StrikeExecutor.strike(player, data.combo, tuning, critical);
         if (landed.hurt()) {
             Trophies.connected(player);
+            if (data.combo.move() == Move.AIR) {
+                setFall(player, AirString.lift(data.combo.hitIndex(), player.getDeltaMovement().y));
+                player.resetFallDistance();
+            }
         }
         if (finisher) {
             if (landed.hurt() && Abilities.has(player, Ability.DEEP_FINISH)) {
@@ -330,6 +355,12 @@ public final class ServerCombat {
             showStreak(player);
         }
         return landed;
+    }
+
+    /** The server's copy of a player falls on its own too: see ServerMobility.request. */
+    private static void setFall(ServerPlayer player, double y) {
+        Vec3 v = player.getDeltaMovement();
+        player.setDeltaMovement(v.x, y, v.z);
     }
 
     /** The player does not get it: their client already played it. */

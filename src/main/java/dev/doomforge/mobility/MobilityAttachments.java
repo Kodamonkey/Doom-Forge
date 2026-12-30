@@ -1,6 +1,7 @@
 package dev.doomforge.mobility;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.MobilityState;
 import dev.doomforge.mobility.core.Stance;
 import java.util.function.Supplier;
@@ -71,8 +72,9 @@ public final class MobilityAttachments {
         return player.getData(LANDING);
     }
 
-    /** Small mutable holder for the last landing time. */
+    /** Small mutable holder for the last landing, and for where the next one rolls to. */
     public static final class LandingMark {
         public long time = -1L;
+        public Dir roll = Dir.ZERO;
     }
 }

@@ -31,6 +31,9 @@ public final class ToldPresses {
     /** How far that player's count of the feet was from ours, or 0. */
     public int offset(int seq) { return all.stream().filter(t -> t.seq == seq).mapToInt(Told::offset).findFirst().orElse(0); }
 
+    /** What the player said it was, or null if it is none of these. */
+    public Move move(int seq) { return all.stream().filter(t -> t.seq == seq).map(t -> t.order.move()).findFirst().orElse(null); }
+
     /** Another row holds for it now, while it waits. */
     public void row(int seq, int row) { all.replaceAll(t -> t.seq == seq ? new Told(seq, t.order, t.tick, t.offset, row) : t); }
 

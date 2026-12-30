@@ -5,6 +5,7 @@ import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.client.ClientCombat;
 import dev.doomforge.combat.client.ClientForms;
+import dev.doomforge.combat.client.ClientLift;
 import dev.doomforge.combat.client.ClientPlunge;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.CutMatrix.Action;
@@ -103,6 +104,7 @@ public final class ClientMobility {
         NEW_CORE_DASH_PRESS.clear();
         HOP.clear();
         ClientRoll.reset();
+        ClientTumble.reset();
         ClientLunge.reset();
         GLIDE.reset();
         leavingWall = 0;
@@ -150,9 +152,13 @@ public final class ClientMobility {
                 ClientRoll.forget();
                 dashPress.clear();
             }
-            if (forgiven(player, input, risingEdge)) {
+            if (ClientLift.takes(player, input, risingEdge, down)) {
+                risingEdge = false;
+                down = false;
+            } else if (forgiven(player, input, risingEdge)) {
                 risingEdge = false;
             }
+            ClientTumble.tell(player);
         }
 
         // A press on the ground is Minecraft's own jump, and in water or on a ladder it swims or climbs.
@@ -347,15 +353,20 @@ public final class ClientMobility {
         if (!(event.getEntity() instanceof LocalPlayer player) || player != Minecraft.getInstance().player) {
             return;
         }
-        CombatAttachments.data(player).feet.jumped();
+        CombatAttachments.data(player).jumped(AnimClock.ticks());
         MobilityTuning tuning = ServerConfig.tuning();
         double factor = tuning.moves().dashJumpFactor();
+        boolean offTumble = MobilityAttachments.state(player).offTumble(player.level().getGameTime(), 0);
         if (!MobilityAttachments.state(player).jumped(player.level().getGameTime(), tuning, 0) || factor <= 1) {
             return;
         }
+        if (offTumble) {
+            DASH.reset();
+            ClientRoll.halt(); // Its end would hold this jump back.
+        }
         if (!DASH.active()) { // else the push goes on, and its end keeps the speed
             Vec3 v = player.getDeltaMovement();
-            Dir w = DashJump.launch(v.x, v.z, DASH.dir(), tuning.dashExitSpeed(), factor);
+            Dir w = DashJump.launch(v.x, v.z, offTumble ? ClientTumble.dir() : DASH.dir(), tuning.dashExitSpeed(), factor);
             player.setDeltaMovement(w.x(), v.y, w.z());
         }
         player.playSound(SoundEvents.PHANTOM_FLAP, 0.4F, 1.15F);

@@ -63,7 +63,7 @@ class FirstPersonBlowTest {
     }
 
     @ParameterizedTest @CsvSource({"sword_slash_1,false,3", "sword_slash_2,false,3", "sword_slash_3,false,5", "sword_critical,false,6",
-            "dash_hit,false,3", "roll_hit,false,3", "twin_slash_1,false,2", "twin_slash_1,true,4", "twin_slash_2,false,2",
+            "dash_hit,false,3", "roll_hit,false,3", "launch,false,4", "air_slash_1,false,3", "air_slash_2,false,3", "slam,false,4", "twin_slash_1,false,2", "twin_slash_1,true,4", "twin_slash_2,false,2",
             "twin_slash_2,true,4", "twin_slash_3,false,3", "twin_slash_3,true,5"})
     void aBlowLandsWithItsBladeInTheMiddleOfTheViewAndItsFaceToTheEye(String name, boolean second, int contact) throws Exception {
         Clip clip = SwordClipsTest.clip("doomforge:" + name);

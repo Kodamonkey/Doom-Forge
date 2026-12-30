@@ -79,7 +79,7 @@ class StrikeChoiceTest {
 
     @ParameterizedTest
     @CsvSource({"1,1,CRITICAL", "2,3,CRITICAL", "3,3,CRITICAL", "4,7,DASH", "5,7,DASH", "6,7,DASH", "7,7,DASH",
-            "8,11,ROLL", "9,11,ROLL", "10,11,ROLL", "11,11,ROLL", "12,13,CHAIN", "13,13,CHAIN"})
+            "8,9,AIR", "9,9,AIR", "10,11,ROLL", "11,11,ROLL", "12,12,LAUNCH", "13,13,CHAIN"})
     void theArenaSkipsTheRowsItDoesNotBring(int from, int row, Move move) {
         Facts f = from(from);
         f.moves = StrikeChoice.ARENA;
@@ -94,5 +94,14 @@ class StrikeChoiceTest {
         Facts f = from(7);
         f.moves = MoveTableTest.table(WeaponKind.HEAVY).moves();
         assertEquals(Move.CHAIN, choose(f));
+    }
+
+    @Test void ofTheMovementsTheDashGoesBeforeTheAirAndTheRollAfter() {
+        Facts f = from(9);
+        f.moves = StrikeChoice.ARENA;
+        f.sinceDash = 2;
+        assertEquals(Move.DASH, choose(f));
+        f.sinceDash = StrikeWindow.NEVER;
+        assertEquals(Move.AIR, choose(f));
     }
 }

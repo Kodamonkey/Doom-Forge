@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
@@ -34,6 +35,10 @@ final class ArenaRoom {
     static final int HEIGHT = 5;
     private static final int NEAREST = -12;
     private static final int FURTHEST = 11;
+    /** Something to fall from, on the left of the player and short of the letters: this high, from this block to that one. */
+    static final int PLATFORM_HEIGHT = 4;
+    static final BlockPos PLATFORM_FROM = new BlockPos(8, 0, -3);
+    static final BlockPos PLATFORM_TO = new BlockPos(FURTHEST, PLATFORM_HEIGHT - 1, 4);
     /** Blocks between two lines of the floor. */
     private static final int LINES = 4;
     private static final int BUTTON_HEIGHT = 1;
@@ -75,6 +80,7 @@ final class ArenaRoom {
                 }
             }
         }
+        platform();
         for (ArenaStation station : ArenaStation.values()) {
             put(station.button, BUTTON_HEIGHT, PANEL,
                     Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACING, Direction.SOUTH));
@@ -87,6 +93,23 @@ final class ArenaRoom {
         }
         sign(PAUSE_LEVERS.get(0), "PAUSA", "al golpear", "(las dos", "palancas)");
         sign(PAUSE_LEVERS.get(1), "Abajo:", "0, ninguna", "1, normal", "2, doble");
+    }
+
+    /** With its stairs on the side the player comes from. */
+    private void platform() {
+        BlockState brick = Blocks.STONE_BRICKS.defaultBlockState();
+        for (BlockPos at : BlockPos.betweenClosed(PLATFORM_FROM, PLATFORM_TO)) {
+            put(at.getX(), at.getY(), at.getZ(), at.getY() == PLATFORM_HEIGHT - 1 ? Blocks.SMOOTH_QUARTZ.defaultBlockState() : brick);
+        }
+        for (int x = PLATFORM_FROM.getX(); x <= PLATFORM_TO.getX(); x++) {
+            for (int step = 0; step < PLATFORM_HEIGHT; step++) {
+                int z = PLATFORM_FROM.getZ() - PLATFORM_HEIGHT + step;
+                for (int y = 0; y < step; y++) {
+                    put(x, y, z, brick);
+                }
+                put(x, step, z, Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH));
+            }
+        }
     }
 
     private void put(int x, int y, int z, BlockState state) {

@@ -166,7 +166,7 @@ public final class ServerMobility {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        CombatAttachments.data(player).feet.jumped();
+        CombatAttachments.data(player).jumped(player.level().getGameTime());
         MobilityTuning tuning = ServerConfig.tuning();
         if (MobilityAttachments.state(player).jumped(player.level().getGameTime(), tuning, tuning.serverTimingSlack())
                 && tuning.moves().dashJumpFactor() > 1) {

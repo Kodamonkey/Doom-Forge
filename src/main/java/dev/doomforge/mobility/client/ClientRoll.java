@@ -10,6 +10,7 @@ import dev.doomforge.combat.core.CutMatrix.Action;
 import dev.doomforge.combat.core.ShiftOrder;
 import dev.doomforge.foe.client.ThreatArcs;
 import dev.doomforge.mobility.LowBody;
+import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.mobility.core.DashMath;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.core.Flag;
@@ -70,7 +71,11 @@ final class ClientRoll {
         } else {
             spent = false;
         }
-        boolean asks = pressed && order(player, input) == ShiftOrder.Does.ROLL;
+        ShiftOrder.Does does = pressed ? order(player, input) : ShiftOrder.Does.CROUCH;
+        if (does == ShiftOrder.Does.LANDING_ROLL) {
+            ClientTumble.ask(player, DashMath.direction(player.getYRot(), input.forwardImpulse, input.leftImpulse));
+        }
+        boolean asks = does == ShiftOrder.Does.ROLL;
         PRESS.tick(asks);
         if (asks) {
             wish = DashMath.direction(player.getYRot(), input.forwardImpulse, input.leftImpulse);
@@ -93,6 +98,8 @@ final class ClientRoll {
     private static ShiftOrder.Does order(LocalPlayer player, Input input) {
         ShiftOrder.Facts facts = new ShiftOrder.Facts();
         facts.onGround = player.onGround();
+        facts.gliding = MobilityAttachments.state(player).gliding();
+        facts.falling = player.getDeltaMovement().y < 0;
         facts.moving = input.forwardImpulse != 0 || input.leftImpulse != 0;
         facts.sinceFight = CombatAttachments.data(player).feet.sinceFight(AnimClock.ticks());
         facts.warned = ThreatArcs.warned();
@@ -119,6 +126,14 @@ final class ClientRoll {
         PUSH.start(wish, Push.ROLL);
         spent = true;
         letGo(Minecraft.getInstance().options.keyShift, input);
+    }
+
+    /** The one out of a fall, from the next tick on. */
+    static void carry(LocalPlayer player, Dir dir) {
+        PRESS.clear();
+        PUSH.start(dir, Push.ROLL);
+        spent = true;
+        letGo(Minecraft.getInstance().options.keyShift, player.input);
     }
 
     /** Another movement takes its place. */

@@ -155,7 +155,8 @@ class LayeredClipsTest {
     @ParameterizedTest @EnumSource
     void theWeaponIsInItsPlaceAtTheContact(HandsShare share) throws Exception {
         List<String> strikes = List.of(CombatClips.hit(0), CombatClips.hit(1), CombatClips.hit(2), CombatClips.hit(ComboState.CRITICAL),
-                CombatClips.DASH_HIT, CombatClips.ROLL_HIT, TwinBladesClips.twin(0), TwinBladesClips.twin(1), TwinBladesClips.twin(2));
+                CombatClips.DASH_HIT, CombatClips.ROLL_HIT, CombatClips.LAUNCH, CombatClips.air(0), CombatClips.air(1), CombatClips.SLAM,
+                TwinBladesClips.twin(0), TwinBladesClips.twin(1), TwinBladesClips.twin(2));
         String feet = share == HandsShare.ROLL ? MobilityClips.roll(Heading.FORWARD)
                 : share == HandsShare.GLIDE ? MobilityClips.GLIDE : MobilityClips.dash(Heading.FORWARD);
         for (String before : strikes) {

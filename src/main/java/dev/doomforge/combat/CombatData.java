@@ -4,6 +4,7 @@ import dev.doomforge.combat.core.AskedOpenings;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Footwork;
 import dev.doomforge.combat.core.GuardState;
+import dev.doomforge.combat.core.Lift;
 import dev.doomforge.combat.core.MoveSpec;
 import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.SpentStreak;
@@ -65,6 +66,14 @@ public final class CombatData {
     public final SpentStreak spentStreak = new SpentStreak();
     /** On the player's own side. */
     public final StrikesBegun strikesBegun = new StrikesBegun();
+    /** With the new core, how long until the next lift. */
+    public final Lift lift = new Lift();
+    /** Server only: a press that still waits here and is a lift. */
+    public int liftSeq = ComboState.NO_PRESS;
+    /** Server only: the streak that the last critical spent. */
+    public int spentHits;
+    /** On the player's own side: a press that the button gave by staying down in the air. */
+    public int slamSeq = ComboState.NO_PRESS;
     /** Kind of weapon last seen in the main hand. */
     public WeaponKind seenKind = WeaponKind.NORMAL;
     /** The clip of the last strike of the combo, for whoever has to stop it. */
@@ -198,6 +207,18 @@ public final class CombatData {
     /** With the new core: {@link Footwork#moves}. */
     public void moved(MobilityMove move, long now, int dashTicks, int early) {
         feet.moves(move, now, dashTicks, early, combo);
+    }
+
+    /** The player is on the ground. */
+    public void landed() {
+        feet.landed();
+        combo.grounded();
+    }
+
+    /** Minecraft's own jump. */
+    public void jumped(long now) {
+        feet.jumped();
+        combo.jumped(now);
     }
 
     /** With the new core: {@link Footwork#keepPlace}. */

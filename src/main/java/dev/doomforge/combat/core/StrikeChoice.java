@@ -6,7 +6,8 @@ import java.util.Set;
 /** Which strike a click gives: the first of thirteen rows that holds. */
 public final class StrikeChoice {
     /** What the Arena brings. The rows of the others do not hold yet. */
-    public static final Set<Move> ARENA = Set.of(Move.CHAIN, Move.CRITICAL, Move.DASH, Move.ROLL);
+    public static final Set<Move> ARENA = Set.of(Move.CHAIN, Move.CRITICAL, Move.DASH, Move.ROLL,
+            Move.LAUNCH, Move.AIR, Move.SLAM);
 
     /** What the critical on somebody open steps forward by itself, which is also how much further it may be asked for. */
     public static final double OPEN_STEP = 1.5;
@@ -42,10 +43,11 @@ public final class StrikeChoice {
         public int sinceDash = StrikeWindow.NEVER;
         /** Falling, looking down, with room below: {@link PlungeTuning#starts}. */
         public boolean plunging;
+        /** With some strike of the air still to give. */
         public boolean airborne;
         /** Some strike of the air came out in this flight. */
         public boolean airStruck;
-        /** All of them did. */
+        /** All but the slam did. */
         public boolean airSpent;
         /** With its strike still to give. */
         public boolean sliding;

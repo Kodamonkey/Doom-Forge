@@ -92,6 +92,7 @@ public final class MobilityGestures {
     private static void land(LivingEntity entity, float distance, float multiplier) {
         // In single player the server's copy of the player comes through here as well.
         if (entity == Minecraft.getInstance().player && entity.level().isClientSide()
+                && !ClientTumble.lands(Minecraft.getInstance().player, distance, multiplier)
                 && !MobilityAttachments.state(Minecraft.getInstance().player).plunging() // It has a landing of its own.
                 && Landing.isHard(distance, multiplier)) {
             PlayerAnimations.play(entity.getId(), MobilityClips.HARD_LANDING, false);

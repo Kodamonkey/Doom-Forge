@@ -14,7 +14,8 @@ enum ArenaStation {
     POST(-6, "Poste", "medir golpes"),
     MASTER(-4, "Maestro", "parar y rodar"),
     ZOMBIES(-2, "Zombis", "tres a la vez"),
-    KNIGHT(0, "Caballero", "pelea real");
+    KNIGHT(0, "Caballero", "pelea real"),
+    AIR(2, "Aire", "subir y caer");
 
     /** Where its button is on the panel, in blocks from the middle of the room. */
     final int button;
@@ -33,7 +34,7 @@ enum ArenaStation {
             case EMPTY -> List.of();
             case POST -> List.of(new ArenaPost(level));
             case MASTER -> List.of(new MasterKnight(level));
-            case ZOMBIES -> List.of(new NoonZombie(level), new NoonZombie(level), new NoonZombie(level));
+            case ZOMBIES, AIR -> List.of(new NoonZombie(level), new NoonZombie(level), new NoonZombie(level));
             case KNIGHT -> List.of(RivalEntities.RUNE_KNIGHT.get().create(level));
         };
     }

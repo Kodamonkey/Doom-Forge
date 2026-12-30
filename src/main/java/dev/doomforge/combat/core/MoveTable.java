@@ -75,6 +75,9 @@ public final class MoveTable {
         return all.get(Math.floorMod(place, all.size()));
     }
 
+    /** How many of that kind of strike there are in a row. */
+    int count(Move move) { return strikes.getOrDefault(move, List.of()).size(); }
+
     public Set<Move> moves() { return Collections.unmodifiableSet(strikes.keySet()); }
 
     /** Hits of the combo on the ground. */

@@ -61,7 +61,8 @@ public final class ServerPlunge {
         SorceryAttachments.charge(player).clear();
         long now = player.level().getGameTime();
         PlungeTuning tuning = PlungeConfig.tuning();
-        return ServerConfig.combat().enabled()
+        boolean struck = ServerConfig.newCore() && CombatAttachments.data(player).combo.air().struck();
+        return ServerConfig.combat().enabled() && !struck // A flight gives strikes or a plunge.
                 && !Plunge.busy(CombatFacts.read(player, ServerCombat.holdingSpell(player, now), now))
                 && tuning.allows(player.getXRot(), Plunge.clearBelow(player, tuning.clearanceFor(true)));
     }

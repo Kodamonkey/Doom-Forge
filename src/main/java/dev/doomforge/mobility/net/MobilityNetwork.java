@@ -3,6 +3,7 @@ package dev.doomforge.mobility.net;
 import dev.doomforge.mobility.core.Dir;
 import dev.doomforge.mobility.client.ClientMobility;
 import dev.doomforge.mobility.server.ServerMobility;
+import dev.doomforge.mobility.server.ServerTumble;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -31,6 +32,12 @@ public final class MobilityNetwork {
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         ServerMobility.jumpLate(player);
+                    }
+                });
+        registrar.playToServer(LandingRollPayload.TYPE, LandingRollPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        ServerTumble.onTold(player, payload);
                     }
                 });
         // A lambda, not ClientMobility::onRejected: a method reference would link the client class

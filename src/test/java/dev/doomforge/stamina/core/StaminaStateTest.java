@@ -71,4 +71,15 @@ class StaminaStateTest {
         assertEquals(0f, new StaminaState(-5f, 0).amount());
         var s = new StaminaState(99f, 0); s.clampTo(T); assertEquals(15f, s.amount());
     }
+
+    @Test void whatIsTakenDoesNotHoldTheRecoveryBack() {
+        var s = StaminaState.full(T); s.spend(3f, T);
+        for (int i = 0; i < 20; i++) s.tick(T);
+        assertTrue(s.take(1f, 0, T));
+        assertEquals(11f, s.amount(), 1e-4); assertEquals(0, s.regenDelay());
+        s.tick(T);
+        assertEquals(11.15f, s.amount(), 1e-4);
+        assertFalse(s.take(12f, 0, T));
+        assertEquals(11.15f, s.amount(), 1e-4);
+    }
 }

@@ -67,6 +67,16 @@ public final class Footwork {
         rollAt = now;
     }
 
+    /**
+     * A fall ends in a roll: it begins on the next tick, and the strike in progress stops as for any other.
+     *
+     * @param early ticks that it may be heard of before its time; 0 on the player's own side
+     */
+    public void tumbles(long now, int early, ComboState combo) {
+        rolled(now + 1);
+        combo.cutByRoll(now, early);
+    }
+
     /** A jump of any kind. The push of a dash goes on, but its strike is gone. */
     public void jumped() {
         endRoll();

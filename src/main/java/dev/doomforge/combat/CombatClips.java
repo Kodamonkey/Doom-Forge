@@ -21,6 +21,10 @@ public final class CombatClips {
     public static final String DASH_HIT = DoomForge.MOD_ID + ":dash_hit";
     public static final String ROLL_HIT = DoomForge.MOD_ID + ":roll_hit";
 
+    /** Throwing somebody up, the two strikes of the air and the slam that ends them, with the new core. */
+    public static final String LAUNCH = DoomForge.MOD_ID + ":launch";
+    public static final String SLAM = DoomForge.MOD_ID + ":slam";
+
     private CombatClips() {
     }
 
@@ -32,19 +36,28 @@ public final class CombatClips {
         return DoomForge.MOD_ID + ":sword_slash_" + (index + 1);
     }
 
+    /** The clip of the strike of the air in this place, from 0. */
+    public static String air(int index) {
+        return DoomForge.MOD_ID + ":air_slash_" + (Math.clamp(index, 0, 1) + 1);
+    }
+
     /** The clip of a strike of this kind, in this place of the combo. */
     public static String of(Move move, int index) {
         return switch (move) {
             case DASH -> DASH_HIT;
             case ROLL -> ROLL_HIT;
+            case LAUNCH -> LAUNCH;
+            case AIR -> air(index);
+            case SLAM -> SLAM;
             default -> hit(index);
         };
     }
 
-    /** Whether it is a hit of the combo, the critical or what comes out of a dash or a roll. */
+    /** Whether it is a hit of the combo, the critical, or what comes out of a dash, a roll or a jump. */
     public static boolean isStrike(String clip) {
         return clip.equals(DASH_HIT) || clip.equals(ROLL_HIT) || clip.equals(hit(ComboState.CRITICAL)) || clip.equals(hit(0))
-                || clip.equals(hit(1)) || clip.equals(hit(2));
+                || clip.equals(hit(1)) || clip.equals(hit(2)) || clip.equals(LAUNCH) || clip.equals(air(0)) || clip.equals(air(1))
+                || clip.equals(SLAM);
     }
 
     /** The raised guard with this kind of weapon: a loop. */

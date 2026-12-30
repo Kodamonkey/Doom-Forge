@@ -55,5 +55,11 @@ public enum Move {
     public boolean ofMovement() { return place == Place.TAKES && this != CHAIN; }
 
     /** Which hit of the combo it sounds and feels like, for one in this place: out of a movement, the first. */
-    public int likeHit(int place) { return ofMovement() ? 0 : place; }
+    public int likeHit(int place) { return ofMovement() ? 0 : this == SLAM ? 2 : place; }
+
+    /** It is given in the air, to whoever is above or below too. */
+    public boolean ofTheAir() { return this == AIR || this == SLAM; }
+
+    /** How many blocks further up and down it gets. */
+    public double taller() { return ofTheAir() ? AirString.TALLER : 0; }
 }

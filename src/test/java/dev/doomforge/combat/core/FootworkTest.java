@@ -184,4 +184,15 @@ class FootworkTest {
         MoveTable daggers = MoveTable.of(WeaponKind.LIGHT, T, CriticalTuning.defaults().hit());
         assertEquals(Set.of(Move.CHAIN, Move.CRITICAL), feet.facts(daggers, false, true, 102).moves);
     }
+
+    /** The feet only know of it as they touch the ground, and it begins on the next tick. */
+    @Test void aLandingRollIsARollFromTheNextTick() {
+        feet.rolled(101);
+        assertTrue(feet.low(100));
+        assertTrue(feet.holds(Action.STRIKE, 103));
+        assertFalse(feet.holds(Action.STRIKE, 104));
+        assertTrue(feet.rolling(106));
+        assertFalse(feet.rolling(107));
+        assertEquals(0, facts(107).sinceRoll);
+    }
 }

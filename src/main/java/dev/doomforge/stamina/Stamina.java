@@ -80,6 +80,15 @@ public final class Stamina {
         return true;
     }
 
+    /** The same without holding the recovery back. */
+    public static boolean take(ServerPlayer player, float cost) {
+        if (!state(player).take(cost, ServerConfig.tuning().serverTimingSlack(), tuning(player))) {
+            return false;
+        }
+        sync(player);
+        return true;
+    }
+
     /** What the client may have ahead of the server when it asks for a move. */
     public static float late() {
         return StaminaState.late(ServerConfig.tuning().serverTimingSlack(), ServerConfig.stamina());
