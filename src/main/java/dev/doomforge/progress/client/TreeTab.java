@@ -355,10 +355,11 @@ final class TreeTab extends ForgeTab {
         Component about = Component.translatable("ability.doomforge." + id(ability) + ".about");
         List<Component> keys = keys(ability);
         int aboutLines = ui.font.split(about, inner).size();
-        Component verdict = verdict(ability, check);
-        int verdictLines = ui.font.split(verdict, inner).size();
         int keyRows = 1 + (keysWidth(ui, keys) > inner ? keys.size() - 1 : 0);
         boolean quick = goesOnKey(ability) && check == Purchase.OWNED;
+        // The quick keys already say that it is learnt, and the card with both would cover the rhombus.
+        Component verdict = quick && ProgressConfig.enabled() ? null : verdict(ability, check);
+        int verdictLines = verdict == null ? 0 : ui.font.split(verdict, inner).size();
         Component quickly = tr(screen.atForge() ? "quick" : "quick.at_forge");
         int quickWidth = quick ? inner - keysWidth(ui, QUICK_KEYS.stream().map(TreeTab::modKey).toList()) + 4 : inner;
         int quickLines = quick ? ui.font.split(quickly, quickWidth).size() : 0;
@@ -371,12 +372,13 @@ final class TreeTab extends ForgeTab {
         int gap = REACH + 10;
         int[] xs = {nodeX + gap, nodeX - gap - w, nodeX - w / 2, nodeX - w / 2};
         int[] ys = {nodeY - h / 2, nodeY - h / 2, nodeY - gap - h, nodeY + gap};
+        int highest = top + 3 + (Notices.smallShows() ? Notices.SMALL + 3 : 0);
         int x = 0;
         int y = 0;
         int least = Integer.MAX_VALUE;
         for (int i = 0; i < xs.length; i++) {
             int tryX = Mth.clamp(xs[i], 4, ui.width - 4 - w);
-            int tryY = Mth.clamp(ys[i], top + 3, Math.max(top + 3, bottom - 3 - h));
+            int tryY = Mth.clamp(ys[i], highest, Math.max(highest, bottom - 3 - h));
             int hidden = hidden(ability, tryX, tryY, w, h, top);
             if (hidden < least) {
                 least = hidden;
@@ -417,7 +419,9 @@ final class TreeTab extends ForgeTab {
         }
         line += 15;
         int color = owned ? Ui.GREEN : check == Purchase.OK ? Ui.ORANGE : Ui.RED;
-        line += ui.paragraph(verdict, left, line, inner, Ui.mix(refused, color, 0xFFFFFFFF));
+        if (verdict != null) {
+            line += ui.paragraph(verdict, left, line, inner, Ui.mix(refused, color, 0xFFFFFFFF));
+        }
         if (quick) {
             int now = QuickChoice.of(player()).keyOf(QuickChoice.spell(ability));
             int at = left;
@@ -452,14 +456,14 @@ final class TreeTab extends ForgeTab {
         return false;
     }
 
-    /** How many of the others a panel there would cover, and above all it must not cover the chosen one. */
+    /** How many of the others a panel there would cover, and above all it must not cover the chosen one, or as little as it can. */
     private int hidden(Ability chosen, int x, int y, int w, int h, int top) {
         int count = 0;
         for (Ability ability : places.keySet()) {
             int nodeX = screenX(ability);
             int nodeY = screenY(ability, top);
             if (nodeX > x - REACH + 4 && nodeX < x + w + REACH - 4 && nodeY > y - REACH + 4 && nodeY < y + h + REACH - 4) {
-                count += ability == chosen ? 100 : 1;
+                count += ability == chosen ? 100 + Math.min(Math.min(x + w - nodeX, nodeX - x), Math.min(y + h - nodeY, nodeY - y)) + REACH : 1;
             }
         }
         return count;
@@ -552,7 +556,9 @@ final class TreeTab extends ForgeTab {
 
     @Override
     void renderFooter(Ui ui, int left, int right, int y) {
-        note(ui, left, right, y, screen.atForge() ? tr("how_to") : tr("only_looking"));
+        Component how = tr(!ProgressConfig.enabled() ? "tree_off" : screen.atForge() ? "how_to" : "only_looking");
+        boolean cut = ProgressConfig.enabled() && screen.atForge() && ui.font.width(how) > right - left;
+        note(ui, left, right, y, cut ? tr("how_to_short") : how);
     }
 
     // ---- What moves

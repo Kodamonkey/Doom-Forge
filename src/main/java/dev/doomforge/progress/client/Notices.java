@@ -35,6 +35,8 @@ final class Notices {
     private static final int HINT_WIDTH = 230;
     /** Between the words and the end of the band, at least. */
     private static final int AIR = 4;
+    /** Height of the one of the forge's screen. */
+    static final int SMALL = 15;
     /** The age of what nobody has seen yet: it is not drawn until a tick has let it begin. */
     private static final int UNSEEN = -1;
     private static final Deque<NoticePayload> WAITING = new ArrayDeque<>();
@@ -221,9 +223,14 @@ final class Notices {
         ui.graphics.pose().pushPose();
         ui.graphics.pose().translate(0, 0, 250);
         int text = ui.font.width(notice.title());
-        renderBand(ui, x, y, Math.min(x - 2, text / 2 + 60), text / 2, 15, alpha);
+        renderBand(ui, x, y, Math.min(x - 2, text / 2 + 14), text / 2, SMALL, alpha); // No wider: the tree goes on beside it.
         ui.centred(notice.title(), x, y + 4, Ui.withAlpha(Ui.GOLD, alpha));
         ui.graphics.pose().popPose();
+    }
+
+    /** Whether the forge's own screen has one on now. */
+    static boolean smallShows() {
+        return !WAITING.isEmpty() && age != UNSEEN;
     }
 
     private static float alpha(Ui ui) {
