@@ -1135,7 +1135,10 @@ final class SwornScenes {
         Seal seal = tower ? Seal.YSRA : Seal.OREN;
         double inside = tower ? 8.5 : 10;
         boolean[] news = new boolean[1];
-        Scene scene = new Scene(name).during(801, 880, () -> news[0] |= t.news() && t.mc.level.getEntity(foe.getId()) != null);
+        int[] others = new int[1];
+        Scene scene = new Scene(name).during(801, 880, () -> news[0] |= t.news() && t.mc.level.getEntity(foe.getId()) != null)
+                .during(801, 934, () -> others[0] += t.server(p -> p.serverLevel().getEntitiesOfClass(Rival.class,
+                        p.getBoundingBox().inflate(40), r -> r != foe && r.getTarget() == p).size()));
         if (land) {
             scene.inTerrain();
         }
@@ -1199,6 +1202,7 @@ final class SwornScenes {
                     t.check("and after it, the embers", t.news(), "");
                 }).at(935, () -> {
                     t.check("defeated", t.server(p -> !foe.isAlive()), "");
+                    t.check("and no other rival comes for them until it is told", others[0] == 0, others[0]);
                     t.check("its seal", t.server(p -> Progress.hasSeal(p, seal)), "");
                     float now = t.server(p -> ProgressAttachments.of(p).state().earned());
                     t.check("four embers", now - before == 4, before + " to " + now);
