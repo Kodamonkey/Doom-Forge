@@ -176,6 +176,9 @@ public final class Forms {
 
     /** The clip of a strike of the combo, with one blade or with both. */
     public static String strikeClip(Player player, CombatData data, Move move, int hit) {
+        if (move == Move.SILENT && data.silent != null) {
+            return CombatClips.silent(data.silent.way());
+        }
         return doubled(player, data, move) ? TwinBladesClips.twin(hit) : CombatClips.of(move, hit);
     }
 

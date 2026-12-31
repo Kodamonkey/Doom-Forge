@@ -185,6 +185,7 @@ public final class ClientCombat {
         ClientForms.tick(player, data, flags, now);
         pressed = ClientForms.press(player, data, flags, pressed, now);
         boolean asksCritical = false;
+        ClientSilence.forget();
         if (ServerConfig.newCore()) {
             data.keepPlace(now);
             asksCritical = choose(player, data, flags, tuning, pressed, now);
@@ -208,7 +209,10 @@ public final class ClientCombat {
                     if (e.critical()) {
                         startCritical(player, data, events, e.seq());
                     } else {
-                        heldSinceHit = attackWasDown;
+                        heldSinceHit = attackWasDown && e.move() != Move.SILENT;
+                    }
+                    if (e.move() == Move.SILENT) {
+                        ClientSilence.starts(data);
                     }
                     data.feet.struck(e.move(), now);
                     if (e.move() == Move.SLAM) {
@@ -225,6 +229,8 @@ public final class ClientCombat {
                         ClientMobility.lungeAt(player, open, data.combo.spec().push());
                     } else if ((e.move() == Move.CHAIN || e.move() == Move.ANSWER) && ServerConfig.newCore()) {
                         ClientMobility.advance(player, data.combo.spec());
+                    } else if (e.move() == Move.SILENT) {
+                        ClientSilence.moves(player, data, now);
                     }
                     if (e.move() == Move.ANSWER) {
                         ParrySight.spent(data);
@@ -234,7 +240,9 @@ public final class ClientCombat {
                     if (Forms.doubled(player, data, e.move())) {
                         data.second.follow(now, e.hit(), data.combo.hit(), data.combo.hitStart());
                     }
-                    if (ServerConfig.newCore()) {
+                    if (e.move() == Move.SILENT) {
+                        ClientSilence.touch(player, data);
+                    } else if (ServerConfig.newCore()) {
                         touch(player, data, tuning);
                         ClientSorcery.edgeLands(player);
                     } else {
@@ -295,6 +303,7 @@ public final class ClientCombat {
         StrikeChoice.Facts facts = AirStrikes.facts(player, data, table, open != null,
                 Stamina.state(player).covers(GuardConfig.critical(data.seenKind).cost()), 0, now);
         facts.sinceParry = data.parryGuess.since(now);
+        ClientSilence.read(player, data, facts, table, pressed, now);
         boolean slams = !pressed && slams(data, now);
         facts.held = slams || !pressed && data.combo.buffered() && data.combo.waitingSeq() == data.slamSeq;
         Click click = Click.of(facts);
@@ -309,7 +318,8 @@ public final class ClientCombat {
                 data.slamSeq = seq;
             }
             if (click.press(data.combo, now, seq, flags, table, tuning)) {
-                tell(player, new ComboPressPayload(seq, data.combo.order(), click.strike().row(), now, data.combo.follows()));
+                tell(player, new ComboPressPayload(seq, data.combo.order(), click.strike().row(), now, data.combo.follows(),
+                        ClientSilence.asks(data, click.strike().move())));
             }
         }
         return clicked && click.critical();
@@ -398,7 +408,7 @@ public final class ClientCombat {
             heldSinceHit = false;
         } else if (data.combo.active()) {
             // In the air the button that stays down is for the slam.
-            heldSinceHit = data.combo.hitIndex() != ComboState.CRITICAL && !data.combo.move().ofTheAir();
+            heldSinceHit = data.combo.hitIndex() != ComboState.CRITICAL && !data.combo.move().ofTheAir() && data.combo.move() != Move.SILENT;
         }
         CriticalTuning critical = GuardConfig.critical(data.seenKind);
         boolean full = streakFull(player, data, now);
@@ -467,10 +477,11 @@ public final class ClientCombat {
         }
         CombatData data = CombatAttachments.data(player);
         boolean critical = data.combo.hitIndex() == ComboState.CRITICAL;
+        Move was = data.combo.move();
         if (!data.combo.correct(payload.seq(), payload.move(), payload.place(), CombatWeapons.moves(player))) {
             return;
         }
-        data.feet.struck(payload.move(), AnimClock.ticks());
+        data.feet.corrected(was, payload.move(), AnimClock.ticks());
         ClientMobility.stopLunge();
         if (critical) { // The parry that it was for opened nobody. The server says what stamina there is.
             data.askedOpenings.refused(payload.seq());
@@ -496,6 +507,7 @@ public final class ClientCombat {
         attackWasDown = false;
         heldSinceHit = false;
         ClientGuard.forget();
+        ClientSilence.forget();
         ClientForms.forget();
         ClientPlunge.forget();
         ClientLift.forget();

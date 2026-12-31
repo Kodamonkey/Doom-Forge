@@ -28,7 +28,7 @@ class MoveTableTest {
                 List.of(s.windup(), s.active(), s.recovery(), s.link(), s.posture()));
         assertEquals(damage, s.damage());
         assertEquals(3.0, s.reach());
-        assertEquals(move == Move.SLIDE ? 180.0 : move == Move.ANSWER ? 90.0 : 100.0, s.arc());
+        assertEquals(move == Move.SLIDE ? 180.0 : move == Move.WALL ? 140.0 : move == Move.ANSWER ? 90.0 : 100.0, s.arc());
         assertEquals(1, s.cuts());
     }
     @Test void theSwordKeepsTheComboAndTheCriticalOfToday() {
@@ -65,7 +65,7 @@ class MoveTableTest {
     void theOtherWeaponsPlayAsToday(WeaponKind kind) {
         ComboTuning t = WeaponProfile.defaults(kind).apply(ComboTuning.defaults());
         MoveTable table = table(kind);
-        assertEquals(EnumSet.of(Move.CHAIN, Move.CRITICAL, Move.SLIDE), table.moves());
+        assertEquals(EnumSet.of(Move.CHAIN, Move.CRITICAL, Move.SLIDE, Move.WALL, Move.SILENT), table.moves());
         assertEquals(t.hitCount(), table.places());
         for (int i = 0; i < t.hitCount(); i++) {
             assertEquals(t.hit(i), table.spec(Move.CHAIN, i).hit());

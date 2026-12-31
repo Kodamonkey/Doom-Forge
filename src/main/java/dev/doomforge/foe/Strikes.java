@@ -127,7 +127,8 @@ public final class Strikes {
 
     /** Begins an attack. False if it cannot now: busy, just finished another, staggered or without AI. */
     public boolean start(Attack attack, LivingEntity at) {
-        if (!ready() || !(mob.level() instanceof ServerLevel)) {
+        if (!ready() || !(mob.level() instanceof ServerLevel)
+                || at instanceof ServerPlayer quiet && CombatAttachments.data(quiet).silences()) {
             return false;
         }
         target = at;

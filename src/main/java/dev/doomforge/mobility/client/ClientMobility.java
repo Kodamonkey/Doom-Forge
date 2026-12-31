@@ -110,6 +110,7 @@ public final class ClientMobility {
         ClientRoll.reset();
         ClientTumble.reset();
         ClientLunge.reset();
+        ClientFlight.reset();
         ClientLedge.reset();
         ClientAdvance.reset();
         GLIDE.reset();
@@ -228,6 +229,7 @@ public final class ClientMobility {
         if (facts.has(Flag.MOVEMENT_LOCKED)) {
             DASH.stop();
             ClientLunge.stop();
+            ClientFlight.reset();
         }
         Vec3 v = player.getDeltaMovement();
         switch (DASH.step()) {
@@ -258,6 +260,7 @@ public final class ClientMobility {
         if (newCore) {
             ClientLedge.step(player, input);
         }
+        ClientFlight.step(player, input);
 
         // 3. The wings, once nothing else wants the key.
         GLIDE.tick(player, FactsReader.read(player), risingEdge, down, pushed());
@@ -267,7 +270,7 @@ public final class ClientMobility {
 
     /** Some push of ours moves the player, and not the keys. */
     private static boolean pushed() {
-        return DASH.active() || ClientRoll.active() || ClientLunge.active() || ClientForms.moves() || ClientLedge.active();
+        return DASH.active() || ClientRoll.active() || ClientLunge.active() || ClientFlight.active() || ClientForms.moves() || ClientLedge.active();
     }
 
     /** Whatever was pushing the player stops: something else is about to. */
@@ -275,6 +278,7 @@ public final class ClientMobility {
         DASH.reset();
         ClientRoll.halt();
         ClientLunge.reset();
+        ClientFlight.reset();
     }
 
     /** The keys do not add their step to a push. */
@@ -337,6 +341,12 @@ public final class ClientMobility {
         ClientLunge.startCarefully(player, foe, speeds);
     }
 
+    /** With the new core, a silent strike takes the player through the air to somebody, in so many ticks. */
+    public static void flyTo(LocalPlayer player, LivingEntity foe, int ticks) {
+        halt();
+        ClientFlight.start(player, foe, ticks);
+    }
+
     /** With the new core, a strike of the chain steps forward with whoever walks forward. */
     public static void advance(LocalPlayer player, MoveSpec strike) {
         if (Minecraft.getInstance().options.keyUp.isDown() && !strike.push().isEmpty()) {
@@ -346,6 +356,7 @@ public final class ClientMobility {
 
     public static void stopLunge() {
         ClientLunge.stop();
+        ClientFlight.reset();
         ClientAdvance.stop();
     }
 
@@ -577,6 +588,7 @@ public final class ClientMobility {
             CombatAttachments.data(player).moved(move, AnimClock.ticks(), tuning.dashTicks(), 0);
             ClientRoll.halt();
             ClientLunge.reset();
+            ClientFlight.reset();
         }
         Vec3 v = player.getDeltaMovement();
         switch (move) {

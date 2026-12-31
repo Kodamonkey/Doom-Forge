@@ -13,6 +13,8 @@ import dev.doomforge.foe.net.SensePayload;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
@@ -59,6 +61,9 @@ public final class Alertness {
     /** What Minecraft takes from whoever crouches, which is in the posture already. */
     private static final double DISCRETE = 0.8;
 
+    /** Told to the player along with the step. */
+    private static final int TOLD_SPENT = 8;
+    private static final List<BiConsumer<Mob, ServerPlayer>> FINDERS = new CopyOnWriteArrayList<>();
     private static final Looks<Alertness> LOOKS = new Looks<>();
 
     /** Of one player. */
@@ -82,6 +87,8 @@ public final class Alertness {
     private final List<Memory> memories = new ArrayList<>();
     private long looked;
     private boolean asked;
+    /** It has had its silent strike, until it is calm again. */
+    private boolean spent;
     /** Whom it would go for in Minecraft. */
     private Predicate<LivingEntity> wants = who -> false;
 
@@ -103,14 +110,56 @@ public final class Alertness {
                 && !(mob instanceof Raider raider && raider.hasActiveRaid());
     }
 
+    /** For other parts of the mod, once, while it loads: who has just found out which player. */
+    public static void onFound(BiConsumer<Mob, ServerPlayer> listener) {
+        FINDERS.add(listener);
+    }
+
+    /**
+     * Whether it obeys shadow and has not found this player out.
+     *
+     * @param forgiven {@link Awareness#hasSeen}
+     */
+    public static boolean unaware(Mob mob, ServerPlayer player, int forgiven) {
+        if (!obeys(mob)) {
+            return false;
+        }
+        Alertness own = existing(mob);
+        Memory memory = own == null ? null : own.memory(player);
+        if (memory == null || memory.knows.state() != Awareness.State.FIGHT) {
+            return mob.getTarget() != player;
+        }
+        return !memory.knows.hasSeen(mob.level().getGameTime(), forgiven);
+    }
+
+    /** One of the hard ones that has had a silent strike since it was last calm. */
+    public static boolean spent(Mob mob) {
+        Alertness own = existing(mob);
+        return own != null && own.spent;
+    }
+
+    /** It has it now. */
+    public static void strikeQuietly(Mob mob) {
+        of(mob).spent = true;
+    }
+
+    /** Whether somebody near fights this player, besides this one. */
+    public static boolean othersFight(ServerPlayer player, Mob but) {
+        return !fighters(player, but).isEmpty();
+    }
+
+    private static List<Mob> fighters(ServerPlayer player, @Nullable Mob but) {
+        return player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(FIGHT_AROUND),
+                mob -> mob != but && mob.isAlive() && mob.distanceToSqr(player) <= FIGHT_AROUND * FIGHT_AROUND && fights(mob, player));
+    }
+
     /** Whether some enemy nearby fights this player. */
     public static boolean inFight(ServerPlayer player) {
         Exposure exposure = Exposure.of(player);
         long now = player.level().getGameTime();
         if (now - exposure.foughtAt >= ASKS_AGAIN || now < exposure.foughtAt) {
             exposure.foughtAt = now;
-            exposure.fought = !player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(FIGHT_AROUND),
-                    mob -> mob.isAlive() && mob.distanceToSqr(player) <= FIGHT_AROUND * FIGHT_AROUND && fights(mob, player)).isEmpty();
+            exposure.fought = !fighters(player, null).isEmpty();
         }
         return exposure.fought;
     }
@@ -138,8 +187,12 @@ public final class Alertness {
             Alertness own = of(mob);
             Memory memory = own.remember(player);
             memory.place = player.position();
+            boolean finds = memory.knows.state() != Awareness.State.FIGHT;
             memory.knows.reveal(own.now());
             own.goFor(player);
+            if (finds) {
+                own.found(player);
+            }
         }
     }
 
@@ -306,6 +359,7 @@ public final class Alertness {
             if (memory.knows.state() != Awareness.State.FIGHT) {
                 memory.place = target.position();
                 memory.knows.reveal(now);
+                found(target);
             }
         }
         if (now - looked >= (fights() ? LOOKS_FIGHTING : LOOKS_EVERY) && LOOKS.may(this)) {
@@ -464,12 +518,17 @@ public final class Alertness {
     private void shout(Memory memory) {
         FoeSounds.shouts(mob);
         goFor(memory.player);
+        found(memory.player);
         Vec3 mouth = mob.getEyePosition();
         for (Mob other : listeners(mob.level(), mouth, Noise.SHOUT)) {
             if (other != mob && Noise.SHOUT.reaches(other.getEyePosition().distanceTo(mouth), of(other).walled(mouth, Noise.SHOUT))) {
                 suspect(other, memory.player, Awareness.HEARD_AT_MOST);
             }
         }
+    }
+
+    private void found(ServerPlayer player) {
+        FINDERS.forEach(listener -> listener.accept(mob, player));
     }
 
     private void goFor(ServerPlayer player) {
@@ -517,15 +576,17 @@ public final class Alertness {
     private void forget(int i) {
         Memory memory = memories.remove(i);
         if (memory.told != 0 && !memory.player.hasDisconnected()) {
-            PacketDistributor.sendToPlayer(memory.player, new SensePayload(mob.getId(), 0));
+            PacketDistributor.sendToPlayer(memory.player, new SensePayload(mob.getId(), 0, false));
         }
+        spent &= !memories.isEmpty();
     }
 
     private void tell(Memory memory) {
         int step = memory.knows.step();
-        if (step != memory.told) {
-            memory.told = step;
-            PacketDistributor.sendToPlayer(memory.player, new SensePayload(mob.getId(), step));
+        int news = step + (spent ? TOLD_SPENT : 0);
+        if (news != memory.told) {
+            memory.told = news;
+            PacketDistributor.sendToPlayer(memory.player, new SensePayload(mob.getId(), step, spent));
         }
     }
 

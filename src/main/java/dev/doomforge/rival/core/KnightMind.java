@@ -109,6 +109,7 @@ public class KnightMind extends Mind {
 
     @Override
     protected Plan decide(long now, Senses s) {
+        if (now % 5 == 0) System.out.println("SPY sees " + Math.round(s.distance() * 10) / 10.0 + " " + stance() + " waits=" + (attackAt - now) + " now=" + now);
         far = s.distance() > FAR;
         Plan walk = Plan.walk(Feet.CIRCLE, NEAR, FAR);
         if (posture.broken(now)) return Plan.walk(Feet.STAND, NEAR, FAR);
@@ -251,6 +252,7 @@ public class KnightMind extends Mind {
 
     @Override
     public Answer answer(Hit hit, long now) {
+        System.out.println("SPY hit " + hit.kind() + " far=" + far + " chases=" + chases(now) + " stance=" + stance() + " age=" + hit.age() + " now=" + now);
         PostureTuning p = tuning.posture();
         if ((far || chases(now)) && hit.kind().thrown()) chaseUntil = now + tuning.punish().chase();
         if (posture.broken(now)) return Answer.LANDS;

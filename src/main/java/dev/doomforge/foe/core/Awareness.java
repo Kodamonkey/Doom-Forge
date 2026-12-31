@@ -40,6 +40,8 @@ public final class Awareness {
     private boolean goes;
     private long since;
     private long sensed;
+    /** It got to the fight by itself, through its shout. */
+    private boolean shouted;
 
     /** @param hard it is no common enemy: it needs less to shout */
     public Awareness(boolean hard, long now) {
@@ -60,6 +62,11 @@ public final class Awareness {
 
     /** It walks to where it noticed them. Once it has set out it goes on until it is calm. */
     public boolean goesToLook() { return state == State.SEARCH || state == State.DOUBT && goes; }
+
+    /** Whether it has found them out, not counting a shout of the last {@code forgiven} ticks. */
+    public boolean hasSeen(long now, int forgiven) {
+        return state == State.FIGHT && !(shouted && now - since < forgiven);
+    }
 
     /** There is nothing to remember. */
     public boolean empty() { return state == State.CALM && value == 0; }
@@ -97,6 +104,7 @@ public final class Awareness {
         sensed = now;
         if (state != State.FIGHT) {
             value = FULL;
+            shouted = false;
             enter(State.FIGHT, now);
         }
     }
@@ -145,6 +153,7 @@ public final class Awareness {
             case STARTLED -> {
                 if (now - since >= breath) {
                     sensed = now;
+                    shouted = true;
                     enter(State.FIGHT, now);
                     return News.SHOUTS;
                 }

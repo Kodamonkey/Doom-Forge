@@ -10,10 +10,11 @@ import java.util.List;
 public final class ToldPresses {
     /** One that waits, one behind it and one that has just been taken. The older ones never became a strike. */
     private static final int MOST = 3;
+    private static final int NOBODY = -1;
 
     private final List<Told> all = new ArrayList<>();
 
-    private record Told(int seq, StrikeOrder order, long tick, int offset, int row) {}
+    private record Told(int seq, StrikeOrder order, long tick, int offset, int row, int foe) {}
 
     /** The strike that a press gave here, for a player who saw another one. */
     public record Correction(int seq, int row, Move move, int place, long tick) {}
@@ -23,8 +24,11 @@ public final class ToldPresses {
      * @param offset see {@link StrikeChoice#offset}
      * @param row    the row of the list of strikes that holds for it
      */
-    public void add(int seq, StrikeOrder order, long tick, int offset, int row) {
-        all.add(new Told(seq, order, tick, offset, row));
+    public void add(int seq, StrikeOrder order, long tick, int offset, int row) { add(seq, order, tick, offset, row, NOBODY); }
+
+    /** @param foe whom it is for, by entity number */
+    public void add(int seq, StrikeOrder order, long tick, int offset, int row, int foe) {
+        all.add(new Told(seq, order, tick, offset, row, foe));
         if (all.size() > MOST) all.remove(0);
     }
 
@@ -34,8 +38,11 @@ public final class ToldPresses {
     /** What the player said it was, or null if it is none of these. */
     public Move move(int seq) { return all.stream().filter(t -> t.seq == seq).map(t -> t.order.move()).findFirst().orElse(null); }
 
+    /** Whom it is for, or -1. */
+    public int foe(int seq) { return all.stream().filter(t -> t.seq == seq).mapToInt(Told::foe).findFirst().orElse(NOBODY); }
+
     /** Another row holds for it now, while it waits. */
-    public void row(int seq, int row) { all.replaceAll(t -> t.seq == seq ? new Told(seq, t.order, t.tick, t.offset, row) : t); }
+    public void row(int seq, int row) { all.replaceAll(t -> t.seq == seq ? new Told(seq, t.order, t.tick, t.offset, row, t.foe) : t); }
 
     /**
      * A press became this strike. It is forgotten.

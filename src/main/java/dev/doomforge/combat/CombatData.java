@@ -6,9 +6,12 @@ import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Footwork;
 import dev.doomforge.combat.core.GuardState;
 import dev.doomforge.combat.core.Lift;
+import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.MoveSpec;
 import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.ParryGuess;
+import dev.doomforge.combat.core.SilentStrike;
+import dev.doomforge.combat.core.SilentTrail;
 import dev.doomforge.combat.core.SpentStreak;
 import dev.doomforge.combat.core.StreakState;
 import dev.doomforge.combat.core.StrikeChoice;
@@ -77,6 +80,17 @@ public final class CombatData {
     public int liftSeq = ComboState.NO_PRESS;
     /** Server only: whom the last lift was asked for. */
     public int liftFoe;
+    /** The next silent strikes from afar. */
+    public final SilentTrail trail = new SilentTrail();
+    /** Whom the silent strike in progress is for, until its contact, and what one asked for now would be; or null. */
+    @Nullable
+    public Silent silent;
+    @Nullable
+    public Silent nextSilent;
+    /** On the player's own side: whom the kept press is for. */
+    public int silentAsked = Silence.NOBODY;
+    /** Server only: a blow of now that is no strike of the combo kills in silence. */
+    public boolean killsQuietly;
     /** Server only: the streak that the last critical spent. */
     public int spentHits;
     /** On the player's own side: a press that the button gave by staying down in the air. */
@@ -124,6 +138,12 @@ public final class CombatData {
     /** On the player's own side: whoever that parry has opened and is not seen open yet, by entity number. */
     public int guessedOpen = ParryGuess.NOBODY;
 
+    /**
+     * @param seq   on the server, the press that asks for it
+     * @param ticks until the contact, if it takes longer than usual
+     */
+    public record Silent(int seq, int foe, SilentStrike.Way way, int ticks) {}
+
     /** @param covered the guard was up when it was asked for */
     public record Asked(Form form, int seq, boolean covered, long at) {}
 
@@ -133,6 +153,11 @@ public final class CombatData {
     /** A hit of the combo or a form is in progress. */
     public boolean striking() {
         return combo.active() || form.active();
+    }
+
+    /** What they do now is a silent strike: nobody begins a blow at them, and it does not take their breath. */
+    public boolean silences() {
+        return killsQuietly || combo.active() && combo.move() == Move.SILENT && !form.active();
     }
 
     /** A blow of this one was parried or dodged now. It is worth one counter. */

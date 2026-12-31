@@ -80,4 +80,63 @@ class HangingTest {
             assertEquals(Stance.NONE, feet.stance(102));
         }
     }
+
+    @Test void aStrikeThatTheServerCorrectsCountsOnce() {
+        moves(MobilityMove.LEDGE, 100);
+        feet.struck(Move.WALL, 104);
+        feet.corrected(Move.WALL, Move.CHAIN, 106);
+        assertTrue(facts(MoveTable.SWORD, 114).onWall, "it was one strike");
+        feet.struck(Move.WALL, 114);
+        assertEquals(Stance.LEDGE, feet.stance(114));
+        assertFalse(facts(MoveTable.SWORD, 124).onWall);
+        feet.corrected(Move.WALL, Move.CHAIN, 124);
+        assertEquals(Stance.LEDGE, feet.stance(124), "and correcting the second does not let go");
+    }
+
+    @Test void correctedIntoOneThatLeavesItLetsGo() {
+        moves(MobilityMove.LEDGE, 100);
+        feet.struck(Move.WALL, 104);
+        feet.corrected(Move.WALL, Move.ANSWER, 106);
+        assertEquals(Stance.NONE, feet.stance(106));
+    }
+
+    @Test void theThirdStillLetsGoAfterACorrection() {
+        moves(MobilityMove.LEDGE, 100);
+        feet.struck(Move.WALL, 104);
+        feet.struck(Move.WALL, 114);
+        feet.struck(Move.CHAIN, 124);
+        feet.corrected(Move.CHAIN, Move.WALL, 126);
+        assertEquals(Stance.NONE, feet.stance(126));
+    }
+
+    @Test void whoeverTearsSomebodyOffGoesOnHanging() {
+        moves(MobilityMove.LEDGE, 100);
+        for (int i = 0; i < 4; i++) {
+            feet.struck(Move.SILENT, 104 + 10 * i);
+            assertEquals(Stance.LEDGE, feet.stance(104 + 10 * i));
+        }
+        assertTrue(facts(MoveTable.SWORD, 150).onWall, "and has both strikes left");
+        feet.struck(Move.WALL, 150);
+        feet.corrected(Move.WALL, Move.SILENT, 151);
+        feet.struck(Move.WALL, 160);
+        assertTrue(facts(MoveTable.SWORD, 170).onWall, "one that was no strike of the wall after all does not count");
+    }
+
+    /** Core sequences, 6.9. */
+    @Test void everyWeaponHasAStrikeForTheWall() {
+        for (WeaponKind kind : WeaponKind.values()) {
+            moves(MobilityMove.LEDGE, 100);
+            assertTrue(facts(MoveTableTest.table(kind), 104).moves.contains(Move.WALL), kind.name());
+        }
+        MoveSpec sword = MoveTable.SWORD.spec(Move.WALL, 0);
+        MoveSpec heavy = MoveTableTest.table(WeaponKind.HEAVY).spec(Move.WALL, 0);
+        MoveSpec light = MoveTableTest.table(WeaponKind.LIGHT).spec(Move.WALL, 0);
+        assertEquals(140, sword.arc());
+        assertEquals(java.util.List.of(5, 3, 6, 20), java.util.List.of(heavy.windup(), heavy.active(), heavy.recovery(), heavy.posture()));
+        assertEquals(java.util.List.of(4.0, 160.0), java.util.List.of(heavy.reach(), heavy.arc()));
+        assertEquals(1.10f, heavy.damage());
+        assertEquals(java.util.List.of(2, 2, 2, 8), java.util.List.of(light.windup(), light.active(), light.recovery(), light.posture()));
+        assertEquals(java.util.List.of(2.25, 140.0), java.util.List.of(light.reach(), light.arc()));
+        assertEquals(0.80f, light.damage());
+    }
 }

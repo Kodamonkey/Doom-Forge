@@ -3,6 +3,7 @@ package dev.doomforge.combat;
 import dev.doomforge.DoomForge;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Move;
+import dev.doomforge.combat.core.SilentStrike;
 import dev.doomforge.combat.core.WeaponKind;
 import java.util.Locale;
 
@@ -54,7 +55,17 @@ public final class CombatClips {
             case AIR -> air(index);
             case SLAM -> SLAM;
             case WALL -> WALL_HIT;
+            case SILENT -> DASH_HIT;
             default -> hit(index);
+        };
+    }
+
+    /** The clip of a silent strike. Provisional: they are those of other strikes. */
+    public static String silent(SilentStrike.Way way) {
+        return switch (way) {
+            case BEHIND, TRAIL -> DASH_HIT;
+            case ABOVE -> SLAM;
+            case LEDGE -> WALL_HIT;
         };
     }
 

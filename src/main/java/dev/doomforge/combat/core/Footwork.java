@@ -35,6 +35,8 @@ public final class Footwork {
     private long squeezesUntil = LONG_AGO;
     /** Given in this stance. */
     private int strikes;
+    /** The last strike was one of those. */
+    private boolean counted;
     /** In the air because of a jump, and not of a fall. */
     private boolean jumping;
     private long foughtAt = LONG_AGO;
@@ -92,6 +94,7 @@ public final class Footwork {
         stanceAt = now;
         stanceTicks = StanceRules.of(next).ticks();
         strikes = 0;
+        counted = false;
         if (next == Stance.ROLL) roll.open(now, stanceTicks);
         if (next == Stance.SLIDE) slide.open(now, stanceTicks);
     }
@@ -156,12 +159,20 @@ public final class Footwork {
         }
         if (stance(now) == Stance.LEDGE) {
             // One more leaves the edge, and so does whatever goes to somebody by itself.
-            if (strikes < StanceRules.of(stance).strikes() && (move == Move.WALL || move == Move.CHAIN)) strikes++;
-            else endStance();
+            counted = strikes < StanceRules.of(stance).strikes() && (move == Move.WALL || move == Move.CHAIN);
+            if (counted) strikes++;
+            else if (move != Move.SILENT) endStance();
         }
         if (move == Move.SLIDE) slide.close();
         if (move == Move.DASH) dash.close();
         if (move == Move.ROLL) roll.close();
+    }
+
+    /** On the player's own side: the last strike was not that one but this other. It is still only one. */
+    public void corrected(Move was, Move is, long now) {
+        if (counted && (was == Move.WALL || was == Move.CHAIN)) strikes--;
+        counted = false;
+        struck(is, now);
     }
 
     /** The strike in progress reached somebody. */

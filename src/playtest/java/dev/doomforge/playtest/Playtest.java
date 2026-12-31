@@ -383,6 +383,7 @@ final class Playtest {
         all.addAll(new TwinBladesBodyScenes(this).all());
         all.addAll(new ShadowScenes(this).all());
         all.addAll(new BreathScenes(this).all());
+        all.addAll(new SilentScenes(this).all());
         all.addAll(new PairScenes(this).all());
         all.addAll(new WaitScenes(this).all());
         all.addAll(new GuideScenes(this).all()); // Last: its ending turns the Murk golden.

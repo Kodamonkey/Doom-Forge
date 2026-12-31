@@ -1,6 +1,7 @@
 package dev.doomforge.combat.net;
 
 import dev.doomforge.DoomForge;
+import dev.doomforge.combat.Silence;
 import dev.doomforge.combat.core.ComboState;
 import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.StrikeOrder;
@@ -18,8 +19,9 @@ import net.minecraft.resources.ResourceLocation;
  * @param row   the row of the list of strikes that gave it, from 1; 0 without the new core
  * @param tick  when it was, by the client's own clock
  * @param after the press whose strike was in progress, which this one comes behind; 0 if none, or without the new core
+ * @param foe   whom a silent strike is for, by entity number; {@link Silence#NOBODY} for any other
  */
-public record ComboPressPayload(int seq, StrikeOrder order, int row, long tick, int after) implements CustomPacketPayload {
+public record ComboPressPayload(int seq, StrikeOrder order, int row, long tick, int after, int foe) implements CustomPacketPayload {
     public static final Type<ComboPressPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "combo_press"));
 
@@ -32,8 +34,13 @@ public record ComboPressPayload(int seq, StrikeOrder order, int row, long tick, 
                 buf.writeVarInt(p.row);
                 buf.writeVarLong(p.tick);
                 buf.writeVarInt(p.after);
+                buf.writeInt(p.foe);
             },
-            buf -> new ComboPressPayload(buf.readVarInt(), order(buf), buf.readVarInt(), buf.readVarLong(), buf.readVarInt()));
+            buf -> new ComboPressPayload(buf.readVarInt(), order(buf), buf.readVarInt(), buf.readVarLong(), buf.readVarInt(), buf.readInt()));
+
+    public ComboPressPayload(int seq, StrikeOrder order, int row, long tick, int after) {
+        this(seq, order, row, tick, after, Silence.NOBODY);
+    }
 
     /** Without the new core: {@code startOver} says that it leads to the first hit of the combo. */
     public ComboPressPayload(int seq, boolean startOver) {

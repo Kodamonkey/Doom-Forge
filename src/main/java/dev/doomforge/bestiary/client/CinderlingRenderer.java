@@ -28,7 +28,7 @@ final class CinderlingRenderer extends CreatureRenderer<Cinderling, CinderlingMo
         @Override
         public void render(PoseStack pose, MultiBufferSource buffers, int light, Cinderling entity, float swing,
                 float amount, float partialTick, float age, float headYaw, float headPitch) {
-            if (entity.deathTime > 0) {
+            if (entity.deathTime > 0 && !entity.quietly()) {
                 float heat = 0.25f + 0.75f * CinderFuse.heat(entity.deathTime + partialTick);
                 getParentModel().root().render(pose, buffers.getBuffer(HOT), LightTexture.FULL_BRIGHT,
                         OverlayTexture.pack(OverlayTexture.u(Math.max(0, heat - 0.6f)), OverlayTexture.v(false)),

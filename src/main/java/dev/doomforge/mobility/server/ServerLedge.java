@@ -1,6 +1,7 @@
 package dev.doomforge.mobility.server;
 
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.Silence;
 import dev.doomforge.combat.core.Footwork;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.Alertness;
@@ -76,7 +77,7 @@ public final class ServerLedge {
                 player.setData(MobilityAttachments.SMOOTH, now);
             }
         }
-        boolean fight = works && Alertness.inFight(player);
+        boolean fight = (works || Silence.works(player)) && Alertness.inFight(player);
         if (player.getData(MobilityAttachments.FOUGHT) != fight) {
             player.setData(MobilityAttachments.FOUGHT, fight);
         }

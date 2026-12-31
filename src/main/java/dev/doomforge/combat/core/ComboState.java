@@ -93,6 +93,7 @@ public final class ComboState {
     private final AirString air = new AirString();
     /** The jump after a lift lets go of it from this tick on. */
     private long leapFrom = Long.MAX_VALUE;
+    private int silentContact;
 
     private record Behind(int seq, StrikeOrder order, MoveTable table) {}
 
@@ -150,6 +151,9 @@ public final class ComboState {
     public boolean landedAlready(int seq, long now, int slack, Set<ComboFlag> flags) {
         return activeSeq == seq && !flags.contains(ComboFlag.NO_WEAPON) && !flags.contains(ComboFlag.BAD_STATE) && touched(now, slack);
     }
+
+    /** Before a press or a tick from which a silent strike may come: the tick of its contact, if whoever it is for is far. */
+    public void reachesIn(int ticks) { silentContact = ticks; }
 
     /** The strikes of this flight. */
     public AirString air() { return air; }
@@ -631,7 +635,8 @@ public final class ComboState {
 
     /** Whether the hit in progress gives way before its end to what was asked for. */
     private boolean leavesEarly(long now) {
-        return buffered && (bufferedTimed && now - hitStart >= spec.link() || now >= leapFrom);
+        return buffered && (bufferedTimed && now - hitStart >= spec.link() || now >= leapFrom
+                || newRules && move == Move.SILENT && now - hitStart >= spec.windup() + spec.active());
     }
 
     private void start(long now, int seq, StrikeOrder order, MoveTable table, boolean onBeat, ComboTuning t,
@@ -645,8 +650,9 @@ public final class ComboState {
         timed = onBeat;
     }
 
-    private static MoveSpec numbers(Move kind, int place, MoveTable table) {
+    private MoveSpec numbers(Move kind, int place, MoveTable table) {
         MoveSpec numbers = table.spec(kind, kind == Move.CHAIN || kind == Move.AIR ? place : 0);
+        if (kind == Move.SILENT) return numbers.landingAt(silentContact);
         return kind.harderThird() && place == THIRD ? numbers.harder(THIRD_BONUS) : numbers;
     }
 

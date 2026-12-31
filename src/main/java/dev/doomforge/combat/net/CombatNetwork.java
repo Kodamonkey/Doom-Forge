@@ -3,6 +3,7 @@ package dev.doomforge.combat.net;
 import dev.doomforge.combat.client.ClientCombat;
 import dev.doomforge.combat.client.ClientDelay;
 import dev.doomforge.combat.client.ClientGuard;
+import dev.doomforge.combat.client.ClientSilence;
 import dev.doomforge.combat.server.ServerCombat;
 import dev.doomforge.combat.server.ServerDelay;
 import dev.doomforge.combat.server.ServerForms;
@@ -80,6 +81,8 @@ public final class CombatNetwork {
                 (payload, context) -> ClientCombat.onRejected(payload));
         registrar.playToClient(ComboCorrectedPayload.TYPE, ComboCorrectedPayload.STREAM_CODEC,
                 (payload, context) -> ClientCombat.onCorrected(payload));
+        registrar.playToClient(SilentKillPayload.TYPE, SilentKillPayload.STREAM_CODEC,
+                (payload, context) -> ClientSilence.onKill(payload));
         registrar.playToClient(GuardOutcomePayload.TYPE, GuardOutcomePayload.STREAM_CODEC,
                 (payload, context) -> ClientGuard.onOutcome(payload));
         registrar.playToClient(DelayAskPayload.TYPE, DelayAskPayload.STREAM_CODEC,

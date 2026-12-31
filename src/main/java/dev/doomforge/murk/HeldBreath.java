@@ -1,6 +1,7 @@
 package dev.doomforge.murk;
 
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.combat.CombatData;
 import dev.doomforge.foe.Blindness;
 import dev.doomforge.murk.core.BreathKey.Action;
 import dev.doomforge.murk.core.BreathState;
@@ -94,15 +95,16 @@ public final class HeldBreath {
         }
     }
 
-    /** Every tick, before it is spent. A strike ends it. */
+    /** Every tick, before it is spent. A strike ends it, unless it is a silent one. */
     static void check(ServerPlayer player) {
-        if (holds(player) && (!able(player) || CombatAttachments.data(player).striking())) {
+        CombatData data = CombatAttachments.data(player);
+        if (holds(player) && (!able(player) || data.striking() && !data.silences())) {
             letGo(player);
         }
     }
 
     static void onAttack(AttackEntityEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
+        if (event.getEntity() instanceof ServerPlayer player && !CombatAttachments.data(player).silences()) {
             letGo(player);
         }
     }

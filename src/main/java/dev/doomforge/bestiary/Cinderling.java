@@ -4,6 +4,7 @@ import dev.doomforge.DoomForge;
 import dev.doomforge.bestiary.core.CinderFuse;
 import dev.doomforge.bestiary.core.Creature;
 import dev.doomforge.bestiary.core.MurkBlows;
+import dev.doomforge.foe.DiesQuietly;
 import dev.doomforge.foe.StrikeGoal;
 import dev.doomforge.foe.WaitTurnGoal;
 import dev.doomforge.foe.core.Attack;
@@ -37,18 +38,21 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Hunts in packs and jumps at its prey. Once dead it turns red hot and bursts, its own kind included. */
-public class Cinderling extends MurkCreature {
+public class Cinderling extends MurkCreature implements DiesQuietly {
     public static final Attack LEAP = MurkBlows.CINDERLING.rows().getFirst().attack();
     public static final ResourceKey<DamageType> BURST = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "cinder_burst"));
     private static final double PACK = 16;
     private static final int RING_POINTS = 14;
     private static final String OWED_KEY = "OwesLoot";
+    private static final String QUIET_KEY = "DiesQuietly";
 
     /** What it dropped is not given until it bursts. */
     private boolean owesLoot;
     @Nullable
     private DamageSource killedBy;
+    /** It does not burst. */
+    private boolean quiet;
 
     public Cinderling(EntityType<? extends Cinderling> type, Level level) {
         super(type, level, Creature.CINDERLING);
@@ -86,33 +90,51 @@ public class Cinderling extends MurkCreature {
         if (!level().isClientSide) {
             return;
         }
-        if (deathTime > 0) {
+        if (deathTime > 0 && !quietly()) {
             level().addParticle(ParticleTypes.SMOKE, getRandomX(0.5), getRandomY(), getRandomZ(0.5), 0, 0.04, 0);
             if (deathTime % 2 == 0) {
                 level().addParticle(ParticleTypes.SMALL_FLAME, getRandomX(0.6), getRandomY(), getRandomZ(0.6), 0, 0.05, 0);
             }
-        } else if (random.nextInt(9) == 0) {
+        } else if (deathTime == 0 && random.nextInt(9) == 0) {
             level().addParticle(random.nextInt(4) == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.SMOKE,
                     getRandomX(0.4), getY(0.8), getRandomZ(0.4), 0, 0.02, 0);
         }
     }
 
     @Override
+    public void dieQuietly(boolean quietly) {
+        quiet = quietly;
+    }
+
+    /** On either side: whoever dies so makes no sound, and that is what the client is told. */
+    public boolean quietly() {
+        return quiet || level().isClientSide && isSilent();
+    }
+
+    @Override
     public void die(DamageSource source) {
         super.die(source);
-        if (isDeadOrDying() && !level().isClientSide) {
+        if (!quietly() && isDeadOrDying() && !level().isClientSide) {
             say(SoundEvents.CREEPER_PRIMED, 0.8f, 1.7f);
         }
     }
 
     @Override
     protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {
+        if (quiet) {
+            super.dropAllDeathLoot(level, source);
+            return;
+        }
         owesLoot = true;
         killedBy = source;
     }
 
     @Override
     protected void tickDeath() {
+        if (quietly()) {
+            super.tickDeath();
+            return;
+        }
         deathTime++;
         if (!(level() instanceof ServerLevel level) || isRemoved()) {
             return;
@@ -169,12 +191,14 @@ public class Cinderling extends MurkCreature {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean(OWED_KEY, owesLoot);
+        tag.putBoolean(QUIET_KEY, quiet);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         owesLoot = tag.getBoolean(OWED_KEY);
+        quiet = tag.getBoolean(QUIET_KEY);
     }
 
     @Nullable

@@ -10,6 +10,7 @@ import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.Forms;
 import dev.doomforge.combat.Openings;
+import dev.doomforge.combat.Silence;
 import dev.doomforge.combat.core.AirString;
 import dev.doomforge.combat.core.AskedOpenings;
 import dev.doomforge.combat.core.ComboEvent;
@@ -22,6 +23,7 @@ import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.MoveTable;
 import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.PressResult;
+import dev.doomforge.combat.core.SilentStrike;
 import dev.doomforge.combat.core.StrikeChoice;
 import dev.doomforge.combat.core.StrikeOrder;
 import dev.doomforge.combat.core.ToldPresses;
@@ -126,13 +128,15 @@ public final class ServerCombat {
                 data.knowsOfParry(now);
                 facts.sinceParry = data.afterParry.since(now, tuning.serverSlackTicks());
             }
+            ServerSilence.read(player, data, facts, table, payload.seq(), told.move() == Move.SILENT ? payload.foe() : Silence.NOBODY,
+                    SilentStrike.FORGIVEN, now);
             int offset = StrikeChoice.offset(told.move(), facts, tuning.serverSlackTicks());
             StrikeChoice.Strike strike = StrikeChoice.strike(facts, offset);
             StrikeOrder order = new StrikeOrder(strike.move(), told.place(), told.timed());
             PressResult result = data.combo.press(now, payload.seq(), order, payload.after(),
                     CombatFacts.read(player, holdingSpell(player, now), now), table, tuning, true);
             if (result != PressResult.IGNORED) {
-                data.told.add(payload.seq(), told, payload.tick(), offset, strike.row());
+                data.told.add(payload.seq(), told, payload.tick(), offset, strike.row(), payload.foe());
             }
             if (result == PressResult.STARTED) {
                 correct(player, data, payload.seq(), data.combo.move(), data.combo.hitIndex(), false);
@@ -329,6 +333,9 @@ public final class ServerCombat {
             facts.launching = waiting != ComboState.NO_PRESS && waiting == data.liftSeq;
             facts.sinceParry = data.told.move(waiting) == Move.ANSWER ? data.afterParry.since(now, tuning.serverSlackTicks())
                     : data.afterParry.sinceKnown(now);
+            if (data.told.move(waiting) == Move.SILENT) {
+                ServerSilence.read(player, data, facts, CombatWeapons.moves(player), waiting, data.told.foe(waiting), 0, now);
+            }
             StrikeChoice.Strike strike = StrikeChoice.strike(facts, data.told.offset(waiting));
             data.combo.choose(strike.move());
             data.told.row(waiting, strike.row());
@@ -340,6 +347,7 @@ public final class ServerCombat {
         if (CombatSounds.whistles(data.combo, now)) {
             slash(player, data.combo.move().likeHit(data.combo.hitIndex()), data);
         }
+        ServerSilence.tick(player, data);
         data.streak.tick(now, ServerGuard.critical(player));
         showStreak(player);
         ServerGuard.tick(player);
@@ -350,6 +358,9 @@ public final class ServerCombat {
         for (ComboEvent e : events) {
             switch (e.type()) {
                 case STARTED -> {
+                    if (e.move() == Move.SILENT) {
+                        ServerSilence.starts(player, data, e.seq());
+                    }
                     data.shownStrike = Forms.strikeClip(player, data, e.move(), e.hit());
                     // Already cut by a dash or a spell, whose clip everyone else is watching.
                     if (ComboEvent.cancelled(events, e.seq())) {
@@ -364,6 +375,9 @@ public final class ServerCombat {
                         break;
                     }
                     data.feet.struck(e.move(), now);
+                    if (e.move() == Move.SILENT) {
+                        ServerSilence.begins(player, data, now);
+                    }
                     if (e.move() == Move.ANSWER
                             || e.critical() && data.openFoe >= 0 && data.afterParry.opening(data.openFoe) == data.openSince) {
                         data.afterParry.spend();
@@ -382,6 +396,10 @@ public final class ServerCombat {
                 }
                 case IMPACT -> {
                     Doing.begins(player, What.STRIKE, Act.Kind.of(e.move()), data.combo.timed());
+                    if (e.move() == Move.SILENT) {
+                        ServerSilence.land(player, data, now);
+                        break;
+                    }
                     if (!ServerConfig.newCore()) {
                         slash(player, e.hit(), data);
                     }
@@ -397,6 +415,9 @@ public final class ServerCombat {
                 case CANCELLED -> {
                     AnimNetwork.stop(player, data.shownStrike);
                     data.second.cancel();
+                    if (e.move() == Move.SILENT) {
+                        ServerSilence.cut(player, data);
+                    }
                     // Usually the client cut it too, and ignores this; a stun may only be known here.
                     reject(player, e.seq());
                 }

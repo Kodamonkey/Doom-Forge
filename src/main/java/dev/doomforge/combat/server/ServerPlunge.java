@@ -199,7 +199,18 @@ public final class ServerPlunge {
         LivingEntity firstHurt = null;
         float healthTaken = 0;
         boolean rival = false;
+        long now = level.getGameTime();
+        float crushed = targets.isEmpty() || !player.onGround() ? -1
+                : ServerSilence.crushes(player, CombatAttachments.data(player), targets.getFirst(), now);
+        if (crushed >= 0) {
+            firstHurt = targets.getFirst();
+            healthTaken = crushed;
+            Doing.reaches(player, What.PLUNGE, firstHurt);
+        }
         for (LivingEntity target : targets) {
+            if (target == firstHurt && crushed >= 0) {
+                continue;
+            }
             // Fires the attack event, so protection mods can refuse this target.
             if (!CommonHooks.onPlayerAttackTarget(player, target)) {
                 continue;

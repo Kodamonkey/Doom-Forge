@@ -3,6 +3,7 @@ package dev.doomforge.foe.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.doomforge.DoomForge;
+import dev.doomforge.combat.client.ClientSilence;
 import dev.doomforge.config.ClientConfig;
 import dev.doomforge.foe.core.Awareness;
 import dev.doomforge.foe.net.SensePayload;
@@ -44,6 +45,7 @@ public final class SenseCues {
 
     private static final class Cue {
         int step;
+        boolean spent;
         int since;
     }
 
@@ -56,7 +58,7 @@ public final class SenseCues {
 
     /** Network entry point. */
     public static void onSense(SensePayload payload) {
-        if (payload.step() == 0) {
+        if (payload.step() == 0 && !payload.spent()) {
             CUES.remove(payload.mob());
             return;
         }
@@ -65,6 +67,7 @@ public final class SenseCues {
             play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.7f, 0.7f));
         }
         cue.step = payload.step();
+        cue.spent = payload.spent();
         cue.since = ticks;
     }
 
@@ -72,6 +75,12 @@ public final class SenseCues {
     public static int step(LivingEntity mob) {
         Cue cue = CUES.get(mob.getId());
         return cue == null ? 0 : cue.step;
+    }
+
+    /** One of the hard ones that has had a silent strike in this fight: another would do nothing. */
+    public static boolean spent(LivingEntity mob) {
+        Cue cue = CUES.get(mob.getId());
+        return cue != null && cue.spent;
     }
 
     private static boolean shown(int step) {
@@ -107,13 +116,21 @@ public final class SenseCues {
 
     static void draw(LivingEntity entity, float partialTick, PoseStack pose, MultiBufferSource buffers) {
         Cue cue = CUES.get(entity.getId());
-        if (cue == null || !shown(cue.step) || !entity.isAlive() || entity.isInvisible()) {
+        boolean white = ClientSilence.marks(entity);
+        if (!white && (cue == null || !shown(cue.step)) || !entity.isAlive() || entity.isInvisible()) {
+            return;
+        }
+        if (cue == null || !shown(cue.step)) {
+            draw(entity, FRAMES, 1, partialTick, pose, buffers);
             return;
         }
         float pop = Mth.clamp(1 - (ticks - cue.since + partialTick) / POP_TICKS, 0, 1);
-        float size = 0.55f * FoeCues.size(entity) * (1 + (cue.step == Awareness.STEP_STARTLED ? 1.1f : 0.25f) * pop * pop);
-        FoeCues.draw(entity, new Vector3f(0, entity.getBbHeight() + 0.45f, 0), EYELID, (cue.step - 1f) / FRAMES, (float) cue.step / FRAMES,
-                size, 0, partialTick, pose, buffers);
+        draw(entity, white ? FRAMES : cue.step, 1 + (cue.step == Awareness.STEP_STARTLED ? 1.1f : 0.25f) * pop * pop, partialTick, pose, buffers);
+    }
+
+    private static void draw(LivingEntity entity, int frame, float grown, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+        FoeCues.draw(entity, new Vector3f(0, entity.getBbHeight() + 0.45f, 0), EYELID, (frame - 1f) / FRAMES, (float) frame / FRAMES,
+                0.55f * FoeCues.size(entity) * grown, 0, partialTick, pose, buffers);
     }
 
     @SubscribeEvent

@@ -56,6 +56,12 @@ public record MoveSpec(int windup, int active, int recovery, int link, float dam
         return new MoveSpec(windup, active, recovery, link, damage + more, knockback, posture, reach, arc, push, cuts, slow);
     }
 
+    /** The same for whoever takes longer to get there. */
+    MoveSpec landingAt(int tick) {
+        return tick <= windup ? this : new MoveSpec(tick, active, recovery, link + tick - windup, damage, knockback, posture, reach, arc,
+                push, cuts, slow);
+    }
+
     /** Whether a new cut begins this many ticks after the first contact: the last one, on the last tick. */
     boolean cutsAgain(long tick) {
         return cuts > 1 && tick > 0 && tick % Math.max(1, (active - 1) / (cuts - 1)) == 0;

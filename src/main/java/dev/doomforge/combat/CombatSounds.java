@@ -1,6 +1,7 @@
 package dev.doomforge.combat;
 
 import dev.doomforge.combat.core.ComboState;
+import dev.doomforge.combat.core.Move;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.config.ServerConfig;
 import java.util.List;
@@ -40,12 +41,16 @@ public final class CombatSounds {
     public static final Cue CHARGED = new Cue(SoundEvents.TRIDENT_RETURN, 0.7F, 1.7F);
     public static final Cue CRITICAL_HIT = new Cue(SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.8F);
 
+    /** Somebody dies without a sound: hardly the edge, and what leaves them. */
+    public static final List<Cue> SILENT = List.of(new Cue(SoundEvents.PLAYER_ATTACK_CRIT, 0.25F, 0.8F),
+            new Cue(SoundEvents.SOUL_ESCAPE.value(), 0.8F, 1.0F));
+
     private CombatSounds() {
     }
 
     /** With the new core the blade is heard cutting the air a tick before it lands, and not as it does. */
     public static boolean whistles(ComboState combo, long now) {
-        return ServerConfig.newCore() && combo.active() && now - combo.hitStart() == combo.hit().whistleTick();
+        return ServerConfig.newCore() && combo.active() && combo.move() != Move.SILENT && now - combo.hitStart() == combo.hit().whistleTick();
     }
 
     /** Each hit of the combo has its own pitch; a heavy blade sounds deeper and a light one sharper. */

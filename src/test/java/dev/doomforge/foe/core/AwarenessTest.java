@@ -240,4 +240,23 @@ class AwarenessTest {
         assertEquals(State.DOUBT, foe.state());
         assertEquals(40, foe.value());
     }
+
+    /** A click made before the shout is still good for a moment: its player had not heard it yet. */
+    @Test void whoeverHasJustShoutedIsForgivenForAMoment() {
+        startle();
+        assertFalse(foe.hasSeen(now, 0));
+        pass(14);
+        assertEquals(State.FIGHT, foe.state());
+        assertTrue(foe.hasSeen(now, 0));
+        assertFalse(foe.hasSeen(now, 4));
+        pass(3);
+        assertFalse(foe.hasSeen(now, 4));
+        pass(1);
+        assertTrue(foe.hasSeen(now, 4));
+    }
+
+    @Test void whoeverWasStruckKnowsAtOnce() {
+        foe.reveal(now);
+        assertTrue(foe.hasSeen(now, 4));
+    }
 }
