@@ -7,7 +7,7 @@ Plantilla:
 ```markdown
 ## 2026-12-30 (noche) · Pausa: todo guardado, qué falta para la primera entrega
 
-El dueño pidió guardar y documentar porque se le acababan los tokens. Se pararon los agentes. **Nada se ha subido a GitHub:** todo está en ramas de este ordenador. `saga` y `join/e1-second` están al día y probadas hasta la tercera tanda.
+El dueño pidió guardar y documentar porque se le acababan los tokens. Se pararon los agentes. **Copia en GitHub** (el dueño lo pidió): `saga`, `e1/blade`, `e1/clavo`, `e1/bastion`, `e1/polish` y `e1/cameras`. `main` no cambia y no se publicó ninguna versión. Para seguir en otro ordenador, `join/e1-second` es lo mismo que `saga`. `saga` y `join/e1-second` están al día y probadas hasta la tercera tanda.
 
 **Ramas por unir** (carpetas en `.claude/worktrees/`; las cinco compilan):
 
