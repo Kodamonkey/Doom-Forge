@@ -563,6 +563,7 @@ final class Playtest {
         List<Path> pictures = shots.remove(name);
         if (pictures != null) {
             pictures.forEach(closeUps::remove);
+            pictures.forEach(taken::remove); // Or whoever waits for one would think that it is there.
         }
         stumbles = 0;
         LOGGER.info("PLAYTEST AGAIN {}, at the usual pace", name);
