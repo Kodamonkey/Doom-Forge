@@ -57,7 +57,9 @@ Esta es la única lista de bloqueos; los demás archivos apuntan aquí.
 | 1.03 etiquetas, 1.04 dos juegos, 1.07 capas del cuerpo, 1.17 lado mínimo, 1.18 ficha y dones, 1.24 `held_days`, 1.25 motor de escenas | Hechas, unidas y jugadas (2026-12-30) en `join/e1-second`. Apagadas de fábrica (`combat.newCore`, `saga.enabled`). Sin publicar |
 | 1.08 combate en el aire, 1.09 posturas de los pies, 1.10 golpes que esperan al retraso, 1.12 sentidos de los enemigos, 1.26 Zarza y Yesca | Hechas, unidas y jugadas (2026-12-30) en `join/e1-second`. Apagadas de fábrica (`combat.newCore`, `stealth.world`, `saga.enabled`). Sin publicar |
 | 1.11 cornisas y 1.21 Aliento, 1.14 reglas de la espada y 1.19 `Acts`, 1.22 barridos altos y 1.23 soldados de cera | Hechas, unidas y jugadas (2026-12-30) en `join/e1-second`. Apagadas de fábrica (`combat.newCore`, `saga.enabled`, `stealth.world`). Sin publicar |
-| 1.13 golpe callado, 1.15 cuerpo de la espada, 1.16 el rival lo siente, 1.20 Quiebre; 1.27 Clavo; 1.28 Bastión ocupado | En construcción, en las ramas `e1/blade`, `e1/clavo` y `e1/bastion` |
+| 1.13 golpe callado, 1.27 Clavo, 1.28 Bastión ocupado | **En pausa** (2026-12-30): construidas, sin revisar ni unir, en `e1/blade`, `e1/clavo` y `e1/bastion`. Qué le falta a cada una: primera entrada del `worklog.md` |
+| Arreglos de dibujo y de cámaras | Hechos en `e1/polish` y `e1/cameras`, sin unir |
+| 1.15 cuerpo de la espada, 1.16 el rival lo siente, 1.20 Quiebre | Sin empezar; van en `e1/blade` |
 | 1.29 lecciones, 1.30 los primeros 30 minutos, 1.31 consejos | Sin empezar |
 | 1.32 cierre y encendido | Al final, tras la partida completa. Ojo: un archivo de ajustes que ya existe conserva `saga.enabled = false` y `combat.newCore = false` aunque cambie el valor de fábrica. Al cerrar, se publica como beta sin preguntar (D-092) |
 

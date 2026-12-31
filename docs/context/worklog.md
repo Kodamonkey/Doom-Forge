@@ -5,6 +5,32 @@ La entrada más reciente va primero. Cada sesión de trabajo deja una entrada. L
 Plantilla:
 
 ```markdown
+## 2026-12-30 (noche) · Pausa: todo guardado, qué falta para la primera entrega
+
+El dueño pidió guardar y documentar porque se le acababan los tokens. Se pararon los agentes. **Nada se ha subido a GitHub:** todo está en ramas de este ordenador. `saga` y `join/e1-second` están al día y probadas hasta la tercera tanda.
+
+**Ramas por unir** (carpetas en `.claude/worktrees/`; las cinco compilan):
+
+| Rama | Qué tiene | Qué le falta |
+|---|---|---|
+| `e1/polish` (`e1-polish`) | 27 fallos de dibujo del mod, corregidos, jugados y revisados por otro agente. El último commit es de esa revisión: un caballero viene en cuanto Oren suelta al jugador, e Ysra no desaparece si muere al desvanecerse | Unirla. Tras ese último commit se jugaron sus escenas, no el `build` completo |
+| `e1/cameras` (`e1-cameras`) | Las 33 escenas mal encuadradas, jugadas sin fallos a velocidad normal | Acabar de mirar sus láminas y unirla |
+| `e1/blade` (`e1-blade`) | 1.13, golpe callado: construido y jugado; dos jugadores, 426 de 426. Commits `wip:` | Saber si `arena-knight-chases` falla también sin este cambio (se estaba midiendo, sin conclusión). Revisión. **1.15, 1.16 y 1.20 no se han empezado** |
+| `e1/clavo` (`e1-clavo`) | 1.27, Clavo y su puente: construido; dos jugadores, sin fallos. Commit `wip:` | Repetir sus escenas, terreno (`-Pterrain=27 -Pscenes=clavo-land`), los tres mundos de muestra y la revisión |
+| `e1/bastion` (`e1-bastion`) | 1.28, Bastión ocupado: construido; dos jugadores, sin fallos; en los mundos viejos no se pierde nada. Commit `wip:` | `camp-climb` falla: el robot sube al muro y se queda parado, y las teclas del intento fallido siguen pulsadas en el siguiente. En algún mundo viejo no salen los cinco soldados. Revisión |
+
+**Cómo seguir, en orden:**
+
+1. Unir `e1/polish` y `e1/cameras` en `join/e1-second` (carpeta `all-join`), `./gradlew build` y jugar lo tocado con `-Pspeed=4`.
+2. Acabar 1.28, 1.27 y 1.13, cada una con su revisión. Después 1.15, 1.16 y 1.20 en `e1/blade`.
+3. Unir las tres ramas y jugar lo tocado, también con dos jugadores.
+4. 1.29 lecciones, 1.30 los primeros 30 minutos y 1.31 consejos.
+5. 1.32, cierre: encender lo nuevo, equilibrar, partida completa a velocidad normal, mundos de muestra y publicar la beta (D-092).
+
+**Los encargos y las notas de los agentes** están en `docs/context/research/e1-notas/`: `cuarta-tanda.js` tiene el texto completo de cada tarea (1.13, 1.15, 1.16, 1.20, 1.27 y 1.28) y `ledge.md`, los fallos de la espada que tocan a 1.15. `slot.sh` es la cola que usaban para no pasar de dos juegos y tres compilaciones a la vez.
+
+**Aprendido hoy:** un agente comparaba versiones con un guion que borraba y restauraba archivos en bucle dentro de su carpeta. Al guardar, dos líneas de esa medición entraron en el commit; se quitaron en el siguiente. Para comparar versiones, usar otra carpeta.
+
 ## AAAA-MM-DD · título corto
 
 **Quién:** agente o persona
