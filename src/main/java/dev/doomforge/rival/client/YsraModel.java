@@ -59,7 +59,7 @@ final class YsraModel extends RivalModel<Ysra> {
             case STEP -> RivalPoses.STEP;
             case RETREAT, FADING -> SwornPoses.YSRA_FADING;
             case STARING -> SwornPoses.YSRA_WAKES;
-            case FREE, COURTESY -> ysra.drawn() ? SwornPoses.YSRA_READY : SwornPoses.YSRA_IDLE;
+            case FREE, COURTESY, BOASTING, SITTING -> ysra.drawn() ? SwornPoses.YSRA_READY : SwornPoses.YSRA_IDLE;
         };
     }
 

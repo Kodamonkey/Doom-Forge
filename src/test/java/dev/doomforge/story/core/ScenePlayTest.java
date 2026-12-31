@@ -221,4 +221,42 @@ class ScenePlayTest {
         assertEquals(State.OVER, run(play, 1));
         assertTrue(acts.isEmpty());
     }
+
+    /** Something said while it waits for them: nothing else moves, and what comes next is not kept waiting. */
+    @Test
+    void anAsideIsSaidWhileItWaits() {
+        ScenePlay play = play(WELL.until("won").say("zarza", 1));
+        Line aside = new Line("yesca", "saga.doomforge.1.well.1");
+        run(play, 1);
+        assertTrue(play.aside(aside));
+        assertFalse(play.aside(aside), "one at a time");
+        assertEquals("yesca", play.saying().orElseThrow().speaker());
+        assertEquals(1, play.spoken());
+        assertEquals(FIRST, play.left());
+        run(play, FIRST - 1);
+        assertTrue(play.saying().isPresent());
+        run(play, 1);
+        assertTrue(play.saying().isEmpty());
+        assertEquals(Set.of("won"), play.awaited());
+        play.aside(aside);
+        play.signal("won");
+        run(play, 1);
+        assertEquals("zarza", play.saying().orElseThrow().speaker());
+        assertEquals(3, play.spoken());
+        assertFalse(play.aside(aside), "somebody is speaking");
+    }
+
+    @Test
+    void anAsideIsForgottenWhereNobodyHearsIt() {
+        ScenePlay play = play(WELL.fight().until("won"));
+        run(play, 1);
+        play.aside(new Line("yesca", "saga.doomforge.1.well.1"));
+        run(play, 1, false, false);
+        assertTrue(play.saying().isEmpty());
+        run(play, 1);
+        assertTrue(play.saying().isEmpty());
+        run(play, 1, true, true);
+        assertFalse(play.aside(new Line("yesca", "saga.doomforge.1.well.2")), "too long for a fight");
+        assertTrue(play.aside(new Line("yesca", "saga.doomforge.1.well.1")));
+    }
 }

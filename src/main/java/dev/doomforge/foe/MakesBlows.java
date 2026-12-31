@@ -34,6 +34,10 @@ public interface MakesBlows {
     default void onAnswered(ServerPlayer by, boolean stepped) {
     }
 
+    /** One of its blows has gone over this player, who would have been hit standing up. */
+    default void onDucked(ServerPlayer by) {
+    }
+
     /** Ticks between two of its attacks, on top of the rest. */
     default int pause() {
         return Strikes.PAUSE;

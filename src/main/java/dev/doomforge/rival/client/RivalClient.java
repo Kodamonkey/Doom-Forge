@@ -23,6 +23,7 @@ public final class RivalClient {
     public static final ModelLayerLocation ARCANIST = layer("renegade_arcanist");
     private static final ModelLayerLocation OREN = layer("oren");
     private static final ModelLayerLocation YSRA = layer("ysra");
+    private static final ModelLayerLocation CLAVO = layer("clavo");
     private static final String SOURCE = "rival";
 
     /** What the map was told last, to tell it only of changes. */
@@ -41,6 +42,7 @@ public final class RivalClient {
         event.registerLayerDefinition(ARCANIST, ArcanistShape::create);
         event.registerLayerDefinition(OREN, OrenShape::create);
         event.registerLayerDefinition(YSRA, YsraShape::create);
+        event.registerLayerDefinition(CLAVO, ClavoShape::create);
     }
 
     @SubscribeEvent
@@ -49,6 +51,8 @@ public final class RivalClient {
                 c -> new RivalRenderer<>(c, new KnightModel<>(c.bakeLayer(KNIGHT)), "rune_knight"));
         event.registerEntityRenderer(RivalEntities.RENEGADE_ARCANIST.get(),
                 c -> new RivalRenderer<>(c, new ArcanistModel<>(c.bakeLayer(ARCANIST)), "renegade_arcanist"));
+        ClavoPoses.teach();
+        event.registerEntityRenderer(RivalEntities.CLAVO.get(), c -> new RivalRenderer<>(c, new ClavoModel(c.bakeLayer(CLAVO)), "clavo"));
         SwornPoses.teach();
         event.registerEntityRenderer(RivalEntities.OREN.get(), c -> new OrenRenderer(c, new OrenModel(c.bakeLayer(OREN))));
         event.registerEntityRenderer(RivalEntities.YSRA.get(), c -> new SwornRenderer<Ysra, YsraModel>(c,

@@ -257,6 +257,7 @@ public final class ServerConfig {
         GormConfig.define(b);
         BestiaryConfig.define(b);
         CandleConfig.define(b);
+        ClavoConfig.define(b);
         DeepConfig.define(b);
         SagaConfig.define(b);
         StoryConfig.define(b);

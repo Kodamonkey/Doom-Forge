@@ -585,6 +585,9 @@ public final class Strikes {
                 && blow.shape().goesOver(spot(player.position(), player), mob.getBbHeight(), player.getDimensions(Pose.STANDING).height())
                 && mob.hasLineOfSight(player)) {
             Doing.ducks(player, mob);
+            if (mob instanceof MakesBlows m) {
+                m.onDucked(player);
+            }
         }
     }
 

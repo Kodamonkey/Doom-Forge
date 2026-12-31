@@ -1,11 +1,12 @@
 package dev.doomforge.rival;
 
 import dev.doomforge.grave.GraveRules;
+import dev.doomforge.story.StoryRunner;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** The rune knight, the renegade arcanist and the three guardians. */
+/** The rune knight, the renegade arcanist, the three guardians and Clavo. */
 public final class RivalModule {
     private RivalModule() {
     }
@@ -24,5 +25,13 @@ public final class RivalModule {
         NeoForge.EVENT_BUS.addListener(Revenge::onLogin);
         NeoForge.EVENT_BUS.addListener(Revenge::onRespawn);
         NeoForge.EVENT_BUS.addListener(RivalSpawner::onPlayerTick);
+
+        StoryRunner.place(ClavoBridge.spot());
+        NeoForge.EVENT_BUS.addListener(ClavoBridge::onServerTick);
+        NeoForge.EVENT_BUS.addListener(ClavoBridge::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(ClavoBridge::onFinalizeSpawn);
+        NeoForge.EVENT_BUS.addListener(ClavoBridge::onChangeTarget);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, ClavoBridge::onInteract);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Clavo::onDamage);
     }
 }

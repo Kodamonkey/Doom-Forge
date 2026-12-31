@@ -80,6 +80,11 @@ public final class StoryScene {
         play.signal(signal);
     }
 
+    /** See {@link ScenePlay#aside}. */
+    public boolean aside(Line line) {
+        return play.aside(line);
+    }
+
     // ---- For the runner
 
     boolean isOf(String name) {

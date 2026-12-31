@@ -21,7 +21,11 @@ public enum Stance {
     /** The weapon lowered: it waits for whoever is getting up. */
     COURTESY,
     /** Folded into its veils, on its way to somewhere else: nothing touches it. */
-    FADING;
+    FADING,
+    /** Between two rounds of a duel that is all in fun: he tells everybody how well he is doing. */
+    BOASTING,
+    /** On the ground, and not because he has lost. */
+    SITTING;
 
     /** Whether it stops what comes from the front. */
     public boolean covers() { return this == GUARD || this == SHINING || this == AEGIS; }

@@ -18,6 +18,7 @@ import dev.doomforge.progress.PlayerProgress;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.client.ClientProgress;
 import dev.doomforge.progress.core.Ability;
+import dev.doomforge.rival.ClavoBridge;
 import dev.doomforge.saga.Gifts;
 import dev.doomforge.saga.SagaRecord;
 import dev.doomforge.sorcery.SorceryAttachments;
@@ -357,6 +358,7 @@ final class Playtest {
         all.addAll(new FightScenes(this).all());
         all.addAll(new BestiaryScenes(this).all());
         all.addAll(new RivalScenes(this).all());
+        all.addAll(new ClavoScenes(this).all());
         all.addAll(new RuinScenes(this).all());
         all.addAll(new DungeonScenes(this).all());
         all.addAll(new GuardianScenes(this).all());
@@ -639,6 +641,7 @@ final class Playtest {
         server(p -> {
             StoryRunner.reset(); // Before anybody is taken away: it goes on if it never sees the saga off.
             Folk.reset(p.server);
+            ClavoBridge.reset(p.server);
             ServerLevel level = p.server.overworld(); // The scene before may have ended somewhere else.
             if (y == 0) {
                 BlockPos spawn = level.getSharedSpawnPos();

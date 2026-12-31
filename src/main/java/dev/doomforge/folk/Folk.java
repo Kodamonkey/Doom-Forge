@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -182,7 +183,7 @@ public final class Folk {
     }
 
     /** Whether somebody has them in front of their eyes. */
-    static boolean isWatched(Neighbour body) {
+    public static boolean isWatched(LivingEntity body) {
         return body.level().players().stream().anyMatch(player -> {
             Vec3 way = body.getEyePosition().subtract(player.getEyePosition());
             return way.length() < GONE && (way.length() < 2 || player.getViewVector(1).dot(way.normalize()) > SEEN) && player.hasLineOfSight(body);

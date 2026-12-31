@@ -42,6 +42,11 @@ public final class RivalEntities {
             "ysra", () -> EntityType.Builder.<Ysra>of(Ysra::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.95F).eyeHeight(1.7F).clientTrackingRange(8).build("ysra"));
 
+    /** No egg nor {@code /summon} makes one, and he is not saved: there is one, and {@link ClavoBridge} has him. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Clavo>> CLAVO = REGISTRY.register(
+            "clavo", () -> EntityType.Builder.<Clavo>of(Clavo::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F).eyeHeight(1.7F).clientTrackingRange(8).noSave().noSummon().build("clavo"));
+
     /** Iron with runes: worth the same in the hand, and nobody makes one. */
     public static final DeferredItem<SwordItem> RUNE_SWORD = GearItems.REGISTRY.registerItem("rune_sword",
             p -> new SwordItem(Tiers.IRON, p.rarity(Rarity.UNCOMMON)
@@ -68,6 +73,7 @@ public final class RivalEntities {
         event.put(RENEGADE_ARCANIST.get(), Rival.attributes(ArcanistTuning.defaults().body()).build());
         event.put(OREN.get(), Oren.attributes().build());
         event.put(YSRA.get(), Ysra.attributes().build());
+        event.put(CLAVO.get(), Clavo.attributes().build());
     }
 
     /** By themselves they only come with {@link RivalSpawner}; this is for whatever else makes monsters appear. */

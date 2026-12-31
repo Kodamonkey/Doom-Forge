@@ -38,7 +38,7 @@ public class ArcanistModel<T extends Rival> extends RivalModel<T> {
             case BROKEN -> RivalPoses.STAGGERED;
             case STEP -> RivalPoses.STEP;
             case RETREAT, FADING -> RivalPoses.ARCANIST_LEAP;
-            case STARING, FREE, COURTESY -> entity.drawn() ? RivalPoses.ARCANIST_READY : RivalPoses.ARCANIST_IDLE;
+            case STARING, FREE, COURTESY, BOASTING, SITTING -> entity.drawn() ? RivalPoses.ARCANIST_READY : RivalPoses.ARCANIST_IDLE;
         };
     }
 

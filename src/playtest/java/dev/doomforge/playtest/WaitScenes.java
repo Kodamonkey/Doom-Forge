@@ -236,7 +236,7 @@ final class WaitScenes {
             return switch (move) {
                 case GUARD -> before < 0 ? "hurt" : before <= 1 ? "unhurt, perfect" : before <= 4 ? "unhurt, normal" : "unhurt";
                 case DASH -> before < 0 ? "hurt" : before <= 2 ? "unhurt, stepped" : "unhurt";
-                case ROLL -> high ? "unhurt" : "hurt";
+                case ROLL, ROLL_UNDER -> high ? "unhurt" : "hurt";
             };
         }
 

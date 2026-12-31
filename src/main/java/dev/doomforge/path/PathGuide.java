@@ -13,6 +13,7 @@ import dev.doomforge.progress.Forges;
 import dev.doomforge.progress.GuideTargets;
 import dev.doomforge.progress.PlayerProgress;
 import dev.doomforge.progress.ProgressAttachments;
+import dev.doomforge.rival.ClavoBridge;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
@@ -157,6 +158,10 @@ public final class PathGuide implements GuideTargets {
 
     private static Search begin(ServerPlayer player) {
         ServerLevel overworld = player.server.overworld();
+        Optional<GlobalPos> duel = ClavoBridge.pointsAt(player);
+        if (duel.isPresent()) {
+            return new Search(Road.echo(), null, Answer.to(Component.translatable("guide.doomforge.clavo"), duel.get()));
+        }
         PlayerProgress progress = ProgressAttachments.of(player);
         if (player.level() != overworld) {
             return new Search(Road.echo(), null, Answer.nothing(Component.translatable("guide.doomforge.other_dimension")));

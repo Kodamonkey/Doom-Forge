@@ -78,6 +78,7 @@ final class WaitingRivals extends SavedData {
                 spots.add(new Spot(entry.dimension, entry.at));
             }
         }
+        ClavoBridge.waitsFor(player).ifPresent(spots::add);
         player.setData(RivalRecord.MARKS, List.copyOf(spots));
     }
 

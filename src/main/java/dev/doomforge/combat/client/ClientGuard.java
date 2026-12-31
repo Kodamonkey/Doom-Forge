@@ -24,6 +24,7 @@ import dev.doomforge.combat.net.ParryHeardPayload;
 import dev.doomforge.config.GuardConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.folk.FolkBody;
+import dev.doomforge.rival.Clavo;
 import dev.doomforge.mobility.MobilityAttachments;
 import dev.doomforge.sorcery.client.ClientSorcery;
 import java.util.ArrayList;
@@ -230,7 +231,7 @@ public final class ClientGuard {
 
     private static void talk(Minecraft mc, LocalPlayer player) {
         Entity to = mc.level.getEntity(tap.whom());
-        if (to instanceof FolkBody && mc.gameMode != null) {
+        if ((to instanceof FolkBody || Clavo.isSeated(to)) && mc.gameMode != null) {
             mc.gameMode.interact(player, to, InteractionHand.MAIN_HAND);
         }
     }

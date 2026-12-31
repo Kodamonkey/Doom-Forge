@@ -33,6 +33,9 @@ public final class ScenePlay {
     private boolean held;
     private int spoken;
     private int heard;
+    /** Said while it waits for something. */
+    private Line aside;
+    private int asideSince;
 
     public ScenePlay(SceneScript script, Words words, Set<String> facts) {
         this(script, words, facts, 0);
@@ -69,6 +72,9 @@ public final class ScenePlay {
             return state;
         }
         alone = 0;
+        if (aside != null && ++asideSince >= words.ticks(aside)) {
+            aside = null;
+        }
         while (row < script.rows().size()) {
             Row now = script.rows().get(row);
             if (now.holds(facts) && !passed(now.step(), act)) {
@@ -127,11 +133,13 @@ public final class ScenePlay {
     private void next() {
         row++;
         since = 0;
+        aside = null;
         speaking = false;
     }
 
     /** A line that is cut short is said again whole. */
     private void hush() {
+        aside = null;
         if (speaking) {
             speaking = false;
             since = 0;
@@ -141,6 +149,22 @@ public final class ScenePlay {
     /** Something has happened. It stays a fact until the scene ends. */
     public void signal(String signal) {
         facts.add(signal);
+    }
+
+    /**
+     * Something short that somebody says while it waits for what the players do. It is not a row: it is dropped if they leave, and
+     * as soon as what was waited for comes.
+     *
+     * @return whether it is said: not while somebody speaks, nor to whoever fights if it is too long for that
+     */
+    public boolean aside(Line line) {
+        if (aside != null || row >= script.rows().size() || awaited().isEmpty() || calm < CALM && !words.brief(line)) {
+            return false;
+        }
+        aside = line;
+        asideSince = 0;
+        spoken++;
+        return true;
     }
 
     /** They have read it and do not want to wait. */
@@ -153,12 +177,15 @@ public final class ScenePlay {
 
     /** What is being said now. */
     public Optional<Line> saying() {
+        if (aside != null) {
+            return Optional.of(aside);
+        }
         return speaking && script.rows().get(row).step() instanceof Step.Say say ? Optional.of(say.line()) : Optional.empty();
     }
 
     /** Ticks for which what is being said now will still be said. */
     public int left() {
-        return saying().map(line -> words.ticks(line) - since + 1).orElse(0);
+        return saying().map(line -> words.ticks(line) - (aside != null ? asideSince : since - 1)).orElse(0);
     }
 
     /** Changes each time that somebody begins to speak, also if it is to say the same again. */

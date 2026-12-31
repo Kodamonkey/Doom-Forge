@@ -11,7 +11,8 @@ import net.minecraft.world.entity.LivingEntity;
  * the game of whoever answers: in that of the second player no order from the first one would come on time.
  */
 final class Reflex {
-    enum Move { GUARD, DASH, ROLL }
+    /** {@code ROLL} goes to the right and {@code ROLL_UNDER} straight at them, under whatever comes. */
+    enum Move { GUARD, DASH, ROLL, ROLL_UNDER }
 
     private static final int HOLDS = 8;
 
@@ -64,7 +65,7 @@ final class Reflex {
             return;
         }
         Options keys = t.mc.options;
-        KeyMapping way = move == Move.ROLL ? keys.keyRight : keys.keyDown;
+        KeyMapping way = move == Move.ROLL ? keys.keyRight : move == Move.ROLL_UNDER ? keys.keyUp : keys.keyDown;
         if (since >= 0) {
             if (++since == 2 && move != Move.GUARD) {
                 t.release(way);
@@ -103,7 +104,7 @@ final class Reflex {
                 t.press(way);
                 t.tap(MobilityKeys.DASH);
             }
-            case ROLL -> {
+            case ROLL, ROLL_UNDER -> {
                 t.press(way);
                 t.tap(keys.keyShift);
             }

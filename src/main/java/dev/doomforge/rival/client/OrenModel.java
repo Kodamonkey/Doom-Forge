@@ -58,7 +58,7 @@ final class OrenModel extends RivalModel<Oren> {
             case BROKEN -> SwornPoses.OREN_BROKEN;
             case STEP, RETREAT, FADING -> RivalPoses.STEP;
             case STARING -> oren.stanceAge() < LIFTS_IT ? SwornPoses.OREN_IDLE : SwornPoses.OREN_SALUTE;
-            case COURTESY -> SwornPoses.OREN_COURTESY;
+            case COURTESY, BOASTING, SITTING -> SwornPoses.OREN_COURTESY;
             case FREE -> !oren.drawn() ? SwornPoses.OREN_IDLE : oren.sworn() ? SwornPoses.OREN_SWORN : SwornPoses.OREN_READY;
         };
     }

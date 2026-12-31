@@ -594,7 +594,7 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
             reaches = true;
             feet.stand();
             if (target instanceof ServerPlayer player) {
-                RivalSounds.greet(this, player);
+                greets(player);
             }
         } else if (mood == Mood.RETURNING) {
             Strikes.of(this).cut();
@@ -604,6 +604,11 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
                 home = null;
             }
         }
+    }
+
+    /** It has seen this player, who is told of it. */
+    protected void greets(ServerPlayer player) {
+        RivalSounds.greet(this, player);
     }
 
     /** Its place is its own even with nobody around, and its leash is short. */

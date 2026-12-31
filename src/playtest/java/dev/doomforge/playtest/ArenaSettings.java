@@ -21,6 +21,7 @@ final class ArenaSettings {
     private static final String STEALTH = "stealth.world";
     private static final String PARKOUR = "parkour.world";
     private static final String FOES = "foes.";
+    private static final String CLAVO = FOES + "clavo.enabled";
     private static final String BELL = FOES + Soldier.SERGEANT.id() + ".bell";
     private static final String IMPACT_PAUSE = "camera.impactPause";
 
@@ -50,6 +51,10 @@ final class ArenaSettings {
 
     static void bell(boolean on) {
         ArenaSettings.<Boolean>setting(ServerConfig.SPEC, BELL).set(on);
+    }
+
+    static void clavo(boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, CLAVO).set(on);
     }
 
     static void murk(boolean on) {
@@ -104,6 +109,7 @@ final class ArenaSettings {
             restore(setting(ServerConfig.SPEC, FOES + who.id() + ".enabled"));
         }
         restore(setting(ServerConfig.SPEC, BELL));
+        restore(setting(ServerConfig.SPEC, CLAVO));
         restore(setting(ServerConfig.SPEC, MURK));
         restore(setting(ServerConfig.SPEC, SAGA));
         restore(setting(ServerConfig.SPEC, STORY));
