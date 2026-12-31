@@ -9,6 +9,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
@@ -21,6 +22,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -77,10 +79,11 @@ public final class FolkClient {
             return ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "textures/entity/folk/" + name + ".png");
         }
 
-        /** People are walked through: whoever does it would see nothing but the inside of a head. */
+        /** People are walked through: whoever does it would see nothing but the inside of a head. Where it is drawn, not where it is. */
         @Override
         public boolean shouldRender(Neighbour entity, Frustum camera, double x, double y, double z) {
-            return !entity.getBoundingBox().inflate(EYES).contains(x, y, z) && super.shouldRender(entity, camera, x, y, z);
+            Vec3 behind = entity.getPosition(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)).subtract(entity.position());
+            return !entity.getBoundingBox().move(behind).inflate(EYES).contains(x, y, z) && super.shouldRender(entity, camera, x, y, z);
         }
 
         @Override
