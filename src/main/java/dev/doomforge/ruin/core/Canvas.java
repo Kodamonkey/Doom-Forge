@@ -2,6 +2,7 @@ package dev.doomforge.ruin.core;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.Collection;
 
 /**
  * Where a ruin is drawn, block by block, around its middle. Height 0 is the first cell above the floor, so the floor
@@ -122,6 +123,19 @@ public final class Canvas {
     /** Whether the drawing has a floor in this column, and with it needs the ground to reach up to it. */
     public boolean floored(int x, int z) {
         return solid(x, -1, z);
+    }
+
+    /** The same drawing with this standing in these cells as well. */
+    public Canvas with(Collection<Spot> more, Mat mat) {
+        Canvas out = new Canvas(reach, low, high);
+        System.arraycopy(cells, 0, out.cells, 0, cells.length);
+        System.arraycopy(firm, 0, out.firm, 0, firm.length);
+        System.arraycopy(ground, 0, out.ground, 0, ground.length);
+        System.arraycopy(fallen, 0, out.fallen, 0, fallen.length);
+        for (Spot spot : more) {
+            out.put(spot.x(), spot.y(), spot.z(), mat);
+        }
+        return out;
     }
 
     /** The same drawing after turning it clockwise around its middle. */

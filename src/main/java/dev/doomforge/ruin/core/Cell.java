@@ -43,11 +43,11 @@ public final class Cell {
         return cell == NOTHING ? cell : of(mat(cell), side(cell) + quarters, flag(cell));
     }
 
-    static int stepX(int side) {
+    public static int stepX(int side) {
         return SIDE_X[side & 3];
     }
 
-    static int stepZ(int side) {
+    public static int stepZ(int side) {
         return SIDE_Z[side & 3];
     }
 

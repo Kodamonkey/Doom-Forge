@@ -11,6 +11,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class SagaConfig {
     private static final Map<Gift, ModConfigSpec.BooleanValue> GIFTS = new EnumMap<>(Gift.class);
     private static ModConfigSpec.BooleanValue enabled;
+    private static ModConfigSpec.BooleanValue camps;
 
     private SagaConfig() {
     }
@@ -19,6 +20,8 @@ public final class SagaConfig {
         b.push("saga");
         enabled = b.comment("Unfinished: the story and what it teaches. Off: nothing of it happens, and what is saved of it is kept.")
                 .define("enabled", false);
+        camps = b.comment("The soldiers of the candle move into bastions whose guardian has fallen. Off: they leave, and what is saved of it is kept.")
+                .define("camps", true);
         b.comment("What the saga teaches. One that is off is not given to anybody, and whoever had it cannot use it.").push("gifts");
         for (Gift gift : Gift.values()) {
             GIFTS.put(gift, b.define(gift.id(), true));
@@ -29,6 +32,10 @@ public final class SagaConfig {
 
     public static boolean enabled() {
         return ServerConfig.SPEC.isLoaded() && enabled.get();
+    }
+
+    public static boolean camps() {
+        return enabled() && camps.get();
     }
 
     /** Whether this server lets anybody have it. */

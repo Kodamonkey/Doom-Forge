@@ -20,8 +20,10 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -41,6 +43,7 @@ public abstract class CandleSoldier extends Monster implements MakesBlows, HasSe
     /** What the client remembers of how it was moving. Nothing uses it on a server. */
     public final PoseTrack body = new PoseTrack();
     private final Soldier soldier;
+    private boolean inCamp;
 
     protected CandleSoldier(EntityType<? extends CandleSoldier> type, Level level, Soldier soldier) {
         super(type, level);
@@ -67,6 +70,27 @@ public abstract class CandleSoldier extends Monster implements MakesBlows, HasSe
 
     public final Soldier soldier() {
         return soldier;
+    }
+
+    /**
+     * It holds a place from now on, and has its own round there. Its camp remembers it, and gives it another body whenever
+     * somebody is near: this one is not saved with the land.
+     */
+    public final void join(Goal round) {
+        inCamp = true;
+        setPersistenceRequired();
+        goalSelector.removeAllGoals(goal -> goal instanceof RandomStrollGoal || goal instanceof RandomLookAroundGoal);
+        goalSelector.addGoal(5, round);
+    }
+
+    @Override
+    public final boolean inCamp() {
+        return inCamp;
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return !inCamp && super.shouldBeSaved();
     }
 
     /** What they all do when there is nobody to fight. */

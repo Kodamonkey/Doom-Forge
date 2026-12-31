@@ -125,6 +125,11 @@ public final class Forges {
         return LitForges.of(level).near(x, y, z, ProgressConfig.safeRadius());
     }
 
+    /** Whether some forge burns this near, also far from everybody: nothing is loaded. */
+    public static boolean burnsNear(ServerLevel level, BlockPos place, double blocks) {
+        return LitForges.of(level).near(place.getX() + 0.5, place.getY() + 0.5, place.getZ() + 0.5, blocks);
+    }
+
     /** Whether a forge is lit, also far from everybody: nothing is loaded. */
     public static boolean burns(MinecraftServer server, GlobalPos forge) {
         ServerLevel level = server.getLevel(forge.dimension());

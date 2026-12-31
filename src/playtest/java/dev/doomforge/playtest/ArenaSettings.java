@@ -16,6 +16,7 @@ final class ArenaSettings {
     private static final String HIGH_SWEEPS = "enemies.highSweeps";
     private static final String MURK = "murk.enabled";
     private static final String SAGA = "saga.enabled";
+    private static final String CAMPS = "saga.camps";
     private static final String GIFTS = "saga.gifts.";
     private static final String STORY = "story.scenes";
     private static final String STEALTH = "stealth.world";
@@ -58,6 +59,10 @@ final class ArenaSettings {
 
     static void saga(boolean on) {
         ArenaSettings.<Boolean>setting(ServerConfig.SPEC, SAGA).set(on);
+    }
+
+    static void camps(boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, CAMPS).set(on);
     }
 
     static void story(boolean on) {
@@ -106,6 +111,7 @@ final class ArenaSettings {
         restore(setting(ServerConfig.SPEC, BELL));
         restore(setting(ServerConfig.SPEC, MURK));
         restore(setting(ServerConfig.SPEC, SAGA));
+        restore(setting(ServerConfig.SPEC, CAMPS));
         restore(setting(ServerConfig.SPEC, STORY));
         restore(setting(ServerConfig.SPEC, STEALTH));
         restore(setting(ServerConfig.SPEC, PARKOUR));

@@ -99,7 +99,8 @@ public final class Alertness {
 
     /** Whether shadow and silence mean anything to it now. */
     public static boolean obeys(Mob mob) {
-        return StealthConfig.world() == Stealth.ALL && kind(mob) != SenseKind.NONE
+        Stealth where = StealthConfig.world();
+        return (where == Stealth.ALL || where == Stealth.CAMPS && mob instanceof HasSenses own && own.inCamp()) && kind(mob) != SenseKind.NONE
                 && !(mob instanceof Raider raider && raider.hasActiveRaid());
     }
 
@@ -159,7 +160,7 @@ public final class Alertness {
 
     /** This player has made a noise there. */
     public static void heard(ServerPlayer player, Vec3 at, Noise noise) {
-        if (StealthConfig.world() != Stealth.ALL) {
+        if (StealthConfig.world() == Stealth.OFF) {
             return;
         }
         for (Mob mob : listeners(player.level(), at, noise)) {

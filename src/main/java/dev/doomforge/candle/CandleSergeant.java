@@ -87,6 +87,11 @@ public class CandleSergeant extends CandleSoldier implements FacesOff, ReactsToB
         return entityData.get(LEFT);
     }
 
+    /** It has rung before, in another body: it does not ring again. */
+    public void hasNoBell() {
+        mind.rang();
+    }
+
     /** Its bell has been heard. */
     public boolean hasRung() {
         return mind.hasRung();

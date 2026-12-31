@@ -8,6 +8,7 @@ import dev.doomforge.anim.core.BodyHalf;
 import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.deep.DeepAttachments;
+import dev.doomforge.camp.Camps;
 import dev.doomforge.folk.Folk;
 import dev.doomforge.grave.Graves;
 import dev.doomforge.path.PlayerPath;
@@ -313,6 +314,7 @@ final class Playtest {
                 scenes.add(new OldWorldScenes(this).sample(sample));
                 scenes.add(new SagaScenes(this).sample(sample)); // After it: this one lets the world change.
                 scenes.add(new PlaceScenes(this).sample(sample));
+                scenes.add(new CampScenes(this).sample(sample));
                 sample.unpack(copy);
             }
             if (!allTagged(scenes)) {
@@ -383,6 +385,7 @@ final class Playtest {
         all.addAll(new TwinBladesBodyScenes(this).all());
         all.addAll(new ShadowScenes(this).all());
         all.addAll(new BreathScenes(this).all());
+        all.addAll(new CampScenes(this).all());
         all.addAll(new PairScenes(this).all());
         all.addAll(new WaitScenes(this).all());
         all.addAll(new GuideScenes(this).all()); // Last: its ending turns the Murk golden.
@@ -639,6 +642,7 @@ final class Playtest {
         server(p -> {
             StoryRunner.reset(); // Before anybody is taken away: it goes on if it never sees the saga off.
             Folk.reset(p.server);
+            Camps.reset(p.server);
             ServerLevel level = p.server.overworld(); // The scene before may have ended somewhere else.
             if (y == 0) {
                 BlockPos spawn = level.getSharedSpawnPos();

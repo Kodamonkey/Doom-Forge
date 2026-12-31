@@ -110,6 +110,21 @@ public final class RuinPiece extends StructurePiece implements PieceBeardifierMo
         return kind;
     }
 
+    /** Of its drawing. */
+    public long seed() {
+        return seed;
+    }
+
+    /** How far that is turned. */
+    public int quarters() {
+        return quarters;
+    }
+
+    /** The cell in the middle, right above the floor. */
+    public BlockPos middle() {
+        return middle;
+    }
+
     public RuinPlan plan() {
         RuinPlan plan = drawn.get();
         if (plan == null) {

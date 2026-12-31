@@ -63,6 +63,11 @@ public final class Climb {
         return index(x, y * 2, z) >= 0 && (seen(x, y * 2, z, 0) || seen(x, y * 2 + 1, z, 0));
     }
 
+    /** The same for one height of the feet, in half blocks. */
+    public boolean arrives(int x, int half, int z) {
+        return index(x, half, z) >= 0 && seen(x, half, z, 0);
+    }
+
     /** Whether one can stand within a step of this cell: enough to use what is in it. */
     public boolean reachesBeside(int x, int y, int z) {
         for (int i = 0; i < 4; i++) {

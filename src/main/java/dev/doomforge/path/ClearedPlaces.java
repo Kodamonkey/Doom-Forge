@@ -8,6 +8,7 @@ import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -51,6 +52,12 @@ public final class ClearedPlaces extends SavedData {
             }
         }
         return null;
+    }
+
+    /** The traps of the guardians that have fallen in places of this kind. In a ruin with one, that is its middle. */
+    public static Set<Long> fallen(ServerLevel level, PlaceKind kind) {
+        LongOpenHashSet some = of(level).traps.get(kind);
+        return some == null ? Set.of() : Set.copyOf(some);
     }
 
     /** Whether there is nothing left to do at this place. Forges are each player's own business. */

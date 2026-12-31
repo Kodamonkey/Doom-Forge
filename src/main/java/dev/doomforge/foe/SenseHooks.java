@@ -172,7 +172,7 @@ public final class SenseHooks {
     }
 
     static void onGameEvent(VanillaGameEvent event) {
-        if (StealthConfig.world() != Stealth.ALL || !(author(event.getCause()) instanceof ServerPlayer player)
+        if (StealthConfig.world() == Stealth.OFF || !(author(event.getCause()) instanceof ServerPlayer player)
                 || event.getLevel() != player.level()) { // What they left burning in another world.
             return;
         }
