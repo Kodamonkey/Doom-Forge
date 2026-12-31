@@ -14,6 +14,17 @@ Regla: D-080. Cada rama juega sus escenas al unirse. Lo que aun así quede sin j
 | Tarea | Escenas | Qué hay que mirar |
 |---|---|---|
 
+## Abierto en las ramas sin unir (2026-12-30)
+
+| Rama | Qué falta resolver |
+|---|---|
+| `e1/bastion` | `camp-climb` falla: el robot sube al muro y se queda parado. En algún mundo viejo no salen los cinco soldados |
+| `e1/blade` | Saber si `arena-knight-chases` falla también sin el golpe callado |
+| `e1/clavo` | Repetir sus escenas, el terreno y los tres mundos de muestra |
+| `e1/cameras` | Acabar de mirar las láminas |
+
+Las tres primeras tampoco tienen revisión. El orden para seguir está en la entrada de la pausa del `worklog.md`.
+
 ## Fallos de la partida completa
 
 Ninguno abierto. La del 2026-12-29 por la noche, con la beta `0.1.0-beta.1`, dio 2 fallos de 3165, los dos de la escena y ya corregidos. Los 15 de la partida anterior pasan.

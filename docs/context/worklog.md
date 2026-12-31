@@ -5,9 +5,21 @@ La entrada más reciente va primero. Cada sesión de trabajo deja una entrada. L
 Plantilla:
 
 ```markdown
+## AAAA-MM-DD · título corto
+
+**Quién:** agente o persona
+**Qué se hizo:**
+**Comprobado** (compilado o visto correr):
+**Leído, sin comprobar:**
+**Falló o quedó raro:**
+**Sigue:**
+```
+
+---
+
 ## 2026-12-30 (noche) · Pausa: todo guardado, qué falta para la primera entrega
 
-El dueño pidió guardar y documentar porque se le acababan los tokens. Se pararon los agentes. **Copia en GitHub** (el dueño lo pidió): `saga`, `e1/blade`, `e1/clavo`, `e1/bastion`, `e1/polish` y `e1/cameras`. `main` no cambia y no se publicó ninguna versión. Para seguir en otro ordenador, `join/e1-second` es lo mismo que `saga`. `saga` y `join/e1-second` están al día y probadas hasta la tercera tanda.
+El dueño pidió guardar y documentar porque se le acababan los tokens. Se pararon los agentes. **Copia en GitHub** (el dueño lo pidió): `saga`, `e1/blade`, `e1/clavo`, `e1/bastion`, `e1/polish` y `e1/cameras`. `main` no cambia y no se publicó ninguna versión. Para seguir en otro ordenador, `join/e1-second` es lo mismo que `saga`. GitHub compiló las seis ramas y pasó sus pruebas unitarias sin fallos. `saga` y `join/e1-second` están al día y probadas hasta la tercera tanda.
 
 **Ramas por unir** (carpetas en `.claude/worktrees/`; las cinco compilan):
 
@@ -27,21 +39,11 @@ El dueño pidió guardar y documentar porque se le acababan los tokens. Se parar
 4. 1.29 lecciones, 1.30 los primeros 30 minutos y 1.31 consejos.
 5. 1.32, cierre: encender lo nuevo, equilibrar, partida completa a velocidad normal, mundos de muestra y publicar la beta (D-092).
 
+**Decisión abierta (del dueño):** preguntó si se puede publicar ya otra versión. Se le propusieron tres caminos y aún no eligió: una beta pequeña con los arreglos de dibujo (paso 1 y publicar, con lo nuevo de la saga apagado), una beta con solo lo ya unido, o esperar a la entrega completa. D-092 solo autoriza la última: las otras dos necesitan su sí.
+
 **Los encargos y las notas de los agentes** están en `docs/context/research/e1-notas/`: `cuarta-tanda.js` tiene el texto completo de cada tarea (1.13, 1.15, 1.16, 1.20, 1.27 y 1.28) y `ledge.md`, los fallos de la espada que tocan a 1.15. `slot.sh` es la cola que usaban para no pasar de dos juegos y tres compilaciones a la vez.
 
 **Aprendido hoy:** un agente comparaba versiones con un guion que borraba y restauraba archivos en bucle dentro de su carpeta. Al guardar, dos líneas de esa medición entraron en el commit; se quitaron en el siguiente. Para comparar versiones, usar otra carpeta.
-
-## AAAA-MM-DD · título corto
-
-**Quién:** agente o persona
-**Qué se hizo:**
-**Comprobado** (compilado o visto correr):
-**Leído, sin comprobar:**
-**Falló o quedó raro:**
-**Sigue:**
-```
-
----
 
 ## 2026-12-30 · Tercera tanda de la saga: cornisas, espada, enemigos y un robot más rápido
 
