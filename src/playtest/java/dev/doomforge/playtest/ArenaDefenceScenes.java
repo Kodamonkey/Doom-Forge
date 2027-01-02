@@ -54,7 +54,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 
 /** The new combat core, defending: parry, direct critical, perfect step, high sweep and spells at hand. */
 final class ArenaDefenceScenes {
@@ -66,10 +69,18 @@ final class ArenaDefenceScenes {
     private int count;
     private float before;
     private Vec3 from;
+    /** How far whoever the last bolt of a player reached was from them. */
+    private volatile float boltFrom;
 
     ArenaDefenceScenes(Playtest t) {
         this.t = t;
         this.keys = t.mc.options;
+        NeoForge.EVENT_BUS.addListener((ProjectileImpactEvent e) -> {
+            if (!e.getEntity().level().isClientSide && e.getProjectile().getOwner() instanceof ServerPlayer p
+                    && e.getRayTraceResult() instanceof EntityHitResult hit) {
+                boltFrom = hit.getEntity().distanceTo(p);
+            }
+        });
     }
 
     List<Scene> all() {
@@ -402,15 +413,21 @@ final class ArenaDefenceScenes {
         }), 21);
     }
 
-    /** The real one at whoever has just thrown a bolt at it from afar, faster than they do. */
+    /**
+     * The real one at whoever has just thrown a bolt at it from afar, faster than they do. It takes a while by chance to
+     * notice them, and has no reason to run if the bolt lands before that.
+     */
     private Scene knightChases() {
         Rival[] foe = new Rival[1];
         Vec3[] was = new Vec3[1];
         double[] seen = {0, 99};
         return ends(scene("knight-chases").at(-9, () -> {
-            foe[0] = t.spawn(RivalEntities.RUNE_KNIGHT.get(), 12, 0, true);
+            boltFrom = 0;
+            foe[0] = t.spawn(RivalEntities.RUNE_KNIGHT.get(), 16, 0, true);
             t.pitch = 0;
-        }).at(20, () -> t.press(SorceryKeys.QUICK_1)).at(44, () -> t.release(SorceryKeys.QUICK_1)).at(52, () -> {
+        }).until(19, "it comes for them", 200, () -> t.server(p -> foe[0].distanceTo(p) < 15.5))
+                .at(20, () -> t.press(SorceryKeys.QUICK_1)).at(44, () -> t.release(SorceryKeys.QUICK_1))
+                .until(51, "the bolt gets to it", 40, () -> boltFrom > 0).at(52, () -> {
             t.server(p -> { // It is always the same way that they look, so they run on from its other side.
                 p.teleportTo(p.serverLevel(), t.x, t.y, foe[0].getZ() + 6, 0, 0);
                 return null;
@@ -426,9 +443,10 @@ final class ArenaDefenceScenes {
             seen[1] = Math.min(seen[1], foe[0].distanceTo(p));
             p.setHealth(20);
             return null;
-        })).shots(t, 60, 80, 100, 120, 140, 160).at(231, () -> {
+        })).shots(t, 110, 130, 150, 170, 190, 210).at(231, () -> {
             t.release(keys.keyUp);
             t.release(keys.keySprint);
+            t.check("the bolt found it far away", boltFrom > 4.6, boltFrom);
             t.check("it runs faster than a player", seen[0] > 6, seen[0]);
             t.check("and gets to them", seen[1] < 2.6, seen[1]);
         }), 232);
