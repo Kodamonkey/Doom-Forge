@@ -64,7 +64,7 @@ final class ClavoShape {
                 .box("globe", 0, 22, -4, -3.5F, -4, 8, 7, 8, 0)
                 .joint("right_forearm", "right_arm", -1, 4, 0)
                 .box("forearm", 116, 49, -1.5F, 0, -1.5F, 3, 6, 3, 0)
-                .box("glove", 96, 49, -2.5F, 1.6F, -2.5F, 5, 4, 5, -0.1F)
+                .box("glove", 96, 49, -2.5F, 2.2F, -2.5F, 5, 4, 5, -0.1F)
                 .joint("sword", "right_forearm", 0, 4.8F, 0)
                 .box("grip", 74, 59, -0.5F, -0.5F, -3, 1, 1, 7, 0.3F)
                 .box("pommel", 106, 68, -1.5F, -1.5F, 3.5F, 3, 3, 3, -0.2F)
@@ -78,7 +78,7 @@ final class ClavoShape {
                 .box("cap", 34, 59, -2.6F, -1.2F, -2.5F, 5, 3, 5, 0)
                 .joint("left_forearm", "left_arm", 1, 4, 0)
                 .box("forearm", 116, 49, -1.5F, 0, -1.5F, 3, 6, 3, 0)
-                .box("glove", 96, 49, -2.5F, 1.6F, -2.5F, 5, 4, 5, -0.1F)
+                .box("glove", 96, 49, -2.5F, 2.2F, -2.5F, 5, 4, 5, -0.1F)
 
                 .joint("right_leg", "hips", -2.3F, 0, 0)
                 .box("hose_blue", 0, 59, -1.5F, 0, -1.5F, 3, 6, 3, 0.1F)

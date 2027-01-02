@@ -1,18 +1,27 @@
 package dev.doomforge.playtest;
 
 import dev.doomforge.foe.FoeMove;
+import dev.doomforge.foe.Strikes;
+import dev.doomforge.foe.core.Attack;
+import dev.doomforge.murk.Murk;
+import dev.doomforge.murk.MurkWorld;
+import dev.doomforge.murk.core.Blotch;
 import dev.doomforge.path.PathGuide;
 import dev.doomforge.place.core.BridgeSite;
 import dev.doomforge.place.core.BridgeSite.Piece;
 import dev.doomforge.playtest.Reflex.Move;
+import dev.doomforge.progress.ForgeBlock;
+import dev.doomforge.progress.ProgressRegistry;
 import dev.doomforge.rival.BridgeBuilder;
 import dev.doomforge.rival.Clavo;
 import dev.doomforge.rival.ClavoBridge;
 import dev.doomforge.rival.Rival;
 import dev.doomforge.rival.RivalEntities;
 import dev.doomforge.rival.RivalRecord;
+import dev.doomforge.rival.core.ClavoBlows;
 import dev.doomforge.rival.core.ClavoMind;
 import dev.doomforge.rival.core.ClavoRound;
+import dev.doomforge.rival.core.ClavoTuning;
 import dev.doomforge.rival.core.Stance;
 import dev.doomforge.saga.SagaRecord;
 import dev.doomforge.saga.SagaWorld;
@@ -52,9 +61,11 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
@@ -91,9 +102,9 @@ final class ClavoScenes {
     }
 
     List<Scene> all() {
-        return Scene.tagged("enemigos", "c1", List.of(looks(), poses(), duel("clavo-bridge", Way.WELL, "en_us", true), duel("clavo-spanish", Way.WELL, "es_es", true),
+        return Scene.tagged("enemigos", "c1", List.of(looks(), poses(), blows(), duel("clavo-bridge", Way.WELL, "en_us", true), duel("clavo-spanish", Way.WELL, "es_es", true),
                 duel("clavo-clumsy", Way.STANDING, "en_us", true), duel("clavo-old-core", Way.STANDING, "en_us", false), noGuard(), leaves(), dies(),
-                relog(), others(), houses().tags("mundo"), lanterns().tags("mundo"), off().tags("mundo"), land().tags("mundo"),
+                relog(), others(), houses().tags("mundo"), homes().tags("mundo"), lanterns().tags("mundo"), off().tags("mundo"), land().tags("mundo"),
                 together().tags("pair")));
     }
 
@@ -157,9 +168,10 @@ final class ClavoScenes {
         t.film(at(along, across, up), at(atAlong, 0, atUp));
     }
 
-    /** From the side, with both of them in it. */
+    /** From the side, wherever the duel has ended. */
     private void aside() {
-        film(-2, 6.5, 2.2, -2, 1.1);
+        Vec3 his = seen().position();
+        t.film(his.add(site.alongX() ? 1.5 : 5, 1.6, site.alongX() ? 5 : 1.5), his.add(0, 0.8, 0));
     }
 
     @Nullable
@@ -425,6 +437,74 @@ final class ClavoScenes {
                 }).at(44, () -> t.shot("beside-the-others")).at(46, () -> { });
     }
 
+    /** One that does only what it is told. */
+    private Clavo doll() {
+        return t.server(p -> {
+            Clavo his = new Clavo(RivalEntities.CLAVO.get(), p.serverLevel()) {
+                @Override
+                protected void customServerAiStep() {}
+
+                @Override
+                protected void registerGoals() {}
+            };
+            p.serverLevel().addFreshEntity(his);
+            return his;
+        });
+    }
+
+    /** Each of his blows at whoever stands still: as they see it come, and from the side. */
+    private Scene blows() {
+        ClavoTuning tuning = ClavoTuning.defaults();
+        List<Attack> attacks = new ArrayList<>(List.of(ClavoBlows.attack(ClavoRound.UNDER, tuning), ClavoBlows.attack(ClavoRound.ON_TIME, tuning)));
+        ClavoBlows.attack(ClavoRound.FINISH, tuning).blows().forEach(blow -> attacks.add(Attack.of(blow)));
+        Clavo[] his = new Clavo[1];
+        Map<String, Float> took = new LinkedHashMap<>();
+        Scene scene = new Scene("clavo-blows").at(-10, () -> {
+            ArenaSettings.newCore(true);
+            took.clear();
+            t.pitch = 0;
+            his[0] = doll();
+        });
+        int at = 0;
+        for (Attack attack : attacks) {
+            String name = attack.opener().id().replace("clavo_", "");
+            int lands = attack.firstImpact();
+            for (boolean eyes : new boolean[] {true, false}) {
+                scene.at(at, () -> {
+                    if (eyes) {
+                        t.view(CameraType.FIRST_PERSON);
+                    } else {
+                        film(new Vec3(-4, 1.5, 1.2), new Vec3(0, 1.1, 1.2));
+                    }
+                    server(p -> {
+                        p.teleportTo(p.serverLevel(), t.x, t.y, t.z, 0, 0);
+                        p.setHealth(20);
+                        p.invulnerableTime = 0;
+                        his[0].moveTo(t.x, t.y, t.z + 3, 180, 0);
+                        his[0].setYHeadRot(180);
+                        pose(his[0], Stance.FREE);
+                        Strikes.of(his[0]).start(attack, p);
+                    });
+                    t.player().setDeltaMovement(0, 0, 0);
+                });
+                String from = name + (eyes ? "-eyes" : "-side");
+                scene.at(at + lands - 10, () -> t.shot(from + "-10")).at(at + lands - 5, () -> t.shot(from + "-5")).at(at + lands - 1, () -> t.shot(from + "-1"))
+                        .at(at + lands + 3, () -> t.shot(from + "-after"));
+                scene.at(at + lands + 4, () -> took.put(from, 20 - t.server(ServerPlayer::getHealth))); // Before any of it grows back.
+                at += attack.opener().length() + 24; // Before he has done with it he does not begin another.
+            }
+        }
+        return scene.at(at, () -> {
+            t.check("each takes four from whoever does nothing", took.size() == 2 * attacks.size() && took.values().stream().allMatch(h -> Math.abs(h - 4) < 0.01f), took);
+            server(p -> his[0].discard());
+        });
+    }
+
+    private void film(Vec3 from, Vec3 at) {
+        Vec3 here = new Vec3(t.x, t.y, t.z);
+        t.film(here.add(from), here.add(at));
+    }
+
     // ---- What happens to a duel that is left
 
     /** Off the bridge and away in the second round. */
@@ -480,12 +560,23 @@ final class ClavoScenes {
                 }).at(68, () -> t.shot("killed")).at(90, () -> t.check("a command does kill him", clavo() == null, ""))
                 .until(92, "and he comes back", 400, () -> seen() != null).at(94, () -> {
                     t.check("the bridge is where it was", t.server(p -> ClavoBridge.bridge(p.server)).map(BridgeSite::write).equals(Optional.of(site.write())), "");
+                }).until(96, "they walk up to him again", 300, this::arrives).until(98, "the duel goes on", 400, () -> {
+                    fight(Way.STANDING);
+                    return t.server(p -> clavo().getTarget() == p);
+                }).at(100, () -> {
+                    t.release(keys.keyUp);
+                    server(p -> clavo().kill());
+                }).until(102, "he is gone", 40, () -> clavo() == null)
+                .until(104, "and comes back to the same duel", 250, () -> clavo() != null
+                        && t.server(p -> clavo().getTarget() == p && clavo().round() == ClavoRound.ON_TIME)).at(106, () -> {
+                    t.check("the round is still theirs", round() == ClavoRound.ON_TIME, round());
                     tearDown();
                 });
     }
 
     private Scene relog() {
         String[] was = new String[1];
+        long[] written = new long[1];
         return scene("clavo-relog").at(-11, () -> ArenaSettings.sagaForGood(true)).at(-8, () -> go(-19)).until(-6, "he is there", 200, () -> seen() != null)
                 .until(2, "they walk up to him", 300, this::arrives).until(4, "the first round is done", 900, () -> {
                     fight(Way.WELL);
@@ -503,8 +594,9 @@ final class ClavoScenes {
                     t.check("there is only one of him", alive == 1, alive);
                     tearDown();
                     ArenaSettings.sagaForGood(false);
-                    waited = 0;
-                }).until(14, "the settings are read", 60, () -> ++waited > 30).at(16, () -> { });
+                    written[0] = System.nanoTime();
+                    // By the clock on the wall: the file is read again after half a second of it, however fast this plays.
+                }).until(14, "the settings are read", 200, () -> System.nanoTime() - written[0] > 1_000_000_000L).at(16, () -> { });
     }
 
     // ---- Everybody else
@@ -711,6 +803,48 @@ final class ClavoScenes {
             if (level.getBlockState(pos) != was && !(plant && mine.contains(pos))) {
                 touched[0]++;
             }
+        });
+    }
+
+    /** A bed where it would go, then also a lit forge where it would go instead, and then the fog over where it would go after that. */
+    private Scene homes() {
+        List<BlockPos> put = new ArrayList<>();
+        Scene scene = new Scene("clavo-homes").at(-12, () -> {
+            ArenaSettings.saga(true);
+            put.clear();
+            t.check("there will be a bridge", t.server(p -> ClavoBridge.offer(p.serverLevel(), BlockPos.containing(t.x, t.y, t.z))), "");
+        });
+        for (int i = 0; i < 3; i++) {
+            BlockState home = i == 0 ? Blocks.RED_BED.defaultBlockState().setValue(BedBlock.PART, BedPart.HEAD)
+                    : i == 1 ? ProgressRegistry.FORGE.get().defaultBlockState().setValue(ForgeBlock.LIT, true) : null;
+            scene.until(10 * i, "the bridge is built", 600, () -> t.server(p -> ClavoBridge.site(p.server)).isPresent()).at(10 * i + 1, () -> {
+                found();
+                tearDown();
+                BlockPos at = new BlockPos(site.x(), (int) t.y, site.z());
+                put.add(at);
+                server(p -> {
+                    if (home != null) {
+                        p.serverLevel().setBlock(at, home, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    } else {
+                        MurkWorld.force(p.server, new Blotch(at.getX(), at.getZ(), 30, at.getY() - 24, at.getY() + 20));
+                    }
+                });
+            }).at(10 * i + 3, () -> t.server(p -> ClavoBridge.offer(p.serverLevel(), BlockPos.containing(t.x, t.y, t.z))));
+        }
+        return scene.until(30, "the bridge is built", 600, () -> t.server(p -> ClavoBridge.site(p.server)).isPresent()).at(31, () -> {
+            found();
+            double bed = Math.sqrt(put.get(0).distToCenterSqr(at(0, 0, 0)));
+            double forge = Math.sqrt(put.get(1).distToCenterSqr(at(0, 0, 0)));
+            t.check("far from the bed", bed >= 48, bed);
+            t.check("and from the forge", forge >= 60, forge);
+            t.check("and out of the fog", t.server(p -> Murk.at(p.serverLevel(), site.x(), site.floor() + 1, site.z())) == 0
+                    && t.server(p -> Murk.at(p.serverLevel(), put.get(2).getX(), t.y + 1, put.get(2).getZ())) > 0, site);
+            t.check("each time it went somewhere else", put.get(0).distSqr(put.get(1)) >= 48 * 48 && put.get(1).distSqr(put.get(2)) >= 60 * 60, put);
+            tearDown();
+            server(p -> {
+                MurkWorld.reset(p.server);
+                put.forEach(at -> p.serverLevel().setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+            });
         });
     }
 
