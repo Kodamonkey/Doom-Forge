@@ -3,6 +3,8 @@ package dev.doomforge.progress;
 import dev.doomforge.combat.core.twinblades.Form;
 import dev.doomforge.config.ProgressConfig;
 import dev.doomforge.gear.GearItems;
+import dev.doomforge.lesson.Lessons;
+import dev.doomforge.lesson.core.LessonPlan;
 import dev.doomforge.path.Deeds;
 import dev.doomforge.path.Hints;
 import dev.doomforge.path.core.Deed;
@@ -75,6 +77,21 @@ public final class ForgeRequests {
             case QUICK_SPELL -> {
                 if (QuickChoice.choose(player, payload.arg())) {
                     sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.2F);
+                }
+            }
+            case TRY -> {
+                if (payload.arg() >= 0 && payload.arg() < Ability.values().length) {
+                    Lessons.tryOut(player, Ability.values()[payload.arg()]);
+                }
+            }
+            case LESSON, KNOW_LESSON -> {
+                if (payload.arg() >= 0 && payload.arg() < LessonPlan.values().length) {
+                    LessonPlan plan = LessonPlan.values()[payload.arg()];
+                    if (payload.action() == ForgeRequestPayload.Action.LESSON) {
+                        Lessons.start(player, plan);
+                    } else {
+                        Lessons.know(player, plan);
+                    }
                 }
             }
             case LEARN_ALL, FORGET_ALL, WHAT_NEXT -> throw new IllegalStateException("Not tied to a forge: " + payload.action());

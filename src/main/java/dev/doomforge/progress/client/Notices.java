@@ -5,6 +5,7 @@ import dev.doomforge.deep.FloorMark;
 import dev.doomforge.deep.Hall;
 import dev.doomforge.deep.client.DeepMoments;
 import dev.doomforge.grave.client.MapHud;
+import dev.doomforge.lesson.LessonView;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.progress.core.Seal;
 import dev.doomforge.progress.net.NoticePayload;
@@ -107,7 +108,8 @@ final class Notices {
 
     private static void renderHud(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (WAITING.isEmpty() && HINTS.isEmpty() || mc.options.hideGui || mc.screen != null || mc.player == null) {
+        if (WAITING.isEmpty() && HINTS.isEmpty() || mc.options.hideGui || mc.screen != null || mc.player == null
+                || LessonView.of(mc.player).isPresent()) {
             return;
         }
         HUD.graphics = graphics;

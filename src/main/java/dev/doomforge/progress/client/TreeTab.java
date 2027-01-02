@@ -1,6 +1,7 @@
 package dev.doomforge.progress.client;
 
 import dev.doomforge.config.ProgressConfig;
+import dev.doomforge.config.SagaConfig;
 import dev.doomforge.progress.Abilities;
 import dev.doomforge.progress.core.Ability;
 import dev.doomforge.progress.core.AbilityTree;
@@ -27,6 +28,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** The tree: metal running from the forge to each thing that can be learnt. */
 final class TreeTab extends ForgeTab {
+    private static final int TRY_KEY = GLFW.GLFW_KEY_T;
     private static final int HOLD_TICKS = 10;
     private static final int MELT_TICKS = 24;
     private static final int REFUSED_TICKS = 12;
@@ -182,16 +184,16 @@ final class TreeTab extends ForgeTab {
     }
 
     private static int state(Ability ability) {
-        if (Abilities.has(player(), ability)) {
+        if (Abilities.learnt(player(), ability)) {
             return OWNED;
         }
         Ability needs = AbilityTree.node(ability).needs();
-        return needs == null || Abilities.has(player(), needs) ? NEAR : LOCKED;
+        return needs == null || Abilities.learnt(player(), needs) ? NEAR : LOCKED;
     }
 
     /** What the server will answer, as far as this client knows. */
     private static Purchase check(Ability ability) {
-        return Abilities.has(player(), ability) ? Purchase.OWNED
+        return Abilities.learnt(player(), ability) ? Purchase.OWNED
                 : AbilityTree.check(progress().state().known(), progress().state().embers(), ability);
     }
 
@@ -363,7 +365,8 @@ final class TreeTab extends ForgeTab {
         Component quickly = tr(screen.atForge() ? "quick" : "quick.at_forge");
         int quickWidth = quick ? inner - keysWidth(ui, QUICK_KEYS.stream().map(TreeTab::modKey).toList()) + 4 : inner;
         int quickLines = quick ? ui.font.split(quickly, quickWidth).size() : 0;
-        int h = 9 + 13 + aboutLines * Ui.LINE + 5 + 15 * keyRows + verdictLines * Ui.LINE + 7
+        boolean tries = canTry(ability);
+        int h = 9 + 13 + aboutLines * Ui.LINE + 5 + 15 * keyRows + verdictLines * Ui.LINE + 7 + (tries ? 18 : 0)
                 + (quick ? 4 + Math.max(15, quickLines * Ui.LINE) : 0);
 
         int nodeX = screenX(ability);
@@ -422,6 +425,11 @@ final class TreeTab extends ForgeTab {
         if (verdict != null) {
             line += ui.paragraph(verdict, left, line, inner, Ui.mix(refused, color, 0xFFFFFFFF));
         }
+        if (tries) {
+            int after = ui.keycap(Component.literal("T"), left, line + 2, true);
+            ui.text(tr("try"), left + after + 5, line + 4, Ui.BONE);
+            line += 18;
+        }
         if (quick) {
             int now = QuickChoice.of(player()).keyOf(QuickChoice.spell(ability));
             int at = left;
@@ -434,6 +442,11 @@ final class TreeTab extends ForgeTab {
         ui.graphics.pose().popPose();
     }
 
+    /** In the Small Anvil, before paying for it. */
+    private boolean canTry(Ability ability) {
+        return SagaConfig.enabled() && screen.atForge() && !Abilities.learnt(player(), ability);
+    }
+
     /** Whether the player may put it on one of the quick keys. */
     private static boolean goesOnKey(Ability ability) {
         return QuickChoice.open() && QuickChoice.spell(ability) != null;
@@ -441,7 +454,7 @@ final class TreeTab extends ForgeTab {
 
     /** @return whether that was one of the quick keys, with a spell of the player's chosen */
     private boolean putOnKey(int key) {
-        if (chosen == null || !screen.atForge() || !goesOnKey(chosen) || !Abilities.has(player(), chosen)) {
+        if (chosen == null || !screen.atForge() || !goesOnKey(chosen) || !Abilities.learnt(player(), chosen)) {
             return false;
         }
         for (int i = 0; i < QUICK_KEYS.size(); i++) {
@@ -495,7 +508,7 @@ final class TreeTab extends ForgeTab {
     }
 
     /** The keys it is used with, as the player has them set. Two of them, both at once: the first is held. */
-    private static List<Component> keys(Ability ability) {
+    static List<Component> keys(Ability ability) {
         var options = Minecraft.getInstance().options;
         return switch (ability) {
             case DOUBLE_JUMP, WALL_JUMP, ASH_GLIDE -> List.of(options.keyJump.getTranslatedKeyMessage());
@@ -706,6 +719,12 @@ final class TreeTab extends ForgeTab {
             case GLFW.GLFW_KEY_D -> move(-KEY_STEP, 0);
             case GLFW.GLFW_KEY_W -> move(0, KEY_STEP);
             case GLFW.GLFW_KEY_S -> move(0, -KEY_STEP);
+            case TRY_KEY -> {
+                if (chosen != null && canTry(chosen)) {
+                    learning.release();
+                    ask(Action.TRY, chosen.ordinal(), null);
+                }
+            }
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_SPACE -> {
                 if (chosen != null && !learning.held()) {
                     byKeys = true;

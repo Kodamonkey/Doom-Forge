@@ -18,6 +18,7 @@ final class ArenaSettings {
     private static final String SAGA = "saga.enabled";
     private static final String GIFTS = "saga.gifts.";
     private static final String STORY = "story.scenes";
+    private static final String LESSONS = "lessons.enabled";
     private static final String STEALTH = "stealth.world";
     private static final String PARKOUR = "parkour.world";
     private static final String FOES = "foes.";
@@ -64,6 +65,10 @@ final class ArenaSettings {
         ArenaSettings.<Boolean>setting(ServerConfig.SPEC, STORY).set(on);
     }
 
+    static void lessons(boolean on) {
+        ArenaSettings.<Boolean>setting(ServerConfig.SPEC, LESSONS).set(on);
+    }
+
     static void stealth(Stealth where) {
         ArenaSettings.<Stealth>setting(ServerConfig.SPEC, STEALTH).set(where);
     }
@@ -80,6 +85,12 @@ final class ArenaSettings {
     static void sagaForGood(boolean on) {
         saga(on);
         setting(ServerConfig.SPEC, SAGA).save();
+    }
+
+    /** The same for both, for whoever closes the world in the middle of a lesson. */
+    static void lessonsForGood(boolean on) {
+        newCore(on);
+        sagaForGood(on);
     }
 
     static void gift(Gift gift, boolean on) {
@@ -107,6 +118,7 @@ final class ArenaSettings {
         restore(setting(ServerConfig.SPEC, MURK));
         restore(setting(ServerConfig.SPEC, SAGA));
         restore(setting(ServerConfig.SPEC, STORY));
+        restore(setting(ServerConfig.SPEC, LESSONS));
         restore(setting(ServerConfig.SPEC, STEALTH));
         restore(setting(ServerConfig.SPEC, PARKOUR));
         for (Gift gift : Gift.values()) {

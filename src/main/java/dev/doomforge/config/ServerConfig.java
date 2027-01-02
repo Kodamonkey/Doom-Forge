@@ -260,6 +260,7 @@ public final class ServerConfig {
         DeepConfig.define(b);
         SagaConfig.define(b);
         StoryConfig.define(b);
+        LessonConfig.define(b);
         SPEC = b.build();
     }
 

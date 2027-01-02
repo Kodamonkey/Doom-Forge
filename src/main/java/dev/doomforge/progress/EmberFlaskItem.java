@@ -35,7 +35,7 @@ public final class EmberFlaskItem extends Item {
     }
 
     /** The caller syncs. */
-    static void refill(Player player) {
+    public static void refill(Player player) {
         ProgressAttachments.of(player).state().fillFlask(capacity(player));
     }
 

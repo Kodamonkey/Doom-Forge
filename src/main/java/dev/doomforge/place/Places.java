@@ -24,6 +24,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -72,6 +74,7 @@ public final class Places {
     private static final Map<UUID, Integer> RETURNING = new HashMap<>();
     /** Whatever happens. Fewer than it takes to fall from a place to where the void hurts. */
     private static final int LONGEST_WAIT = 60;
+    private static final List<Consumer<ServerPlayer>> BEFORE_LEAVING = new CopyOnWriteArrayList<>();
 
     private Places() {
     }
@@ -154,6 +157,22 @@ public final class Places {
     // Out.
 
     /**
+     * For whoever lends something in there. Called before a player is taken out or left without this dimension by leaving
+     * the game or by its end, while they are still inside and before what is on the floor is gathered for them. It may be
+     * called again for the same one. Register once, while the mod loads.
+     */
+    public static void beforeLeaving(Consumer<ServerPlayer> listener) {
+        BEFORE_LEAVING.add(listener);
+    }
+
+    /** What lies on the floor of their room. Nothing if somebody else is in it: then it may not be theirs. */
+    public static List<ItemEntity> theirThings(ServerPlayer player) {
+        return !is(player.level()) ? List.of() : Drawing.around(player.getX(), player.getZ())
+                .filter(plan -> alone(player.serverLevel(), plan, player))
+                .map(plan -> player.serverLevel().getEntitiesOfClass(ItemEntity.class, all(plan))).orElse(List.of());
+    }
+
+    /**
      * Takes them back to where they were when they came in, with whatever of theirs is still on the floor. From anywhere
      * in the held days, however they got there; nothing if they are somewhere else.
      */
@@ -161,6 +180,7 @@ public final class Places {
         if (!is(player.level())) {
             return;
         }
+        BEFORE_LEAVING.forEach(listener -> listener.accept(player));
         ServerLevel held = player.serverLevel();
         Optional<PlacePlan> in = Drawing.around(player.getX(), player.getZ());
         // Somebody else may have gone into the room of whoever left the game in it. Then nothing there is theirs.
@@ -277,6 +297,7 @@ public final class Places {
         if (!is(player.level())) {
             return;
         }
+        BEFORE_LEAVING.forEach(listener -> listener.accept(player));
         ServerLevel held = player.serverLevel();
         Drawing.around(player.getX(), player.getZ()).filter(plan -> alone(held, plan, player)).ifPresent(plan -> {
             List<ItemStack> tooMuch = pickUp(held, plan, player);

@@ -187,6 +187,9 @@ final class SagaScenes {
             server(p -> Gifts.give(p, List.of(Gift.LOOSE_BODY, Gift.SILENT_STRIKE, Gift.BREATH)));
             t.check("Oren's comes", t.server(Arrivals::next).equals(Optional.of(Arrival.CALAMO)), t.server(Arrivals::next));
             server(p -> SagaRecord.change(p, saga -> saga.lessons(lessons -> lessons.offering("1"))));
+            t.check("a lesson that cannot be entered holds nothing", t.server(Arrivals::next).equals(Optional.of(Arrival.CALAMO)),
+                    t.server(Arrivals::next));
+            ArenaSettings.newCore(true);
             t.check("not before the lesson that waits", t.server(Arrivals::next).isEmpty(), "");
             server(p -> {
                 SagaRecord.change(p, saga -> saga.lessons(lessons -> lessons.skipping("1")));

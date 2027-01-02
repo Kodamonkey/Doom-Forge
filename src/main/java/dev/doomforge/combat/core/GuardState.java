@@ -10,7 +10,7 @@ import java.util.Set;
 public final class GuardState {
     private static final long NEVER = Long.MIN_VALUE / 2;
     /** A blow this long after the press, at most, is parried perfectly. */
-    private static final int PERFECT_TICKS = 2;
+    public static final int PERFECT_TICKS = 2;
     /** The same for the parry of the press after one that parried nothing. */
     private static final int SECOND_TRY_TICKS = 2;
     /** Presses in a row without parrying that still open a window. */

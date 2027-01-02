@@ -3,6 +3,7 @@ package dev.doomforge.saga;
 import dev.doomforge.config.SagaConfig;
 import dev.doomforge.config.StoryConfig;
 import dev.doomforge.deep.DeepAttachments;
+import dev.doomforge.lesson.Lessons;
 import dev.doomforge.progress.ProgressAttachments;
 import dev.doomforge.saga.core.Arrival;
 import dev.doomforge.saga.core.ArrivalQueue;
@@ -69,6 +70,6 @@ public final class Arrivals {
         had.addAll(SagaConfig.closed());
         return new Facts(Delivery.NOW, SagaWorld.chapter(player.server), saga.story().late() || !StoryConfig.enabled(),
                 DeepAttachments.of(player).victories() > 0, ProgressAttachments.of(player).state().seals(), had,
-                saga.lessons().caughtUp());
+                Lessons.caughtUp(player));
     }
 }

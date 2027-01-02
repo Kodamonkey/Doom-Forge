@@ -11,6 +11,7 @@ import dev.doomforge.config.ServerConfig;
 import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.folk.Folk;
 import dev.doomforge.grave.Graves;
+import dev.doomforge.lesson.Lessons;
 import dev.doomforge.murk.MurkAttachments;
 import dev.doomforge.murk.core.BreathState;
 import dev.doomforge.path.PlayerPath;
@@ -373,6 +374,7 @@ final class Playtest {
         all.addAll(new PeopleScenes(this).all());
         all.addAll(new StoryScenes(this).all());
         all.addAll(new PlaceScenes(this).all());
+        all.addAll(new LessonScenes(this).all());
         all.addAll(new ImpactScenes(this).all());
         all.addAll(new LayerScenes(this).all());
         all.addAll(new MeasureScenes(this).all());
@@ -715,6 +717,7 @@ final class Playtest {
 
     /** On the server: whole, with empty hands and nothing left of what they were doing. */
     static void asNew(ServerPlayer p) {
+        Lessons.reset(p); // First: what they left outside of a lesson would come back over all of this.
         p.getInventory().clearContent();
         p.getInventory().selected = 0;
         p.removeAllEffects();
@@ -815,9 +818,15 @@ final class Playtest {
 
     /** Out to the title, saving, and into the same world again. The scene goes on with its next tick once inside. */
     void leaveAndComeBack() {
+        leaveAndComeBack(() -> { });
+    }
+
+    /** @param meanwhile with the world closed and everything of it on the disk */
+    void leaveAndComeBack(Runnable meanwhile) {
         settle();
         mc.level.disconnect();
         mc.disconnect(new GenericMessageScreen(Component.literal("playtest")));
+        meanwhile.run();
         mc.createWorldOpenFlows().openWorld("playtest", () -> check("the world opens again", false, "refused"));
     }
 

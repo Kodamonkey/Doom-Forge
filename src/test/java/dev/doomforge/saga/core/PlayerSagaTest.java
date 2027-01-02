@@ -20,7 +20,7 @@ class PlayerSagaTest {
                 .story(s -> s.seeing("smoke").seeing("bridge").mission("three_lamps", 2).reaching(3).givingSeal())
                 .skills(s -> s.with(List.of(Gift.BREAK, Gift.LOOSE_BODY)).with(Node.RECOIL).awakened(2)
                         .choosing(Chosen.NONE.spells("BOLT", "AEGIS").calling("oren").strikingAs("knight")))
-                .lessons(l -> l.offering("1").offering("2").finishing("1").leaving("2", 1))
+                .lessons(l -> l.offering("1").offering("2").finishing("1").leaving("2", 1).using(Set.of("dash")).dying("minecraft:zombie"))
                 .page(Section.FOLK, p -> p.with("zarza", 3))
                 .page(Section.DEATHS, p -> p.with("causes", List.of("fall", "gorm")))
                 .page(Section.TRAVEL, p -> p.with("ember", "carried"));
@@ -155,6 +155,9 @@ class PlayerSagaTest {
         assertTrue(one.finishing("2").caughtUp());
         assertFalse(one.leaving("2", 1).caughtUp());
         assertEquals(Map.of(), one.leaving("2", 1).finishing("2").steps());
+        assertTrue(one.withdrawing().caughtUp());
+        assertEquals(Map.of("2", 2), one.withdrawing().offering("2").times(), "and it is known that they were asked");
+        assertEquals(Set.of("2"), one.finishing("2").withdrawing().offered());
     }
 
     @Test

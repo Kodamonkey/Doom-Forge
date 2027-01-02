@@ -4,6 +4,7 @@ import dev.doomforge.DoomForge;
 import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.deep.DeepVictory;
 import dev.doomforge.deep.Hall;
+import dev.doomforge.lesson.Lessons;
 import dev.doomforge.path.core.Deed;
 import dev.doomforge.path.core.PastDeeds;
 import dev.doomforge.progress.PlayerProgress;
@@ -28,6 +29,9 @@ public final class Deeds {
     }
 
     public static void done(ServerPlayer player, Deed deed) {
+        if (Lessons.in(player)) {
+            return; // Learning it is not having done it.
+        }
         TRIGGER.get().trigger(player, deed.id());
     }
 

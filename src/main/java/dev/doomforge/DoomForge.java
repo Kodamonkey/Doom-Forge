@@ -43,6 +43,7 @@ import dev.doomforge.deep.DeepModule;
 import dev.doomforge.foe.FoeModule;
 import dev.doomforge.folk.FolkModule;
 import dev.doomforge.grave.GraveModule;
+import dev.doomforge.lesson.LessonModule;
 import dev.doomforge.murk.MurkModule;
 import dev.doomforge.progress.ProgressModule;
 import dev.doomforge.rival.RivalModule;
@@ -102,6 +103,7 @@ public class DoomForge {
         StoryModule.register(modBus);
         FolkModule.register(modBus);
         PlaceModule.register(modBus);
+        LessonModule.register(modBus);
 
         NeoForge.EVENT_BUS.addListener(DebugCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(MobilityTicker::onPlayerTick);

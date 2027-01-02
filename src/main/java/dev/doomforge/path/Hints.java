@@ -4,6 +4,7 @@ import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.config.GuardConfig;
 import dev.doomforge.config.ServerConfig;
+import dev.doomforge.lesson.Lessons;
 import dev.doomforge.murk.MurkBreath;
 import dev.doomforge.path.core.Hint;
 import dev.doomforge.progress.EmberFlaskItem;
@@ -29,7 +30,7 @@ public final class Hints {
 
     public static void give(ServerPlayer player, Hint hint) {
         PlayerPath path = PlayerPath.of(player);
-        if (path.told().contains(hint)) {
+        if (path.told().contains(hint) || Lessons.in(player)) {
             return;
         }
         player.setData(PlayerPath.DATA, path.with(hint));

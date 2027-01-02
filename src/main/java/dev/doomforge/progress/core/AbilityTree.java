@@ -2,6 +2,7 @@ package dev.doomforge.progress.core;
 
 import java.util.Collection;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -70,5 +71,12 @@ public final class AbilityTree {
         if (known.contains(wanted)) return Purchase.OWNED;
         if (node.needs() != null && !known.contains(node.needs())) return Purchase.LOCKED;
         return embers < node.cost() ? Purchase.POOR : Purchase.OK;
+    }
+
+    /** This one and all those that have to be learnt before it. */
+    public static Set<Ability> withWhatItNeeds(Ability ability) {
+        Set<Ability> all = EnumSet.of(ability);
+        for (Ability next = node(ability).needs(); next != null; next = node(next).needs()) all.add(next);
+        return all;
     }
 }

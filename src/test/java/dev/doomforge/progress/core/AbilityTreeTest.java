@@ -117,4 +117,10 @@ class AbilityTreeTest {
         assertEquals(3, state.embers());
         assertFalse(state.doorOpen());
     }
+
+    @Test
+    void oneIsTriedWithAllThatItGrowsFrom() {
+        assertEquals(Set.of(Ability.WALL_JUMP, Ability.AIR_DASH, Ability.DOUBLE_JUMP), AbilityTree.withWhatItNeeds(Ability.WALL_JUMP));
+        assertEquals(Set.of(Ability.DOUBLE_JUMP), AbilityTree.withWhatItNeeds(Ability.DOUBLE_JUMP));
+    }
 }

@@ -1,5 +1,6 @@
 package dev.doomforge.progress.client;
 
+import dev.doomforge.config.LessonConfig;
 import dev.doomforge.guide.core.Chapter;
 import dev.doomforge.progress.ForgeBlock;
 import dev.doomforge.progress.Forges;
@@ -26,8 +27,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The forge seen from inside: the tree, tempering, travelling, the way down and the quick guide. Opened at a lit forge, everything
- * works; opened with its key anywhere else, everything can be looked at.
+ * The forge seen from inside: the tree, tempering, travelling, the way down, the quick guide and the lessons. Opened at a lit
+ * forge, everything works; opened with its key anywhere else, everything can be looked at.
  *
  * <p>It is drawn on whole pixels at its own zoom, so that on a large screen with a small interface it does not end
  * up as a stamp in a corner. The smallest room it is made for is Minecraft's own minimum, 320 by 240.
@@ -41,7 +42,9 @@ public final class ForgeScreen extends Screen {
     private static final int EMBERS = 110;
 
     private enum Page {
-        TREE, TEMPER, TRAVEL, DESCEND, GUIDE
+        TREE, TEMPER, TRAVEL, DESCEND, GUIDE,
+        /** Only where there are any. */
+        LESSONS
     }
 
     private final Ui ui = new Ui();
@@ -51,6 +54,7 @@ public final class ForgeScreen extends Screen {
     private final TreeTab tree;
     private final GuideTab guide;
     private final List<ForgeTab> tabs;
+    private final List<Page> pages;
     private Page page = Page.TREE;
     private int ticks;
     @Nullable
@@ -63,7 +67,8 @@ public final class ForgeScreen extends Screen {
         // After the forge: they ask for it as they are made.
         tree = new TreeTab(this);
         guide = new GuideTab(this);
-        tabs = List.of(tree, new TemperTab(this), new TravelTab(this), new DescendTab(this), guide);
+        tabs = List.of(tree, new TemperTab(this), new TravelTab(this), new DescendTab(this), guide, new LessonsTab(this));
+        pages = LessonConfig.open() ? List.of(Page.values()) : List.of(Page.TREE, Page.TEMPER, Page.TRAVEL, Page.DESCEND, Page.GUIDE);
         Notices.dropPlaces();
     }
 
@@ -144,6 +149,11 @@ public final class ForgeScreen extends Screen {
         return tree.place(ability);
     }
 
+    /** What is pressed for it, as this player has it set; empty if it works by itself. */
+    public static List<Component> keys(Ability ability) {
+        return TreeTab.keys(ability);
+    }
+
     // The guide, for the playtest too.
 
     /** The chapter in sight, or null on another page. */
@@ -160,7 +170,7 @@ public final class ForgeScreen extends Screen {
     public List<String> guideFaults() {
         List<String> faults = guide.tooWide(ui);
         int x = 4;
-        for (Page p : Page.values()) {
+        for (Page p : pages) {
             x += tabWidth(p);
         }
         if (x > ui.width - 30 - font.width(Integer.toString(progress().state().embers()))) {
@@ -244,7 +254,7 @@ public final class ForgeScreen extends Screen {
         q.rect(0, HEADER - 1, ui.width, 1, 0xFF4A3A36);
         q.end();
         int x = 4;
-        for (Page p : Page.values()) {
+        for (Page p : pages) {
             Component name = tabName(p);
             int w = tabWidth(p);
             boolean open = p == page;
@@ -255,7 +265,11 @@ public final class ForgeScreen extends Screen {
                 light.rect(x + 3, HEADER - 2, w - 6, 2, 0xFFFF9A3C);
                 light.end();
             }
-            ui.centred(name, x + w / 2, 8, open ? 0xFFFFE3B0 : over ? Ui.BONE : Ui.ASH);
+            boolean calls = p == Page.LESSONS && !open && LessonsTab.anyWaits();
+            if (calls) {
+                ui.glow(x + w / 2, 11, w, 0xFF7A2A, 0.25F + 0.25F * ui.pulse(30));
+            }
+            ui.centred(name, x + w / 2, 8, open ? 0xFFFFE3B0 : over ? Ui.BONE : calls ? Ui.ORANGE : Ui.ASH);
             x += w;
         }
         String count = Integer.toString(progress().state().embers());
@@ -270,7 +284,7 @@ public final class ForgeScreen extends Screen {
     }
 
     private int tabWidth(Page page) {
-        return font.width(tabName(page)) + (ui.width < 400 ? 14 : 22);
+        return font.width(tabName(page)) + (ui.width >= 400 ? 22 : pages.contains(Page.LESSONS) ? 9 : 14);
     }
 
     private void renderFooter(int y) {
@@ -335,7 +349,7 @@ public final class ForgeScreen extends Screen {
         readMouse(mouseX, mouseY);
         if (ui.mouseY < HEADER) {
             int x = 4;
-            for (Page p : Page.values()) {
+            for (Page p : pages) {
                 int w = tabWidth(p);
                 if (ui.mouseIn(x, 0, w, HEADER)) {
                     turnTo(p);
@@ -380,12 +394,12 @@ public final class ForgeScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         // Before the arrows, which Minecraft would use to go from button to button.
-        if (key >= GLFW.GLFW_KEY_1 && key < GLFW.GLFW_KEY_1 + Page.values().length) {
-            turnTo(Page.values()[key - GLFW.GLFW_KEY_1]);
+        if (key >= GLFW.GLFW_KEY_1 && key < GLFW.GLFW_KEY_1 + pages.size()) {
+            turnTo(pages.get(key - GLFW.GLFW_KEY_1));
             return true;
         }
         if (key == GLFW.GLFW_KEY_TAB) {
-            turnTo(Page.values()[Math.floorMod(page.ordinal() + (hasShiftDown() ? -1 : 1), Page.values().length)]);
+            turnTo(pages.get(Math.floorMod(pages.indexOf(page) + (hasShiftDown() ? -1 : 1), pages.size())));
             return true;
         }
         if (key == GLFW.GLFW_KEY_ESCAPE || ProgressKeys.TREE.matches(key, scanCode)

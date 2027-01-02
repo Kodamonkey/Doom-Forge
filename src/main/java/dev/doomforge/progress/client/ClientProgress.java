@@ -2,6 +2,7 @@ package dev.doomforge.progress.client;
 
 import dev.doomforge.DoomForge;
 import dev.doomforge.config.ClientConfig;
+import dev.doomforge.lesson.LessonView;
 import dev.doomforge.progress.EmberFlaskItem;
 import dev.doomforge.progress.net.NextStepPayload;
 import dev.doomforge.progress.net.NoticePayload;
@@ -79,7 +80,8 @@ public final class ClientProgress {
         if (mc.player == null || mc.level == null || mc.isPaused()) {
             return;
         }
-        Notices.tick(mc.screen == null, mc.screen instanceof ForgeScreen);
+        // What they have to do in a lesson is read in the same place.
+        Notices.tick(mc.screen == null && LessonView.of(mc.player).isEmpty(), mc.screen instanceof ForgeScreen);
         GuideSpark.tick(mc.level);
         if (opening != null) {
             openIn--;

@@ -35,7 +35,7 @@ public final class PlaceBlocks {
      * Puts back every block that is not as it is drawn, and takes away what does not belong there. Also what a lesson
      * left, or a drawing that was another in the version that made the ground. It waits for the ground to be there.
      */
-    static void restore(ServerLevel level, PlacePlan plan) {
+    public static void restore(ServerLevel level, PlacePlan plan) {
         Box all = plan.bounds();
         for (BlockPos pos : BlockPos.betweenClosed(all.minX(), all.minY(), all.minZ(), all.maxX(), all.maxY(), all.maxZ())) {
             BlockState wanted = state(plan.at(pos.getX(), pos.getY(), pos.getZ()));
