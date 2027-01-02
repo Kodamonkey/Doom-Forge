@@ -74,6 +74,9 @@ public record CampLog(Set<Long> known, Map<Long, String> over, Optional<Held> he
 
     public CampLog holds(long at) { return with(Held.chosen(at)); }
 
+    /** They do not go there after all: it is free again, as if it had never been chosen. */
+    public CampLog spares() { return new CampLog(known, over, Optional.empty(), due, leaves, rest); }
+
     public CampLog with(Held now) { return new CampLog(known, over, Optional.of(now), due, leaves, rest); }
 
     /** They are gone from there for good, whoever saw to it. */

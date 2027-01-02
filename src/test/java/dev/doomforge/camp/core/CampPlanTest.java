@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.doomforge.candle.core.ArcherMind;
 import dev.doomforge.foe.core.Awareness;
 import dev.doomforge.foe.core.Bulk;
 import dev.doomforge.mobility.core.Dir;
@@ -226,6 +227,8 @@ class CampPlanTest {
         }
         for (int tick = 0; tick < Round.PERIOD; tick += 5) {
             for (Post one : b.camp.posts()) {
+                Round.Pose looks = one.round().pose(tick);
+                assertTrue(Math.hypot(looks.lookX(), looks.lookZ()) > 0, () -> b.at(one.duty() + " looks nowhere"));
                 for (Post other : b.camp.posts()) {
                     int now = tick;
                     assertTrue(one == other || Math.hypot(one.round().pose(now).x() - other.round().pose(now).x(),
@@ -235,13 +238,43 @@ class CampPlanTest {
         }
     }
 
+    /** Whoever keeps the tower is there to bring others down: it sees a good piece of the yard, near enough for its arrows. */
+    @Test
+    void theTowerWatchesOverTheYard() {
+        AtomicInteger reached = new AtomicInteger();
+        few.parallelStream().forEach(b -> {
+            Grounds bare = new Grounds(b.ruin.canvas(), b.ruin.marks(), List.of());
+            Spot at = b.camp.posts().get(Post.Duty.TOWER.ordinal()).round().stops().getFirst().at();
+            assertTrue(at.y() > b.camp.tower().y() && Grounds.away(at, b.camp.tower()) < 6, () -> b.at(at + " is not on the tower"));
+            Climb climb = new RouteCheck(b.ruin.canvas(), b.camp.way(Way.GATE).from()).reaches(EnumSet.of(MobilityMove.LEDGE), false);
+            reached.addAndGet(climb.arrives(at.x(), 2 * at.y(), at.z()) ? 1 : 0);
+            int yard = 0;
+            int seen = 0;
+            for (int x = -15; x <= 15; x++) {
+                for (int z = -15; z <= 15; z++) {
+                    if (Math.hypot(x, z) < CampPlan.INNER - 1 && bare.stands(x, 0, z)) {
+                        yard++;
+                        seen += Math.hypot(x - at.x(), z - at.z()) <= ArcherMind.FAR
+                                && bare.sees(at.x() + 0.5, at.y() + 1.7, at.z() + 0.5, x + 0.5, Bulk.chest(1.8, false), z + 0.5) ? 1 : 0;
+                    }
+                }
+            }
+            int of = yard;
+            int sees = seen;
+            assertTrue(sees * 12 >= of, () -> b.at(at + " sees " + sees + " of " + of));
+        });
+        assertTrue(reached.get() * 10 >= few.size() * 9, () -> "with a jump and the hands one gets to it in " + reached + " of " + few.size());
+    }
+
     @Test
     void turnedAsTheBastion() {
         for (int quarters = 0; quarters < 4; quarters++) {
             RuinPlan ruin = RuinPlan.draw(RuinKind.FALLEN_BASTION, 7919, quarters);
             CampPlan camp = CampPlan.of(7919, quarters);
             Mark tower = ruin.marks(Mark.Kind.TRAP).stream().filter(m -> m.y() > 8).findFirst().orElseThrow();
-            assertEquals(new Spot(tower.x(), tower.y(), tower.z()), camp.posts().get(Post.Duty.TOWER.ordinal()).round().stops().getFirst().at());
+            assertEquals(new Spot(tower.x(), tower.y(), tower.z()), camp.tower());
+            Spot keeps = camp.posts().get(Post.Duty.TOWER.ordinal()).round().stops().getFirst().at();
+            assertTrue(new Grounds(ruin.canvas(), ruin.marks(), List.of()).stands(keeps.x(), 2 * keeps.y(), keeps.z()), keeps + " " + quarters);
             for (Way way : Way.values()) {
                 Grounds grounds = new Grounds(ruin.canvas(), ruin.marks(), camp.way(way).own());
                 assertTrue(camp.way(way).unseen().stream().allMatch(s -> grounds.stands(s.x(), s.half(), s.z())), way + " " + quarters);

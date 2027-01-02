@@ -43,9 +43,12 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -53,15 +56,24 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -83,12 +95,15 @@ final class CampScenes {
     private long since;
     private double most;
     private final Map<Post.Duty, Double> lag = new EnumMap<>(Post.Duty.class);
+    /** How many degrees its head has been away from where it has to look, once it has had time to turn. */
+    private final Map<Post.Duty, Double> gaze = new EnumMap<>(Post.Duty.class);
     private boolean measures;
     private int scenes;
     /** The places that the keys take the player through, and how many of them are behind. */
     private List<ShadowRoute.Step> steps;
     private int done;
     private double highest;
+    private float weakest;
     private final List<Vec3> trail = new ArrayList<>();
     private final List<String> lately = new ArrayList<>();
     private Vec3 was = Vec3.ZERO;
@@ -105,7 +120,7 @@ final class CampScenes {
 
     List<Scene> all() {
         return Scene.tagged("mundo", "c1", List.of(pair().tags("pair"), movesIn(), little(), rounds(), doubts().tags("sombra", "c1"), way(Way.GATE, Stealth.ALL).tags("sombra", "c1"),
-                way(Way.WALL, Stealth.ALL).tags("sombra", "c1"), way(Way.BREACH, Stealth.CAMPS).tags("sombra", "c1"), climb(Way.WALL).tags("altura", "c1"), climb(Way.BREACH).tags("altura", "c1"), front(), duel(), mixed(), built(),
+                way(Way.WALL, Stealth.ALL).tags("sombra", "c1"), way(Way.BREACH, Stealth.CAMPS).tags("sombra", "c1"), climb(Way.WALL).tags("altura", "c1"), climb(Way.BREACH).tags("altura", "c1"), front(), duel(), mixed(), plain(), back(), built(), home(),
                 braziers().tags("sombra", "c1"), away(), off()));
     }
 
@@ -163,6 +178,7 @@ final class CampScenes {
             }
         }
         highest = Math.max(highest, here.y);
+        weakest = Math.min(weakest, t.player().getHealth());
         if (trail.isEmpty() || trail.getLast().distanceTo(here) > 0.8) {
             trail.add(new Vec3(Math.round(here.x * 10) / 10.0, Math.round(here.y * 10) / 10.0, Math.round(here.z * 10) / 10.0));
         }
@@ -229,9 +245,15 @@ final class CampScenes {
                 Round.Pose pose = plan.posts().get(i).round().pose(now);
                 Vec3 to = Vec3.atBottomCenterOf(middle).add(pose.x(), pose.y(), pose.z());
                 lag.merge(plan.posts().get(i).duty(), all.get(i).position().distanceTo(to), Math::max);
+                double looks = yaw(pose);
+                if (looks == yaw(plan.posts().get(i).round().pose(now - 20)) && looks == yaw(plan.posts().get(i).round().pose(now + 10))) {
+                    gaze.merge(plan.posts().get(i).duty(), (double) Mth.degreesDifferenceAbs(all.get(i).getYHeadRot(), (float) looks), Math::max);
+                }
             }
         }
     }
+
+    private static double yaw(Round.Pose pose) { return Math.toDegrees(Math.atan2(pose.lookZ(), pose.lookX())) - 90; }
 
     /** A bastion of its own, with somebody in the air over its gate. Nobody holds it yet. */
     private Scene scene(String name, long seed, int quarters, Stealth stealth) {
@@ -251,6 +273,7 @@ final class CampScenes {
         measures = false;
         most = 0;
         lag.clear();
+        gaze.clear();
         rang = 0;
         ArenaSettings.saga(true);
         ArenaSettings.stealth(stealth);
@@ -399,9 +422,14 @@ final class CampScenes {
         return held("rounds", 7919, 0, Stealth.ALL).at(0, () -> stand(new Spot(0, 0, 34), 24, GameType.CREATIVE)).at(80, () -> measures = true)
                 .at(80 + Round.PERIOD * 2, () -> {
                     measures = false;
-                    t.check("nobody is a step away from where the clock says", lag.size() == 5 && lag.values().stream().allMatch(d -> d < 1), lag);
+                    inStep();
                     t.check("whoever flies about in creative is nobody's business", most == 0, most);
                 });
+    }
+
+    private void inStep() {
+        t.check("nobody is a step away from where the clock says", lag.size() == 5 && lag.values().stream().allMatch(d -> d < 1), lag);
+        t.check("and each looks where it has to", gaze.size() == 5 && gaze.values().stream().allMatch(d -> d < 10), gaze);
     }
 
     /** Whoever has heard something leaves its round to look, and is in step with the others again afterwards. */
@@ -503,6 +531,7 @@ final class CampScenes {
             }
             done = 0;
             highest = 0;
+            weakest = t.player().getHealth();
             trail.clear();
             t.holdLook = false;
             t.view(CameraType.THIRD_PERSON_BACK);
@@ -511,7 +540,7 @@ final class CampScenes {
                     t.check("by every place of the way", steps == null, steps == null ? trail.size() : "no way to " + steps.get(done) + " after " + trail + ", lately " + lately);
                     stop();
                     t.check("over the wall", way == Way.BREACH ? highest > 0.9 : highest > 2.9, highest);
-                    t.check("at the price of half a heart at most: seven blocks onto straw", t.player().getHealth() >= 19, t.player().getHealth());
+                    t.check("at the price of half a heart at most: seven blocks onto straw", weakest >= 19, weakest); // In peace it heals at once.
                     t.shot("inside");
                     change(p -> p.server.setDifficulty(was[0], true));
                 });
@@ -594,6 +623,95 @@ final class CampScenes {
             change(p -> List.copyOf(Camps.bodies()).forEach(b -> kill(p, b)));
             t.check("some of each", outcome().equals(Optional.of(Outcome.MIXED)), outcome());
         });
+    }
+
+    /** With the shadow switched off they see as in Minecraft. They walk their rounds and are beaten all the same. */
+    private Scene plain() {
+        CandleSoldier[] archer = new CandleSoldier[1];
+        return held("plain", 7919, 1, Stealth.OFF).at(0, () -> stand(new Spot(0, 0, 34), 24, GameType.CREATIVE)).at(80, () -> measures = true)
+                .at(80 + Round.PERIOD, () -> {
+                    measures = false;
+                    inStep();
+                    t.give(0, new ItemStack(Items.IRON_SWORD));
+                    change(CampScenes::steel);
+                    archer[0] = body(Soldier.ARCHER);
+                    stand(underTheTower(archer[0]), 0, GameType.SURVIVAL);
+                }).until(324, "an arrow comes from the tower", 300, () -> t.server(p -> archer[0].getY() > middle.getY() + plan.tower().y()
+                        && p.level().getEntitiesOfClass(AbstractArrow.class, new AABB(middle).inflate(40), a -> a.getOwner() == archer[0]).size() > 0)).at(324, () -> {
+                    Vec3 up = archer[0].position();
+                    Vec3 out = new Vec3(up.x - middle.getX() - 0.5, 0, up.z - middle.getZ() - 0.5).normalize();
+                    t.film(up.add(out.scale(4)).add(out.z * 3, 4, -out.x * 3), up.add(out.scale(-4)).add(0, -3, 0));
+                }).at(330, () -> t.shot("tower")).until(334, "all of them go for whoever stands in the yard", 600,
+                        () -> t.server(p -> Camps.bodies().stream().allMatch(b -> Alertness.fights(b, p)))).at(334, () -> {
+                    change(p -> List.copyOf(Camps.bodies()).forEach(b -> kill(p, b)));
+                    t.check("from the front", outcome().equals(Optional.of(Outcome.FRONT)), outcome());
+                });
+    }
+
+    /** Somewhere in the yard that it has before its eyes, and within bowshot. */
+    private Spot underTheTower(CandleSoldier archer) {
+        return t.server(p -> BlockPos.betweenClosedStream(middle.offset(-12, 0, -12), middle.offset(12, 0, 12)).map(BlockPos::immutable).filter(at -> {
+            Vec3 feet = Vec3.atBottomCenterOf(at);
+            return Math.hypot(feet.x - archer.getX(), feet.z - archer.getZ()) < 12 && p.level().noCollision(p.getType().getSpawnAABB(feet.x, feet.y, feet.z))
+                    && p.level().clip(new ClipContext(archer.getEyePosition(), feet.add(0, 1.62, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, archer)).getType() == HitResult.Type.MISS;
+        }).min(Comparator.comparingDouble(at -> at.distSqr(middle))).map(at -> at.subtract(middle)).map(at -> new Spot(at.getX(), 0, at.getZ())).orElseThrow());
+    }
+
+    /** Whoever came down goes up again as far as its feet get, which is to the last steps of its tower. Not to the foot of it, right under its post. */
+    private Scene back() {
+        return held("back", 7919, 0, Stealth.ALL).at(0, () -> {
+            stand(new Spot(0, 0, 34), 24, GameType.CREATIVE);
+            change(p -> body(Soldier.ARCHER).teleportTo(middle.getX() + 8.5, middle.getY(), middle.getZ() - 3.5));
+        }).at(10, () -> t.check("it is down in the yard", up() < 2, who())).until(20, "it is up in its tower again", 1200, () -> up() > plan.tower().y() - 5)
+                .at(140, () -> {
+                    t.check("and stays there", up() > plan.tower().y() - 5, who());
+                    Vec3 tower = at(plan.tower());
+                    t.check("inside of it", t.server(p -> body(Soldier.ARCHER).position().subtract(Vec3.atBottomCenterOf(middle)).subtract(tower).horizontalDistance()) < 4, who());
+                });
+    }
+
+    /** Blocks that the archer is over the yard. */
+    private double up() { return t.server(p -> body(Soldier.ARCHER).getY() - middle.getY()); }
+
+    /** They choose it, but somebody makes it their home before they get there. */
+    private Scene home() {
+        return scene("home", 7919, 0, Stealth.ALL).at(-7, () -> {
+            change(p -> {
+                generated(p.serverLevel());
+                EmberTraps.spend(p.serverLevel(), middle);
+            });
+            stand(new Spot(0, 0, 0), 14, GameType.CREATIVE);
+        }).at(220, this::dawn).until(222, "they have chosen it", 460, this::chosen).at(222, () -> {
+            change(p -> bed(p.serverLevel(), true));
+            stand(new Spot(62, 0, 0), 14, GameType.CREATIVE);
+        }).until(224, "the land is there", 1200, t::loaded).at(344, () -> {
+            t.check("nobody moves in where somebody sleeps", soldiers() == 0 && !t.server(p -> p.level().getBlockState(middle.east())).is(Blocks.BELL), who());
+            t.check("they look for another", !chosen(), t.server(p -> Camps.held(p.server)));
+            change(p -> {
+                bed(p.serverLevel(), false);
+                Camps.reset(p.server);
+            });
+        }).at(564, this::dawn).until(566, "without the bed they choose it again", 460, this::chosen)
+                .until(570, "and move in", 300, () -> bodies() > 0).at(570, () -> t.check("with their bell",
+                        t.server(p -> p.level().getBlockState(middle.east())).is(Blocks.BELL), who()));
+    }
+
+    private boolean chosen() { return t.server(p -> Camps.held(p.server)).filter(middle::equals).isPresent(); }
+
+    private void dawn() { change(p -> p.serverLevel().setDayTime(p.serverLevel().getDayTime() + 24000)); }
+
+    private void bed(ServerLevel level, boolean there) {
+        BlockState foot = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.EAST);
+        level.setBlock(middle.offset(4, 0, 3), there ? foot : Blocks.AIR.defaultBlockState(), 18);
+        level.setBlock(middle.offset(5, 0, 3), there ? foot.setValue(BedBlock.PART, BedPart.HEAD) : Blocks.AIR.defaultBlockState(), 18);
+    }
+
+    /** As the world writes it down when it makes one: it is how they find the drawing of a bastion. */
+    private void generated(ServerLevel level) {
+        Structure ruin = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.fromNamespaceAndPath("doomforge", "fallen_bastion"));
+        ChunkPos at = new ChunkPos(middle);
+        level.getChunk(at.x, at.z).setStartForStructure(ruin, new StructureStart(ruin, at, 0, new PiecesContainer(List.of(bastion))));
+        level.getChunk(at.x, at.z).addReferenceForStructure(ruin, at.toLong());
     }
 
     /** Somebody has made this their home: walls, a chest and a floor of planks where three of them would stand. */

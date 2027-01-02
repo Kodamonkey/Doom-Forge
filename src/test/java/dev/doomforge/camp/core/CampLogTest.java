@@ -70,6 +70,15 @@ class CampLogTest {
     }
 
     @Test
+    void whereSomebodyLivesByThenTheyDoNotGo() {
+        CampLog log = CampLog.NEW.looks(Set.of(ONE), 1000, 1000).holds(ONE).spares();
+        assertEquals(Optional.empty(), log.held());
+        assertTrue(log.due(Set.of(ONE), DAY, DAY), "nothing to wait for: another one, or this one once nobody does");
+        assertEquals(Set.of(ONE), log.free(Set.of(ONE)));
+        assertFalse(log.over().containsKey(ONE), "nobody has beaten it");
+    }
+
+    @Test
     void neverTwoAtOnce() {
         assertFalse(held().due(Set.of(ONE, TWO), 99 * DAY, 99 * DAY));
         assertEquals(ONE, held().looks(Set.of(ONE, TWO), 99 * DAY, 99 * DAY).held().orElseThrow().at());

@@ -29,7 +29,7 @@ public final class ShadowRoute {
     private static final int HIGHEST = 22;
     /** Close enough for a blade. */
     private static final double STRIKES = 2;
-    private static final double EYES = 1.7;
+    static final double EYES = 1.7;
     private static final double CHEST = Bulk.chest(1.5, true);
     private static final double UPRIGHT = Bulk.chest(1.8, false);
     /** Nobody goes nearer than this to any of the others. */

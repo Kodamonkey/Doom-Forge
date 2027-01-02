@@ -279,10 +279,15 @@ public final class Camps {
                     .orElseGet(player::blockPosition);
             return Math.sqrt(home.distSqr(middle));
         }).min().orElse(0);
-        boolean inside = Forges.burnsNear(level, middle, REACH) || sleeps(level, middle, REACH);
+        boolean inside = lives(level, middle);
         return new Sites.Site(middle.asLong(), away, inside || Forges.burnsNear(level, middle, Sites.FORGE) || sleeps(level, middle, Sites.BED)
                 || level.getPoiManager().getInRange(type -> type.is(PoiTypes.MEETING), middle, Sites.VILLAGE, PoiManager.Occupancy.ANY).findAny().isPresent(),
                 inside);
+    }
+
+    /** Within its walls. */
+    private static boolean lives(ServerLevel level, BlockPos middle) {
+        return Forges.burnsNear(level, middle, REACH) || sleeps(level, middle, REACH);
     }
 
     private static boolean sleeps(ServerLevel level, BlockPos middle, int blocks) {
@@ -296,6 +301,10 @@ public final class Camps {
         BlockPos middle = BlockPos.of(held.at());
         if (!level.isLoaded(middle) || !level.hasChunksAt(middle.getX() - REACH, middle.getZ() - REACH, middle.getX() + REACH, middle.getZ() + REACH)
                 || near(level, middle, ALONE)) {
+            return;
+        }
+        if (lives(level, middle)) { // Since they chose it. They look for another.
+            CampWorld.set(level.getServer(), log.spares());
             return;
         }
         RuinPiece bastion = find(level, middle);
@@ -429,7 +438,9 @@ public final class Camps {
         if (at == null || !(type.create(level) instanceof CandleSoldier body)) {
             return null;
         }
+        Spot floor = duty == Post.Duty.TOWER && plan != null ? plan.join().tower() : null;
         if (round == null || at.distSqr(post) > 2) { // Its way is not the one that was drawn: it stands there and looks.
+            floor = null;
             BlockPos off = at.subtract(middle);
             Spot here = new Spot(off.getX(), off.getY(), off.getZ());
             Spot looks = round == null ? new Spot(2 * here.x(), here.y(), 2 * here.z()) : round.bound(level.getGameTime()).looks();
@@ -441,7 +452,7 @@ public final class Camps {
         body.setYHeadRot(yaw);
         body.setYBodyRot(yaw);
         EventHooks.finalizeMobSpawn(body, level, level.getCurrentDifficultyAt(at), MobSpawnType.STRUCTURE, null);
-        body.join(new RoundGoal(body, middle, round));
+        body.join(new RoundGoal(body, middle, round, floor));
         if (held.holders().get(which).health() > 0) {
             body.setHealth(held.holders().get(which).health());
         }
@@ -490,8 +501,7 @@ public final class Camps {
     }
 
     private static void smoke(ServerLevel level, BlockPos middle, CampPlan of) {
-        Spot tower = of.posts().get(Post.Duty.TOWER.ordinal()).round().stops().getFirst().at();
-        Vec3 from = Vec3.atBottomCenterOf(middle.offset(tower.x(), tower.y() + 4, tower.z()));
+        Vec3 from = Vec3.atBottomCenterOf(middle.offset(of.tower().x(), of.tower().y() + 4, of.tower().z()));
         for (ServerPlayer player : level.players()) {
             if (player.position().closerThan(from, SMOKE_SEEN)) {
                 level.sendParticles(player, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, from.x, from.y, from.z, 0, 0, 1, 0, 0.07);

@@ -1,7 +1,10 @@
 package dev.doomforge.camp.core;
 
+import dev.doomforge.candle.core.ArcherMind;
+import dev.doomforge.foe.core.Bulk;
 import dev.doomforge.ruin.core.Cell;
 import dev.doomforge.ruin.core.Mark;
+import dev.doomforge.ruin.core.Mat;
 import dev.doomforge.ruin.core.RuinKind;
 import dev.doomforge.ruin.core.RuinPlan;
 import dev.doomforge.ruin.core.Spot;
@@ -32,6 +35,10 @@ public final class CampPlan {
     private static final int WALK = 14;
     private static final int PIER = 10;
     private static final int GATE = 17;
+    /** How far the merlons of a tower are from its middle, at most. */
+    private static final int RIM = 6;
+    /** Fewest cells of the yard, of those it is asked about, that are worth standing there for. */
+    private static final int WORTH = 20;
     /** Fewest blocks of wall that are worth walking. */
     private static final int STRETCH = 6;
     private static final int TRIES = 8;
@@ -40,6 +47,7 @@ public final class CampPlan {
     private final List<Post> posts;
     private final Map<Way, Entrance> ways;
     private final boolean proved;
+    private final Spot tower;
 
     /** @param from outside of it, on the ground, where it begins; @param own what it needs to be there */
     public record Entrance(Spot from, List<Own> own, List<ShadowRoute.Step> unseen) {
@@ -49,10 +57,11 @@ public final class CampPlan {
         }
     }
 
-    private CampPlan(List<Post> posts, Map<Way, Entrance> ways, boolean proved) {
+    private CampPlan(List<Post> posts, Map<Way, Entrance> ways, boolean proved, Spot tower) {
         this.posts = List.copyOf(posts);
         this.ways = ways;
         this.proved = proved;
+        this.tower = tower;
     }
 
     /** In the order of {@link Post.Duty}. */
@@ -62,6 +71,9 @@ public final class CampPlan {
 
     /** Whether each entrance has its way without being seen. */
     public boolean proved() { return proved; }
+
+    /** The middle of the last floor of the tall tower. */
+    public Spot tower() { return tower; }
 
     /** All that they bring. */
     public List<Own> own() {
@@ -78,7 +90,7 @@ public final class CampPlan {
         CampPlan plan = drawn(RuinPlan.draw(RuinKind.FALLEN_BASTION, seed, 0));
         Map<Way, Entrance> turned = new EnumMap<>(Way.class);
         plan.ways.forEach((way, entrance) -> turned.put(way, entrance.turned(quarters)));
-        return new CampPlan(plan.posts.stream().map(p -> p.turned(quarters)).toList(), turned, plan.proved);
+        return new CampPlan(plan.posts.stream().map(p -> p.turned(quarters)).toList(), turned, plan.proved, plan.tower.turned(quarters));
     }
 
     private static CampPlan drawn(RuinPlan ruin) {
@@ -89,12 +101,15 @@ public final class CampPlan {
         private final RuinPlan ruin;
         private final Grounds bare;
         private final Spot tower;
+        private final Spot lookout;
         private final List<List<Spot>> stretches;
 
         Draft(RuinPlan ruin) {
             this.ruin = ruin;
             bare = new Grounds(ruin.canvas(), ruin.marks(), List.of());
             tower = ruin.marks(Mark.Kind.TRAP).stream().filter(m -> m.y() > 8).findFirst().map(m -> new Spot(m.x(), m.y(), m.z())).orElseThrow();
+            Spot near = lookout(true);
+            lookout = overlooks(near) < WORTH ? lookout(false) : near; // One tower in twenty: whoever wants to get up there brings a block.
             stretches = stretches();
         }
 
@@ -109,7 +124,7 @@ public final class CampPlan {
                     all &= !found.unseen().isEmpty();
                     ways.put(way, found);
                 }
-                CampPlan plan = new CampPlan(posts, ways, all);
+                CampPlan plan = new CampPlan(posts, ways, all, tower);
                 if (all) {
                     return plan;
                 }
@@ -124,9 +139,57 @@ public final class CampPlan {
             posts.add(new Post(Post.Duty.GATE, Round.turning(new Spot(-side, 0, GATE), new Spot(0, 0, 40), new Spot(-side * 14, 0, 14))));
             posts.add(new Post(Post.Duty.WALL, along(stretches.get(turn / 2 % stretches.size()))));
             posts.add(new Post(Post.Duty.YARD, yard(side, turn / 2)));
-            posts.add(new Post(Post.Duty.TOWER, Round.turning(tower, new Spot(0, 0, 40), new Spot(0, 0, -20))));
+            posts.add(new Post(Post.Duty.TOWER, Round.turning(lookout, new Spot(0, 0, 0), new Spot(0, 0, GATE))));
             posts.add(new Post(Post.Duty.COMMAND, Round.turning(new Spot(0, 0, 0), new Spot(0, 0, 30), new Spot(side * 30, 0, 0))));
             return posts;
+        }
+
+        /**
+         * On top of its merlons, which hide all the rest from whoever stands on the floor below: from where most of the yard is within sight and
+         * bow.
+         * @param reached only where a jump and the hands get to from that floor; otherwise, one block higher too
+         */
+        private Spot lookout(boolean reached) {
+            record On(int x, int h, int z) {}
+            Spot best = tower;
+            int most = 0;
+            ArrayDeque<On> open = new ArrayDeque<>(List.of(new On(tower.x(), 2 * tower.y(), tower.z())));
+            Set<On> been = new HashSet<>(open);
+            while (!open.isEmpty()) {
+                On at = open.poll();
+                Spot here = new Spot(at.x(), at.h() / 2, at.z());
+                if (at.h() % 2 == 0 && ruin.canvas().mat(here.x(), here.y() - 1, here.z()).shape() == Mat.Shape.FULL) {
+                    int sees = overlooks(here);
+                    best = sees > most ? here : best;
+                    most = Math.max(sees, most);
+                }
+                for (int i = 0; i < 4; i++) {
+                    int x = at.x() + Cell.stepX(i);
+                    int z = at.z() + Cell.stepZ(i);
+                    int top = at.h() + Grounds.CLIMBS + (reached ? 0 : 2);
+                    for (int h = Math.max(2 * tower.y(), at.h() - Grounds.DROPS); h <= top && Math.hypot(x - tower.x(), z - tower.z()) < RIM; h++) {
+                        On next = new On(x, h, z);
+                        if (bare.stands(x, h, z) && (!reached || bare.passes(at.x(), at.h(), at.z(), x, h, z)) && been.add(next)) {
+                            open.add(next);
+                        }
+                    }
+                }
+            }
+            return best;
+        }
+
+        /** Of every other cell of the yard. */
+        private int overlooks(Spot from) {
+            int all = 0;
+            for (int x = -14; x <= 14; x += 2) {
+                for (int z = -14; z <= 14; z += 2) {
+                    if (Math.hypot(x, z) < INNER - 1 && Math.hypot(x - from.x(), z - from.z()) <= ArcherMind.FAR && bare.stands(x, 0, z)
+                            && bare.sees(from.x() + 0.5, from.y() + ShadowRoute.EYES, from.z() + 0.5, x + 0.5, Bulk.chest(1.8, false), z + 0.5)) {
+                        all++;
+                    }
+                }
+            }
+            return all;
         }
 
         /** A quarter of the yard, between the arena and the statues. */
