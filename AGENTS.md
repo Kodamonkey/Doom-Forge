@@ -110,6 +110,7 @@ Antes de dar un cambio por terminado:
 
 - `./gradlew build` en verde y las comprobaciones de arriba limpias.
 - `./gradlew runServer` hasta `Done (`, salvo que el cambio toque solo paquetes `core` o documentación.
+- **En pausa desde el 2027-01-02 (D-101): no abras Minecraft para probar hasta que el dueño lo pida.** Anota lo que quede sin jugar. Lo que sigue vale cuando se retome.
 - **Todo lo que el jugador ve o hace se prueba jugando** (regla del dueño, D-049). Cada función nueva o corregida trae su escena en `Scenes.java`; un fallo se reproduce primero en una escena. En cada cambio, antes de unirlo a `saga`, se juegan las escenas tocadas y las de su mismo sistema (`-Pscenes=`, `-Ptags=`), sin fallos y con sus láminas miradas; `./gradlew runPlaytest` completo, con todas las láminas miradas, corre al cerrar cada entrega (D-080). Lo que quede sin jugar o en duda se anota en `docs/context/pendientes-prueba-final.md`. El agente lo hace solo, sin pedir permiso.
 - Lo que una prueba no puede juzgar (si se siente bien, si gusta, el sonido) se le pide al dueño, y solo eso.
 

@@ -14,15 +14,21 @@ Regla: D-080. Cada rama juega sus escenas al unirse. Lo que aun así quede sin j
 | Tarea | Escenas | Qué hay que mirar |
 |---|---|---|
 
-## Abierto en las ramas sin unir (2026-12-30)
+## Abierto en las ramas sin unir (2027-01-02)
 
-| Rama | Qué falta resolver |
+Las partidas del robot están en pausa (D-101). Esto queda por jugar:
+
+| Rama | Qué falta |
 |---|---|
-| `e1/bastion` | `camp-climb` falla: el robot sube al muro y se queda parado. En algún mundo viejo no salen los cinco soldados |
-| `e1/blade` | Saber si `arena-knight-chases` falla también sin el golpe callado |
-| `e1/clavo` | Repetir sus escenas, el terreno y los tres mundos de muestra |
+| `e1/blade` | 1.15: `gesture-`, la segunda mitad de lo que toca y las escenas de dos jugadores (también `pair-silent`). Revisión de toda la rama |
+| `e1/clavo` | `clavo-leaves`, `pair-clavo-late` y el resto de `clavo-`, tras las correcciones de la revisión |
+| `e1/bastion` | `camp-back`, `camp-plain`, `camp-home` y el resto de `camp-`, con el arquero en las almenas |
+| `e1/lessons` | `pair-lesson` y los tres mundos de muestra. Revisión |
 
-Las tres primeras tampoco tienen revisión. El orden para seguir está en la entrada de la pausa del `worklog.md`.
+Con todo unido: los tres mundos de muestra, el terreno, dos jugadores y `runServer`.
+
+- `act-swing-late-5` y `arena-lift-swing-late-5` fallan a veces en partidas largas, con el ordenador cargado, y pasan solas (3 de 3). Ya pasaba sin las ramas nuevas.
+- La brasa guía (`PathGuide`) no lleva al Bastión ocupado, aunque el diseño lo pide (`partes/6-mundo.md`, sección 6). `Camps.held(server)` da el sitio.
 
 ## Fallos de la partida completa
 

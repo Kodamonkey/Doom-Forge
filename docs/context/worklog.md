@@ -17,6 +17,33 @@ Plantilla:
 
 ---
 
+## 2027-01-02 · Pausa: el robot deja de jugar, todo guardado en sus ramas
+
+El dueño dijo que las pruebas tardan demasiado y pidió dejarlas de momento y poner al día la documentación (D-101). Se pararon las partidas y los agentes. No se publicó ni se subió nada.
+
+**Cómo queda cada rama** (carpetas en `.claude/worktrees/`, todo con commit):
+
+| Rama | Último commit | Hecho | Sin confirmar |
+|---|---|---|---|
+| `e1/blade` | `5ba7a74` | 1.13 golpe callado, acabado. 1.15 cuerpo de la espada, casi acabado: primera mitad de sus escenas, 1150 comprobaciones sin fallos | 1.15: la segunda mitad, las de dos jugadores y los dos gestos retocados al final (subir a una cornisa y golpe deslizándose). Nadie ha revisado la rama |
+| `e1/clavo` | `b19d611` | 1.27 Clavo, acabado. Revisión casi acabada, con sus correcciones puestas | `clavo-leaves` y `pair-clavo-late` fallaron en su última partida; se retocaron y no se volvieron a jugar |
+| `e1/bastion` | `38545c4` | 1.28 Bastión ocupado, acabado. Revisión a medias: el arquero ahora vigila el patio desde las almenas | `camp-back` (el arquero vuelve a su torre) y el resto de `camp-` con ese cambio |
+| `e1/lessons` | `ec2b967` | 1.29, las cinco primeras lecciones, construida. Últimas partidas sin fallos | `pair-lesson` y los tres mundos de muestra con el código final. Sin revisión. El paso del Quiebre se salta hasta que exista 1.20 |
+
+Los cuatro últimos commits son `wip`: no se compilaron después del último cambio. Los informes de 1.13, 1.27 y 1.28, con sus decisiones, avisos para unir y preguntas para el dueño, están en `research/e1-notas/`.
+
+**Sin empezar:** 1.16 (el rival siente los golpes), 1.20 (Quiebre), 1.30 (primeros 30 minutos), 1.31 (consejos) y 1.32 (cierre). Sus encargos 1.16 y 1.20 están en `research/e1-notas/cuarta-tanda-final.js`.
+
+**Comprobado:** `saga` lleva los arreglos de dibujo y cámaras, y `runServer` llega a `Done (` con ellos (2027-01-01).
+
+**Por qué tardaba** (medido en los siete agentes, de 97 a 405 minutos cada uno): en seis de ellos, entre el 46 % y el 73 % del tiempo fue esperar, a su turno para jugar o a que acabara la partida. Además, abrir un programa pequeño tardaba de 1 a 2 segundos; McAfee usaba casi 2 de los 8 núcleos, causa probable y no confirmada. Y uno de los dos turnos de juego estuvo bloqueado de 2:00 a 3:30; la cola ya lo evita.
+
+**Para seguir, cuando el dueño lo diga:**
+1. Compilar las cuatro ramas y pasar sus pruebas unitarias.
+2. Unirlas en `join/e1-second`: `e1/bastion`, `e1/clavo`, `e1/blade`, `e1/lessons`. Choque seguro: la lista de escenas de `AGENTS.md`.
+3. Construir 1.16 y 1.20 sobre lo unido, y luego 1.30 y 1.31.
+4. Jugar una sola vez, con todo junto, y no una partida por cada corrección.
+
 ## 2027-01-01 · Se retoma la primera entrega: arreglos de dibujo y cámaras, unidos
 
 El dueño dijo «Continúa».

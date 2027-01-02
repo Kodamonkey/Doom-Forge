@@ -108,6 +108,7 @@ Cada entrada dice qué se decidió, por qué y quién lo decidió. No se borran 
 | D-098 | 2026-12-30 | El juego del robot se abre sin ventana: no toca el ratón ni el teclado de quien usa el ordenador | Dueño | Vigente |
 | D-099 | 2026-12-30 | Al construir y al unir, el robot juega cuatro veces más rápido y repite a velocidad normal lo que falle con prisa | Asistente, a petición del dueño | Vigente |
 | D-100 | 2026-12-26 | GitHub Actions compila y prueba cada push, y una etiqueta `vX.Y.Z` crea la release en GitHub y, cuando el dueño ponga su clave, la sube a CurseForge. `main` es la rama de producción: solo se publica desde ella. Modrinth queda fuera | Dueño (el alcance, `main` y CurseForge); asistente (detalle) | Vigente |
+| D-101 | 2027-01-02 | Las partidas del robot quedan en pausa hasta que el dueño diga | Dueño | Vigente |
 
 ---
 
@@ -1267,3 +1268,12 @@ Lleva el número 100 porque nació en una rama aparte mientras otras usaban D-10
 - **Lo leído de las tiendas** (2026-12-26):
   - Modrinth no admite en público proyectos hechos por entero o en su mayor parte con IA, y el código cuenta ([reglas](https://modrinth.com/legal/rules), sección 6; [detalle](https://support.modrinth.com/en/articles/16551575)). Suele permitirlos sin listar. Hay que declarar el uso de IA, y el icono y las imágenes de la página no pueden ser de IA. No está claro cómo trataría a DoomForge: conviene preguntar a su soporte.
   - En la [moderación de CurseForge](https://support.curseforge.com/en/support/solutions/articles/9000197279) no se encontró una regla así. Pide la descripción en inglés primero y un icono de 400x400.
+
+## D-101 · Las partidas del robot, en pausa
+
+El dueño, 2027-01-02: «las pruebas están tardando absurdamente demasiado» y «mejor solo actualiza la documentación y deja las pruebas de minecraft del mod de momento».
+
+- **Ningún agente abre Minecraft** (`runPlaytest`, `runPlaytestPair`) hasta que el dueño lo pida. Suspende por ahora D-049 y la parte de D-080 que manda jugar en cada cambio. Compilar y las pruebas unitarias siguen.
+- **Lo que quede sin jugar se anota** en `pendientes-prueba-final.md`.
+- **No cambia D-092:** una beta se publica solo con la partida completa jugada. Si al llegar ahí las partidas siguen en pausa, se pregunta.
+- **Propuesta del asistente para cuando se retomen, sin aprobar:** jugar una vez por entrega, con las ramas ya unidas, en vez de una vez por corrección; y como mucho dos agentes a la vez. Otra idea, sin probar: jugar las escenas en los ordenadores gratuitos de GitHub. Exige subir las ramas.

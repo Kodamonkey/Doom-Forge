@@ -57,7 +57,7 @@ Archivos generados a partir de una investigación con verificación adversarial:
 | `2026-12-21-animaciones-y-combate-fluido.md` | Moverse mientras atacas (regla `stiffComboAttacks` y sus trampas) y animaciones de hechizos: capas, máscaras, formato de clips propios, modo normal y primera persona |
 | `2026-12-21-combate-propio-base-tecnica.md` | Base técnica del combate propio sin Epic Fight: animar el modelo de Steve (cambio de modelo con una línea de *access transformer*), cámara detrás del hombro, clics, golpes, guardia y parry, y cómo convivir con Epic Fight mientras se reemplaza |
 | `2026-12-25-peleas-base-tecnica.md` | Peleas estilo souls, sin Epic Fight: quitarlo del mod, orden de las defensas, cómo pega cada mob de Minecraft y cómo hacer que avise, animar mobs, turnos en grupo, lápida y revancha, rivales, pruebas automáticas de peleas. En español y ya corregido por sus verificadores; al final, los choques resueltos |
-| `e1-notas/` | De trabajo, no de investigación (2026-12-30): encargos y notas de los agentes de la primera entrega de la saga, en inglés. Sirven para retomar 1.13 a 1.28; al cerrar la entrega se pueden borrar |
+| `e1-notas/` | De trabajo, no de investigación (2026-12-30 y 2027-01-02): encargos, informes y notas de los agentes de la primera entrega de la saga, en inglés. Sirven para retomar 1.13 a 1.28; al cerrar la entrega se pueden borrar |
 
 Cómo usarlos:
 
