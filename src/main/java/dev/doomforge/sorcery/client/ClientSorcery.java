@@ -384,7 +384,8 @@ public final class ClientSorcery {
     private static void drawChargeCircle(LocalPlayer player) {
         SorceryTuning tuning = ServerConfig.sorcery();
         Vec3 forward = cameraLook();
-        Vec3 hand = ArcaneBolt.handPosition(player, forward);
+        Vec3 seen = ConvergenceHandLayer.hand(player); // It may be down at the ground, with the body in a plunge.
+        Vec3 hand = seen != null ? seen : ArcaneBolt.handPosition(player, forward);
         // Two unit vectors across the look direction span the ring's plane.
         Vec3 side = forward.cross(new Vec3(0, 1, 0));
         side = side.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : side.normalize();

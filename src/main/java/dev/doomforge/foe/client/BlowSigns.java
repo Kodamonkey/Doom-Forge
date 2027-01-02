@@ -22,8 +22,8 @@ final class BlowSigns {
     private static final int RED = 0xFF4A38;
     private static final float THICK = 0.035f;
     private static final float ON_FLOOR = 0.06f;
-    /** A low sweep. Further up and nearer to it than it goes: at the player's own feet they would not see it. */
-    private static final float SHINS = 0.2f;
+    /** A low sweep. Further up and nearer to it than it goes: at the player's own feet it would be under their hearts. */
+    private static final float SHINS = 0.35f;
     private static final float CHEST = 1.15f;
     private static final float LINE = 2.6f;
     /** Degrees to each side. */
@@ -46,7 +46,7 @@ final class BlowSigns {
         float out = 0.9f + entity.getBbWidth() / 2;
         switch (move.cue()) {
             case THRUST -> strip(entity, partialTick, pose, buffers, color, CHEST, out - 0.4f, LINE * Mth.clamp(t / 5, 0, 1));
-            case SWEEP_LOW -> arc(entity, partialTick, pose, buffers, color, SHINS, out - 0.5f, ARC);
+            case SWEEP_LOW -> arc(entity, partialTick, pose, buffers, color, SHINS, out - 0.6f, ARC);
             case SWEEP_HIGH -> arc(entity, partialTick, pose, buffers, color, (float) BlowShape.HIGH_SWEEP, out, ARC);
             case RING -> arc(entity, partialTick, pose, buffers, color, ON_FLOOR, out + 0.5f, 180);
             case PLAIN, FEINT -> {

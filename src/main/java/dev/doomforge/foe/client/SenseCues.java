@@ -114,22 +114,23 @@ public final class SenseCues {
         Minecraft.getInstance().getSoundManager().play(sound);
     }
 
-    static void draw(LivingEntity entity, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+    static void draw(LivingEntity entity, Object model, float partialTick, PoseStack pose, MultiBufferSource buffers) {
         Cue cue = CUES.get(entity.getId());
         boolean white = ClientSilence.marks(entity);
         if (!white && (cue == null || !shown(cue.step)) || !entity.isAlive() || entity.isInvisible()) {
             return;
         }
         if (cue == null || !shown(cue.step)) {
-            draw(entity, FRAMES, 1, partialTick, pose, buffers);
+            draw(entity, model, FRAMES, 1, partialTick, pose, buffers);
             return;
         }
         float pop = Mth.clamp(1 - (ticks - cue.since + partialTick) / POP_TICKS, 0, 1);
-        draw(entity, white ? FRAMES : cue.step, 1 + (cue.step == Awareness.STEP_STARTLED ? 1.1f : 0.25f) * pop * pop, partialTick, pose, buffers);
+        draw(entity, model, white ? FRAMES : cue.step, 1 + (cue.step == Awareness.STEP_STARTLED ? 1.1f : 0.25f) * pop * pop, partialTick, pose, buffers);
     }
 
-    private static void draw(LivingEntity entity, int frame, float grown, float partialTick, PoseStack pose, MultiBufferSource buffers) {
-        FoeCues.draw(entity, new Vector3f(0, entity.getBbHeight() + 0.45f, 0), EYELID, (frame - 1f) / FRAMES, (float) frame / FRAMES,
+    private static void draw(LivingEntity entity, Object model, int frame, float grown, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+        float top = model instanceof PosesBlows poses ? poses.top(entity) : entity.getBbHeight();
+        FoeCues.draw(entity, new Vector3f(0, top + 0.45f, 0), EYELID, (frame - 1f) / FRAMES, (float) frame / FRAMES,
                 0.55f * FoeCues.size(entity) * grown, 0, partialTick, pose, buffers);
     }
 

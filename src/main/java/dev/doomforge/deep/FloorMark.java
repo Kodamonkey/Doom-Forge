@@ -185,7 +185,11 @@ public final class FloorMark extends Entity {
             case SLAG -> {
                 level.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.2, getZ(), 14, 0.6, 0.1, 0.6, 0);
                 level.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.3, getZ(), 24, 0.5, 0.1, 0.5, 0.12);
-                level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.4, getZ(), 8, 0.6, 0.1, 0.6, 0.02);
+                for (int i = 0; i < 8; i++) { // Round the edge: over the middle it would be in the eyes of whoever stands there.
+                    double a = Math.PI * i / 4;
+                    level.sendParticles(ParticleTypes.LARGE_SMOKE, getX() + Math.cos(a) * shape().size(), getY() + 0.4,
+                            getZ() + Math.sin(a) * shape().size(), 1, 0.1, 0.1, 0.1, 0.02);
+                }
                 level.playSound(null, getX(), getY(), getZ(), SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.HOSTILE, 1.1F, 0.8F);
             }
             case FIRE -> level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.2F, 0.6F);

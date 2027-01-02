@@ -129,8 +129,8 @@ final class SwornScenes {
     }
 
     List<Scene> all() {
-        return Scene.tagged("jefes", "c0", List.of(orenPoses(), orenBlows(), ysraPoses(), ysraBlows(), dies(true), dies(false), salutes(), chain(), ceremony(),
-                oathCosts(), courtesy(), alone(), fan(9), fan(1.8), without(), data(), saved(), duel(true), duel(false), towerBlinks(), towerDark(),
+        return Scene.tagged("jefes", "c0", List.of(orenPoses(), orenBlows(), ysraPoses(), ysraBlows(), dies(true), dies(false), diesFading(), salutes(), chain(), ceremony(),
+                oathCosts(), courtesy(), alone(), letsGo(), fan(9), fan(1.8), without(), data(), saved(), duel(true), duel(false), towerBlinks(), towerDark(),
                 towerFall(), towerThrows(), story("sworn-story-bastion", RuinKind.FALLEN_BASTION, false),
                 story("sworn-story-tower", RuinKind.VEILED_TOWER, false),
                 story("sworn-land-bastion", RuinKind.FALLEN_BASTION, true), story("sworn-land-tower", RuinKind.VEILED_TOWER, true)));
@@ -357,6 +357,22 @@ final class SwornScenes {
                 .at(75, () -> t.check("and then it is gone", t.server(p -> foe.isRemoved()), ""));
     }
 
+    /** On her way elsewhere, by a fire or a poison that asks nothing: she comes back to be seen falling. */
+    private Scene diesFading() {
+        return new Scene("sworn-dies-fading").at(-10, () -> {
+            begin();
+            doll(false);
+            t.orbit(140, 8, 8.4);
+        }).at(5, () -> change(p -> {
+            show(Rival.class, foe, "DRAWN", true);
+            show(Rival.class, foe, "STANCE", (byte) Stance.FADING.ordinal());
+        })).at(15, () -> {
+            t.check("she is nowhere", ((Ysra) shown()).folded(1) == 1, ((Ysra) shown()).folded(1));
+            change(p -> foe.kill());
+        }).shots(t, 14, 17, 20, 24, 32, 40, 50, 58)
+                .at(26, () -> t.check("and she is there to fall", ((Ysra) shown()).folded(1) == 0, ((Ysra) shown()).folded(1)));
+    }
+
     // How they fight.
 
     /** The salute: nothing before it is over, and then the guard. */
@@ -397,6 +413,18 @@ final class SwornScenes {
                     t.check("he answers whoever strikes him", t.server(p -> knight[0].getTarget() == p), "");
                     change(p -> foe.discard());
                 });
+    }
+
+    /** Only whoever sees a guardian fall is left alone for a while: one that lets them go leaves them to the others at once. */
+    private Scene letsGo() {
+        Rival[] knight = new Rival[1];
+        return new Scene("sworn-lets-go").at(-10, this::begin).at(0, () -> foe = t.spawn(RivalEntities.OREN.get(), 8, -2, true))
+                .during(1, 260, this::tough).at(40, () -> knight[0] = t.spawn(RivalEntities.RUNE_KNIGHT.get(), 9, 3, true))
+                .during(60, 139, () -> seen += t.server(p -> knight[0].getTarget() == p) ? 1 : 0).at(140, () -> {
+                    t.check("the knight leaves whoever fights him alone", seen == 0 && t.server(p -> foe.getTarget() == p), seen);
+                    change(p -> foe.discard());
+                }).during(141, 260, () -> since += t.server(p -> knight[0].getTarget() == null) ? 1 : 0)
+                .at(261, () -> t.check("without him, the knight comes", since < 60, since + " ticks later"));
     }
 
     /** The four, against somebody who stands still: each one lands, with its number. */
@@ -544,7 +572,11 @@ final class SwornScenes {
 
     /** Whoever is on the floor has nothing to fear from him. */
     private Scene courtesy() {
-        return new Scene("sworn-courtesy").at(-10, this::begin).at(0, () -> {
+        int[] free = new int[1]; // Ticks since he ended the blow that he was making when the player fell.
+        return new Scene("sworn-courtesy").at(-10, () -> {
+            begin();
+            free[0] = 0;
+        }).at(0, () -> {
             foe = t.spawn(RivalEntities.OREN.get(), 4, 0, true);
             t.film(new Vec3(t.x - 8, t.y + 4, t.z + 1), new Vec3(t.x, t.y + 1, t.z + 1));
         }).during(1, 100, this::tough).during(101, 220, () -> {
@@ -556,11 +588,15 @@ final class SwornScenes {
             if (busy && since++ == 0 && seen > 20) {
                 notes.add("began a blow after " + seen);
             }
-            if (t.server(p -> foe.stance()) == Stance.COURTESY) {
+            boolean waiting = t.server(p -> foe.stance()) == Stance.COURTESY;
+            if (waiting) {
                 seen++;
             }
+            if (waiting || free[0] > 0) {
+                free[0]++;
+            }
         }).shots(t, 130, 160, 190).at(221, () -> {
-            t.check("he steps back and waits", seen > 60, seen);
+            t.check("he steps back and waits", seen > 40 && seen > free[0] - 3, seen + " of " + free[0]);
             t.check("and begins no blow", notes.isEmpty(), notes);
             hits.clear();
         }).during(222, 330, this::tough).at(331, () ->
@@ -599,13 +635,26 @@ final class SwornScenes {
 
     /** Out of an egg, with neither tower nor pillars: she goes round a circle of her own, and never on top of anybody. */
     private Scene without() {
+        int[] back = new int[1]; // Ticks since she came out.
         return new Scene("sworn-without-pillars").at(-10, () -> {
             begin();
             blinks = 0;
             wasGone = false;
+            promised = null;
         }).at(0, () -> foe = t.spawn(RivalEntities.YSRA.get(), 6, 0, true)).at(10, () -> t.orbit(20, 30, 9)).during(1, 940, () -> {
             tough();
+            boolean was = wasGone;
             watchBlink();
+            if (promised != null) { // She may come out anywhere: from the side, with the player and the light in the picture.
+                Vec3 way = promised.subtract(t.player().position());
+                Vec3 middle = t.player().position().add(way.scale(0.5));
+                double far = way.horizontalDistance() / 2 + 3;
+                t.film(middle.add(new Vec3(way.z, 0, -way.x).normalize().scale(far)).add(0, far / 2, 0), middle.add(0, 1, 0));
+            }
+            back[0] = was && !wasGone ? 1 : back[0] > 0 ? back[0] + 1 : 0;
+            if (back[0] == 8 && blinks <= 3) {
+                t.shot("blink" + blinks + "-out");
+            }
             if (clockOf() > 80 && clockOf() % 30 == 0) {
                 // On the far side of her, so that she backs off towards her place: driven too far from it she gives up
                 // and begins again, which is not what is looked at here.
@@ -1127,7 +1176,10 @@ final class SwornScenes {
         Seal seal = tower ? Seal.YSRA : Seal.OREN;
         double inside = tower ? 8.5 : 10;
         boolean[] news = new boolean[1];
-        Scene scene = new Scene(name).during(801, 880, () -> news[0] |= t.news() && t.mc.level.getEntity(foe.getId()) != null);
+        int[] others = new int[1];
+        Scene scene = new Scene(name).during(801, 880, () -> news[0] |= t.news() && t.mc.level.getEntity(foe.getId()) != null)
+                .during(801, 934, () -> others[0] += t.server(p -> p.serverLevel().getEntitiesOfClass(Rival.class,
+                        p.getBoundingBox().inflate(40), r -> r != foe && r.getTarget() == p).size()));
         if (land) {
             scene.inTerrain();
         }
@@ -1191,6 +1243,7 @@ final class SwornScenes {
                     t.check("and after it, the embers", t.news(), "");
                 }).at(935, () -> {
                     t.check("defeated", t.server(p -> !foe.isAlive()), "");
+                    t.check("and no other rival comes for them until it is told", others[0] == 0, others[0]);
                     t.check("its seal", t.server(p -> Progress.hasSeal(p, seal)), "");
                     float now = t.server(p -> ProgressAttachments.of(p).state().earned());
                     t.check("four embers", now - before == 4, before + " to " + now);
@@ -1201,6 +1254,7 @@ final class SwornScenes {
                     t.check("and something else", got.contains("vesperite"), got);
                     t.check("the embers are spent", phase() == Phase.SPENT, phase());
                     t.shot("j-over");
+                }).at(938, () -> {
                     go(centre().add(0, 4, 60), centre());
                     change(p -> p.setGameMode(GameType.SPECTATOR));
                 }).at(1010, () -> {

@@ -19,6 +19,7 @@ import dev.doomforge.rival.core.OrenBlows;
 import dev.doomforge.rival.core.OrenMind;
 import dev.doomforge.rival.core.OrenTuning;
 import dev.doomforge.rival.core.Stance;
+import dev.doomforge.story.net.LinePayload;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -56,6 +57,8 @@ public class Oren extends RuneKnight implements Guardian {
     /** Just come back to life, or into the world. */
     private static final int NEWCOMER = 100;
     private static final int RUNES_EVERY = 3;
+    /** Ticks to read what his oath changes. */
+    private static final int ADVICE = 80;
     /** The game time at which the oath ends; 0 without one. */
     private static final EntityDataAccessor<Long> OATH_UNTIL = SynchedEntityData.defineId(Oren.class, EntityDataSerializers.LONG);
 
@@ -251,7 +254,9 @@ public class Oren extends RuneKnight implements Guardian {
         RivalSounds.play(this, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, 1.6F, 0.5F);
         RivalSounds.play(this, SoundEvents.FIRECHARGE_USE, 1.2F, 0.5F);
         if (getTarget() instanceof ServerPlayer player) {
-            player.displayClientMessage(Component.translatable("doomforge.oren.oath.message").withColor(0xFFF4E0), true); // Paler than the embers behind it.
+            // Where people speak, with something dark behind it: over his embers nobody could read it.
+            LinePayload.say(player, Component.translatable("doomforge.oren.oath.swears"), Component.translatable("doomforge.oren.oath.message"),
+                    ADVICE, null);
         }
     }
 

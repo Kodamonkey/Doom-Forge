@@ -8,6 +8,7 @@ import dev.doomforge.foe.FoeMove;
 import dev.doomforge.foe.core.BlowPower;
 import dev.doomforge.foe.core.EdgeSight;
 import dev.doomforge.foe.core.StrikePhase;
+import dev.doomforge.grave.client.MapHud;
 import dev.doomforge.mobility.client.HudRoom;
 import java.util.ArrayList;
 import java.util.List;
@@ -144,6 +145,13 @@ public final class ThreatArcs {
             down = Math.min(down, Math.max(24, graphics.guiHeight() / 2f - Math.max(BARS, HudRoom.reached()) - 18));
         }
         float y = graphics.guiHeight() * 0.5f - down * cos;
+        // The map is drawn over it: beside it, then.
+        float sin = Math.abs(Mth.sin(bearing * Mth.DEG_TO_RAD));
+        float wide = (ARC_WIDTH * Math.abs(cos) + ARC_HEIGHT * sin) * scale / 2;
+        float tall = (ARC_WIDTH * sin + ARC_HEIGHT * Math.abs(cos)) * scale / 2;
+        float middle = graphics.guiWidth() * 0.5f;
+        float room = Math.max(0, (float) MapHud.beside(graphics, partialTick, (int) (y - tall), (int) (y + tall), x > middle) - wide);
+        x = middle + Mth.clamp(x - middle, -room, room);
         RenderSystem.enableBlend();
         graphics.setColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, alpha);
         graphics.pose().pushPose();

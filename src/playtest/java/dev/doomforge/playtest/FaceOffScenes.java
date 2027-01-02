@@ -553,6 +553,7 @@ final class FaceOffScenes {
             t.delay(2, 2);
             t.server(p -> {
                 p.serverLevel().setDayTime(18000);
+                p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 20 * 300, 0, false, false));
                 return null;
             });
             t.other().server(p -> {
@@ -583,7 +584,12 @@ final class FaceOffScenes {
             sign[0] = t.other().ask(o -> FaceOffSign.mob() == id && FaceOffSign.shown() == 1);
             t.check("their bars are up, and the first player has none", sign[0] && FaceOffSign.mob() == -1, sign[0] + ", " + FaceOffSign.mob());
             t.other().shot("bars");
-        }).during(from + ON + 13, over, this::pictures).at(over + 1, () -> {
+        }).during(from + ON + 13, over, () -> {
+            pictures();
+            if (won && shown.add("won")) {
+                t.shot("won");
+            }
+        }).at(over + 1, () -> {
             float health = t.other().server(LivingEntity::getHealth);
             t.check("the parry they made by what they saw wins it", won && health == 20 && !foe.isAlive(), went() + ", " + health + ", " + made);
         });
