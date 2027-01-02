@@ -85,6 +85,10 @@ public final class ClientPlunge {
         if (!(event.getEntity() instanceof LocalPlayer player) || player != Minecraft.getInstance().player) {
             return;
         }
+        if (landedAt == AnimClock.ticks() - 1) {
+            // Now their body has come down too: in the tick of the landing it is still drawn on its way.
+            Plunge.dust(player.level(), player.position(), PlungeConfig.tuning().radius(), player.level()::addParticle);
+        }
         MobilityState state = MobilityAttachments.state(player);
         if (!state.plunging()) {
             return;

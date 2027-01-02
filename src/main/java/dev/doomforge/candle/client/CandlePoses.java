@@ -79,12 +79,12 @@ final class CandlePoses {
             pose(4, 30, 0, 0,   -40, -10, 0, 80,   -46, -20, 0, 30,   30, 0, 0,   -3, 3.5F, 2.6F, 0.8F);
     /** Leaning on the staff. */
     static final BodyPose SERGEANT_IDLE =
-            pose(0, 0, 0, 0,   -34, 0, 14, 62,   0, 0, -10, 20,   6, 0, 0,   -1.4F, 1.4F, 3.2F, 0.3F);
+            pose(0, 0, 0, 0,   -34, 0, 20, 62,   0, 0, -10, 20,   6, 20, 0,   -1.4F, 1.4F, 3.2F, 0.3F);
     static final BodyPose SERGEANT_READY =
             pose(6, 26, 0, -4,   -26, 0, 12, 50,   -60, 26, 0, 50,   58, -34, 0,   -3.5F, 4, 3.4F, 1.8F);
     /** On one knee, held up by the staff. */
     static final BodyPose SERGEANT_BROKEN =
-            pose(30, 0, 0, 34,   -78, -10, 0, 20,   10, 0, -14, 14,   0, 0, 0,   -6, 4, 3, 7.2F);
+            pose(16, 0, 0, 20,   -64, -10, 0, 20,   10, 0, -14, 14,   0, 0, 0,   -6, 4, 3, 7.2F);
     static final BodyPose STAGGERED =
             pose(-20, -16, 6, 24,   12, 0, 34, 20,   -16, 0, -40, 26,   70, 40, 0,   -6, 3, 3.4F, 2.6F);
 

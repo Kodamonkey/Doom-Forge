@@ -128,7 +128,7 @@ final class FoeScenes {
                         new Foe(EntityType.BLAZE, null, 1.8, 5, false), new Foe(EntityType.BLAZE, null, 1.8, 5, false),
                         new Foe(EntityType.BLAZE, null, 1.8, 5, false), new Foe(EntityType.BLAZE, null, 1.8, 5, false)),
                 sequence(), spam(), dash(), stepBack(), stagger(), creeper(), group(), lowFloor(), pillar(), others(), leap(), bow(),
-                cues(), cuesBehindTheBlade(), chain(), ownGroup(), defences(), arc(), off(), wave()));
+                cues(), cuesBehindTheBlade(), chain(), ownGroup(), defences(), arc(), arcByMap(), off(), wave()));
     }
 
     // What every scene needs.
@@ -896,6 +896,23 @@ final class FoeScenes {
                 t.shot("behind");
             }
         }).at(181, () -> t.check("and one for whoever is right behind", shotTaken, shotTaken));
+    }
+
+    /** Somebody on the side of the map: the arc goes beside it. */
+    private Scene arcByMap() {
+        return new Scene("foe-arc-map").at(-10, this::night).at(0, () -> {
+            t.view(CameraType.FIRST_PERSON);
+            shotTaken = false;
+            foe = foe(EntityType.ZOMBIE, -0.6, -2, null);
+        }).during(1, 60, () -> {
+            if (ThreatArcs.shown() > 0 && !shotTaken && shownFor(foe) >= 8) {
+                shotTaken = true;
+                t.shot("right");
+            }
+        }).at(61, () -> {
+            t.check("an arc warns of whoever is on that side", shotTaken, shotTaken);
+            discard(foe);
+        });
     }
 
     private static void set(boolean enemies) {

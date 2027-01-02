@@ -1,5 +1,6 @@
 package dev.doomforge.candle.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.doomforge.anim.core.Gait;
 import dev.doomforge.anim.core.Leg;
 import dev.doomforge.anim.core.Motion;
@@ -34,6 +35,8 @@ final class CandleModel extends HierarchicalModel<CandleSoldier> implements Pose
     private static final float STRING = 28;
     /** Of a flame that knows nothing. */
     private static final float LOW = 0.45F;
+    /** Blocks that the candle, or the crown of them, burns above its head. */
+    private static final float WAX = 0.6F;
 
     private final ModelPart root;
     private final ModelPart hips;
@@ -103,10 +106,34 @@ final class CandleModel extends HierarchicalModel<CandleSoldier> implements Pose
         return root;
     }
 
-    /** Beside its head, on the side of the weapon. */
+    /**
+     * Beside its head, on the side of the weapon; a bow says it before its eyes, as all of them, and a sergeant, whose crown is
+     * as wide as that, over it.
+     */
+    @Nullable
     @Override
     public Vector3f cueSpot(LivingEntity entity) {
-        return new Vector3f(0.75F, entity.getBbHeight() - 0.2F, 0);
+        return switch (((CandleSoldier) entity).soldier()) {
+            case CANDLE -> new Vector3f(0.75F, entity.getBbHeight() - 0.2F, 0);
+            case ARCHER -> null;
+            case SERGEANT -> new Vector3f(0, entity.getBbHeight() + WAX + 0.1F, 0);
+        };
+    }
+
+    /** Its head, wherever it has fallen to. */
+    @Override
+    public Vector3f starSpot(LivingEntity entity) {
+        PoseStack pose = new PoseStack();
+        for (ModelPart part : List.of(root, hips, torso, head)) {
+            part.translateAndRotate(pose);
+        }
+        Vector3f at = pose.last().pose().transformPosition(0, -7 / 16F, 0, new Vector3f());
+        return new Vector3f(-at.x, 1.501F - at.y, -at.z);
+    }
+
+    @Override
+    public float top(LivingEntity entity) {
+        return entity.getBbHeight() + WAX;
     }
 
     @Override

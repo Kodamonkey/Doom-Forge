@@ -110,6 +110,12 @@ public final class MapHud {
         return map == null ? half : Math.min(half, map.besides(half, top, bottom));
     }
 
+    /** The same for something on one side only: the map does not take anything from the other. */
+    public static double beside(GuiGraphics graphics, float partial, int top, int bottom, boolean right) {
+        MapLayout map = layout(graphics, partial);
+        return map != null && map.x() > graphics.guiWidth() / 2.0 == right ? besides(graphics, partial, top, bottom) : graphics.guiWidth() / 2.0;
+    }
+
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
