@@ -74,6 +74,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
@@ -88,6 +89,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -507,6 +509,9 @@ final class Playtest {
         }
         beforeSteps();
         if (current < 0 || tick > scenes.get(current).lastTick()) {
+            if (wantedShot != null && current >= 0) {
+                return; // Its last picture is still to be taken: in the next scene it would show something else.
+            }
             if (mc.player.isDeadOrDying()) {
                 mc.player.respawn(); // The scene before ended with a death, and nobody plays from a grave.
                 mc.setScreen(null);
@@ -561,6 +566,7 @@ final class Playtest {
         List<Path> pictures = shots.remove(name);
         if (pictures != null) {
             pictures.forEach(closeUps::remove);
+            pictures.forEach(taken::remove); // Or whoever waits for one would think that it is there.
         }
         stumbles = 0;
         LOGGER.info("PLAYTEST AGAIN {}, at the usual pace", name);
@@ -650,7 +656,7 @@ final class Playtest {
                         spawn.getZ());
                 z = spawn.getZ() + 0.5;
             }
-            level.setDayTime(6000);
+            hour(level, 6000);
             level.setWeatherParameters(6000, 0, false, false); // A world that is copied brings its own.
             // Around the player and around the place: whoever comes back from the Nether is not where the scene was.
             for (BlockPos around : List.of(p.blockPosition(), BlockPos.containing(x, y, z))) {
@@ -679,6 +685,13 @@ final class Playtest {
         if (other != null) {
             other.reset(x, y, z);
         }
+    }
+
+    /** Told at once: Minecraft says it once a second, and the first pictures would keep the light of before. */
+    static void hour(ServerLevel level, int ticks) {
+        level.setDayTime(ticks);
+        level.players().forEach(p -> p.connection.send(new ClientboundSetTimePacket(level.getGameTime(), ticks,
+                level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT))));
     }
 
     /** The part of it that each game does by itself. */
@@ -1045,6 +1058,11 @@ final class Playtest {
     /** Ticks until the client knows that it is somewhere else. */
     private static final int MOVES = 12;
     private int calm;
+
+    /** Taken somewhere else by other means than {@link #travel}: {@link #loaded} begins to count again. */
+    void moved() {
+        calm = -MOVES;
+    }
 
     /** The land around the player is there and drawn, and has been for a moment. To be asked every tick. */
     boolean loaded() {

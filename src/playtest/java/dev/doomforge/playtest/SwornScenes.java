@@ -635,13 +635,26 @@ final class SwornScenes {
 
     /** Out of an egg, with neither tower nor pillars: she goes round a circle of her own, and never on top of anybody. */
     private Scene without() {
+        int[] back = new int[1]; // Ticks since she came out.
         return new Scene("sworn-without-pillars").at(-10, () -> {
             begin();
             blinks = 0;
             wasGone = false;
+            promised = null;
         }).at(0, () -> foe = t.spawn(RivalEntities.YSRA.get(), 6, 0, true)).at(10, () -> t.orbit(20, 30, 9)).during(1, 940, () -> {
             tough();
+            boolean was = wasGone;
             watchBlink();
+            if (promised != null) { // She may come out anywhere: from the side, with the player and the light in the picture.
+                Vec3 way = promised.subtract(t.player().position());
+                Vec3 middle = t.player().position().add(way.scale(0.5));
+                double far = way.horizontalDistance() / 2 + 3;
+                t.film(middle.add(new Vec3(way.z, 0, -way.x).normalize().scale(far)).add(0, far / 2, 0), middle.add(0, 1, 0));
+            }
+            back[0] = was && !wasGone ? 1 : back[0] > 0 ? back[0] + 1 : 0;
+            if (back[0] == 8 && blinks <= 3) {
+                t.shot("blink" + blinks + "-out");
+            }
             if (clockOf() > 80 && clockOf() % 30 == 0) {
                 // On the far side of her, so that she backs off towards her place: driven too far from it she gives up
                 // and begins again, which is not what is looked at here.
@@ -1241,6 +1254,7 @@ final class SwornScenes {
                     t.check("and something else", got.contains("vesperite"), got);
                     t.check("the embers are spent", phase() == Phase.SPENT, phase());
                     t.shot("j-over");
+                }).at(938, () -> {
                     go(centre().add(0, 4, 60), centre());
                     change(p -> p.setGameMode(GameType.SPECTATOR));
                 }).at(1010, () -> {

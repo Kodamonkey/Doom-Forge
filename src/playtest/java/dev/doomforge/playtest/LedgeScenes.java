@@ -185,7 +185,7 @@ final class LedgeScenes {
 
     private Scene height(int halves, boolean reaches, Ability... known) {
         Scene scene = scene("ledge-height-" + halves / 2 + (halves % 2 == 1 ? "-and-half" : ""), 70).at(-9, () -> t.knowOnly(known))
-                .at(-9, () -> wall(WALL, WALL + 2, halves)).at(-9, () -> fromTheSide(2.6))
+                .at(-9, () -> wall(WALL, WALL + 2, halves)).at(-9, () -> fromTheSide(halves < 8 ? 2.6 : 3.6))
                 .at(-2, () -> t.press(keys.keyUp)).at(4, () -> t.press(keys.keyJump));
         if (known.length > 0) { // Up against the wall: the second jump at the top of the first.
             scene.at(8, () -> t.release(keys.keyJump)).at(10, () -> t.press(keys.keyJump));

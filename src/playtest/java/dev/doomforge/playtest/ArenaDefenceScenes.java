@@ -835,7 +835,8 @@ final class ArenaDefenceScenes {
     private Scene stepStrikes() {
         int[] dashed = {-1};
         return ends(scene("step-hit").at(-9, () -> {
-            t.orbit(90, 8, 5.5);
+            // It stays: the step takes the player away from him.
+            t.film(new Vec3(t.x - 5, t.y + 1.7, t.z - 1.8), new Vec3(t.x, t.y + 1, t.z - 1.8));
             doll = doll(2);
         }).at(0, () -> t.server(p -> Strikes.of(doll).start(KnightBlows.jab(RivalConfig.knight()), p)))
                 .at(1, () -> t.press(keys.keyDown)).during(2, 30, () -> {
