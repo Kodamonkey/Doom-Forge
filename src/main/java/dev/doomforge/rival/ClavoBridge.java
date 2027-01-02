@@ -2,7 +2,9 @@ package dev.doomforge.rival;
 
 import dev.doomforge.config.ClavoConfig;
 import dev.doomforge.folk.Folk;
+import dev.doomforge.murk.Murk;
 import dev.doomforge.place.core.BridgeSite;
+import dev.doomforge.progress.Forges;
 import dev.doomforge.progress.WorldSaves;
 import dev.doomforge.rival.core.ClavoMind;
 import dev.doomforge.rival.core.ClavoRound;
@@ -37,6 +39,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -115,6 +119,9 @@ public final class ClavoBridge {
     private static final double QUIET = 24;
     /** It does not come out of nothing in front of anybody. */
     private static final double UNSEEN = 32;
+    /** Nor beside where somebody lives: so far from any bed, as the camps, and from any lit forge. */
+    private static final int FROM_BEDS = 48;
+    private static final int FROM_FORGES = 60;
     private static final int LOOK_EVERY = 10;
     private static final int BACK_AFTER = 100;
     private static final int PLACES_A_TICK = 60;
@@ -422,12 +429,19 @@ public final class ClavoBridge {
         }
     }
 
-    /** Nobody sees it come up, and no creature is where it goes. */
+    /** Nobody sees it come up, nobody lives there, no fog that hurts is on it, and no creature is where it goes. */
     private static boolean isFree(ServerLevel level, BridgeSite site) {
         Vec3 middle = new Vec3(site.x() + 0.5, site.floor(), site.z() + 0.5);
         double x = site.alongX() ? 11 : 3;
         double z = site.alongX() ? 3 : 11;
-        return level.players().stream().noneMatch(p -> p.position().closerThan(middle, UNSEEN))
+        BlockPos at = BlockPos.containing(middle);
+        for (int along = -11; along <= 11; along += 11) {
+            if (Murk.at(level, middle.x + (site.alongX() ? along : 0), middle.y + 1, middle.z + (site.alongX() ? 0 : along)) > 0) {
+                return false;
+            }
+        }
+        return level.players().stream().noneMatch(p -> p.position().closerThan(middle, UNSEEN)) && !Forges.burnsNear(level, at, FROM_FORGES)
+                && level.getPoiManager().getInRange(type -> type.is(PoiTypes.HOME), at, FROM_BEDS, PoiManager.Occupancy.ANY).findAny().isEmpty()
                 && level.getEntitiesOfClass(Entity.class, new AABB(middle.x - x, middle.y - 6, middle.z - z, middle.x + x, middle.y + 6, middle.z + z),
                         e -> e instanceof LivingEntity || e.isPickable()).isEmpty();
     }
@@ -459,6 +473,7 @@ public final class ClavoBridge {
                         .ifPresent(player -> born.faces(player.position()));
                 if (level.addFreshEntity(born)) {
                     body = born;
+                    born.ready(StoryRunner.playing(MISSION).isPresent()); // A command killed him in the middle of it.
                 }
                 return;
             }

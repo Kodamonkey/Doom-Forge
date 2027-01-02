@@ -31,7 +31,8 @@ public record BridgeSite(int x, int floor, int z, boolean alongX, boolean whole,
     /** Blocks beyond each end from which it has to be walked onto. */
     private static final int WAY_IN = 2;
     private static final int[] PILLARS = {-5, 0, 5};
-    private static final int DEEPEST = 6;
+    /** Water under it that its pillars go through to the bed. */
+    private static final int DEEPEST = 12;
     private static final int POST = 3;
 
     /** What there is in a block of the land. */
@@ -180,7 +181,9 @@ public record BridgeSite(int x, int floor, int z, boolean alongX, boolean whole,
             }
             for (int along : PILLARS) {
                 for (int across = -DECK; across <= DECK; across += 2 * DECK) {
-                    pillar(along, across, deck);
+                    if (!pillar(along, across, deck)) {
+                        return Optional.empty();
+                    }
                 }
             }
             post(-LONG, -WIDE);
@@ -227,14 +230,19 @@ public record BridgeSite(int x, int floor, int z, boolean alongX, boolean whole,
             return steps;
         }
 
-        private void pillar(int along, int across, int deck) {
+        /** Whether it has natural ground to stand on. */
+        private boolean pillar(int along, int across, int deck) {
             int foot = top(along, across);
             for (int down = 0; down < DEEPEST && at(along, foot - 1, across) == Cell.WATER; down++) {
                 foot--;
             }
+            if (at(along, foot - 1, across) != Cell.NATURAL) {
+                return false;
+            }
             for (int y = foot; y < deck; y++) {
                 put(along, y, across, Kind.PILLAR, 0);
             }
+            return true;
         }
 
         private void post(int along, int across) {

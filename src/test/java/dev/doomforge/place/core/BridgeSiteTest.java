@@ -214,6 +214,31 @@ class BridgeSiteTest {
         assertTrue(BridgeSite.fits(river, 0, 0, true).isEmpty());
     }
 
+    private static Ground river(int deep) {
+        Ground river = flat();
+        for (int x = -6; x <= 6; x++) {
+            for (int z = -5; z <= 5; z++) {
+                for (int y = SEA - deep; y < SEA; y++) {
+                    river.put(x, y, z, Cell.WATER);
+                }
+            }
+        }
+        return river;
+    }
+
+    /** It neither hangs in the water nor stands on what somebody has down there. */
+    @Test
+    void itsPillarsStandOnTheBedOfTheRiver() {
+        BridgeSite site = BridgeSite.fits(river(9), 0, 0, true).orElseThrow();
+        for (int x : new int[] {-5, 0, 5}) {
+            assertTrue(site.pieces().stream().anyMatch(p -> p.kind() == Kind.PILLAR && p.x() == x && p.y() == SEA - 9), "at " + x);
+        }
+        assertTrue(BridgeSite.fits(river(19), 0, 0, true).isEmpty(), "too deep");
+        Ground wreck = river(5);
+        wreck.put(5, SEA - 5, -1, Cell.BUILT);
+        assertTrue(BridgeSite.fits(wreck, 0, 0, true).isEmpty());
+    }
+
     @Test
     void oneBlockOfSomebodyIsEnough() {
         SplittableRandom random = new SplittableRandom(3);
