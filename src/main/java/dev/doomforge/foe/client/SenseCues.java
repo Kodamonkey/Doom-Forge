@@ -105,14 +105,15 @@ public final class SenseCues {
         Minecraft.getInstance().getSoundManager().play(sound);
     }
 
-    static void draw(LivingEntity entity, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+    static void draw(LivingEntity entity, Object model, float partialTick, PoseStack pose, MultiBufferSource buffers) {
         Cue cue = CUES.get(entity.getId());
         if (cue == null || !shown(cue.step) || !entity.isAlive() || entity.isInvisible()) {
             return;
         }
         float pop = Mth.clamp(1 - (ticks - cue.since + partialTick) / POP_TICKS, 0, 1);
         float size = 0.55f * FoeCues.size(entity) * (1 + (cue.step == Awareness.STEP_STARTLED ? 1.1f : 0.25f) * pop * pop);
-        FoeCues.draw(entity, new Vector3f(0, entity.getBbHeight() + 0.45f, 0), EYELID, (cue.step - 1f) / FRAMES, (float) cue.step / FRAMES,
+        float top = model instanceof PosesBlows poses ? poses.top(entity) : entity.getBbHeight();
+        FoeCues.draw(entity, new Vector3f(0, top + 0.45f, 0), EYELID, (cue.step - 1f) / FRAMES, (float) cue.step / FRAMES,
                 size, 0, partialTick, pose, buffers);
     }
 

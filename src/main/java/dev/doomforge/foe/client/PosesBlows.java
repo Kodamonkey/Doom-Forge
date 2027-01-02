@@ -18,4 +18,15 @@ public interface PosesBlows {
     default Vector3f cueSpot(LivingEntity entity) {
         return null;
     }
+
+    /** What the stars of being staggered turn around, measured in the same way. Null for the usual place. */
+    @Nullable
+    default Vector3f starSpot(LivingEntity entity) {
+        return null;
+    }
+
+    /** Blocks from the feet to the top of what it wears on its head: the eye of what it knows goes over that. */
+    default float top(LivingEntity entity) {
+        return entity.getBbHeight();
+    }
 }

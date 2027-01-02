@@ -6,7 +6,6 @@ import dev.doomforge.combat.CombatClips;
 import dev.doomforge.combat.CombatDamage;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatFacts;
-import dev.doomforge.combat.CombatParticles;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.Plunge;
@@ -32,9 +31,6 @@ import dev.doomforge.sorcery.server.ServerEdge;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -44,8 +40,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
@@ -56,7 +50,6 @@ public final class ServerPlunge {
     private static final int PATIENCE = 10;
     /** Someone this near the feet has been landed on, whoever they are; further away only rivals are hurt. */
     private static final double UNDERFOOT = 0.7;
-    private static final int DUST = 32;
 
     private ServerPlunge() {
     }
@@ -154,7 +147,7 @@ public final class ServerPlunge {
         AnimNetwork.stop(player, CombatClips.PLUNGE);
         AnimNetwork.show(player, CombatClips.PLUNGE_LANDING, false);
         Plunge.LANDING.forEach(cue -> soundToOthers(player, cue));
-        dust(player.serverLevel(), player.position(), tuning.radius());
+        dustToOthers(player, tuning.radius());
         SenseHooks.noise(player, Noise.PLUNGE); // Not in LivingFallEvent: tick() may see the ground first, and then there is none.
         // The weapon in hand may have changed on the way down, and then there is nothing to strike with.
         if (!CombatWeapons.isComboWeapon(player.getMainHandItem())) {
@@ -257,24 +250,16 @@ public final class ServerPlunge {
                         || StrikeTargets.clear(player, player.getEyePosition(), e.getBoundingBox().getCenter()));
     }
 
-    /** The ground jumps: pieces of it in a ring that opens, and a few sparks where the point went in. */
-    private static void dust(ServerLevel level, Vec3 at, double radius) {
-        BlockPos below = BlockPos.containing(at.x, at.y - 0.2, at.z);
-        BlockState floor = level.getBlockState(below);
-        for (int i = 0; i < DUST; i++) {
-            double angle = 2 * Math.PI * (i + level.random.nextDouble()) / DUST;
-            double x = Math.cos(angle);
-            double z = Math.sin(angle);
-            double out = radius * (0.35 + 0.25 * level.random.nextDouble());
-            if (floor.getRenderShape() != RenderShape.INVISIBLE) {
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, floor), at.x + x * out, at.y + 0.1,
-                        at.z + z * out, 0, x * 1.6, 1.4 + level.random.nextDouble(), z * 1.6, 0.15);
+    /** The player sees it from their own client, when their body is seen to land: this side knows before. */
+    private static void dustToOthers(ServerPlayer player, double radius) {
+        ServerLevel level = player.serverLevel();
+        Plunge.dust(level, player.position(), radius, (what, x, y, z, dx, dy, dz) -> {
+            for (ServerPlayer other : level.players()) {
+                if (other != player) {
+                    level.sendParticles(other, what, false, x, y, z, 0, dx, dy, dz, 1);
+                }
             }
-            if (i % 4 == 0) {
-                level.sendParticles(ParticleTypes.POOF, at.x + x * radius * 0.7, at.y + 0.05, at.z + z * radius * 0.7, 0, x, 0.05, z, 0.12);
-            }
-        }
-        level.sendParticles(CombatParticles.SPARK.get(), at.x, at.y + 0.15, at.z, 14, 0.15, 0.05, 0.15, 0.3);
+        });
     }
 
     /** The player hears it from their own client. */

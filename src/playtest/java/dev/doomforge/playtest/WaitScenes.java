@@ -22,6 +22,8 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -53,7 +55,7 @@ final class WaitScenes {
     }
 
     List<Scene> all() {
-        List<Scene> scenes = List.of(defends(-1), defends(0), defends(1), defends(2), defends(4), beyond(), forTheOther(), string(),
+        List<Scene> scenes = List.of(defends(-1), defends(0), defends(1), defends(2), defends(4), defends(5), beyond(), forTheOther(), string(),
                 nothing(), reach(), theRealOnes(), off().tags("c0"));
         scenes.forEach(s -> s.tags("pair"));
         return Scene.tagged("red", "c1", scenes);
@@ -206,9 +208,9 @@ final class WaitScenes {
         Map<String, String> got = new TreeMap<>();
         Map<String, String> wanted = new TreeMap<>();
         Scene scene = scene("defends-" + (first ? "here" : trip), Math.max(0, trip));
-        if (first) {
-            scene.at(-9, () -> t.film(new Vec3(t.x - 5, t.y + 1.8, t.z + 1), new Vec3(t.x, t.y + 0.9, t.z + 1)));
-        }
+        double x = first ? 0 : Other.LEFT;
+        // A dash back ends five blocks behind.
+        scene.at(-9, () -> t.film(new Vec3(t.x + x + (first ? -6 : 6), t.y + 1.8, t.z - 0.5), new Vec3(t.x + x, t.y + 0.9, t.z - 0.5)));
         int at = first ? 0 : MEASURED;
         List<Try> tries = List.of(new Try(Move.GUARD, 0, false), new Try(Move.GUARD, 1, false), new Try(Move.GUARD, 2, false),
                 new Try(Move.GUARD, 4, false), new Try(Move.GUARD, 5, false), new Try(Move.GUARD, -1, false),
@@ -265,16 +267,19 @@ final class WaitScenes {
                 foe.strike(attack, first ? p : second(p));
                 return null;
             });
-        }).at(at + 8 + WINDUP + 1, () -> t.shot(one.picture() + "a"))
+        }).at(at + 8 + WINDUP + 2, () -> t.shot(one.picture() + "a"))
                 .at(at + 8 + WINDUP + 5, () -> t.shot(one.picture() + "b")).at(at + 42, () -> {
                     got.put(one.toString(), first ? t.server(this::cameTo) : t.other().server(this::cameTo));
                     // The two halves of the first player's game do not beat together: what they see and press may take a
                     // tick there too. For the second that is measured with the rest of the delay.
                     int late = one.move() == Move.ROLL ? 0
                             : one.early() + 1 - (WINDUP + t.server(p -> foe.waited - foe.heard));
-                    t.check(one + ": heard when it should, give or take a tick", late >= (first ? 0 : -1) && late <= 1, late);
+                    // What their connection takes beyond the four ticks that a blow waits is theirs to answer for.
+                    int beyond = first ? 0 : Math.max(0, trip() - DelayMeter.AT_MOST);
+                    t.check(one + ": heard when it should, give or take a tick", late >= (first ? 0 : -1) && late <= 1 + beyond,
+                            late + ", " + beyond + " beyond the wait");
                     // The second's presses say when they were made, so a late one counts for then, unless all is over.
-                    wanted.put(one.toString(), one.wanted(first || late > one.early() ? late : 0));
+                    wanted.put(one.toString(), one.wanted(first || late > one.early() ? late : Math.clamp(late, 0, beyond)));
                 });
     }
 
@@ -437,7 +442,7 @@ final class WaitScenes {
                 }).at(from + 64, () -> {
                     aside(Other.LEFT, far[0] - 0.8);
                     beside[0] = t.spawn(EntityType.VILLAGER, far[0] + 0.3, Other.LEFT, false);
-                }).at(from + 70, () -> t.other().play(o -> o.tap(o.mc.options.keyAttack))).shots(t, from + 74).at(from + 90, () -> {
+                }).at(from + 70, () -> t.other().play(o -> o.tap(o.mc.options.keyAttack))).shots(t, from + 74, from + 78).at(from + 90, () -> {
                     List<String> asked = t.server(p -> List.copyOf(foe.asked));
                     float health = t.server(p -> beside[0].getHealth());
                     t.check("whoever stands behind the one they strike, and is no enemy, is not struck", asked.size() == 1
@@ -452,6 +457,7 @@ final class WaitScenes {
         Mob[] real = new Mob[1];
         Scene scene = scene("wait-real", 4).at(-8, () -> t.server(p -> {
             p.serverLevel().setDayTime(18000); // The zombie would burn.
+            p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 20 * 300, 0, false, false));
             return null;
         }));
         for (int i = 0; i < kinds.size(); i++) {

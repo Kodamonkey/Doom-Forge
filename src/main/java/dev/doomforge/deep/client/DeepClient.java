@@ -30,6 +30,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 /** Registers what this part draws, and keeps the sparks and smoke of the hall going. */
 @EventBusSubscriber(modid = DoomForge.MOD_ID, value = Dist.CLIENT)
 public final class DeepClient {
+    /** Blocks over the ground under which a piece of slag leaves no more smoke: it would be in the eyes of whoever it falls on. */
+    private static final double TRAIL_ENDS = 4;
     static final ModelLayerLocation BODY = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(DoomForge.MOD_ID, "vhal"), "main");
 
@@ -109,8 +111,10 @@ public final class DeepClient {
                 if (burning < 0) {
                     float share = mark.tickCount / (float) mark.warn();
                     double y = mark.thrown().y * (1 - share) + 24 * share * (1 - share) + 0.3;
-                    level.addParticle(ParticleTypes.LARGE_SMOKE, mark.getX() + mark.thrown().x * (1 - share), mark.getY() + y,
-                            mark.getZ() + mark.thrown().z * (1 - share), 0, 0, 0);
+                    if (y > TRAIL_ENDS) {
+                        level.addParticle(ParticleTypes.LARGE_SMOKE, mark.getX() + mark.thrown().x * (1 - share), mark.getY() + y,
+                                mark.getZ() + mark.thrown().z * (1 - share), 0, 0, 0);
+                    }
                 } else if (burning < mark.burn() && random.nextInt(3) == 0) {
                     double a = random.nextDouble() * Mth.TWO_PI;
                     double r = Math.sqrt(random.nextDouble()) * mark.shape().size();

@@ -39,7 +39,7 @@ final class FoeCues {
             MultiBufferSource buffers) {
         float t = move.elapsed(entity, partialTick);
         if (move.staggered()) {
-            stars(entity, move, partialTick, pose, buffers);
+            stars(entity, move, model, partialTick, pose, buffers);
         } else if (move.phase(entity, partialTick) != StrikePhase.WINDUP) {
             return;
         } else if (move.id().equals(FoeMove.BOW)) {
@@ -72,14 +72,15 @@ final class FoeCues {
                 ahead * Math.max(1, entity.getBbWidth()));
     }
 
-    private static void stars(LivingEntity entity, FoeMove move, float partialTick, PoseStack pose,
+    private static void stars(LivingEntity entity, FoeMove move, Object model, float partialTick, PoseStack pose,
             MultiBufferSource buffers) {
         float shown = move.slumped(entity, partialTick);
         float radius = 0.2f + entity.getBbWidth() * 0.35f;
-        float height = entity.getBbHeight() * 0.92f + 0.15f;
+        Vector3f own = model instanceof PosesBlows poses ? poses.starSpot(entity) : null;
+        Vector3f round = own != null ? own : new Vector3f(0, entity.getBbHeight() * 0.92f + 0.15f, 0.15f);
         for (int i = 0; i < STARS; i++) {
             float a = (entity.tickCount + partialTick) * 0.22f + i * Mth.TWO_PI / STARS;
-            draw(entity, new Vector3f(Mth.cos(a) * radius, height, Mth.sin(a) * radius + 0.15f), DAZED, 0.26f * shown, a * 40,
+            draw(entity, new Vector3f(Mth.cos(a) * radius, 0, Mth.sin(a) * radius).add(round), DAZED, 0.26f * shown, a * 40,
                     partialTick, pose, buffers);
         }
     }

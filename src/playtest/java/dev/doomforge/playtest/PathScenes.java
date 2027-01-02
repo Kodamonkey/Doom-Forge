@@ -350,6 +350,8 @@ final class PathScenes {
                     server(p -> Hints.give(p, Hint.MURK));
                 }).at(150, () -> t.shot("murk")).at(152, () -> {
                     ClientProgress.clear();
+                    // As the Guide Ember does when its spark has gone: it leaves the mark that this is about.
+                    progress(p -> p.setLastSpark(GlobalPos.of(Level.OVERWORLD, BlockPos.containing(t.x - 25, t.y, t.z + 20))));
                     server(p -> Hints.give(p, Hint.MAP));
                 }).at(166, () -> t.shot("map")).at(168, () -> {
                     ClientProgress.clear();
@@ -418,7 +420,7 @@ final class PathScenes {
     private Scene keys() {
         return new Scene("path-keys").at(0, () -> {
             List<KeyMapping> ours = Arrays.stream(t.mc.options.keyMappings).filter(k -> k.getCategory().contains("doomforge")).toList();
-            t.check("all our keys are in the controls", ours.size() == 11, ours.size());
+            t.check("all our keys are in the controls", ours.size() == 12, ours.size());
             for (KeyMapping key : ours) {
                 t.check("it has a name", I18n.exists(key.getName()) && I18n.exists(key.getCategory()), I18n.get(key.getName()));
                 List<String> same = new ArrayList<>();
@@ -479,7 +481,7 @@ final class PathScenes {
                     t.check("the question of the experimental settings", t.mc.screen != null
                             && words(t.mc.screen.getTitle()).equals("selectWorld.warning.experimental.title"), t.mc.screen == null ? "no screen" : t.mc.screen.getTitle().getString());
                     t.shot("asks");
-                }).until(4, "seen", 20, hold(3)).at(4, () -> t.mc.setScreen(null));
+                }).until(4, "its picture", 200, () -> t.takenAt("asks") >= 0).at(4, () -> t.mc.setScreen(null)); // Many ticks may go by without a frame.
     }
 
     private void press(String words) {

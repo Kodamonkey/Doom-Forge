@@ -128,7 +128,7 @@ final class FoeScenes {
                         new Foe(EntityType.BLAZE, null, 1.8, 5, false), new Foe(EntityType.BLAZE, null, 1.8, 5, false),
                         new Foe(EntityType.BLAZE, null, 1.8, 5, false), new Foe(EntityType.BLAZE, null, 1.8, 5, false)),
                 sequence(), spam(), dash(), stepBack(), stagger(), creeper(), group(), lowFloor(), pillar(), others(), leap(), bow(),
-                cues(), cuesBehindTheBlade(), chain(), ownGroup(), defences(), arc(), off(), wave()));
+                cues(), cuesBehindTheBlade(), chain(), ownGroup(), defences(), arc(), arcByMap(), off(), wave()));
     }
 
     // What every scene needs.
@@ -629,14 +629,17 @@ final class FoeScenes {
     // Leaps and arrows.
 
     private Scene leap() {
+        int[] first = new int[1]; // It may leap twice: only one of them is for the pictures.
         return new Scene("foe-spider-leap").at(-10, () -> {
+            first[0] = -1;
             night();
-            t.orbit(90, 8, 5.5);
+            t.orbit(90, 8, 8);
         }).at(0, () -> foe = foe(EntityType.SPIDER, 3.8, 0, null)).during(1, 60, () -> {
             FoeMove move = shown(foe);
-            if (move != null && move.id().equals("spider_leap") && attacked.isEmpty()) {
+            if (move != null && move.id().equals("spider_leap")) {
+                first[0] = first[0] < 0 ? move.start() : first[0];
                 int at = Math.round(shownFor(foe));
-                if (List.of(2, 6, 11, 13, 14, 16, 18, 22).contains(at)) {
+                if (move.start() == first[0] && List.of(2, 6, 11, 13, 14, 16, 18, 22).contains(at)) {
                     t.shot("l" + (at < 10 ? "0" : "") + at);
                 }
                 seen = 1;
@@ -896,6 +899,23 @@ final class FoeScenes {
                 t.shot("behind");
             }
         }).at(181, () -> t.check("and one for whoever is right behind", shotTaken, shotTaken));
+    }
+
+    /** Somebody on the side of the map: the arc goes beside it. */
+    private Scene arcByMap() {
+        return new Scene("foe-arc-map").at(-10, this::night).at(0, () -> {
+            t.view(CameraType.FIRST_PERSON);
+            shotTaken = false;
+            foe = foe(EntityType.ZOMBIE, -0.6, -2, null);
+        }).during(1, 60, () -> {
+            if (ThreatArcs.shown() > 0 && !shotTaken && shownFor(foe) >= 8) {
+                shotTaken = true;
+                t.shot("right");
+            }
+        }).at(61, () -> {
+            t.check("an arc warns of whoever is on that side", shotTaken, shotTaken);
+            discard(foe);
+        });
     }
 
     private static void set(boolean enemies) {

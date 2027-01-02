@@ -185,7 +185,7 @@ final class LedgeScenes {
 
     private Scene height(int halves, boolean reaches, Ability... known) {
         Scene scene = scene("ledge-height-" + halves / 2 + (halves % 2 == 1 ? "-and-half" : ""), 70).at(-9, () -> t.knowOnly(known))
-                .at(-9, () -> wall(WALL, WALL + 2, halves)).at(-9, () -> fromTheSide(2.6))
+                .at(-9, () -> wall(WALL, WALL + 2, halves)).at(-9, () -> fromTheSide(halves < 8 ? 2.6 : 3.6))
                 .at(-2, () -> t.press(keys.keyUp)).at(4, () -> t.press(keys.keyJump));
         if (known.length > 0) { // Up against the wall: the second jump at the top of the first.
             scene.at(8, () -> t.release(keys.keyJump)).at(10, () -> t.press(keys.keyJump));
@@ -517,7 +517,8 @@ final class LedgeScenes {
     /** A real one, as the world made it. */
     private Scene tower() {
         Scene scene = scene("ledge-tower", 420).inTerrain().at(-9, () -> {
-            RuinPiece piece = t.server(p -> RuinScenes.nearest(p.serverLevel(), RuinKind.VEILED_TOWER, p.serverLevel().getSharedSpawnPos(), 1).getFirst());
+            // The third: in the nearest ones other scenes defeat her, and with her fallen the veils are gone.
+            RuinPiece piece = t.server(p -> RuinScenes.nearest(p.serverLevel(), RuinKind.VEILED_TOWER, p.serverLevel().getSharedSpawnPos(), 3).getLast());
             middle = piece.at(new Spot(0, 0, 0));
             t.renderDistance(6);
             t.travel(middle.getX() + 0.5, middle.getY() + 60, middle.getZ() + 0.5, GameType.SPECTATOR);
@@ -584,7 +585,7 @@ final class LedgeScenes {
                 p.serverLevel().setBlockAndUpdate(b, Blocks.STONE_BRICKS.defaultBlockState());
             }
             return null;
-        })).at(-9, () -> t.film(new Vec3(t.x - 1, t.y + 2.4, t.z - 1), new Vec3(t.x + Other.LEFT, t.y + 2, t.z + 1.6))).at(-3, () -> t.delay(LAG))
+        })).at(-9, () -> t.film(new Vec3(t.x + Other.LEFT + 3, t.y + 2.6, t.z - 2.5), new Vec3(t.x + Other.LEFT, t.y + 2, t.z + 1.6))).at(-3, () -> t.delay(LAG))
                 .at(0, () -> t.other().play(o -> o.press(o.mc.options.keyUp))).at(8, () -> t.other().play(o -> o.tap(o.mc.options.keyJump)))
                 .at(15, () -> t.other().play(o -> o.tap(o.mc.options.keyJump))).at(18, () -> t.other().play(o -> o.release(o.mc.options.keyUp)))
                 .during(20, 139, () -> floated[0] = Math.max(floated[0], t.other().server(p -> p.connection.aboveGroundTickCount)))

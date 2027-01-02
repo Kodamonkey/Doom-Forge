@@ -290,7 +290,11 @@ final class CandleScenes {
                 foe.targetSelector.removeAllGoals(g -> true);
                 return null;
             });
-            t.film(new Vec3(t.x - 4.2, t.y + 1.5, t.z + 0.4), new Vec3(t.x, t.y + 1, t.z + 1));
+            if (one.answer == Answer.ROLL || one.answer == Answer.BOTH) { // They go to their right: not into the camera, nor behind the foe.
+                t.film(new Vec3(t.x + 3.6, t.y + 2.2, t.z - 2.2), new Vec3(t.x - 0.3, t.y + 1, t.z + 1));
+            } else {
+                t.film(new Vec3(t.x - 4.2, t.y + 1.5, t.z + 0.4), new Vec3(t.x, t.y + 1, t.z + 1));
+            }
         }).at(at + 6, () -> {
             t.server(p -> Strikes.of(foe).start(one.attack, p));
             switch (one.answer) {
@@ -309,7 +313,7 @@ final class CandleScenes {
             }
         }).at(at + 6 + first - 2, () -> t.shot(picture + "-warns")).at(at + 6 + first + 3, () -> t.shot(picture + "-lands"));
         if (second > 0 && one.answer != Answer.GUARD && one.answer != Answer.DASH) {
-            scene.at(at + 6 + second - 1, () -> t.shot(picture + "-second-warns")).at(at + 6 + second + 3, () -> t.shot(picture + "-second-lands"));
+            scene.at(at + 6 + second - 4, () -> t.shot(picture + "-second-warns")).at(at + 6 + second + 3, () -> t.shot(picture + "-second-lands"));
         }
         scene.at(at + 60, () -> {
             took.put(one.name + " " + one.answer, hurt);
@@ -334,7 +338,7 @@ final class CandleScenes {
             t.film(new Vec3(t.x - 7, t.y + 3, t.z + 2), new Vec3(t.x, t.y + 2, t.z + 2));
         }).until(170, "it throws its stub", 200, () -> doing(foe, CandleBlows.STUB)).at(180, () -> t.shot("throws"))
                 .until(181, "the stub flies", 40, () -> t.server(p -> !p.serverLevel().getEntitiesOfClass(CandleStub.class, p.getBoundingBox().inflate(16)).isEmpty()))
-                .at(181, () -> t.shot("flies")).until(188, "and hurts", 60, () -> !hits.isEmpty()).at(189, () -> {
+                .at(184, () -> t.shot("flies")).until(188, "and hurts", 60, () -> !hits.isEmpty()).at(189, () -> {
                     t.check("the stub takes four", Math.abs(hits.getFirst() - 4) < 0.01f, hits);
                     made.clear();
                     hits.clear();
@@ -457,6 +461,7 @@ final class CandleScenes {
     /** What is left of its posture burns on its head. */
     private Scene crown() {
         String[] seen = new String[1];
+        boolean[] shown = new boolean[1]; // Broken: from then on it only gets up.
         Scene scene = scene("crown").at(-9, () -> ArenaSettings.bell(false)).at(0, () -> {
             foe = t.spawn(CandleEntities.SERGEANT.get(), AWAY, 0, true);
             t.server(p -> {
@@ -465,8 +470,9 @@ final class CandleScenes {
                 foe.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
                 return null;
             });
-            t.film(new Vec3(t.x - 1.6, t.y + 2.2, t.z - 0.6), new Vec3(t.x, t.y + 1.7, t.z + AWAY));
+            t.film(new Vec3(t.x - 2.4, t.y + 2.4, t.z + AWAY - 0.7), new Vec3(t.x, t.y + 1.6, t.z + AWAY - 0.5));
             seen[0] = "";
+            shown[0] = false;
         });
         for (int i = 0; i < 4; i++) {
             int me = i;
@@ -489,7 +495,12 @@ final class CandleScenes {
                     } else if (seen[0].isEmpty()) {
                         t.tap(keys.keyAttack);
                     }
-                }).at(at + 22 + 13 * cut + 8, () -> t.shot(me + "-" + hit + "-left-" + Math.round(((CandleSergeant) foe).posture() * 100)));
+                }).at(at + 22 + 13 * cut + 8, () -> {
+                    if (!shown[0]) {
+                        shown[0] = !seen[0].isEmpty();
+                        t.shot(me + "-" + hit + "-left-" + Math.round(((CandleSergeant) foe).posture() * 100));
+                    }
+                });
             }
         }
         return end(scene.at(262, () -> t.check("parries and hits break it", !seen[0].isEmpty(), seen[0] + ", left " + ((CandleSergeant) foe).posture())), 263);

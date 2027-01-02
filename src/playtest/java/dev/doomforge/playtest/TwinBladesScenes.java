@@ -244,7 +244,7 @@ final class TwinBladesScenes {
         return scene("storm-" + view, core, ALL).at(-10, () -> {
             foe = husk(3, 0);
             charge();
-        }).at(-9, () -> look(view, 150, 4.5)).at(0, () -> t.press(keys.keyUse)).at(4, () -> {
+        }).at(-9, () -> look(view, 120, 5)).at(0, () -> t.press(keys.keyUse)).at(4, () -> { // Further ahead the enemy would cover them.
             began = t.player().position();
             t.tap(keys.keyAttack);
         }).shots(t, 4, 6, 8, 9, 11, 12, 14, 15, 17, 18, 20, 23, 26, 29, 32, 34, 35, 36, 37, 38, 40, 44).at(6, () -> {

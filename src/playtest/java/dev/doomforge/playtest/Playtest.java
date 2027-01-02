@@ -6,11 +6,14 @@ import dev.doomforge.anim.client.AnimClock;
 import dev.doomforge.anim.client.PlayerAnimations;
 import dev.doomforge.anim.core.BodyHalf;
 import dev.doomforge.combat.CombatAttachments;
+import dev.doomforge.config.MurkConfig;
 import dev.doomforge.config.ServerConfig;
 import dev.doomforge.deep.DeepAttachments;
 import dev.doomforge.camp.Camps;
 import dev.doomforge.folk.Folk;
 import dev.doomforge.grave.Graves;
+import dev.doomforge.murk.MurkAttachments;
+import dev.doomforge.murk.core.BreathState;
 import dev.doomforge.path.PlayerPath;
 import dev.doomforge.path.core.Hint;
 import dev.doomforge.playtest.core.SceneTags;
@@ -72,6 +75,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
@@ -86,6 +90,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -507,6 +512,9 @@ final class Playtest {
         }
         beforeSteps();
         if (current < 0 || tick > scenes.get(current).lastTick()) {
+            if (wantedShot != null && current >= 0) {
+                return; // Its last picture is still to be taken: in the next scene it would show something else.
+            }
             if (mc.player.isDeadOrDying()) {
                 mc.player.respawn(); // The scene before ended with a death, and nobody plays from a grave.
                 mc.setScreen(null);
@@ -561,6 +569,7 @@ final class Playtest {
         List<Path> pictures = shots.remove(name);
         if (pictures != null) {
             pictures.forEach(closeUps::remove);
+            pictures.forEach(taken::remove); // Or whoever waits for one would think that it is there.
         }
         stumbles = 0;
         LOGGER.info("PLAYTEST AGAIN {}, at the usual pace", name);
@@ -651,7 +660,7 @@ final class Playtest {
                         spawn.getZ());
                 z = spawn.getZ() + 0.5;
             }
-            level.setDayTime(6000);
+            hour(level, 6000);
             level.setWeatherParameters(6000, 0, false, false); // A world that is copied brings its own.
             // Around the player and around the place: whoever comes back from the Nether is not where the scene was.
             for (BlockPos around : List.of(p.blockPosition(), BlockPos.containing(x, y, z))) {
@@ -662,6 +671,12 @@ final class Playtest {
             if (!terrain) {
                 BlockPos.betweenClosed(feet.offset(-4, 0, -4), feet.offset(4, 5, 6))
                         .forEach(b -> level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
+                // Under the walls of the scene before the grass has died.
+                BlockPos.betweenClosed(feet.offset(-4, -1, -4), feet.offset(4, -1, 6)).forEach(b -> {
+                    if (level.getBlockState(b).is(Blocks.DIRT)) {
+                        level.setBlockAndUpdate(b, Blocks.GRASS_BLOCK.defaultBlockState());
+                    }
+                });
             }
             p.setGameMode(GameType.SURVIVAL);
             asNew(p);
@@ -676,8 +691,18 @@ final class Playtest {
         }
     }
 
+    /** Told at once: Minecraft says it once a second, and the first pictures would keep the light of before. */
+    static void hour(ServerLevel level, int ticks) {
+        level.setDayTime(ticks);
+        level.players().forEach(p -> p.connection.send(new ClientboundSetTimePacket(level.getGameTime(), ticks,
+                level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT))));
+    }
+
     /** The part of it that each game does by itself. */
     void ownReset() {
+        // With its window behind another one Minecraft does not bring the mouse to the middle for each screen: it would
+        // stay where the scene before left it.
+        point(1, mc.getWindow().getGuiScaledHeight() - 2.0);
         for (KeyMapping k : mc.options.keyMappings) {
             KeyMapping.set(k.getKey(), false);
         }
@@ -711,6 +736,8 @@ final class Playtest {
         p.setStingerCount(0);
         p.setData(SorceryAttachments.STATE, SorceryState.full(ServerConfig.sorcery()));
         p.syncData(SorceryAttachments.STATE);
+        p.setData(MurkAttachments.BREATH, BreathState.full(MurkConfig.breath()));
+        p.syncData(MurkAttachments.BREATH);
         p.removeData(Graves.DATA);
         p.removeData(DeepAttachments.DEEDS);
         p.removeData(SagaRecord.DATA);
@@ -952,6 +979,17 @@ final class Playtest {
         KeyMapping.set(key.getKey(), false);
     }
 
+    /** Minecraft only goes on mining while it holds the mouse, and it does not take it with its window behind another one. */
+    void holdsMouse(boolean holds) {
+        try {
+            var held = MouseHandler.class.getDeclaredField("mouseGrabbed");
+            held.setAccessible(true);
+            held.setBoolean(mc.mouseHandler, holds);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /**
      * A close camera that follows the player, without the interface: 0 looks from behind, 90 from the
      * player's right, 180 from the front, 270 from the left. {@link #view} goes back to the game's own.
@@ -1024,6 +1062,11 @@ final class Playtest {
     /** Ticks until the client knows that it is somewhere else. */
     private static final int MOVES = 12;
     private int calm;
+
+    /** Taken somewhere else by other means than {@link #travel}: {@link #loaded} begins to count again. */
+    void moved() {
+        calm = -MOVES;
+    }
 
     /** The land around the player is there and drawn, and has been for a moment. To be asked every tick. */
     boolean loaded() {
@@ -1133,7 +1176,9 @@ final class Playtest {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
-        mc.screen.mouseMoved(guiX, guiY);
+        if (mc.screen != null) {
+            mc.screen.mouseMoved(guiX, guiY);
+        }
     }
 
     /** On the server, also for the player: their own game hears of it later. */

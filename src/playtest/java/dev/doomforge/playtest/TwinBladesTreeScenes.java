@@ -257,7 +257,7 @@ final class TwinBladesTreeScenes {
             t.check("and nine for who was beside", t.server(p -> ProgressAttachments.of(other[0]).state().embers()) == 9,
                     t.server(p -> ProgressAttachments.of(other[0]).state().embers()));
             t.check("the client knows", ProgressAttachments.of(t.player()).state().embers() == 9, "");
-        }).shots(t, 256, 280).at(284, () -> t.server(p -> {
+        }).shots(t, 256, 280).until(284, "they are told once his end is over", 900, t::news).at(296, () -> t.shot("told")).at(298, () -> t.server(p -> {
             other[0].serverLevel().removePlayerImmediately(other[0], Entity.RemovalReason.DISCARDED);
             MurkWorld.reset(p.server);
             return null;

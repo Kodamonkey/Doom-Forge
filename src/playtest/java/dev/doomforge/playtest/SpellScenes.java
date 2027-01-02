@@ -112,15 +112,14 @@ final class SpellScenes {
                 .shots(t, 53, 54, 55, 56, 58, 61, 65, 70, 73, 75, 77, 80);
     }
 
-    /** The client hears the time once a second: the day comes back early enough for the next scene. */
     private Scene night(Scene scene) {
         int end = scene.lastTick() + 1;
-        return scene.at(-9, () -> time(NIGHT)).at(end, () -> time(DAY)).at(end + 20, () -> { });
+        return scene.at(-9, () -> time(NIGHT)).at(end, () -> time(DAY));
     }
 
     private void time(int ticks) {
         t.server(p -> {
-            p.serverLevel().setDayTime(ticks);
+            Playtest.hour(p.serverLevel(), ticks);
             return null;
         });
     }

@@ -181,9 +181,12 @@ final class RuinScenes {
         }).shots(t, 0).at(2, () -> t.tap(t.mc.options.keyUse)).at(6, () ->
                 t.check("a click opens its words", t.mc.screen instanceof SteleScreen
                         && t.mc.screen.getTitle().getString().contains("ember"), t.mc.screen == null ? null : t.mc.screen.getTitle().getString()))
-                .shots(t, 10, 22, 70).at(72, () -> t.interfaceScale(3)).shots(t, 76).at(78, () -> t.interfaceScale(1)).shots(t, 82)
-                .at(84, () -> t.interfaceScale(2)).at(86, () -> t.mc.screen.keyPressed(87, 0, 0))
-                .at(90, () -> {
+                .shots(t, 10, 22, 70).until(72, "its picture", 200, () -> t.takenAt("t70") >= 0)
+                .at(72, () -> t.mc.getWindow().setWindowed(1280, 720)) // Minecraft gives a smaller one no size 3.
+                .at(76, () -> t.interfaceScale(3)).at(80, () -> t.shot("large")).until(82, "the large one", 200, () -> t.takenAt("large") >= 0)
+                .at(82, () -> t.mc.getWindow().setWindowed(854, 480)).at(86, () -> t.interfaceScale(1)).at(90, () -> t.shot("small"))
+                .until(92, "the small one", 200, () -> t.takenAt("small") >= 0).at(92, () -> t.interfaceScale(2)).at(94, () -> t.mc.screen.keyPressed(87, 0, 0))
+                .at(98, () -> {
                     t.check("any key goes back to the world", t.mc.screen == null, t.mc.screen);
                     int most = 0;
                     for (String text : Steles.TEXTS) {

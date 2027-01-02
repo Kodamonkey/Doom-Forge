@@ -58,16 +58,37 @@ final class TwinBladesFoeScenes {
     private Scene each(String name, Supplier<? extends EntityType<? extends Mob>> type, boolean core, boolean shield) {
         Scene scene = forms.scene("foe-" + name, core, TwinBladesScenes.ALL).at(-10, () -> {
             foe = t.spawn(type.get(), 0, 0, false);
+            stood = 0;
             near();
-        }).at(-9, () -> t.orbit(110, 12, 5));
+        });
         four(scene, t, forms, () -> foe, apart -> {
             t.holdLook = true;
             forms.on(p -> {
                 p.connection.teleport(t.x, t.y, t.z, 0, 0);
                 foe.moveTo(t.x, t.y, t.z + apart + foe.getBbWidth() / 2, 180, 0);
             });
+            stood++;
+            camera(apart);
         }, 0, shield);
         return scene;
+    }
+
+    /** How many of the four forms have begun. */
+    private int stood;
+
+    /** Close by the player; from the side and with both in the picture if the enemy is far from them, or so big that it would cover them. */
+    private void camera(double apart) {
+        double wide = foe.getBbWidth();
+        if (apart < 3 && wide < 1.5) {
+            t.orbit(110, 12, 5);
+            return;
+        }
+        double middle = (apart + wide) / 2;
+        if (stood == 3) { // The counter goes through to their back.
+            t.film(new Vec3(t.x - 3.6, t.y + 2.6, t.z + apart + wide + 3), new Vec3(t.x, t.y + 1.3, t.z + apart + wide / 2 + 0.5));
+            return;
+        }
+        t.film(new Vec3(t.x - 4 - wide, t.y + 2.2, t.z + middle), new Vec3(t.x, t.y + 1.3, t.z + middle));
     }
 
     private void near() {

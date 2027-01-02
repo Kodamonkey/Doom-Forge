@@ -158,6 +158,7 @@ final class DungeonScenes {
         Vec3 to = at(room, a, b, c);
         float yaw = yaw(room.ahead()) + turn;
         t.pitch = pitch;
+        t.moved();
         t.server(p -> {
             p.setNoGravity(false);
             p.teleportTo(p.serverLevel(), to.x, to.y, to.z, yaw, pitch);
@@ -184,8 +185,13 @@ final class DungeonScenes {
         });
     }
 
+    /** For {@link Playtest#loaded}: the server has to know how far it looks, or part of what is waited for never comes. */
+    private Scene drawn(Scene scene) {
+        return scene.at(-9, () -> t.mc.options.broadcastOptions());
+    }
+
     private void end() {
-        t.mc.options.renderDistance().set(4);
+        t.renderDistance(4);
         t.server(p -> {
             p.setNoGravity(false);
             return null;
@@ -196,22 +202,24 @@ final class DungeonScenes {
 
     /** What one sees on entering each of those rooms, and then from inside. */
     private Scene look(String name, RoomKind... kinds) {
-        Scene scene = scene(name);
+        Scene scene = drawn(scene(name));
         int tick = 30;
         for (RoomKind kind : kinds) {
             boolean stair = kind == RoomKind.ENTRANCE;
             scene.at(tick, () -> stand(find(kind), 0, stair ? RISE : 0, -9, 0, 5));
-            scene.at(tick + 22, () -> t.shot(kind.name().toLowerCase() + "-in"));
+            scene.until(tick + 22, "it is drawn: " + kind, 800, t::loaded).at(tick + 22, () -> t.shot(kind.name().toLowerCase() + "-in"));
             scene.at(tick + 25, () -> {
                 switch (kind) {
                     case JETS, PIT -> stand(find(kind), 3, 0, -6, 12, 15);
                     case HALL -> stand(find(kind), 9, 0, 14, 140, 0);
                     case ENTRANCE -> stand(find(kind), 6, RISE, -6, 60, 30);
                     case STAIRS -> stand(find(kind), 6, 0, -6, 60, 35);
+                    case CHAPEL, CRUCIBLE -> stand(find(kind), 6, 0, 3, 130, 5); // Between two pillars.
+                    case VESTIBULE -> stand(find(kind), 0, 0, 8, 180, 0); // From the great door, between the four smiths.
                     default -> stand(find(kind), 6, 0, 6, 135, 5);
                 }
             });
-            scene.at(tick + 40, () -> t.shot(kind.name().toLowerCase() + "-out"));
+            scene.until(tick + 40, "and from inside: " + kind, 800, t::loaded).at(tick + 40, () -> t.shot(kind.name().toLowerCase() + "-out"));
             tick += 45;
         }
         return scene.at(tick, this::end);
@@ -568,7 +576,8 @@ final class DungeonScenes {
 
     /** Both fires, with the hands, and what the door does after each. */
     private Scene crucibles() {
-        return scene("foundry-crucibles").at(0, () -> stand(fires().get(0), 0, 0, -8, 0, 5)).at(24, () -> t.shot("cold"))
+        return drawn(scene("foundry-crucibles")).at(0, () -> stand(fires().get(0), 0, 0, -8, 0, 5)).until(24, "it is drawn", 800, t::loaded)
+                .at(24, () -> t.shot("cold"))
                 .at(25, () -> stand(fires().get(0), 0, 0, -2.7, 0, 5)).at(33, () -> t.shot("near")).at(34, () -> {
                     t.check("all its lamps are out", cold(0) > 20, cold(0));
                     t.press(keys().keyUse);
@@ -579,7 +588,8 @@ final class DungeonScenes {
                     t.check("every lamp woke", cold(0) == 0, cold(0));
                     t.check("one is missing", door().missing() == 1 && !door().isOpen(), door().missing());
                     stand(find(RoomKind.VESTIBULE), 0, 0, 4, 0, -5);
-                }).at(95, () -> t.shot("one-seal")).at(96, () -> stand(find(RoomKind.VESTIBULE), 0, 0, 8, 0, 0))
+                }).at(93, () -> t.mc.options.hideGui = true) // What is told of it on the screen covers the seal.
+                .at(95, () -> t.shot("one-seal")).at(96, () -> t.mc.options.hideGui = false).at(96, () -> stand(find(RoomKind.VESTIBULE), 0, 0, 8, 0, 0))
                 .at(102, () -> t.press(keys().keyUse)).at(103, () -> t.release(keys().keyUse)).at(108, () -> {
                     t.shot("touched");
                     t.check("one seal does not open it", !door().isOpen(), "");
