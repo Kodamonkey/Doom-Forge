@@ -108,10 +108,10 @@ class Zarza(Folk):
         self.holes("front", "........", "...ooo..", ".oooooo.", ".oooooo.", ".oooooo.", ".oooooo.", "oooooooo", "oooooooo")
         for face in ("right", "left"):
             front = 7 if face == "right" else 0
-            for y in range(3, 8):
-                for x in range(3):
-                    if x < 1 or y > 4:
-                        self.clear(face, front - x if front else x, y)
+            # The lock of the temple stays joined to the one in front: from the side it was a loose line.
+            for y in range(5, 8):
+                for x in range(1 if y == 5 else 0, 3):
+                    self.clear(face, front - x if front else x, y)
             for x in range(8):
                 self.clear(face, x, 7)
         for x in range(8):

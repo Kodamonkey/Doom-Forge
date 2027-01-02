@@ -41,7 +41,6 @@ Ninguno abierto. La del 2026-12-29 por la noche, con la beta `0.1.0-beta.1`, dio
 - Con la armadura puesta, las piezas del hombro se cruzan en la pose de prueba que dobla todo a la vez (`gear-armor`). No se ha visto en un gesto real.
 - Mirando muy abajo con la guardia alta, la coronilla toca la hoja (`stance-plunge-guard`). Ya pasaba antes.
 - **La chispa del parry se queda atrás** cuando hay un amigo con retraso cerca y quien desvía sale con un dash (`pair-answer-then`). El golpe espera hasta 4 ticks y la chispa se pone donde está el jugador entonces, no donde lo recibió. Arreglo: que `PendingBlow.Seen` guarde ese sitio y `ServerGuard` (`parry`, `block`, `shatter`) se lo pase a `Blows.contact`.
-- Un mechón de Zarza se ve de lado como una línea suelta (`pair-people-talk`): en `tools/art/folk.py`, `paint_hair`, los lados borran la columna que toca la cara.
 - El nombre de quien se desliza: además de bajar, salta a la altura de pie antes de que el cuerpo se levante (`pair-stance-seen` t11, `pair-stance-late-slide`). Arreglo: `LowBody.onSize`, con su propio sitio para el nombre.
 
 **Dudas**
