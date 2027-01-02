@@ -1,5 +1,6 @@
 package dev.doomforge.foe.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.BoggedModel;
 import net.minecraft.client.model.DrownedModel;
 import net.minecraft.client.model.EndermanModel;
@@ -9,6 +10,7 @@ import net.minecraft.client.model.SkeletonModel;
 import net.minecraft.client.model.ZombieModel;
 import net.minecraft.client.model.ZombieVillagerModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.AbstractIllager;
@@ -77,6 +79,12 @@ final class BipedModels {
 
         OfSkeleton(ModelPart root) {
             super(root);
+        }
+
+        @Override
+        public void translateToHand(HumanoidArm side, PoseStack pose) {
+            super.translateToHand(side, pose);
+            biped.layFlat(side, pose);
         }
 
         @Override

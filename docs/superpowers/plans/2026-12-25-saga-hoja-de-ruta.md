@@ -220,6 +220,8 @@ Espada en el muro, Humo, fragua, puente, tejado, Vigilia, camino. *Clases:* `sto
 
 ## 5. E2 a E7
 
+**Extras al final (D-096, 2026-12-30):** 3.12, 4.11, 5.11 y las partes opcionales de 4.10, 4.12, 5.10, 6.09 y 7.09 se hacen tras cerrar E7. La lista exacta está en la decisión.
+
 **Espera** nombra solo lo de otros carriles; lo del propio va en orden. Cada última fila es el cierre de la sección 3.
 
 ### E2. Hasta Vhal

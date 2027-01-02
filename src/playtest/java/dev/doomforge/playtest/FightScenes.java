@@ -335,7 +335,7 @@ final class FightScenes {
         return new Scene(name).at(-10, () -> {
             arm(GearItems.ANVILBREAKER);
             t.pitch = 80;
-            t.orbit(110, 18, 7);
+            t.orbit(110, 18, 10.5); // So far that whoever it goes for is in the picture too.
             opponent(4.2);
             least = 15;
             count = 0;

@@ -97,11 +97,12 @@ final class YsraModel extends RivalModel<Ysra> {
         turn(fall, -(lean + (arm.xRot + forearm.xRot) * Mth.RAD_TO_DEG) + sway, 0, -arm.zRot * Mth.RAD_TO_DEG);
     }
 
-    /** Drawn out into a thread on her way elsewhere; dying, she comes down like cloth with nobody in it. */
+    /** Drawn out into a thread on her way elsewhere, and then nothing; dying, she comes down like cloth with nobody in it. */
     private void shape(float folded) {
         float down = dying * dying * (3 - 2 * dying);
         float thin = Math.max(0.02F, 1 - folded);
         ModelPart all = root();
+        all.visible = folded < 1;
         all.xScale = thin * (1 + 0.35F * down);
         all.zScale = thin * (1 + 0.35F * down);
         all.yScale = (1 + 0.35F * folded) * Math.max(0.04F, 1 - down);

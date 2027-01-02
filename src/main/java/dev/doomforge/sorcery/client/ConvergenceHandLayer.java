@@ -12,13 +12,18 @@ import dev.doomforge.sorcery.core.ConvergenceMath;
 import dev.doomforge.sorcery.core.ConvergenceMath.Phase;
 import dev.doomforge.sorcery.core.ConvergenceTuning;
 import dev.doomforge.sorcery.core.Spell;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /** What is being charged, at the hand of any player seen from outside: the bolt in green; Convergence blue, red, and both in one. */
 final class ConvergenceHandLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
@@ -30,9 +35,22 @@ final class ConvergenceHandLayer extends RenderLayer<AbstractClientPlayer, Playe
     private static final float JOINING = 0.3F;
     private static final int BOLT = 0x3DDC84;
     private static final int BOLT_DEEP = 0x0B5A34;
+    /** Ticks after which it is no longer known where the hand is: nobody draws it from inside. */
+    private static final int SEEN = 5;
+
+    /** Of the one who plays, as they were last drawn: from their feet to their fingers, and when. */
+    private static Vec3 fingers = Vec3.ZERO;
+    private static long drawnAt = -100;
 
     ConvergenceHandLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> renderer) {
         super(renderer);
+    }
+
+    /** Where the hand of the one who plays is seen from outside, or null if it is not. */
+    @Nullable
+    static Vec3 hand(LocalPlayer player) {
+        return AnimClock.ticks() - drawnAt > SEEN || Minecraft.getInstance().options.getCameraType().isFirstPerson() ? null
+                : player.position().add(fingers);
     }
 
     @Override
@@ -53,6 +71,12 @@ final class ConvergenceHandLayer extends RenderLayer<AbstractClientPlayer, Playe
         poses.pushPose();
         getParentModel().translateToHand(arm, poses);
         poses.translate(arm == HumanoidArm.RIGHT ? -0.0625F : 0.0625F, FINGERTIPS, 0);
+        if (player instanceof LocalPlayer) {
+            Vector3f at = poses.last().pose().transformPosition(new Vector3f());
+            fingers = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().add(at.x, at.y, at.z)
+                    .subtract(player.getPosition(partialTick));
+            drawnAt = AnimClock.ticks();
+        }
         EnergyQueue.draw(poses, buffers, (at, out) -> {
             if (bolt) {
                 bolt(at, out, held, strength);

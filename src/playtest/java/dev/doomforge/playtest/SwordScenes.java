@@ -349,7 +349,11 @@ final class SwordScenes {
     /** The button, its blow on the guard and a click right behind. */
     private Scene answer(Who who) {
         Scene scene = scene("answer-" + who.seen(), 70).at(-9, () -> {
-            t.orbit(120, 8, 4.6);
+            if (who == Who.WARDEN) { // It is big, and leans over the player.
+                t.orbit(90, 8, 7);
+            } else {
+                t.orbit(120, 8, 4.6);
+            }
             ahead(who.of(level()), 0, AHEAD, HEALTH);
         }).at(0, () -> {
             Strokes.here();
@@ -439,9 +443,11 @@ final class SwordScenes {
                     });
                 });
                 if (click == 1) {
-                    scene.shots(t, begins + 8 + WINDUP + 2, begins + 8 + WINDUP + 6, begins + 8 + WINDUP + 10);
+                    // Whatever they do is seen here a whole trip after the blow landed.
+                    scene.shots(t, begins + 8 + WINDUP + 2, begins + 8 + WINDUP + 6, begins + 8 + WINDUP + 10, begins + 8 + WINDUP + trip + 9);
                     scene.at(begins + 8 + WINDUP + 3, () -> t.other().shot(who.seen() + "a")).at(begins + 8 + WINDUP + 6, () -> t.other().shot(who.seen() + "b"))
-                            .at(begins + 8 + WINDUP + 9, () -> t.other().shot(who.seen() + "c"));
+                            .at(begins + 8 + WINDUP + 9, () -> t.other().shot(who.seen() + "c"))
+                            .at(begins + 8 + WINDUP + 13, () -> t.other().shot(who.seen() + "d"));
                 }
                 scene.at(at + APART + 2 * trip - 1, () -> {
                     String here = t.other().ask(o -> Strokes.ofHere());
@@ -495,7 +501,7 @@ final class SwordScenes {
                 return null;
             });
             t.delay(2, 2);
-            t.film(new Vec3(t.x - 5, t.y + 2.2, t.z + 1), new Vec3(t.x + 1, t.y + 0.9, t.z + 1));
+            t.film(new Vec3(t.x - 6, t.y + 2.2, t.z - 0.5), new Vec3(t.x + 1, t.y + 0.9, t.z - 0.5)); // A dash back ends five blocks behind.
         });
         int at = MEASURED;
         for (Then one : cases) {
@@ -761,7 +767,7 @@ final class SwordScenes {
         double[] at = new double[2];
         return scene("bare-knight", 60).at(-9, () -> {
             t.knowOnly(Ability.values());
-            t.orbit(110, 8, 5);
+            t.film(new Vec3(t.x - 4.6, t.y + 1.7, t.z + 2), new Vec3(t.x, t.y + 1, t.z + 2)); // Both, and where it is pushed to.
             knight(3);
         }).at(0, () -> t.press(SorceryKeys.CONVERGENCE)).at(5, () -> {
             left[0] = posture();

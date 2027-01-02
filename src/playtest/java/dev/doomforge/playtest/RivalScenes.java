@@ -380,8 +380,10 @@ final class RivalScenes {
     private Scene knightStrikes() {
         return new Scene("rival-knight-strikes").at(-10, this::begin).at(0, () -> {
             foe = rival(RivalEntities.RUNE_KNIGHT.get(), 6, 0);
-            t.orbit(50, 16, 6); // Over the shoulder of the player: it is in the picture from its first step.
         }).during(1, 260, () -> {
+            // Over the shoulder of the player, whichever side it has gone round to.
+            Vec3 way = shown().position().subtract(t.player().position());
+            t.orbit(50 - (float) Math.toDegrees(Math.atan2(-way.x, way.z)), 16, 6);
             tough();
             double apart = t.server(p -> foe.distanceTo(p));
             nearest = Math.min(nearest, apart);

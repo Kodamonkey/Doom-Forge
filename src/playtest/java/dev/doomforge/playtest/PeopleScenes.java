@@ -632,6 +632,7 @@ final class PeopleScenes {
             settle(Who.ZARZA, 2, 0, 180);
             settle(Who.YESCA, 5, -2, 180);
             secondBesideZarza(2);
+            t.film(new Vec3(t.x + 1, t.y + 2.8, t.z - 3.5), new Vec3(t.x + 1, t.y + 1, t.z + 2));
         }).at(10, () -> t.server(p -> {
             StoryRunner.reset();
             stood = Folk.body(Who.ZARZA).get().position();
@@ -665,7 +666,7 @@ final class PeopleScenes {
             t.check("and do not guard", !guarded, "");
             float turned = t.server(p -> Mth.wrapDegrees(Folk.body(Who.ZARZA).get().getYHeadRot() + 90));
             t.check("she looks at whoever talks to her", Math.abs(turned) < 25, turned);
-        }).at(98, () -> t.other().shot("t98")).shots(t, 125).at(130, () -> {
+        }).at(98, () -> t.other().shot("t98")).at(124, () -> t.other().shot("hears")).at(156, () -> t.other().shot("gate")).shots(t, 125).at(130, () -> {
             put(4, 3, Blocks.OAK_FENCE_GATE);
             t.other().play(o -> {
                 o.player().setYRot(0);

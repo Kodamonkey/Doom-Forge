@@ -104,6 +104,8 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     private static final int MENDS_AFTER = 100;
     /** How far a wandering one follows whoever it fights, and from how far it sees them. */
     private static final double ZONE = 40;
+    /** Ticks that whoever has beaten a guardian is still left alone. */
+    private static final int LEAVES = 100;
     private static final double SIGHT = 24;
     private static final double BAR_SEEN_FROM = ZONE + 8;
     /** One that waits sees them only from here. */
@@ -136,6 +138,10 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
     @Nullable
     private LivingEntity quarry;
     private long seenAt;
+    /** Whoever has just beaten a guardian, and until when they are left alone. */
+    @Nullable
+    private UUID leftTo;
+    private long leftUntil;
     /** Where it goes back to; null until it has one. */
     @Nullable
     private Vec3 home;
@@ -547,9 +553,16 @@ public abstract class Rival extends Monster implements MakesBlows, ReactsToBlows
         return super.canAttack(who) && (this instanceof Guardian || who == getLastHurtByMob() || !(who instanceof Player) || !duels(who));
     }
 
+    /** Also while he falls, and a little longer: then they are told what they have won. Not if he only lets them go. */
     private boolean duels(LivingEntity who) {
-        return !level().getEntitiesOfClass(Rival.class, who.getBoundingBox().inflate(ZONE),
-                rival -> rival instanceof Guardian && rival.isAlive() && rival.fighting() && rival.getTarget() == who).isEmpty();
+        long now = level().getGameTime();
+        List<Rival> guardians = level().getEntitiesOfClass(Rival.class, who.getBoundingBox().inflate(ZONE),
+                rival -> rival instanceof Guardian && rival.fighting() && rival.getTarget() == who);
+        if (guardians.stream().anyMatch(Rival::isDeadOrDying)) {
+            leftTo = who.getUUID();
+            leftUntil = now + LEAVES;
+        }
+        return !guardians.isEmpty() || now < leftUntil && who.getUUID().equals(leftTo);
     }
 
     /** As if it had just seen whoever it fights: what it remembers begins to count again. */

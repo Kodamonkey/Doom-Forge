@@ -333,6 +333,9 @@ def claw(sheet, box):
     if box.w == 4:
         c = {"t": CHAR[5], "g": CHAR[3], "k": COAL[0]}
         sheet.rows(box, "north", ["gkgg", "tktt"], c)
+        # The sole, from the heel to the toes: it shows when it jumps with its paws open.
+        c = {"c": COAL[2], "p": CHAR[1], "P": CHAR[2], "o": EMBER[2], "T": CHAR[3], "k": COAL[0]}
+        sheet.rows(box, "bottom", ["cPPc", "pPpP", "cooc", "TkTT"], c, "o")
 
 
 def hide(sheet, box):

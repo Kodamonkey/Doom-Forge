@@ -20,7 +20,6 @@ import dev.doomforge.foe.core.FoeTable;
 import dev.doomforge.foe.core.StrikePhase;
 import dev.doomforge.rival.Oren;
 import dev.doomforge.rival.RivalEntities;
-import dev.doomforge.rival.RuneKnight;
 import dev.doomforge.rival.core.KnightBlows;
 import dev.doomforge.rival.core.OrenBlows;
 import java.util.ArrayList;
@@ -180,13 +179,7 @@ final class SweepScenes {
 
     private Mob make(ServerLevel level, Who who) {
         return switch (who) {
-            case KNIGHT -> new RuneKnight(RivalEntities.RUNE_KNIGHT.get(), level) {
-                @Override
-                protected void customServerAiStep() {}
-
-                @Override
-                protected void registerGoals() {}
-            };
+            case KNIGHT -> new ArenaDefenceScenes.Doll(level); // With its sword out, as in any fight.
             case OREN -> new Oren(RivalEntities.OREN.get(), level) {
                 @Override
                 protected void customServerAiStep() {}
@@ -211,6 +204,7 @@ final class SweepScenes {
             p.serverLevel().addFreshEntity(mob);
             mob.goalSelector.removeAllGoals(g -> true);
             mob.targetSelector.removeAllGoals(g -> true);
+            mob.setAggressive(who == Who.VINDICATOR); // Minecraft draws its axe only then.
             return mob;
         });
     }
@@ -716,7 +710,7 @@ final class SweepScenes {
             did.clear();
             all.clear();
             step(Blocks.STONE);
-            t.orbit(60, 25, 5);
+            t.film(new Vec3(t.x - 3, t.y + 3.6, t.z - 0.9), new Vec3(t.x, t.y + 1.8, t.z + 0.7));
         });
         int at = 0;
         for (Who who : List.of(Who.WITHER, Who.VINDICATOR)) {
@@ -732,7 +726,10 @@ final class SweepScenes {
                     return null;
                 });
                 watch();
-            }).at(at + 50, () -> t.shot(who.toString().toLowerCase())).at(at + 101, () -> {
+                if (List.of(0, -1, -3).contains(left()) && seen < 6) { // Two blows, from when they land.
+                    t.shot(who.toString().toLowerCase() + ++seen);
+                }
+            }).at(at + 101, () -> {
                 boolean busy = t.server(p -> Strikes.of(foe).busy());
                 did.put(who, hits + " hits with " + made);
                 all.put(who, hits > 1 && hits >= made.size() - (busy ? 1 : 0));

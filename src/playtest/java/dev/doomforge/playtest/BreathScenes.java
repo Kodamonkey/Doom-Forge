@@ -264,17 +264,18 @@ final class BreathScenes {
     /** Repulsion and Discharge: with the saga or the shadow they put flames out; without either, as always. */
     private Scene magic(boolean on) {
         return new Scene(on ? "breath-spells" : "breath-spells-off").at(-11, () -> ArenaSettings.stealth(on ? Stealth.ALL : Stealth.OFF)).at(-10, () -> {
-            put(0, 0, 4, brazier());
+            put(1, 0, 4, brazier()); // Not in front of the far one.
             put(3, 0, -2, brazier());
             put(-3, 0, 1, brazier().setValue(Fires.PLACED, true));
             put(0, 0, 6, brazier());
         }).at(-1, () -> t.shot("before")).at(0, () -> t.tap(SorceryKeys.REPULSION)).at(8, () -> {
-            t.check(on ? "a repulsion puts out those around" : "a repulsion does nothing to them", lit(0, 0, 4) != on && lit(3, 0, -2) != on,
-                    lit(0, 0, 4) + " " + lit(3, 0, -2));
+            t.check(on ? "a repulsion puts out those around" : "a repulsion does nothing to them", lit(1, 0, 4) != on && lit(3, 0, -2) != on,
+                    lit(1, 0, 4) + " " + lit(3, 0, -2));
             t.check("not somebody's own", lit(-3, 0, 1), "");
             t.check("nor one further than five blocks", lit(0, 0, 6), "");
             t.shot("repulsion");
-            change(p -> p.serverLevel().destroyBlock(at(0, 0, 4), false));
+        }).at(30, () -> t.shot("hands-down")).at(32, () -> {
+            change(p -> p.serverLevel().destroyBlock(at(1, 0, 4), false));
             t.pitch = 11;
         }).at(40, () -> t.press(SorceryKeys.BOLT)).at(42, () -> t.release(SorceryKeys.BOLT)).at(60, () -> {
             t.check(on ? "a discharge puts out the one it hits" : "nor does a discharge", lit(0, 0, 6) != on, lit(0, 0, 6));
@@ -599,11 +600,11 @@ final class BreathScenes {
                 return null;
             });
             foe = still(9, Other.LEFT + 1.5);
-            t.film(new Vec3(t.x + Other.LEFT + 4, t.y + 2, t.z + 1), new Vec3(t.x + Other.LEFT, t.y + 1, t.z + 1.6));
+            t.film(new Vec3(t.x + Other.LEFT + 6, t.y + 2.4, t.z + 1.5), new Vec3(t.x + Other.LEFT, t.y + 1, t.z + 3.5));
         }).at(-3, () -> t.delay(3)).at(-1, () -> {
-            other = still(2.6, Other.LEFT + 1);
+            other = still(2.6, Other.LEFT - 1);
             change(p -> Alertness.suspect(other, p, 10));
-        }).at(0, () -> t.other().play(o -> o.tap(ClientBreath.KEY))).shots(t, 5, 7, 9, 12, 16).at(14, () -> {
+        }).at(0, () -> t.other().play(o -> o.tap(ClientBreath.KEY))).shots(t, 5, 7, 9, 12, 16, 30, 45, 58).at(14, () -> {
             double knows = t.other().server(p -> Alertness.suspicion(other, p));
             t.check("whoever is blinded looks for the one who blew", blind(other) && knows == Awareness.GOES_TO_LOOK, knows);
             t.check("and suspects their friend no more than before", knows(other) <= 10, knows(other));

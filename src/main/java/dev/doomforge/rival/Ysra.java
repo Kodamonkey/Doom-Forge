@@ -186,7 +186,8 @@ public class Ysra extends RenegadeArcanist implements Guardian {
             openedBefore = opened;
             opened = Mth.clamp(opened + (drawn() || stance() == Stance.STARING ? 0.09F : -0.06F), 0, 1);
             foldedBefore = folded;
-            folded = Mth.clamp(folded + (stance() == Stance.FADING ? 0.17F : -0.2F), 0, 1);
+            // A fire or a poison may kill her on the way: she comes back to be seen falling.
+            folded = Mth.clamp(folded + (stance() == Stance.FADING && isAlive() ? 0.17F : -0.2F), 0, 1);
         }
     }
 

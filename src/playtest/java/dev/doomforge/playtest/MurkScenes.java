@@ -420,7 +420,10 @@ final class MurkScenes {
             t.shot("e-open");
             t.give(0, new ItemStack(Items.IRON_SWORD)); // With what won the fight.
             before = System.currentTimeMillis();
-        }).at(125, () -> t.shot("f-open")).during(126, 260, () -> {
+        }).at(125, () -> {
+            t.shot("f-open");
+            t.holdsMouse(true);
+        }).during(126, 260, () -> {
             if (t.server(p -> p.serverLevel().getBlockState(pos[0]).is(MurkBlocks.MURK_HEART))) {
                 t.press(t.mc.options.keyAttack);
             } else {
@@ -428,6 +431,7 @@ final class MurkScenes {
             }
         }).at(262, () -> {
             t.release(t.mc.options.keyAttack);
+            t.holdsMouse(t.mc.isWindowActive());
             safe(false);
             boolean broken = t.server(p -> p.serverLevel().getBlockState(pos[0]).isAir());
             t.check("now it breaks", broken, broken);
