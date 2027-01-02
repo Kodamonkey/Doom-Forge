@@ -10,6 +10,9 @@ import dev.doomforge.deep.core.VhalBlows;
 import dev.doomforge.mobility.core.Roll;
 import dev.doomforge.rival.core.ArcanistBlows;
 import dev.doomforge.rival.core.ArcanistTuning;
+import dev.doomforge.rival.core.ClavoBlows;
+import dev.doomforge.rival.core.ClavoRound;
+import dev.doomforge.rival.core.ClavoTuning;
 import dev.doomforge.rival.core.GormBlows;
 import dev.doomforge.rival.core.KnightBlows;
 import dev.doomforge.rival.core.KnightTuning;
@@ -54,6 +57,7 @@ class FoeTableTest {
         ArcanistTuning a = ArcanistTuning.defaults();
         all.addAll(List.of(ArcanistBlows.bolt(a), ArcanistBlows.charged(a), ArcanistBlows.palm(a), ArcanistBlows.repulsion(a)));
         all.addAll(List.of(YsraBlows.fan(YsraTuning.defaults()), YsraBlows.dark(YsraTuning.defaults())));
+        for (ClavoRound round : ClavoRound.values()) all.add(ClavoBlows.attack(round, ClavoTuning.defaults()));
         GormBlows g = new GormBlows(1);
         all.addAll(List.of(g.stomp(true), g.sweep(true), g.rain(), g.charge()));
         VhalBlows v = new VhalBlows(1);
@@ -115,7 +119,7 @@ class FoeTableTest {
             }
         }
         assertEquals(new TreeSet<>(List.of("knight_slash_2", "zombie_wide", "vindicator_second", "wither_sweep", "candle_backhand",
-                "sergeant_staff_high")), high);
+                "sergeant_staff_high", "clavo_high", "clavo_slash_2")), high);
         assertEquals(BlowCue.SWEEP_HIGH, BlowCue.of(OrenBlows.four(OREN).blows().get(1)));
     }
 

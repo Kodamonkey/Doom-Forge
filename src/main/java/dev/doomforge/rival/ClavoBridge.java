@@ -1,7 +1,6 @@
 package dev.doomforge.rival;
 
 import dev.doomforge.config.ClavoConfig;
-import dev.doomforge.folk.Folk;
 import dev.doomforge.murk.Murk;
 import dev.doomforge.place.core.BridgeSite;
 import dev.doomforge.progress.Forges;
@@ -356,6 +355,11 @@ public final class ClavoBridge {
         }
 
         @Override
+        public boolean isOverFor(ServerPlayer player) {
+            return !owes(player);
+        }
+
+        @Override
         public void over(StoryScene scene, List<ServerPlayer> fresh) {
             left(scene);
         }
@@ -454,8 +458,7 @@ public final class ClavoBridge {
         }
         Vec3 middle = new Vec3(site.x() + 0.5, site.floor(), site.z() + 0.5);
         if (body != null) {
-            boolean stays = StoryRunner.playing(MISSION).isPresent() || body.getTarget() != null || isNear(level, middle, GONE, true);
-            if (!isNear(level, body.position(), GONE, false) || !stays && !Folk.isWatched(body)) {
+            if (!isNear(level, body.position(), GONE, false)) {
                 dismiss();
             }
             return;

@@ -41,6 +41,11 @@ public interface Stage {
     default void cue(String cue, StoryScene scene) {
     }
 
+    /** Of those who are there when it ends, whether they have seen it. Whoever came in the middle may have theirs still to come. */
+    default boolean isOverFor(ServerPlayer player) {
+        return true;
+    }
+
     /**
      * It ended, and has been written down. This is the moment to give what it gives.
      *

@@ -165,7 +165,7 @@ public final class StoryScene {
             stage.left(this);
             return;
         }
-        List<ServerPlayer> fresh = seeing().stream().filter(p -> !SagaRecord.of(p).story().seen(script.name())).toList();
+        List<ServerPlayer> fresh = seeing().stream().filter(p -> stage.isOverFor(p) && !SagaRecord.of(p).story().seen(script.name())).toList();
         fresh.forEach(player -> SagaRecord.change(player, saga -> saga.story(story -> story.seeing(script.name()))));
         SagaWorld.see(level.getServer(), script.name());
         stage.over(this, fresh);

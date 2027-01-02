@@ -22,9 +22,12 @@ import dev.doomforge.rival.core.ClavoBlows;
 import dev.doomforge.rival.core.ClavoMind;
 import dev.doomforge.rival.core.ClavoRound;
 import dev.doomforge.rival.core.ClavoTuning;
+import dev.doomforge.rival.core.Mood;
 import dev.doomforge.rival.core.Stance;
+import dev.doomforge.saga.Gifts;
 import dev.doomforge.saga.SagaRecord;
 import dev.doomforge.saga.SagaWorld;
+import dev.doomforge.saga.core.Gift;
 import dev.doomforge.saga.core.Site;
 import dev.doomforge.saga.core.Story;
 import dev.doomforge.story.Missions;
@@ -104,8 +107,8 @@ final class ClavoScenes {
     List<Scene> all() {
         return Scene.tagged("enemigos", "c1", List.of(looks(), poses(), blows(), duel("clavo-bridge", Way.WELL, "en_us", true), duel("clavo-spanish", Way.WELL, "es_es", true),
                 duel("clavo-clumsy", Way.STANDING, "en_us", true), duel("clavo-old-core", Way.STANDING, "en_us", false), noGuard(), leaves(), dies(),
-                relog(), others(), houses().tags("mundo"), homes().tags("mundo"), lanterns().tags("mundo"), off().tags("mundo"), land().tags("mundo"),
-                together().tags("pair")));
+                falls(), far(), noDeck(), relog(), others(), houses().tags("mundo"), homes().tags("mundo"), lanterns().tags("mundo"), off().tags("mundo"), land().tags("mundo"),
+                together().tags("pair"), late().tags("pair")));
     }
 
     private void server(Consumer<ServerPlayer> job) {
@@ -323,6 +326,7 @@ final class ClavoScenes {
                     sat(way);
                     if (way == Way.WELL) {
                         t.check("each round is passed by what it asks", says(7) && says(10) && says(13), said);
+                        t.check("and nothing that he has to say is lost", says(2) && says(6) && says(9) && says(12), said);
                         t.check("without a miss", !says(20) && !says(21) && !says(22), said);
                     } else {
                         t.check("each round is passed all the same", says(8) && says(11), said);
@@ -351,6 +355,13 @@ final class ClavoScenes {
                     }
                     return says(30);
                 }).at(28, () -> t.shot("clicked")).at(30, () -> {
+                    // A few steps away along the bridge, with their back to him.
+                    Vec3 his = clavo().position();
+                    double along = (site.alongX() ? his.x - site.x() : his.z - site.z()) - 0.5;
+                    Vec3 to = at(along > 0 ? along - 5 : along + 5, 0, 0);
+                    server(p -> p.connection.teleport(to.x, to.y, to.z, yaw(his, to), 0));
+                }).at(70, () -> {
+                    t.check("he is still there when they look back", clavo() != null, "");
                     screens.language("en_us");
                     tearDown();
                 });
@@ -514,15 +525,25 @@ final class ClavoScenes {
                 .until(2, "they walk up to him", 300, this::arrives).until(4, "the first round is done", 900, () -> {
                     fight(Way.WELL);
                     return round() == ClavoRound.ON_TIME;
-                }).at(6, () -> {
+                }).until(5, "he has said what comes next", 300, () -> {
                     t.release(keys.keyUp);
-                    health[0] = t.server(p -> clavo().getHealth());
-                    go(-36);
-                    waited = 0;
-                }).until(8, "he gives them up", 200, () -> {
                     note(seen());
+                    return says(9) && StoryLines.shown() == null;
+                }).at(6, () -> {
+                    health[0] = t.server(p -> clavo().getHealth());
+                    t.player().setYRot(yaw(at(0, 0, 0), at(-10, 0, 0)));
+                    t.press(keys.keySprint);
+                    t.press(keys.keyUp);
+                }).until(8, "he gives them up", 300, () -> {
+                    note(seen());
+                    if (t.player().position().distanceTo(at(0, 0, 0)) > 40) {
+                        t.release(keys.keyUp);
+                    }
                     return t.server(p -> clavo().getTarget() == null);
-                }).at(30, () -> {
+                }).until(10, "he goes back", 300, () -> t.server(p -> clavo().mood() == Mood.IDLE)).at(30, () -> {
+                    t.release(keys.keyUp);
+                    t.release(keys.keySprint);
+                    t.check("they hear what he calls after them", says(25), said);
                     Clavo his = clavo();
                     t.check("he is as he was", t.server(p -> his.getHealth() == his.getMaxHealth()), health[0]);
                     t.check("and where he was", his.position().distanceTo(at(0, 0, 0)) < 1.5, his.position());
@@ -574,6 +595,76 @@ final class ClavoScenes {
                 });
     }
 
+    /** Up to him, and he after them. */
+    private Scene begun(String name) {
+        return scene(name).at(-8, () -> go(-19)).until(-6, "he is there", 200, () -> seen() != null)
+                .until(2, "they walk up to him", 300, this::arrives).until(4, "the duel begins", 400, () -> t.server(p -> clavo().getTarget() == p));
+    }
+
+    /** Off the bridge with next to nothing left: he cannot kill anybody that way either. */
+    private Scene falls() {
+        return begun("clavo-falls").until(5, "they fight", 200, () -> t.server(p -> Gifts.has(p, Gift.BREAK))).at(6, () -> server(p -> {
+            p.setHealth(1.5F);
+            Vec3 from = at(0, 4, 3);
+            p.connection.teleport(from.x, from.y, from.z, 0, 0);
+        })).at(40, () -> t.check("the fall does not kill them", !t.server(ServerPlayer::isDeadOrDying), t.server(ServerPlayer::getHealth)))
+                .until(42, "and he gives them back what they need", 100, () -> t.server(ServerPlayer::getHealth) >= 11).at(44, this::tearDown);
+    }
+
+    /** Somewhere else in the middle of it, just after he was last looked after, and with him far from where he waits. */
+    private Scene far() {
+        Clavo[] his = new Clavo[1];
+        // Not where the land is always there: whoever leaves it takes it with them.
+        double x = t.x + 1000;
+        return new Scene("clavo-far").at(-12, () -> {
+            ArenaSettings.saga(true);
+            ArenaSettings.newCore(true);
+            begin();
+            server(p -> p.teleportTo(p.serverLevel(), x, t.y, t.z, 0, 0));
+        }).until(-11, "the land is there", 2400, t::loaded).at(-10, () -> t.server(p -> ClavoBridge.offer(p.serverLevel(), BlockPos.containing(x, t.y, t.z))))
+                .until(-9, "the bridge is built", 1200, () -> {
+                    site = t.server(p -> ClavoBridge.bridge(p.server)).orElse(null);
+                    return site != null;
+                })
+                .at(-8, () -> go(-19)).until(-6, "he is there", 200, () -> seen() != null).until(2, "they walk up to him", 300, this::arrives)
+                .until(6, "the Break is lent to them", 600, () -> t.server(p -> Gifts.has(p, Gift.BREAK)))
+                .until(8, "the worst moment", 20, () -> t.server(p -> {
+                    if (p.server.getTickCount() % 10 != 0) {
+                        return false;
+                    }
+                    his[0] = clavo();
+                    Vec3 end = at(9, 0, 0);
+                    his[0].moveTo(end.x, end.y, end.z);
+                    p.teleportTo(p.serverLevel(), t.x - 3000, t.y, t.z, 0, 0);
+                    return true;
+                })).at(60, () -> {
+                    t.check("he has gone", clavo() == null, "");
+                    t.check("and what he had lent, with him", !t.server(p -> Gifts.has(p, Gift.BREAK)), his[0].getRemovalReason());
+                    t.check("the round is still theirs", round() == ClavoRound.UNDER && t.server(ClavoBridge::owes), round());
+                    server(p -> p.teleportTo(p.serverLevel(), x, t.y, t.z, 0, 0));
+                }).until(70, "the land is there again", 200, () -> t.server(p -> p.serverLevel().isPositionEntityTicking(new BlockPos(site.x(), site.floor(), site.z()))))
+                .at(72, this::tearDown);
+    }
+
+    /** Somebody wanted the planks. He fights them wherever he has fallen. */
+    private Scene noDeck() {
+        return scene("clavo-no-deck").at(-8, () -> {
+            go(-19);
+            server(p -> {
+                for (int along = -7; along <= 7; along++) {
+                    for (int across = -WIDE; across <= WIDE; across++) {
+                        p.serverLevel().setBlock(BlockPos.containing(at(along, across, -1)), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    }
+                }
+                Vec3 under = at(-4, 1, -3);
+                p.connection.teleport(under.x, under.y, under.z, yaw(under, at(0, 0, 0)), 0);
+            });
+        }).until(-6, "he is there", 200, () -> seen() != null).until(2, "the duel begins", 600, () -> {
+            note(seen());
+            return t.server(p -> clavo().getTarget() == p);
+        }).at(4, () -> t.shot("under-it")).at(6, this::tearDown);
+    }
+
     private Scene relog() {
         String[] was = new String[1];
         long[] written = new long[1];
@@ -615,12 +706,17 @@ final class ClavoScenes {
                 t.check("it does farther away", appears(p, at(0, 40, 0), MobSpawnType.NATURAL), "");
                 t.check("and from a spawner too", appears(p, at(8, 6, 0), MobSpawnType.SPAWNER), "");
             });
+        }).at(4, () -> go(-13)).until(5, "he has said who he is", 300, () -> {
+            note(seen());
+            return says(2) && StoryLines.shown() == null;
+        }).at(6, () -> server(p -> {
             // From where he cannot reach them.
-            server(p -> {
-                clavo().hurt(p.damageSources().playerAttack(p), 10);
-                t.check("before the duel nothing hurts him", clavo().getHealth() == clavo().getMaxHealth(), clavo().getHealth());
-            });
-        }).at(4, () -> go(-19)).until(6, "they walk up to him", 300, this::arrives).until(8, "the duel begins", 400, () -> {
+            clavo().hurt(p.damageSources().playerAttack(p), 10);
+            t.check("before the duel nothing hurts him", clavo().getHealth() == clavo().getMaxHealth(), clavo().getHealth());
+        })).until(7, "he has something to say to whoever shoots from there", 60, () -> {
+            note(seen());
+            return says(24);
+        }).until(8, "they walk up to him", 300, this::arrives).until(9, "the duel begins", 400, () -> {
             fight(Way.WELL);
             return t.server(p -> clavo().getTarget() == p);
         }).at(10, () -> server(p -> {
@@ -700,6 +796,65 @@ final class ClavoScenes {
                     t.check("and the first one keeps theirs", mine == ClavoRound.SEATED, mine);
                     tearDown();
                 });
+    }
+
+    private String theirs() {
+        return t.other().ask(o -> StoryLines.shown() != null && StoryLines.shown().words().getContents() instanceof TranslatableContents text
+                ? text.getKey() : "");
+    }
+
+    private void sends(double along, double across) {
+        Vec3 to = at(along, across, 0);
+        float yaw = yaw(to, at(0, across, 0));
+        t.other().server(p -> {
+            double y = Math.abs(along) > LONG ? p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(to.x), (int) Math.floor(to.z)) : to.y;
+            p.connection.teleport(to.x, y, to.z, yaw, 0);
+            return null;
+        });
+    }
+
+    private Scene both(String name) {
+        return new Scene(name).at(-12, () -> {
+            ArenaSettings.saga(true);
+            ArenaSettings.newCore(true);
+            t.other().play(o -> {
+                ArenaSettings.saga(true);
+                ArenaSettings.newCore(true);
+                o.holdLook = false;
+            });
+            begin();
+            t.server(p -> ClavoBridge.offer(p.serverLevel(), BlockPos.containing(t.x, t.y, t.z)));
+        }).until(-10, "the bridge is built", 600, () -> t.server(p -> ClavoBridge.site(p.server)).isPresent()).at(-9, this::found);
+    }
+
+    private static void sends(ServerPlayer p, ClavoRound to) {
+        SagaRecord.change(p, saga -> saga.story(story -> story.mission("clavo_round", to.ordinal())));
+    }
+
+    /** One of them comes when the other has all but finished: the duel waits for them, with all that he says. */
+    private Scene late() {
+        boolean[] stood = new boolean[1];
+        return both("pair-clavo-late").at(-8, () -> {
+            server(p -> sends(p, ClavoRound.FINISH));
+            sends(-90, 0);
+            go(-19);
+        }).until(-6, "he is there", 200, () -> seen() != null).until(2, "they walk up to him", 300, this::arrives)
+                .until(6, "he is on the ground", LONGEST, () -> {
+                    fight(Way.WELL);
+                    return clavo().stance() == Stance.SITTING;
+                }).at(8, () -> {
+                    stood[0] = false;
+                    sends(-3, 1);
+                }).until(10, "he has finished with the first", 600, () -> {
+                    note(seen());
+                    stood[0] |= clavo().stance() != Stance.SITTING;
+                    return says(16) && StoryLines.shown() == null;
+                }).until(12, "the first has had it", 20, () -> t.server(p -> !ClavoBridge.owes(p) && SagaRecord.of(p).story().seen(ClavoBridge.MISSION))).at(13, () -> {
+                    t.check("he does not get up while he speaks", !stood[0], "");
+                    t.check("the second has not", t.other().server(p -> ClavoBridge.owes(p) && !SagaRecord.of(p).story().seen(ClavoBridge.MISSION)), "");
+                }).until(14, "he shouts at the second as at anybody", 100, () -> theirs().endsWith(".clavo.1"))
+                .until(16, "and fights them", 600, () -> t.other().server(p -> ClavoBridge.body().orElseThrow().getTarget() == p))
+                .at(18, this::tearDown);
     }
 
     // ---- Where it may stand

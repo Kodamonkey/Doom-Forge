@@ -53,6 +53,8 @@ public class Clavo extends Rival {
     private static final int TIRED_OF_WAITING = 240;
     /** Ticks off the bridge that he takes for leaving. */
     private static final int LEFT_AFTER = 60;
+    /** And those after which he calls after them, while they can still hear it. */
+    private static final int CALLS_AFTER = 10;
     /** Ticks that whoever goes under his sword may be early or late. */
     private static final int ABOUT = 2;
     private static final float LEAST = 1;
@@ -175,15 +177,23 @@ public class Clavo extends Rival {
             return true;
         }
         return player == getTarget() ? offBridge < LEFT_AFTER
-                : (ready || waited > TIRED_OF_WAITING) && bridge.on(player.getX(), player.getY(), player.getZ());
+                : (ready || waited > TIRED_OF_WAITING) && isOn(player);
+    }
+
+    /** Where somebody has taken the planks away, as far down as he is himself. */
+    private boolean isOn(Entity who) {
+        return bridge != null && bridge.on(who.getX(), who.getY() + Math.max(0, bridge.floor() - getY()), who.getZ());
     }
 
     @Override
     protected void customServerAiStep() {
         LivingEntity target = getTarget();
-        waited = bridge != null && target == null && level().players().stream().anyMatch(p -> bridge.on(p.getX(), p.getY(), p.getZ()))
+        waited = target == null && level().players().stream().anyMatch(p -> p instanceof ServerPlayer player && ClavoBridge.owes(player) && isOn(p))
                 ? waited + 1 : 0;
         offBridge = bridge != null && target != null && !bridge.near(target.getX(), target.getZ()) ? offBridge + 1 : 0;
+        if (offBridge == CALLS_AFTER && round() != ClavoRound.SEATED) {
+            ClavoBridge.left(this);
+        }
         super.customServerAiStep();
         ClavoMind mind = clavo();
         if (mind.round() != told) {
@@ -250,9 +260,6 @@ public class Clavo extends Rival {
     @Override
     protected void recover() {
         super.recover();
-        if (duelist != null && round() != ClavoRound.SEATED) {
-            ClavoBridge.left(this);
-        }
         forgetDuel();
     }
 
@@ -274,6 +281,7 @@ public class Clavo extends Rival {
                 RivalSounds.play(this, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 1.2F, 0.6F);
                 RivalSounds.play(this, SoundEvents.ANVIL_LAND, 0.25F, 1.5F);
                 settleAt(position());
+                ready(false); // Whoever comes now has to be told who he is first.
                 ClavoBridge.seated(this);
             }
             default -> {
@@ -335,8 +343,15 @@ public class Clavo extends Rival {
             event.setNewDamage(Mth.clamp(event.getNewDamage(), 0, Math.max(0, who.getHealth() - ClavoMind.HEALTH_LEFT)));
         } else if (event.getSource().getEntity() instanceof Clavo clavo) {
             clavo.landed = true;
-            event.setNewDamage(Mth.clamp(event.getNewDamage(), 0, Math.max(0, who.getHealth() + who.getAbsorptionAmount() - LEAST)));
+            spare(event);
+        } else if (event.getSource().is(DamageTypeTags.IS_FALL) && ClavoBridge.body().filter(clavo -> clavo.lent.contains(who)).isPresent()) {
+            spare(event); // Off his bridge, in the middle of the duel.
         }
+    }
+
+    private static void spare(LivingDamageEvent.Pre event) {
+        LivingEntity who = event.getEntity();
+        event.setNewDamage(Mth.clamp(event.getNewDamage(), 0, Math.max(0, who.getHealth() + who.getAbsorptionAmount() - LEAST)));
     }
 
     /** Never asked for: he is not defeated. */
