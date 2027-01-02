@@ -8,6 +8,7 @@ import dev.doomforge.camp.core.Post;
 import dev.doomforge.camp.core.Round;
 import dev.doomforge.camp.core.ShadowRoute;
 import dev.doomforge.camp.core.Way;
+import dev.doomforge.candle.Candle;
 import dev.doomforge.candle.CandleSergeant;
 import dev.doomforge.candle.CandleSoldier;
 import dev.doomforge.candle.core.Soldier;
@@ -15,6 +16,7 @@ import dev.doomforge.foe.Alertness;
 import dev.doomforge.foe.core.Awareness;
 import dev.doomforge.foe.core.Stealth;
 import dev.doomforge.path.ClearedPlaces;
+import dev.doomforge.path.PlayerPath;
 import dev.doomforge.path.core.PlaceKind;
 import dev.doomforge.saga.core.Gift;
 import dev.doomforge.saga.Gifts;
@@ -37,12 +39,15 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -50,11 +55,13 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -84,6 +91,8 @@ final class CampScenes {
     private double highest;
     private final List<Vec3> trail = new ArrayList<>();
     private final List<String> lately = new ArrayList<>();
+    private Vec3 was = Vec3.ZERO;
+    private int still;
     private int rang;
 
     CampScenes(Playtest t) {
@@ -95,8 +104,8 @@ final class CampScenes {
     }
 
     List<Scene> all() {
-        return Scene.tagged("mundo", "c1", List.of(pair().tags("pair"), movesIn(), rounds(), doubts().tags("sombra", "c1"), way(Way.GATE, Stealth.ALL).tags("sombra", "c1"),
-                way(Way.WALL, Stealth.ALL).tags("sombra", "c1"), way(Way.BREACH, Stealth.CAMPS).tags("sombra", "c1"), climb(Way.WALL).tags("altura", "c1"), climb(Way.BREACH).tags("altura", "c1"), front(), mixed(), built(),
+        return Scene.tagged("mundo", "c1", List.of(pair().tags("pair"), movesIn(), little(), rounds(), doubts().tags("sombra", "c1"), way(Way.GATE, Stealth.ALL).tags("sombra", "c1"),
+                way(Way.WALL, Stealth.ALL).tags("sombra", "c1"), way(Way.BREACH, Stealth.CAMPS).tags("sombra", "c1"), climb(Way.WALL).tags("altura", "c1"), climb(Way.BREACH).tags("altura", "c1"), front(), duel(), mixed(), built(),
                 braziers().tags("sombra", "c1"), away(), off()));
     }
 
@@ -137,7 +146,10 @@ final class CampScenes {
         p.resetFallDistance();
     }
 
-    /** On the client: the keys that take one to the next place of the way, looking there. */
+    /**
+     * On the client: the keys that take one to the next place of the way, as somebody careful would press them. Down from anything higher
+     * than a step one crouches up to the very edge, and only then lets go.
+     */
     private void walk() {
         if (steps == null || t.player() == null) {
             return;
@@ -155,30 +167,43 @@ final class CampScenes {
             trail.add(new Vec3(Math.round(here.x * 10) / 10.0, Math.round(here.y * 10) / 10.0, Math.round(here.z * 10) / 10.0));
         }
         if (done >= steps.size()) {
-            t.release(keys.keyUp);
-            t.release(keys.keyJump);
-            steps = null;
+            stop();
             return;
         }
         ShadowRoute.Step to = steps.get(done);
-        lately.add(String.format("%.2f %.2f %.2f to %d %.1f %d %s%s %s v %s", here.x, here.y, here.z, to.x(), to.half() / 2.0, to.z(),
-                t.player().onGround() ? "ground " : "", keys.keyJump.isDown() ? "jump" : "", t.player().getBlockStateOn(), t.player().getDeltaMovement()));
-        if (lately.size() > 6) {
+        double away = Math.hypot(to.x() - here.x, to.z() - here.z);
+        double up = to.half() / 2.0 - here.y;
+        boolean ground = t.player().onGround();
+        if (away > 0.3) { // Nearer than that it is under the feet, or right ahead.
+            t.player().setYRot((float) Math.toDegrees(Math.atan2(to.z() - here.z, to.x() - here.x)) - 90);
+        }
+        still = ground && here.distanceTo(was) < 0.01 ? still + 1 : 0;
+        was = here;
+        lately.add(String.format("%.2f %.2f %.2f%s still %d yaw %.0f v %.2f %.2f %.2f", here.x, here.y, here.z, ground ? " ground" : "", still, t.player().getYRot(),
+                t.player().getDeltaMovement().x, t.player().getDeltaMovement().y, t.player().getDeltaMovement().z));
+        if (lately.size() > 12) {
             lately.removeFirst();
         }
-        if (Math.hypot(to.x() - here.x, to.z() - here.z) > 0.4 || to.half() / 2.0 > here.y - 0.6) {
-            t.player().setYRot((float) Math.toDegrees(Math.atan2(to.z() - here.z, to.x() - here.x)) - 90);
-            t.press(keys.keyUp);
-        } else if (t.player().onGround()) { // Right over it: on over the edge.
-            t.press(keys.keyUp);
-        } else {
-            t.release(keys.keyUp);
-        }
+        hold(keys.keyShift, ground && up < -0.6 && still < 3);
+        // Over a hole as wide as oneself it stops, or the legs step across it.
+        hold(keys.keyUp, ground ? up > -0.6 || away > 0.15 : away > 0.3);
         // Up the edge it takes the key down; for the next jump it has to be pressed anew.
-        if (to.half() / 2.0 > here.y + 0.6 && !(t.player().onGround() && keys.keyJump.isDown())) {
-            t.press(keys.keyJump);
+        hold(keys.keyJump, up > 0.6 && !(ground && keys.keyJump.isDown()));
+    }
+
+    private void hold(KeyMapping key, boolean down) {
+        if (down) {
+            t.press(key);
         } else {
-            t.release(keys.keyJump);
+            t.release(key);
+        }
+    }
+
+    /** Nothing of the way is left in the keys: a scene that fails may not spoil the next one. */
+    private void stop() {
+        steps = null;
+        for (KeyMapping key : List.of(keys.keyUp, keys.keyJump, keys.keyShift)) {
+            t.release(key);
         }
     }
 
@@ -222,9 +247,7 @@ final class CampScenes {
 
     private void begin(long seed, int quarters, Stealth stealth, int which) {
         route = null;
-        steps = null;
-        t.release(keys.keyUp);
-        t.release(keys.keyJump);
+        stop();
         measures = false;
         most = 0;
         lag.clear();
@@ -319,6 +342,7 @@ final class CampScenes {
                     traps.values().removeIf(what -> !what.contains("ember_trap"));
                     now.keySet().removeAll(traps.keySet());
                     t.check("they bring what they need, and no more than 14", now.size() >= 10 && now.size() <= CampPlan.BLOCKS, now);
+                    t.check("each thing where it was drawn", t.server(p -> plan.own().stream().noneMatch(o -> p.level().getBlockState(bastion.at(o.at())).isAir())), now);
                     t.check("only where there was air", now.values().stream().allMatch(what -> what.startsWith("air -> ")), now);
                     List<Phase> asleep = t.server(p -> bastion.plan().marks(Mark.Kind.TRAP).stream().filter(m -> !m.boss())
                             .map(m -> ((EmberTrapEntity) p.level().getBlockEntity(bastion.at(new Spot(m.x(), m.y(), m.z())))).phase()).toList());
@@ -341,6 +365,7 @@ final class CampScenes {
                             new RuinPiece(RuinKind.FALLEN_BASTION, 3, 0, middle.offset(200, 0, 0)))), "");
                 });
         look(scene, 4, "above", new Vec3(-34, 26, -28), Vec3.ZERO);
+        scene.until(16, "the land is drawn", 600, t::loaded);
         look(scene, 20, "gate", at(plan(7919, 1).way(Way.GATE).from()).scale(1.25).add(0, 2, 0), new Vec3(0, 1, 0));
         for (Way way : List.of(Way.WALL, Way.BREACH)) {
             Vec3 foot = at(plan(7919, 1).way(way).own().getFirst().at());
@@ -353,6 +378,21 @@ final class CampScenes {
     }
 
     private static CampPlan plan(long seed, int quarters) { return CampPlan.of(seed, quarters); }
+
+    /** With little of the land in sight they are found one by one, and nobody is given up for standing where it ends. */
+    private Scene little() {
+        return scene("little-land", 7919, 0, Stealth.ALL).at(-6, () -> {
+            hold();
+            t.travel(middle.getX() + 600, t.y + 2, middle.getZ(), GameType.CREATIVE);
+            t.renderDistance(4);
+        }).until(0, "nobody is there any more", 600, () -> bodies() == 0 && t.server(p -> !p.serverLevel().isLoaded(middle)))
+                .at(0, () -> stand(new Spot(0, 0, 62), 14, GameType.CREATIVE)).until(4, "the land is there", 1200, t::loaded)
+                .until(8, "whoever keeps the gate is there", 200, () -> bodies() > 0).at(28, () -> {
+                    List<String> who = who();
+                    t.check("and nobody of whom there is no land yet", who.size() < 5 && who.stream().anyMatch(w -> w.startsWith("CANDLE -1, 0, 17")), who);
+                    stand(new Spot(0, 0, 20), 14, GameType.CREATIVE);
+                }).until(40, "the others too, from nearer", 600, () -> bodies() == 5).at(60, () -> t.check("nobody twice", soldiers() == 5, soldiers()));
+    }
 
     /** They keep step with the clock: otherwise nobody could learn it, and the way of the drawing would not be there. */
     private Scene rounds() {
@@ -399,6 +439,7 @@ final class CampScenes {
             stand(plan.way(way).from(), 0, GameType.SURVIVAL);
             t.press(keys.keyShift);
             t.give(0, new ItemStack(Items.IRON_SWORD));
+            t.holdLook = false;
             husk[0] = null;
         }).until(80, "it is time to go", 300, () -> t.server(p -> {
             if (Math.floorMod(p.level().getGameTime() + 1, Round.PERIOD) != plan.way(way).unseen().getFirst().tick() % Round.PERIOD) {
@@ -414,7 +455,7 @@ final class CampScenes {
             scene.until(80 + i * 4, "on the way", 1400, () -> t.server(p -> p.level().getGameTime() - since)
                     >= (route.getLast().tick() - route.getFirst().tick()) * part / 7).at(80 + i * 4, () -> {
                         if (part % 2 == 0) {
-                            t.orbit(150, part == 2 ? 75 : 25, 6);
+                            t.orbit(150, part == 6 ? 25 : 75, 6);
                         } else {
                             t.view(CameraType.FIRST_PERSON);
                         }
@@ -467,7 +508,8 @@ final class CampScenes {
             t.view(CameraType.THIRD_PERSON_BACK);
         }).at(60, () -> t.shot("t60")).at(80, () -> t.shot("t80")).at(100, () -> t.shot("t100")).at(120, () -> t.shot("t120")).at(140, () -> t.shot("t140"))
                 .until(160, "they are inside", 1200, this::walked).at(160, () -> {
-                    t.check("by every place of the way", steps == null, lately + " after " + trail);
+                    t.check("by every place of the way", steps == null, steps == null ? trail.size() : "no way to " + steps.get(done) + " after " + trail + ", lately " + lately);
+                    stop();
                     t.check("over the wall", way == Way.BREACH ? highest > 0.9 : highest > 2.9, highest);
                     t.check("at the price of half a heart at most: seven blocks onto straw", t.player().getHealth() >= 19, t.player().getHealth());
                     t.shot("inside");
@@ -503,6 +545,34 @@ final class CampScenes {
                     change(p -> List.copyOf(Camps.bodies()).forEach(b -> kill(p, b)));
                     t.check("from the front", outcome().equals(Optional.of(Outcome.FRONT)), outcome());
                 });
+    }
+
+    /** Whoever stands still before the arch with the guard up has the one of the gate for themselves: with the others awake, nobody else strikes. */
+    private Scene duel() {
+        Candle[] gate = new Candle[1];
+        return held("duel", 7919, 0, Stealth.ALL).at(0, () -> {
+            ArenaSettings.newCore(true);
+            t.give(0, new ItemStack(Items.IRON_SWORD));
+            gate[0] = t.server(p -> (Candle) Camps.bodies().getFirst());
+            stand(new Spot(-1, 0, 24), 0, GameType.SURVIVAL);
+            t.holdLook = false;
+        }).at(4, () -> {
+            t.player().setYRot(180);
+            t.player().setXRot(0);
+            t.press(keys.keyUse);
+        }).until(20, "it takes it", 400, () -> t.server(p -> gate[0].faceOff().on())).at(20, () -> {
+            t.release(keys.keyUse); // A parry is pressed again.
+            Reflex.to(gate[0].getId(), gate[0].faceBlow().id(), Reflex.Move.GUARD, 1);
+        }).at(34, () -> t.shot("comes")).until(40, "a parry fells it", 300, () -> t.server(p -> !gate[0].isAlive())).at(40, () -> {
+            t.shot("won");
+            t.check("nothing has touched them", t.player().getHealth() == t.player().getMaxHealth(), t.player().getHealth());
+            t.check("the other four are left", bodies() == 4 && outcome().isEmpty(), who());
+            change(p -> List.copyOf(Camps.bodies()).forEach(b -> {
+                Alertness.reveal(b, p);
+                kill(p, b);
+            }));
+            t.check("from the front", outcome().equals(Optional.of(Outcome.FRONT)), outcome());
+        });
     }
 
     /** The sergeant first, unseen: no bell. Then the rest, out in the open. */
@@ -577,7 +647,7 @@ final class CampScenes {
             Vec3 in = new Vec3(off.getX(), 0, off.getZ()).normalize().scale(-2);
             t.travel(fire[0].getX() + 0.5 + in.x, middle.getY(), fire[0].getZ() + 0.5 + in.z, GameType.CREATIVE);
             Vec3 zero = Vec3.atBottomCenterOf(fire[0]);
-            t.film(zero.add(in.scale(2.5)).add(0, 3, 0), zero.add(0, 0.5, 0));
+            t.film(zero.add(in.scale(1.5)).add(new Vec3(-in.z, 0, in.x).scale(1.5)).add(0, 2.5, 0), zero.add(in.scale(0.5)).add(0, 0.7, 0));
         }).at(20, () -> {
             light[0] = t.server(p -> p.level().getMaxLocalRawBrightness(p.blockPosition()));
             t.shot("lit");
@@ -597,6 +667,7 @@ final class CampScenes {
     private Scene away() {
         float[] left = new float[1];
         double[] cost = new double[1];
+        BlockPos[] box = new BlockPos[1];
         return held("away", 7919, 3, Stealth.ALL).at(0, () -> {
             t.give(0, new ItemStack(Items.IRON_SWORD));
             change(p -> {
@@ -631,11 +702,21 @@ final class CampScenes {
                     t.check("the same after closing the world", soldiers() == 3 && body(Soldier.SERGEANT).getHealth() == 33, soldiers());
                     int own = t.server(p -> count(p.serverLevel(), Blocks.BARREL.defaultBlockState()) + count(p.serverLevel(), Blocks.HAY_BLOCK.defaultBlockState()));
                     t.check("what they brought is there", own >= 5, own);
+                    box[0] = bastion.at(plan.way(Way.WALL).own().getFirst().at());
+                    t.check("one of their boxes is broken and another put in its place", t.server(p -> {
+                        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BARREL)); // In creative a sword breaks nothing.
+                        p.gameMode.destroyBlock(box[0]);
+                        return p.getMainHandItem().useOn(new UseOnContext(p, InteractionHand.MAIN_HAND,
+                                new BlockHitResult(Vec3.atBottomCenterOf(box[0]), Direction.UP, box[0].below(), false))).consumesAction()
+                                && p.level().getBlockState(box[0]).is(Blocks.BARREL);
+                    }), box[0]);
+                    t.give(0, new ItemStack(Items.IRON_SWORD));
                     change(p -> List.copyOf(Camps.bodies()).forEach(b -> kill(p, b)));
                     t.check("beaten", outcome().equals(Optional.of(Outcome.SHADOW)), outcome());
                     stand(new Spot(60, 0, 0), 10, GameType.CREATIVE);
                 }).until(100, "they carry their things away once nobody is near", 400, () -> t.server(p -> count(p.serverLevel(), Blocks.BARREL.defaultBlockState())
-                        + count(p.serverLevel(), Blocks.HAY_BLOCK.defaultBlockState()) + count(p.serverLevel(), Blocks.BELL.defaultBlockState())) == 0)
+                        + count(p.serverLevel(), Blocks.HAY_BLOCK.defaultBlockState()) + count(p.serverLevel(), Blocks.BELL.defaultBlockState())) == 1)
+                .at(100, () -> t.check("but not that one, which is somebody's", t.server(p -> p.level().getBlockState(box[0])).is(Blocks.BARREL), box[0]))
                 .at(104, t::leaveAndComeBack).until(106, "inside again", 1200, () -> t.mc.level != null && t.player() != null)
                 .until(110, "the land is there", 1200, t::loaded).at(110, () -> {
                     ArenaSettings.saga(true);
@@ -720,6 +801,7 @@ final class CampScenes {
             t.check("nobody holds it before its day", t.server(p -> Camps.held(p.server)).isEmpty(), "");
             if (!none) {
                 middle = BlockPos.of(fallen.iterator().next());
+                t.check("the map shows it as cleared", cleared(), middle);
                 stand(new Spot(0, 0, 30), 20, GameType.CREATIVE);
             }
         }).until(20, "the bastion is there", 2400, t::loaded);
@@ -735,9 +817,11 @@ final class CampScenes {
         }).until(442, "a day later they hold it", 460, () -> t.server(p -> Camps.held(p.server)).filter(middle::equals).isPresent()).at(470, () -> {
             t.check("nobody moves in before the eyes of a player", soldiers() == 0, soldiers());
             stand(new Spot(0, 0, 62), 20, GameType.CREATIVE);
-        }).until(480, "they have brought their things", 600, () -> t.server(p -> p.level().getBlockState(middle.east()).is(Blocks.BELL))).at(480, () -> {
-            stand(new Spot(0, 0, 44), 14, GameType.CREATIVE);
-        }).until(490, "the land is there", 1200, t::loaded).until(500, "they are at their posts", 600, () -> bodies() > 0).at(500, () -> {
+        }).until(480, "they have brought their things", 600, () -> t.server(p -> p.level().getBlockState(middle.east()).is(Blocks.BELL)))
+                .until(484, "whoever is nearest is there, with little land in sight", 200, () -> bodies() > 0).at(484, () -> {
+            stand(new Spot(0, 0, 20), 14, GameType.CREATIVE);
+        }).until(490, "the land is there", 1200, t::loaded).until(500, "they are at their posts", 300, () -> bodies() == 5)
+                .until(502, "the map shows that there is somebody again", 200, () -> !cleared()).at(502, () -> {
             t.check("all five of them", bodies() == 5, who());
             Map<BlockPos, String> now = changed();
             now.values().removeIf(what -> what.contains("ember_trap"));
@@ -750,6 +834,8 @@ final class CampScenes {
                 List.copyOf(Camps.bodies()).forEach(b -> kill(p, b));
             });
             t.check("it can be beaten", outcome().equals(Optional.of(Outcome.SHADOW)), outcome());
+            stand(new Spot(0, 0, 20), 14, GameType.CREATIVE);
+        }).until(520, "and that it is over again", 200, this::cleared).at(520, () -> {
             CompoundTag now = t.server(WorldRecord::take);
             for (String part : List.of("tree", "seals", "forges", "map", "graves", "rivals", "deep_forge", "saga")) {
                 List<String> lost = part.equals("saga") ? List.of() : WorldRecord.lost(had[0].getCompound(part), now.getCompound(part));
@@ -757,6 +843,12 @@ final class CampScenes {
             }
             t.check("the sample is as it was", sample.untouched(), sample.folder());
         });
+    }
+
+    /** On the map of the player. */
+    private boolean cleared() {
+        return t.server(p -> PlayerPath.of(p).places().all().stream().anyMatch(known -> known.kind() == PlaceKind.BASTION && known.cleared()
+                && Math.hypot(known.x() - middle.getX(), known.z() - middle.getZ()) < REACH));
     }
 
     private static void idle(ServerTickEvent.Post tick) {

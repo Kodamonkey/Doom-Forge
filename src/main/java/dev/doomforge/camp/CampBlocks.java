@@ -37,7 +37,11 @@ final class CampBlocks {
             switch (each.thing()) {
                 case BELL, BALE -> put(level, at, each.thing(), all);
                 case BOX -> column(level, at, all);
-                case VEIL -> put(level, at.above(ground(level, at) - at.getY() + each.at().y()), each.thing(), all);
+                case VEIL -> {
+                    if (each.at().y() == 0) { // The one over it goes with it.
+                        veil(level, at, all);
+                    }
+                }
             }
         }
         return all;
@@ -51,6 +55,15 @@ final class CampBlocks {
         }
         for (int y = ground; y <= top.getY(); y++) {
             put(level, top.atY(y), Own.Thing.BOX, all);
+        }
+    }
+
+    /** Two cells of cloth down to the ground, which may be a step higher than in the drawing. */
+    private static void veil(ServerLevel level, BlockPos low, List<Held.Put> all) {
+        if (all.size() + 2 <= CampPlan.BLOCKS && level.getBlockState(low.above()).isAir()) {
+            BlockPos foot = low.atY(ground(level, low.above()));
+            put(level, foot.above(), Own.Thing.VEIL, all);
+            put(level, foot, Own.Thing.VEIL, all);
         }
     }
 

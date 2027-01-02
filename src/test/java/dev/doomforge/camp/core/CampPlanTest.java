@@ -29,11 +29,15 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class CampPlanTest {
     private static final int SEEDS = 1000;
     private static final int FEWER = 150;
+    /** Drawing them is what takes long. */
+    private static List<Drawn> few;
 
     private record Drawn(long seed, RuinPlan ruin, CampPlan camp) {
         Grounds with(Way way) { return new Grounds(ruin.canvas(), ruin.marks(), camp.way(way).own()); }
@@ -46,11 +50,18 @@ class CampPlanTest {
                 .mapToObj(seed -> new Drawn(seed, RuinPlan.draw(RuinKind.FALLEN_BASTION, seed, 0), CampPlan.of(seed, 0)));
     }
 
-    /** The three entrances of a thousand bastions, each with its way to the sergeant that nobody sees. */
+    @BeforeAll
+    static void draw() { few = bastions(FEWER).toList(); }
+
+    @AfterAll
+    static void forget() { few = null; }
+
+    /** The five posts and the three entrances of a thousand bastions, each with its way to the sergeant that nobody sees. */
     @Test
     void everyBastionHasThreeWaysInAndOneUnseenThroughEach() {
         AtomicInteger proved = new AtomicInteger();
         bastions(SEEDS).forEach(b -> {
+            hasPlacesToStand(b);
             for (Way way : Way.values()) {
                 List<ShadowRoute.Step> steps = b.camp.way(way).unseen();
                 assertFalse(steps.isEmpty(), () -> b.at(way));
@@ -114,7 +125,7 @@ class CampPlanTest {
     /** The other judge of ways: a jump and hands on an edge get up every one of them, with nothing from the tree. */
     @Test
     void aJumpAndTheEdgeAreEnough() {
-        bastions(FEWER).forEach(b -> {
+        few.parallelStream().forEach(b -> {
             for (Way way : Way.values()) {
                 Climb climb = new RouteCheck(b.with(way).canvas(), b.camp.way(way).from()).reaches(EnumSet.of(MobilityMove.LEDGE), false);
                 List<ShadowRoute.Step> steps = b.camp.way(way).unseen();
@@ -132,7 +143,7 @@ class CampPlanTest {
     /** As in the game: at some moment of a jump the hands find that very edge, with the boxes and the stairs as they are. */
     @Test
     void theHandsFindEveryEdge() {
-        bastions(FEWER).forEach(b -> {
+        few.parallelStream().forEach(b -> {
             for (Way way : Way.values()) {
                 Canvas canvas = b.with(way).canvas();
                 List<ShadowRoute.Step> steps = b.camp.way(way).unseen();
@@ -189,7 +200,7 @@ class CampPlanTest {
 
     @Test
     void whatTheyBringIsLittleAndInNobodysWay() {
-        bastions(FEWER).forEach(b -> {
+        few.parallelStream().forEach(b -> {
             List<Own> own = b.camp.own();
             assertTrue(own.size() <= CampPlan.BLOCKS, () -> b.at(own.size()));
             Set<Spot> taken = new HashSet<>();
@@ -203,28 +214,25 @@ class CampPlanTest {
         });
     }
 
-    @Test
-    void eachHasAPlaceToStand() {
-        bastions(SEEDS).forEach(b -> {
-            Grounds bare = new Grounds(b.ruin.canvas(), b.ruin.marks(), List.of());
-            assertEquals(List.of(Post.Duty.GATE, Post.Duty.WALL, Post.Duty.YARD, Post.Duty.TOWER, Post.Duty.COMMAND),
-                    b.camp.posts().stream().map(Post::duty).toList());
-            for (Post post : b.camp.posts()) {
-                for (Round.Stop stop : post.round().stops()) {
-                    Spot at = stop.at();
-                    assertTrue(bare.stands(at.x(), at.y() * 2, at.z()) || bare.stands(at.x(), at.y() * 2 + 1, at.z()), () -> b.at(post.duty() + " " + at));
+    private static void hasPlacesToStand(Drawn b) {
+        Grounds bare = new Grounds(b.ruin.canvas(), b.ruin.marks(), List.of());
+        assertEquals(List.of(Post.Duty.GATE, Post.Duty.WALL, Post.Duty.YARD, Post.Duty.TOWER, Post.Duty.COMMAND),
+                b.camp.posts().stream().map(Post::duty).toList());
+        for (Post post : b.camp.posts()) {
+            for (Round.Stop stop : post.round().stops()) {
+                Spot at = stop.at();
+                assertTrue(bare.stands(at.x(), at.y() * 2, at.z()) || bare.stands(at.x(), at.y() * 2 + 1, at.z()), () -> b.at(post.duty() + " " + at));
+            }
+        }
+        for (int tick = 0; tick < Round.PERIOD; tick += 5) {
+            for (Post one : b.camp.posts()) {
+                for (Post other : b.camp.posts()) {
+                    int now = tick;
+                    assertTrue(one == other || Math.hypot(one.round().pose(now).x() - other.round().pose(now).x(),
+                            one.round().pose(now).z() - other.round().pose(now).z()) >= 4, () -> b.at(one.duty() + " on top of " + other.duty()));
                 }
             }
-            for (int tick = 0; tick < Round.PERIOD; tick += 5) {
-                for (Post one : b.camp.posts()) {
-                    for (Post other : b.camp.posts()) {
-                        int now = tick;
-                        assertTrue(one == other || Math.hypot(one.round().pose(now).x() - other.round().pose(now).x(),
-                                one.round().pose(now).z() - other.round().pose(now).z()) >= 4, () -> b.at(one.duty() + " on top of " + other.duty()));
-                    }
-                }
-            }
-        });
+        }
     }
 
     @Test

@@ -1,5 +1,6 @@
 package dev.doomforge.path;
 
+import dev.doomforge.camp.Camps;
 import dev.doomforge.path.core.KnownPlaces;
 import dev.doomforge.path.core.KnownPlaces.Known;
 import dev.doomforge.path.core.PlaceKind;
@@ -57,11 +58,17 @@ final class Surroundings {
         }
         places = places.look(p -> {
             BlockPos at = new BlockPos(p.x(), p.y(), p.z());
-            return p.kind() == PlaceKind.FORGE ? PathGuide.knows(progress, level, at) : ClearedPlaces.isCleared(level, p.kind(), at);
+            return p.kind() == PlaceKind.FORGE ? PathGuide.knows(progress, level, at)
+                    : ClearedPlaces.isCleared(level, p.kind(), at) && !(p.kind() == PlaceKind.BASTION && heldAgain(level, at));
         });
         if (places != path.places()) {
             player.setData(PlayerPath.DATA, path.with(places));
         }
+    }
+
+    /** Its guardian has fallen, but others have moved in. */
+    private static boolean heldAgain(ServerLevel level, BlockPos bastion) {
+        return Camps.held(level.getServer()).filter(at -> Places.within(PlaceKind.BASTION, bastion, at.getX(), at.getZ())).isPresent();
     }
 
     private static KnownPlaces near(ServerPlayer player, ServerLevel level, PlaceKind kind, Structure structure, KnownPlaces places) {

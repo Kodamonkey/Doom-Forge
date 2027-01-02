@@ -16,5 +16,6 @@ public final class CampModule {
         NeoForge.EVENT_BUS.addListener(Camps::onServerStopping);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Camps::onDeath);
         NeoForge.EVENT_BUS.addListener(Camps::onNaturalSpawn);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Camps::onPlaced);
     }
 }

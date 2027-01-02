@@ -9,6 +9,7 @@ import dev.doomforge.rival.core.PoseTrack;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -91,6 +92,18 @@ public abstract class CandleSoldier extends Monster implements MakesBlows, HasSe
     @Override
     public boolean shouldBeSaved() {
         return !inCamp && super.shouldBeSaved();
+    }
+
+    /** Nor with the boat that somebody has put it in. */
+    @Override
+    public boolean saveAsPassenger(CompoundTag tag) {
+        return !inCamp && super.saveAsPassenger(tag);
+    }
+
+    /** What comes out on the other side is another body, of which no camp knows. */
+    @Override
+    public boolean canUsePortal(boolean withPassengers) {
+        return !inCamp && super.canUsePortal(withPassengers);
     }
 
     /** What they all do when there is nobody to fight. */

@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 
 /**
  * What a world remembers of its held bastions: which are over and how, which one is held now and when the next one will be.
@@ -87,6 +88,14 @@ public record CampLog(Set<Long> known, Map<Long, String> over, Optional<Held> he
     }
 
     public CampLog leaving(List<Held.Put> still) { return new CampLog(known, over, held, due, still, rest); }
+
+    /** Somebody has put a block of their own there: whatever it is, it does not go with them. */
+    public CampLog claimed(long at) {
+        if (Stream.concat(leaves.stream(), held.stream().flatMap(h -> h.own().stream())).noneMatch(put -> put.at() == at)) {
+            return this;
+        }
+        return new CampLog(known, over, held.map(h -> h.without(at)), due, leaves.stream().filter(put -> put.at() != at).toList(), rest);
+    }
 
     public Optional<Outcome> outcome(long at) { return outcome(over.get(at)); }
 

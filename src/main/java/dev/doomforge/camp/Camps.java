@@ -56,6 +56,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -215,6 +216,13 @@ public final class Camps {
         }
     }
 
+    /** A box that somebody puts where one of theirs was is no longer theirs to carry away. */
+    static void onPlaced(BlockEvent.EntityPlaceEvent event) {
+        if (SagaConfig.camps() && event.getLevel() instanceof ServerLevel level && level == level.getServer().overworld()) {
+            CampWorld.set(level.getServer(), CampWorld.of(level.getServer()).claimed(event.getPos().asLong()));
+        }
+    }
+
     /** Three more come through the gate, or by the wall if that is where the fight is. Outside of a camp, out of the dark. */
     static void onBell(CandleSergeant by, ServerPlayer against, int many) {
         if (!by.inCamp() || !(by.level() instanceof ServerLevel level) || !BODIES.contains(by)) {
@@ -227,7 +235,11 @@ public final class Camps {
         held = held.rang(many);
         for (int i = first; i < held.holders().size(); i++) {
             BODIES.add(null);
-            CandleSoldier one = appear(level, held, i, null);
+            BlockPos gate = gate(level, held, i);
+            if (!ticks(level, gate)) { // They come as soon as somebody is near enough to it.
+                continue;
+            }
+            CandleSoldier one = appear(level, held, i, null, gate);
             if (one == null) {
                 held = held.emptied(i);
                 continue;
@@ -354,7 +366,7 @@ public final class Camps {
             dismiss();
             return;
         }
-        if (ready == null || !ticks(level, middle)) {
+        if (ready == null) {
             return;
         }
         held = remember(level, held);
@@ -365,8 +377,10 @@ public final class Camps {
             if (!held.holders().get(i).stands() || BODIES.get(i) != null) {
                 continue;
             }
-            Round round = i < ready.posts().size() ? ready.posts().get(i).round() : null;
-            if (appear(level, held, i, round) == null) {
+            Post.Duty duty = held.holders().get(i).duty();
+            Round round = duty == Post.Duty.RESERVE ? null : ready.posts().get(duty.ordinal()).round();
+            BlockPos post = round == null ? gate(level, held, i) : post(middle, round.pose(level.getGameTime()));
+            if (ticks(level, post) && appear(level, held, i, round, post) == null) {
                 held = held.emptied(i);
             }
         }
@@ -396,14 +410,16 @@ public final class Camps {
         return held;
     }
 
+    private static BlockPos post(BlockPos middle, Round.Pose at) {
+        return middle.offset((int) Math.round(at.x()), (int) Math.round(at.y()), (int) Math.round(at.z()));
+    }
+
     /** @param round what it does there; null for whoever came to the bell. @return null if there is no room for it */
     @Nullable
-    private static CandleSoldier appear(ServerLevel level, Held held, int which, @Nullable Round round) {
+    private static CandleSoldier appear(ServerLevel level, Held held, int which, @Nullable Round round, BlockPos post) {
         Post.Duty duty = held.holders().get(which).duty();
         BlockPos middle = BlockPos.of(held.at());
         Round.Pose pose = round == null ? null : round.pose(level.getGameTime());
-        BlockPos post = middle.offset(round == null ? gate(level, middle, held, which) : new BlockPos((int) Math.round(pose.x()), (int) Math.round(pose.y()),
-                (int) Math.round(pose.z())));
         EntityType<? extends CandleSoldier> type = switch (duty.soldier()) {
             case CANDLE -> CandleEntities.CANDLE.get();
             case ARCHER -> CandleEntities.ARCHER.get();
@@ -439,13 +455,14 @@ public final class Camps {
         return body;
     }
 
-    private static BlockPos gate(ServerLevel level, BlockPos middle, Held held, int which) {
+    private static BlockPos gate(ServerLevel level, Held held, int which) {
+        BlockPos middle = BlockPos.of(held.at());
         Spot gate = GATE.turned(held.quarters());
         if (level.hasNearbyAlivePlayer(middle.getX() + gate.x(), middle.getY(), middle.getZ() + gate.z(), AT_THE_GATE) && plan != null && plan.isDone()) {
             gate = plan.join().way(Way.WALL).from();
         }
         Spot aside = new Spot(which % 3 * 2 - 2, 0, 0).turned(held.quarters());
-        return new BlockPos(gate.x() + aside.x(), 0, gate.z() + aside.z());
+        return middle.offset(gate.x() + aside.x(), 0, gate.z() + aside.z());
     }
 
     /** The nearest place where it fits. Nothing is ever moved to make one. */
@@ -462,10 +479,10 @@ public final class Camps {
         return null;
     }
 
-    /** All of it: where the land is not there yet, nobody can tell whether there is room. */
-    private static boolean ticks(ServerLevel level, BlockPos middle) {
+    /** All around it: where the land is not there yet, nobody can tell whether there is room. Whoever sees only a little of it finds them one by one. */
+    private static boolean ticks(ServerLevel level, BlockPos post) {
         for (int corner = 0; corner < 4; corner++) {
-            if (!level.isPositionEntityTicking(middle.offset((corner & 1) == 0 ? REACH : -REACH, 0, (corner & 2) == 0 ? REACH : -REACH))) {
+            if (!level.isPositionEntityTicking(post.offset((corner & 1) == 0 ? ROOM : -ROOM, 0, (corner & 2) == 0 ? ROOM : -ROOM))) {
                 return false;
             }
         }

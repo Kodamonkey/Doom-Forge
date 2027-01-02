@@ -132,6 +132,16 @@ class CampLogTest {
         assertEquals(7, held.hurt(1, 7).holders().get(1).health());
     }
 
+    @Test
+    void whatSomebodyPutsInTheirPlaceIsNotTheirs() {
+        CampLog log = held();
+        assertEquals(log, log.claimed(6), "it is none of their places");
+        assertEquals(List.of(), log.claimed(5).held().orElseThrow().own());
+        assertEquals(log.held().orElseThrow().holders(), log.claimed(5).held().orElseThrow().holders());
+        CampLog over = fall(held(), true, true, true, true, true).over(0, 0);
+        assertEquals(List.of(), over.claimed(5).leaves());
+    }
+
     // What is saved.
 
     @Test

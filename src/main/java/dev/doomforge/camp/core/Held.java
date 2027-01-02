@@ -66,6 +66,8 @@ public record Held(long at, boolean settled, long seed, int quarters, boolean ru
         return new Held(at, true, seed, quarters, false, holders, own);
     }
 
+    Held without(long put) { return new Held(at, settled, seed, quarters, rung, holders, own.stream().filter(o -> o.at() != put).toList()); }
+
     private Held with(int which, Holder now) {
         if (!holders.get(which).stands()) {
             return this; // The dead stay dead.
