@@ -17,6 +17,16 @@ Plantilla:
 
 ---
 
+## 2027-01-01 · Se retoma la primera entrega: arreglos de dibujo y cámaras, unidos
+
+El dueño dijo «Continúa».
+
+**Qué se hizo:** unidas `e1/polish` y `e1/cameras` en `join/e1-second`, sin choques. Las ramas `e1/blade`, `e1/clavo` y `e1/bastion` ya llevan esa base. El mechón de Zarza, arreglado. Empezada 1.29 (lecciones) en `e1/lessons`, que no depende de las otras salvo la sala del Quiebre.
+
+**Comprobado:** `build` con 2687 pruebas sin fallos. Todas las escenas a cuádruple velocidad, en dos juegos: 4323 comprobaciones en 33 minutos, 2 fallos. Son `arena-lift-swing-late-5` y `act-swing-late-5`; repetidas solas pasan 3 de 3. Causa: con el ordenador al límite, el clic y el salto llegaron al servidor separados, y el salto ya no alcanzó a cambiar el golpe (`ComboState.launch`, después del contacto). Queda un golpe normal, que es lo correcto. Miradas las láminas de lo que cambió.
+
+**Sigue:** acabar y revisar 1.13, 1.27 y 1.28; 1.15, 1.16, 1.20 y 1.29. Agentes en marcha.
+
 ## 2026-12-30 (noche) · Pausa: todo guardado, qué falta para la primera entrega
 
 El dueño pidió guardar y documentar porque se le acababan los tokens. Se pararon los agentes. **Copia en GitHub** (el dueño lo pidió): `saga`, `e1/blade`, `e1/clavo`, `e1/bastion`, `e1/polish` y `e1/cameras`. `main` no cambia y no se publicó ninguna versión. Para seguir en otro ordenador, `join/e1-second` es lo mismo que `saga`. GitHub compiló las seis ramas y pasó sus pruebas unitarias sin fallos. `saga` y `join/e1-second` están al día y probadas hasta la tercera tanda.

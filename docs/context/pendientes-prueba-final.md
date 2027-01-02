@@ -21,7 +21,6 @@ Regla: D-080. Cada rama juega sus escenas al unirse. Lo que aun así quede sin j
 | `e1/bastion` | `camp-climb` falla: el robot sube al muro y se queda parado. En algún mundo viejo no salen los cinco soldados |
 | `e1/blade` | Saber si `arena-knight-chases` falla también sin el golpe callado |
 | `e1/clavo` | Repetir sus escenas, el terreno y los tres mundos de muestra |
-| `e1/cameras` | Acabar de mirar las láminas |
 
 Las tres primeras tampoco tienen revisión. El orden para seguir está en la entrada de la pausa del `worklog.md`.
 
