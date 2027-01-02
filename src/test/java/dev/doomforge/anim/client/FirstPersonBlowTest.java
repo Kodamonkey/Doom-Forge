@@ -64,7 +64,9 @@ class FirstPersonBlowTest {
     }
 
     @ParameterizedTest @CsvSource({"sword_slash_1,false,3", "sword_slash_2,false,3", "sword_slash_3,false,5", "sword_critical,false,6",
-            "dash_hit,false,3", "roll_hit,false,3", "launch,false,4", "air_slash_1,false,3", "air_slash_2,false,3", "slam,false,4", "twin_slash_1,false,2", "twin_slash_1,true,4", "twin_slash_2,false,2",
+            "dash_hit,false,3", "roll_hit,false,3", "launch,false,4", "air_slash_1,false,3", "air_slash_2,false,3", "slam,false,4",
+            "sword_cut_1,false,3", "sword_cut_2,false,3", "sword_cut_3,false,5", "sword_answer,false,2", "slide_hit,false,2", "wall_hit,false,3",
+            "silent_behind,false,4", "silent_above,false,4", "silent_ledge,false,4", "silent_trail,false,4", "twin_slash_1,false,2", "twin_slash_1,true,4", "twin_slash_2,false,2",
             "twin_slash_2,true,4", "twin_slash_3,false,3", "twin_slash_3,true,5"})
     void aBlowLandsWithItsBladeInTheMiddleOfTheViewAndItsFaceToTheEye(String name, boolean second, int contact) throws Exception {
         Clip clip = SwordClipsTest.clip("doomforge:" + name);
@@ -80,7 +82,7 @@ class FirstPersonBlowTest {
 
     /** From the wind-up to the end of the follow-through. */
     @ParameterizedTest @CsvSource({"sword_slash_1,1,7", "sword_slash_2,1,7", "sword_slash_3,1,9", "sword_critical,1,11", "dash_hit,0.5,8",
-            "roll_hit,0.5,7", "sword_bounce,0,6"})
+            "roll_hit,0.5,7", "sword_bounce,0,6", "sword_answer,0,6"})
     void theBladeNeitherTurnsItsEdgeNorLeavesTheView(String name, float from, float to) throws Exception {
         Clip clip = SwordClipsTest.clip("doomforge:" + name);
         for (float tick = from; tick <= to; tick += 0.25f) {
@@ -90,12 +92,39 @@ class FirstPersonBlowTest {
         }
     }
 
+    /** The arm is a loose piece that ends at the shoulder: its cut end stays out of the picture. */
+    @ParameterizedTest @ValueSource(strings = {"sword_cut_1", "sword_cut_2", "sword_cut_3", "sword_answer", "dash_hit", "roll_hit", "slide_hit",
+            "launch", "air_slash_1", "air_slash_2", "slam", "wall_hit", "silent_behind", "silent_above", "silent_ledge", "silent_trail"})
+    void theEndOfTheArmIsNeverSeen(String name) throws Exception {
+        Clip clip = SwordClipsTest.clip("doomforge:" + name);
+        for (float tick = 0; tick <= clip.lengthTicks(); tick += 0.25f) {
+            PartPose arm = pose(clip, FpPart.RIGHT_ARM, tick);
+            for (int x = -3; x <= 1; x += 4) {
+                for (int z = -2; z <= 2; z += 4) {
+                    double[] v = ofTheArm(arm, x, -2, z);
+                    boolean seen = v[2] < -0.05 && Math.abs(v[0] / v[2]) < HALF_WIDTH && Math.abs(v[1] / v[2]) < HALF_HEIGHT;
+                    assertFalse(seen, name + " at " + tick);
+                }
+            }
+        }
+    }
+
+    /** A place of the arm's own box, from the eyes: what FirstPersonCombat does to draw it, backwards. */
+    private static double[] ofTheArm(PartPose arm, double x, double y, double z) {
+        double[] v = Rot.ofDegrees(0, -135, 0).apply((x - 5) * PIXEL + 5.6, (y + 2) * PIXEL, z * PIXEL);
+        v = Rot.ofDegrees(200, 0, 0).apply(v[0], v[1], v[2]);
+        v = Rot.ofDegrees(0, 0, 120).apply(v[0], v[1], v[2]);
+        v = Rot.ofDegrees(0, 45, 0).apply(v[0] - 1, v[1] + 3.6, v[2] + 3.5);
+        v = moved(arm, v[0] + 0.08, v[1] - 0.08, v[2]);
+        return new double[] {v[0] + HAND[0], v[1] + HAND[1], v[2] + HAND[2]};
+    }
+
     /**
      * With the new core the hand goes to each blow from wherever the one before left it: none of it shows any more on the
      * contact, and on the way there the blade stays in front of the eyes.
      */
     @Test void aBlowCutIntoByAnotherStillLandsInTheMiddle() throws Exception {
-        List<String> blows = List.of("sword_slash_1", "sword_slash_2", "sword_slash_3", "sword_critical", "dash_hit", "roll_hit");
+        List<String> blows = List.of("sword_slash_1", "sword_slash_2", "sword_slash_3", "sword_critical", "dash_hit", "roll_hit", "sword_answer");
         for (String before : blows) {
             for (String after : blows) {
                 Clip first = SwordClipsTest.clip("doomforge:" + before);

@@ -374,6 +374,7 @@ final class Playtest {
         all.addAll(new StoryScenes(this).all());
         all.addAll(new PlaceScenes(this).all());
         all.addAll(new ImpactScenes(this).all());
+        all.addAll(new GestureScenes(this).all());
         all.addAll(new LayerScenes(this).all());
         all.addAll(new MeasureScenes(this).all());
         all.addAll(new ArenaMoveScenes(this).all());

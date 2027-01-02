@@ -13,6 +13,7 @@ import dev.doomforge.combat.CombatClips;
 import dev.doomforge.mobility.MobilityClips;
 import dev.doomforge.mobility.core.Stance;
 import dev.doomforge.sorcery.SpellClips;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -36,11 +37,18 @@ final class LayeredBody {
     private Playing hands;
     /** A loop of the hands, like a spell being held, that a short clip of theirs or a plunge cut into: it goes on after it. */
     private Playing waiting;
+    /** What it does under everything else, or null. */
+    private String rest;
+    /** When it began its last strike. */
+    private double struckAt = Double.NEGATIVE_INFINITY;
 
     /** A clip starts in its half of the body; the other half goes on with its own. */
     void play(String id, Clip clip, int contact, int duration, boolean offHand, Bearing b, double now) {
         Playing next = new Playing(id, new ClipPlayback(clip, now, contact, duration, null), offHand);
         BodyHalf half = BodyClips.half(id);
+        if (clip.contactTick() >= 0 && half == BodyHalf.HANDS) {
+            struckAt = now;
+        }
         if (half == BodyHalf.HANDS) {
             keepLoop(id, clip, now);
             hands = next;
@@ -116,6 +124,23 @@ final class LayeredBody {
             stop(playing.id(), b, now);
         }
     }
+
+    /**
+     * How it waits while nothing else plays.
+     *
+     * @param id a loop, or null to leave it to the game
+     */
+    void rest(String id, Clip clip, Bearing b, double now) {
+        if (!Objects.equals(id, rest)) {
+            rest = id;
+            mix.rest(clip == null ? null : new ClipPlayback(clip, now, clip.contactTick(), clip.lengthTicks(), null), b.leftHanded, now, b.walk);
+        }
+    }
+
+    Optional<String> rest() { return Optional.ofNullable(rest); }
+
+    /** Ticks since its last strike began. */
+    double sinceStrike(double now) { return now - struckAt; }
 
     /** Once in every tick. */
     void tick(Bearing b, double now) {

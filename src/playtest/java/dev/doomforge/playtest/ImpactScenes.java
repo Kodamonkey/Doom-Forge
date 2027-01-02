@@ -27,7 +27,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** What the new core draws: its three gestures, the pause of an impact and the whistle of the blade. */
+/** What the new core draws: the roll, the pause of an impact and the whistle of the blade. */
 final class ImpactScenes {
     private final Playtest t;
     private final Options keys;
@@ -44,10 +44,7 @@ final class ImpactScenes {
         for (Heading heading : Heading.values()) {
             all.addAll(gesture("roll-" + heading.name().toLowerCase(Locale.ROOT), MobilityClips.roll(heading), 10));
         }
-        all.addAll(gesture("dash-hit", CombatClips.DASH_HIT, 11));
-        all.addAll(gesture("roll-hit", CombatClips.ROLL_HIT, 10));
         all.add(armoured("roll", MobilityClips.ROLL_FORWARD));
-        all.add(armoured("dash-hit", CombatClips.DASH_HIT));
         all.add(rollHolding("daggers", GearItems.VESPERITE_DAGGERS.get()));
         all.add(rollHolding("greatsword", GearItems.VESPERITE_GREATSWORD.get()));
         all.add(cutRoll());
@@ -122,7 +119,7 @@ final class ImpactScenes {
 
     /** The third hit of the combo, held as a critical would be. */
     private Scene pause(String name, int times) {
-        return scene("pause-" + name).at(-9, () -> t.orbit(150, 8, 3.4)).at(0, () -> play(CombatClips.hit(2)))
+        return scene("pause-" + name).at(-9, () -> t.orbit(150, 8, 3.4)).at(0, () -> play(CombatClips.cut(2)))
                 .at(5, () -> {
                     if (times > 0) {
                         Impact.landed(ImpactKind.CRITICAL, null);
@@ -141,7 +138,7 @@ final class ImpactScenes {
             return null;
         })).at(3, () -> {
             foe[1] = (Mob) t.mc.level.getEntity(foe[0].getId());
-            play(CombatClips.hit(2));
+            play(CombatClips.cut(2));
         }).at(8, () -> Impact.landed(ImpactKind.CRITICAL, foe[1])).shots(t, 2, 4, 6, 8, 9, 10, 11, 12, 14, 18, 20)
                 .at(11, () -> t.check("what is hit is drawn late", StruckPause.partial(foe[1], 0) < -2, StruckPause.partial(foe[1], 0)))
                 .at(20, () -> {
@@ -155,7 +152,7 @@ final class ImpactScenes {
         float[] seen = new float[3];
         return scene("view").at(-9, () -> t.mc.options.damageTiltStrength().set(1.0)).at(0, () -> {
             seen[2] = t.player().getXRot();
-            play(CombatClips.hit(0));
+            play(CombatClips.cut(0));
         }).at(3, () -> Impact.landed(ImpactKind.CRITICAL, null)).during(4, 6, () -> {
             seen[0] = Math.max(seen[0], camera().getXRot() - t.player().getXRot());
             seen[1] = Math.min(seen[1], camera().getRoll());

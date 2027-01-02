@@ -6,11 +6,11 @@ import dev.doomforge.combat.CombatAttachments;
 import dev.doomforge.combat.CombatClips;
 import dev.doomforge.combat.CombatData;
 import dev.doomforge.combat.CombatFacts;
-import dev.doomforge.combat.CombatParticles;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.DamageTags;
 import dev.doomforge.combat.GuardPose;
+import dev.doomforge.combat.SteelOption;
 import dev.doomforge.combat.GuardPress;
 import dev.doomforge.combat.core.BlowFacts;
 import dev.doomforge.combat.core.ComboFlag;
@@ -163,7 +163,10 @@ public final class ServerGuard {
         data.guard.markParried(how);
         data.streak.charge(now, critical(player));
         ServerCombat.showStreak(player);
-        data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, onlookers(player));
+        // A blow that waited may find them striking already, and the strike is what is seen.
+        if (!ServerConfig.newCore() || !data.combo.active()) {
+            data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, onlookers(player));
+        }
         LivingEntity attacker = (LivingEntity) source.getEntity();
         if (how == Parry.NONE) {
             data.defended(now, attacker.getId());
@@ -175,7 +178,7 @@ public final class ServerGuard {
             PacketDistributor.sendToPlayer(player,
                     new GuardOutcomePayload(Outcome.PARRIED, 0, news.started(), attacker.getId(), news.number()));
         }
-        Blows.showParry(player.serverLevel(), Blows.contact(player, attacker), how);
+        Blows.showParry(player.serverLevel(), player, Blows.contact(player, attacker), how);
         int stagger = tuning.staggerTicks() + Trophies.longerStagger(player);
         Stagger.apply(attacker, stagger);
         Trophies.parried(player);
@@ -213,7 +216,7 @@ public final class ServerGuard {
         if (holds) {
             ServerLevel level = player.serverLevel();
             Vec3 at = Blows.contact(player, attacker);
-            Blows.sparks(level, at);
+            Blows.light(level, player, at, SteelOption.Kind.BLOCK);
             CombatSounds.GUARD.play(level, at);
             data.pose.moment(now, GuardPose.Moment.BLOCK, data.seenKind, onlookers(player));
             PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(Outcome.BLOCKED, 0, ComboState.NO_PRESS));
@@ -237,8 +240,7 @@ public final class ServerGuard {
         PacketDistributor.sendToPlayer(player, new GuardOutcomePayload(Outcome.BROKEN, ticks, ComboState.NO_PRESS));
         ServerLevel level = player.serverLevel();
         Vec3 at = Blows.contact(player, attacker);
-        level.sendParticles(CombatParticles.BREAK_FLASH.get(), at.x, at.y, at.z, 1, 0, 0, 0, 0);
-        level.sendParticles(CombatParticles.SPARK.get(), at.x, at.y, at.z, 16, 0.1, 0.1, 0.1, 0.3);
+        Blows.light(level, player, at, SteelOption.Kind.BREAK);
         CombatSounds.GUARD_BREAK.play(level, at);
     }
 

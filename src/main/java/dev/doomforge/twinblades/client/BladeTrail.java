@@ -10,6 +10,7 @@ import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.HalfMix;
 import dev.doomforge.combat.CombatWeapons;
 import dev.doomforge.combat.core.WeaponKind;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.gear.client.SecondDagger;
 import dev.doomforge.sorcery.client.EnergyQueue;
 import dev.doomforge.sorcery.client.EnergyShapes;
@@ -82,6 +83,7 @@ public final class BladeTrail {
             double age = look.lasts * i / PIECES;
             float fresh = (float) (1 - age / look.lasts);
             strength[i] = (BladeCuts.isPlain(name) ? BladeCuts.plain(name, clip, now, age)
+                    : ServerConfig.newCore() ? BladeCuts.strength(name, clip, left, now, age)
                     : BladeCuts.strength(name, left, clip.drawnTick(now - age))) * fresh;
             any |= strength[i] > 0;
         }

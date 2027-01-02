@@ -548,7 +548,7 @@ final class ArenaDelayScenes {
         }).at(0, click()).shots(t, 1, 2, 3, 4, 5, 6, 7, 8);
         shows(scene, 0, 10, shown);
         return scene.at(29, () -> {
-            t.check("the strike becomes the one of the server", shown.getLast().equals(late < 2 ? "CHAIN sword_slash_1" : "CHAIN dash_hit")
+            t.check("the strike becomes the one of the server", shown.getLast().equals(late < 2 ? "CHAIN sword_cut_1" : "CHAIN dash_hit")
                     && (late == 0 || shown.getFirst().equals("DASH dash_hit")), shown);
             t.check("which was that one from the start", served.moves.equals(List.of(Move.CHAIN)), served.moves);
             t.check("and it hits once", t.server(p -> ahead.asked.size()) == 1, ahead.asked);
@@ -581,7 +581,7 @@ final class ArenaDelayScenes {
         shows(scene, 0, 18, shown);
         return scene.at(29, () -> {
             t.check("a kept strike becomes the one of the server too", shown.contains("DASH dash_hit") || late == 0, shown);
-            t.check("and ends as it", shown.getLast().equals("CHAIN sword_slash_2"), shown);
+            t.check("and ends as it", shown.getLast().equals("CHAIN sword_cut_2"), shown);
             t.check("which was that one from the start", served.moves.equals(List.of(Move.CHAIN, Move.CHAIN)), served.moves);
             t.check("and each hits once", t.server(p -> ahead.asked.size()) == 2, ahead.asked);
         });

@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -39,17 +38,17 @@ class BodyMeasuresTest {
 
     /** What there is, so that whoever changes a clip or how it is drawn sees which way it went. */
     @ParameterizedTest
-    @CsvSource({"sword_slash_1, 7.2, 2.35", "sword_slash_2, 8.5, 2.75", "sword_slash_3, 7.0, 1.4", "sword_critical, 11.3, 2.4",
-            "dash_hit, 7.0, 2.7", "roll_hit, 5.9, 2.35"})
+    @CsvSource({"sword_slash_1, 7.2, 2.35", "sword_slash_2, 8.5, 2.75", "sword_slash_3, 7.0, 1.4", "sword_critical, 11.3, 2.4"})
     void asItIsToday(String clip, double slide, double gap) {
         Skeleton body = Skeleton.of(clip);
         assertEquals(slide, slide(body), 0.051, "slide");
         assertEquals(gap, gap(body), 0.051, "gap");
     }
 
+    /** Those of the new core. The critical is still the one of before: it goes right round over the head. */
     @ParameterizedTest
-    @ValueSource(strings = {"sword_slash_1", "sword_slash_2", "sword_slash_3", "sword_critical", "dash_hit", "roll_hit"})
-    @Disabled("None yet: it takes the layers and the feet that stay where they are")
+    @ValueSource(strings = {"sword_cut_1", "sword_cut_2", "sword_cut_3", "sword_answer", "dash_hit", "roll_hit", "launch", "silent_behind",
+            "silent_trail", "sword_ready", "sword_rest"})
     void aFootOnTheFloorStaysAndTheWaistIsShut(String clip) {
         Skeleton body = Skeleton.of(clip);
         assertTrue(slide(body) <= 0.6, "slide " + slide(body));

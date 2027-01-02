@@ -36,6 +36,8 @@ final class Skeleton {
         }
     }
 
+    Clip clip() { return clip; }
+
     int length() { return clip.lengthTicks(); }
 
     /** The middle of a sole. */

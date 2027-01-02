@@ -137,7 +137,7 @@ public final class StrikeExecutor {
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, combo.spec().slow(), SLOW), player);
             }
             if (moves && taken >= 0) {
-                ServerLift.move(combo, target);
+                ServerLift.move(player, combo, target);
             }
             if (taken < 0) {
                 if (swinging && !combo.active()) {

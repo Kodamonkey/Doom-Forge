@@ -23,6 +23,9 @@ class HalfMixTest {
     private static final Clip DASH = clip(Layer.FULL, 12, 6, false, 50);
     private static final Clip ROLL = clip(Layer.FULL, 10, 6, false, 60);
 
+    /** What the torso takes of the hips of {@link #SLASH} when the legs have something else to do. */
+    private static final float LEANS = (float) Math.toDegrees(Math.sin(Math.toRadians(10))) / 2;
+
     private final HalfMix mix = new HalfMix();
 
     private static Clip clip(Layer layer, int length, int contact, boolean loop, float degrees) {
@@ -60,7 +63,7 @@ class HalfMixTest {
         play(BodyHalf.HANDS, SLASH, 10, WALKING);
         assertEquals(40, x(Part.ROOT, 13, STILL), 1e-3f);
         assertEquals(40, x(Part.LEFT_SHIN, 13, STILL), 1e-3f);
-        assertEquals(25, x(Part.BODY, 13, STILL), 1e-3f);
+        assertEquals(25 + LEANS / 2, x(Part.BODY, 13, STILL), 1e-3f);
         assertEquals(10, x(Part.RIGHT_ARM, 13, STILL), 1e-3f);
         assertEquals(40, x(Part.LEFT_ARM, 13, STILL), 1e-3f);
         for (double t = 10; t <= 21; t++) mix.tick(t, STILL);
@@ -73,7 +76,7 @@ class HalfMixTest {
         play(BodyHalf.HANDS, SLASH, 2, WALKING);
         assertEquals(50, x(Part.LEFT_FOREARM, 5, WALKING), 1e-3f);
         assertEquals(10, x(Part.RIGHT_FOREARM, 5, WALKING), 1e-3f);
-        assertEquals(10, x(Part.BODY, 5, WALKING), 1e-3f);
+        assertEquals(10 + LEANS, x(Part.BODY, 5, WALKING), 1e-3f);
         assertEquals(50, x(Part.RIGHT_LEG, 5, WALKING), 1e-3f);
     }
 
@@ -213,6 +216,95 @@ class HalfMixTest {
         play(BodyHalf.HANDS, blow, 0, WALKING);
         assertEquals(30 + Math.toDegrees(0.5) / 2, mix.of(Part.BODY, 2, WALKING).add().rotY(), 0.01);
         assertEquals(30, mix.of(Part.BODY, 2, STILL).add().rotY(), 1e-3);
+    }
+
+    /** The lean of a strike too, or its blade would go over whoever it was drawn for. */
+    @Test void walkingTheTorsoTakesHalfTheLeanOfTheHips() {
+        Track leaning = new Track(Mode.ADD, List.of(new Keyframe(0, new PartPose(20, 0, -10, 0, 0, 0), Ease.LINEAR)));
+        play(BodyHalf.HANDS, new Clip(10, 4, Layer.UPPER, false, Map.of(Part.ROOT, leaning), Map.of()), 0, WALKING);
+        PartPose torso = mix.of(Part.BODY, 2, WALKING).add();
+        assertEquals(Math.toDegrees(Math.sin(Math.toRadians(20))) / 2, torso.rotX(), 0.01);
+        assertEquals(Math.toDegrees(Math.sin(Math.toRadians(-10))) / 2, torso.rotZ(), 0.01);
+    }
+
+    private static Track still(Part part, PartPose pose) { return new Track(part.defaultMode(), List.of(new Keyframe(0, pose, Ease.LINEAR))); }
+
+    private static double[] fist(HalfMix mix, double now) {
+        PartPose body = mix.of(Part.BODY, now, STILL).add();
+        return new Arm(mix.of(Part.LEFT_ARM, now, STILL).set(), mix.of(Part.LEFT_FOREARM, now, STILL).set(), 1).fist(body);
+    }
+
+    /** With one hand on an edge, a strike turns the torso and the hand stays. */
+    @Test void theHandThatHoldsOnStaysWhileTheOtherStrikes() {
+        Clip hangs = new Clip(40, -1, Layer.FULL, true, Map.of(Part.LEFT_ARM, still(Part.LEFT_ARM, new PartPose(-100, 0, -4, 0, 0, 0)),
+                Part.LEFT_FOREARM, still(Part.LEFT_FOREARM, new PartPose(-60, 0, 0, 0, 0, 0)), Part.BODY, still(Part.BODY, PartPose.ZERO)), Map.of());
+        Clip blow = new Clip(10, 4, Layer.FULL, false, Map.of(Part.BODY, still(Part.BODY, new PartPose(10, 40, 0, 0, 0, 0))), Map.of());
+        play(BodyHalf.FEET, hangs, 0, STILL);
+        mix.stand(HandsShare.LEDGE, 0, STILL);
+        double[] before = fist(mix, 9.9);
+        play(BodyHalf.HANDS, blow, 10, STILL);
+        for (double t = 10; t < 26; t += 0.25) {
+            if (t == Math.floor(t)) mix.tick(t, STILL);
+            double[] at = fist(mix, t);
+            // While it goes from one to the other, and here in a single tick, the arm and the torso each go their own way.
+            boolean between = t <= 11 || t >= 20 && t < 24;
+            assertEquals(0, Math.hypot(at[0] - before[0], Math.hypot(at[1] - before[1], at[2] - before[2])), between ? 1 : 0.1, "at " + t);
+        }
+        assertEquals(28, mixAt(hangs, blow).add().rotY(), 0.1, "and the torso did turn");
+    }
+
+    private static Seen mixAt(Clip feet, Clip hands) {
+        HalfMix mix = new HalfMix();
+        mix.play(BodyHalf.FEET, new ClipPlayback(feet, 0, -1, 40, null), false, 1, HandsShare.LEDGE, 0, STILL);
+        mix.play(BodyHalf.HANDS, new ClipPlayback(hands, 5, 4, 10, null), false, 1, 5, STILL);
+        return mix.of(Part.BODY, 9, STILL);
+    }
+
+    /** Getting up out of a slide or of a landing because of something the hands do takes as long as any other stance. */
+    @Test void aBlowDoesNotStandUpAtOnceABodyThatIsDown() {
+        Clip down = new Clip(10, -1, Layer.FULL, true, Map.of(Part.ROOT, still(Part.ROOT, new PartPose(-50, 0, 0, 0, 8, 0))), Map.of());
+        mix.play(BodyHalf.FEET, new ClipPlayback(down, 0, -1, 10, null), false, 4, HandsShare.SLIDE, 0, STILL);
+        mix.tick(HandsShare.SLIDE, 5, STILL);
+        play(BodyHalf.HANDS, LUNGE, 10, STILL);
+        mix.stop(BodyHalf.FEET, 10, STILL);
+        mix.tick(HandsShare.GROUND, 10, STILL);
+        float before = 8;
+        for (double t = 10; t <= 14; t += 0.25) {
+            float at = mix.of(Part.ROOT, t, STILL).add().offY();
+            assertTrue(before - at < 1.1, "at " + t + " from " + before + " to " + at);
+            before = at;
+        }
+        assertEquals(0, before, 1e-3f);
+        assertEquals(10, x(Part.RIGHT_ARM, 13.5, STILL), 1e-3f);
+    }
+
+    /** What the body does when nothing else plays: below everything, and it gives way to the walk. */
+    @Test void aBodyAtRestWaitsUnderWhateverPlays() {
+        mix.rest(new ClipPlayback(GUARD, 0, -1, 10, null), false, 0, STILL);
+        assertTrue(mix.of(Part.RIGHT_ARM, 1, STILL).share() < 0.5, "little by little");
+        assertEquals(30, x(Part.RIGHT_ARM, 6, STILL), 1e-3f);
+        assertEquals(30, x(Part.RIGHT_LEG, 6, STILL), 1e-3f);
+        assertTrue(mix.of(Part.RIGHT_LEG, 6, WALKING).nothing(), "the walk has the legs");
+        assertTrue(mix.of(Part.LEFT_ARM, 6, WALKING).share() < 0.3, "and swings the free arm");
+        assertEquals(0, mix.of(Part.BODY, 6, WALKING).share(), 1e-6);
+        assertTrue(mix.of(Part.RIGHT_ARM, 6, WALKING).share() > 0.4, "the weapon stays at its side");
+        assertTrue(mix.playing(BodyHalf.HANDS).isEmpty() && mix.playing(BodyHalf.FEET).isEmpty());
+        assertFalse(mix.still(6));
+        play(BodyHalf.HANDS, SLASH, 10, STILL);
+        assertEquals(10, x(Part.RIGHT_ARM, 13, STILL), 1e-3f);
+        for (int t = 11; t <= 21; t++) mix.tick(t, STILL);
+        assertEquals(30, x(Part.RIGHT_ARM, 27, STILL), 1e-3f);
+        mix.rest(null, false, 30, STILL);
+        assertTrue(mix.of(Part.RIGHT_ARM, 36, STILL).nothing());
+        assertTrue(mix.still(36));
+    }
+
+    @Test void aSpellWithOneHandLeavesTheOtherAtRest() {
+        Clip guard = new Clip(10, -1, Layer.UPPER, true, Map.of(Part.LEFT_ARM, GUARD.parts().get(Part.LEFT_ARM)), Map.of());
+        mix.rest(new ClipPlayback(clip(Layer.UPPER, 40, -1, true, 20), 0, -1, 40, null), false, 0, STILL);
+        play(BodyHalf.HANDS, guard, 10, STILL);
+        assertEquals(20, x(Part.RIGHT_ARM, 15, STILL), 1e-3f);
+        assertEquals(30, x(Part.LEFT_ARM, 15, STILL), 1e-3f);
     }
 
     @Test void sittingNoClipHasTheLegs() {

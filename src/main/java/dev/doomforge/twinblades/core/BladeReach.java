@@ -4,6 +4,7 @@ import dev.doomforge.anim.core.Clip;
 import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.ClipSampler;
 import dev.doomforge.anim.core.HalfMix;
+import dev.doomforge.anim.core.Joint;
 import dev.doomforge.anim.core.Part;
 import dev.doomforge.anim.core.PartPose;
 import dev.doomforge.anim.core.Rot;
@@ -31,6 +32,8 @@ public final class BladeReach {
     }
 
     /**
+     * As an old player is drawn: its shoulders are where the torso has them.
+     *
      * @param hips  how much of the clip's hips the body follows, 0 to 1
      * @param along from the end of the grip, 0, to the corner of the picture that the point is in, 1
      */
@@ -58,8 +61,9 @@ public final class BladeReach {
             Seen seen = mix.of(part, now, walk);
             float[] angles = seen.angles(0, 0, 0);
             PartPose off = seen.add();
+            double[] gives = part == (left ? Part.LEFT_ARM : Part.RIGHT_ARM) ? Joint.shoulder(Rot.ofRadians(angles[0], angles[1], angles[2])) : new double[3];
             return new PartPose((float) Math.toDegrees(angles[0]), (float) Math.toDegrees(angles[1]), (float) Math.toDegrees(angles[2]),
-                    off.offX(), off.offY(), off.offZ());
+                    off.offX(), off.offY() + (float) gives[1] * seen.share(), off.offZ() + (float) gives[2] * seen.share());
         }, left, 1, held);
     }
 
@@ -81,8 +85,9 @@ public final class BladeReach {
         double[] v = IN_HAND.apply(held[0] - side, held[1] + 2, held[2] - 10);
         v = turned(pose.apply(left ? Part.LEFT_ITEM : Part.RIGHT_ITEM), 1, v, side, ELBOW + FIST);
         v = turned(pose.apply(left ? Part.LEFT_FOREARM : Part.RIGHT_FOREARM), 1, v, side, ELBOW);
-        v = rot(pose.apply(left ? Part.LEFT_ARM : Part.RIGHT_ARM), 1).apply(v[0], v[1], v[2]);
-        v = new double[] {v[0] + SHOULDER_X * side, v[1] + SHOULDER_Y, v[2]};
+        PartPose arm = pose.apply(left ? Part.LEFT_ARM : Part.RIGHT_ARM);
+        v = rot(arm, 1).apply(v[0], v[1], v[2]);
+        v = new double[] {v[0] + SHOULDER_X * side + arm.offX(), v[1] + SHOULDER_Y + arm.offY(), v[2] + arm.offZ()};
         v = moved(pose.apply(Part.BODY), 1, v);
         return moved(pose.apply(Part.ROOT), hips, v);
     }

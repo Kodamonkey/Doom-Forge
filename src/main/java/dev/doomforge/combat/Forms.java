@@ -179,7 +179,8 @@ public final class Forms {
         if (move == Move.SILENT && data.silent != null) {
             return CombatClips.silent(data.silent.way());
         }
-        return doubled(player, data, move) ? TwinBladesClips.twin(hit) : CombatClips.of(move, hit);
+        return doubled(player, data, move) ? TwinBladesClips.twin(hit)
+                : ServerConfig.newCore() ? CombatClips.of(move, hit) : CombatClips.hit(hit);
     }
 
     public static String clip(Form form) {

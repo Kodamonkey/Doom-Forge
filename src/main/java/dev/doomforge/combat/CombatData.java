@@ -80,6 +80,8 @@ public final class CombatData {
     public int liftSeq = ComboState.NO_PRESS;
     /** Server only: whom the last lift was asked for. */
     public int liftFoe;
+    /** Server only: whom their last strike in the air left up there with them. */
+    public int heldFoe = -1;
     /** The next silent strikes from afar. */
     public final SilentTrail trail = new SilentTrail();
     /** Whom the silent strike in progress is for, until its contact, and what one asked for now would be; or null. */

@@ -384,6 +384,7 @@ public final class ServerCombat {
                     }
                     if (e.move() == Move.SLAM) {
                         setFall(player, Math.min(player.getDeltaMovement().y, -AirString.SLAM_FALL));
+                        ServerLift.bringDown(player);
                     }
                     if (!e.critical()) {
                         correct(player, data, e.seq(), e.move(), e.hit(), true);

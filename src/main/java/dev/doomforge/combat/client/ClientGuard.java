@@ -315,7 +315,10 @@ public final class ClientGuard {
             case PARRIED -> {
                 data.defended(now, payload.by());
                 data.guard.markParried();
-                data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, screen);
+                // News that come late find them striking already, and the strike is what is seen.
+                if (!ServerConfig.newCore() || !data.combo.active()) {
+                    data.pose.moment(now, GuardPose.Moment.PARRY, data.seenKind, screen);
+                }
                 if (ServerConfig.newCore()) {
                     parries.add(new News(payload, data.strikesBegun.last()));
                     Impact.landed(ImpactKind.PARRY, player.level().getEntity(payload.by()));

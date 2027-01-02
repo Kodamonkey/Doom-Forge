@@ -1,17 +1,19 @@
 package dev.doomforge.combat.server;
 
-import dev.doomforge.combat.CombatParticles;
 import dev.doomforge.combat.CombatSounds;
 import dev.doomforge.combat.CombatWeapons;
+import dev.doomforge.combat.SteelOption;
 import dev.doomforge.combat.core.Parry;
 import dev.doomforge.combat.core.WeaponKind;
 import dev.doomforge.config.GuardConfig;
+import dev.doomforge.config.ServerConfig;
 import dev.doomforge.foe.ReactsToBlows;
 import dev.doomforge.foe.Stagger;
 import dev.doomforge.foe.core.BlowKind;
 import dev.doomforge.foe.core.BlowResult;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -68,28 +70,35 @@ public final class Blows {
         }
         Vec3 at = contact(defender, attacker);
         if (parried) {
-            showParry(level, at, Parry.NONE);
+            showParry(level, defender, at, Parry.NONE);
             return;
         }
-        sparks(level, at);
+        light(level, defender, at, SteelOption.Kind.BLOCK);
         CombatSounds.GUARD.play(level, at);
         if (byHand) {
             CombatSounds.BOUNCE.play(level, at);
         }
     }
 
-    static void showParry(ServerLevel level, Vec3 at, Parry how) {
+    static void showParry(ServerLevel level, Entity defender, Vec3 at, Parry how) {
         boolean perfect = how == Parry.PERFECT;
-        level.sendParticles(CombatParticles.PARRY_FLASH.get(), at.x, at.y, at.z, 1, 0, 0, 0, 0);
-        level.sendParticles((perfect ? CombatParticles.WHITE_SPARK : CombatParticles.SPARK).get(), at.x, at.y, at.z,
-                perfect ? 8 : 10, 0.05, 0.05, 0.05, 0.28);
+        light(level, defender, at, perfect ? SteelOption.Kind.PERFECT : SteelOption.Kind.PARRY);
         for (CombatSounds.Cue cue : perfect ? CombatSounds.PERFECT_PARRY : CombatSounds.PARRY) {
             cue.play(level, at);
         }
     }
 
-    static void sparks(ServerLevel level, Vec3 at) {
-        level.sendParticles(CombatParticles.SPARK.get(), at.x, at.y, at.z, 7, 0.05, 0.05, 0.05, 0.18);
+    /** With the new core it goes with the defender, who may be far from here on their own screen, or gone in a tick. */
+    static void light(ServerLevel level, Entity defender, Vec3 at, SteelOption.Kind kind) {
+        if (ServerConfig.newCore()) {
+            Vec3 held = at.subtract(defender.position()).yRot(defender.getYHeadRot() * Mth.DEG_TO_RAD);
+            level.sendParticles(new SteelOption(defender.getId(), held.toVector3f(), kind), at.x, at.y, at.z, 1, 0, 0, 0, 0);
+            return;
+        }
+        if (kind.flash() != null) {
+            level.sendParticles(kind.flash(), at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        }
+        level.sendParticles(kind.sparks(), at.x, at.y, at.z, kind.count(), kind.spread(), kind.spread(), kind.spread(), kind.speed());
     }
 
     /** Where a weapon held up by {@code defender} meets what comes from {@code other}: at the chest, an arm away. */

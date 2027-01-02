@@ -4,6 +4,7 @@ import dev.doomforge.DoomForge;
 import dev.doomforge.anim.BodyClips;
 import dev.doomforge.anim.client.LayeredBody.Bearing;
 import dev.doomforge.anim.core.BodyHalf;
+import dev.doomforge.anim.core.Clip;
 import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.HalfMix;
 import dev.doomforge.anim.core.Layer;
@@ -110,6 +111,22 @@ public final class PlayerAnimations {
         Minecraft mc = Minecraft.getInstance();
         return mc.level != null && mc.level.getEntity(entityId) instanceof AbstractClientPlayer player
                 ? BodyMotion.bearing(player) : Bearing.NONE;
+    }
+
+    /** With the new core: how this player waits while nothing else plays, by the name of a loop, or null as in Minecraft. */
+    static void rest(AbstractClientPlayer player, String clipId) {
+        LayeredBody body = BODIES.get(player.getId());
+        if (body == null && clipId == null) {
+            return;
+        }
+        Clip clip = clipId == null ? null : ClipLibrary.get(clipId).orElse(null);
+        BODIES.computeIfAbsent(player.getId(), id -> new LayeredBody())
+                .rest(clip == null ? null : clipId, clip, BodyMotion.bearing(player), AnimClock.ticks());
+    }
+
+    /** The loop that this player waits in, which is nobody's gesture and none of {@link #get}. */
+    public static Optional<String> resting(int entityId) {
+        return Optional.ofNullable(body(entityId)).flatMap(LayeredBody::rest);
     }
 
     /** Of a player with the new core, or null if nothing plays. */

@@ -29,6 +29,15 @@ public final class BladeCuts {
             Map.entry("sword_slash_2", right(1.9f, 4.8f)),
             Map.entry("sword_slash_3", right(3.9f, 7)),
             Map.entry("sword_critical", right(4.9f, 8)),
+            Map.entry("sword_cut_1", right(1.9f, 4.8f)),
+            Map.entry("sword_cut_2", right(1.9f, 4.8f)),
+            Map.entry("sword_cut_3", right(3.9f, 7)),
+            Map.entry("sword_answer", right(1, 3.8f)),
+            Map.entry("wall_hit", right(1.8f, 4.8f)),
+            Map.entry("silent_behind", right(2.9f, 5.2f)),
+            Map.entry("silent_above", right(2.9f, 5)),
+            Map.entry("silent_ledge", right(2.9f, 6.2f)),
+            Map.entry("silent_trail", right(2.7f, 5.8f)),
             Map.entry("dash_hit", right(1.8f, 5)),
             Map.entry("roll_hit", right(1.8f, 4.4f)),
             Map.entry("slide_hit", right(0.9f, 4)),
@@ -67,6 +76,11 @@ public final class BladeCuts {
      */
     public static float plain(String name, ClipPlayback clip, double now, double age) {
         return clip.ending(now) ? 0 : plain(name, clip.drawnTick(now - age));
+    }
+
+    /** The same for the twin blades. */
+    public static float strength(String name, ClipPlayback clip, boolean left, double now, double age) {
+        return clip.ending(now) ? 0 : strength(name, left, clip.drawnTick(now - age));
     }
 
     /**

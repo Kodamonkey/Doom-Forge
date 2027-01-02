@@ -75,5 +75,6 @@ public final class StreakGlow {
         event.registerSpriteSet(CombatParticles.GLIMMER.get(), s -> new FlashParticle.Provider(s, 0.09F, 7));
         event.registerSpriteSet(CombatParticles.SPARK.get(), SparkParticle.Provider::new);
         event.registerSpriteSet(CombatParticles.WHITE_SPARK.get(), SparkParticle.Provider::new);
+        event.registerSpecial(CombatParticles.STEEL.get(), new SteelLight());
     }
 }

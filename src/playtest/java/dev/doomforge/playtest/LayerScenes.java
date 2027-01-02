@@ -171,7 +171,7 @@ final class LayerScenes {
 
     /** Only drawn: today a blow closes the wings. The body still has to know how to give one with them open. */
     private Scene glide(String name, Look look, ItemLike weapon, double far) {
-        String[] clips = {CombatClips.hit(0), CombatClips.hit(1), CombatClips.hit(2)};
+        String[] clips = {CombatClips.cut(0), CombatClips.cut(1), CombatClips.cut(2)};
         Scene scene = scene(name, look, weapon, look.outside() ? far + 1.5 : far).at(-2, () -> lift(14)).at(4, () -> t.press(keys.keyJump));
         for (int i = 0; i < clips.length; i++) {
             String clip = clips[i];
@@ -270,10 +270,10 @@ final class LayerScenes {
             t.player().setInvisible(true);
         }).at(0, () -> show(MobilityClips.DASH_FORWARD, 6, 12)).at(4, () -> show(CombatClips.DASH_HIT, 3, 11))
                 .at(20, () -> show(MobilityClips.ROLL_FORWARD, 0, 0)).at(24, () -> show(CombatClips.ROLL_HIT, 3, 10))
-                .at(40, () -> other.setData(MobilityAttachments.GLIDING, true)).at(48, () -> show(CombatClips.hit(0), 3, 8))
+                .at(40, () -> other.setData(MobilityAttachments.GLIDING, true)).at(48, () -> show(CombatClips.cut(0), 3, 8))
                 .at(5, () -> both(MobilityClips.DASH_FORWARD, CombatClips.DASH_HIT)).at(25, () -> both(MobilityClips.ROLL_FORWARD, CombatClips.ROLL_HIT))
-                .at(49, () -> both(MobilityClips.GLIDE, CombatClips.hit(0)))
-                .at(57, () -> show(CombatClips.hit(0), 3, 8)).at(58, () -> {
+                .at(49, () -> both(MobilityClips.GLIDE, CombatClips.cut(0)))
+                .at(57, () -> show(CombatClips.cut(0), 3, 8)).at(58, () -> {
                     arrives(new PlayerAnimPayload(OTHER, BodyHalf.HANDS, PlayerAnimPayload.ANY, true, 0, 0, false));
                     both(MobilityClips.GLIDE, "none");
                 }).at(60, () -> other.setData(MobilityAttachments.GLIDING, false));

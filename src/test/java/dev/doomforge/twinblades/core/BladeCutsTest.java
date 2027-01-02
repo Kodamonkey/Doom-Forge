@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import dev.doomforge.anim.core.Clip;
 import dev.doomforge.anim.core.ClipPlayback;
 import dev.doomforge.anim.core.Layer;
+import dev.doomforge.combat.core.SilentStrike;
 import dev.doomforge.combat.core.WeaponKind;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +30,8 @@ class BladeCutsTest {
         assertEquals(0f, BladeCuts.plain("sword_bounce", 1));
     }
     @Test void theBlowsOfTheAirAndOfASlideShineAroundTheirContactToo() {
-        Map<String, Integer> contacts = Map.of("launch", 4, "air_slash_1", 3, "air_slash_2", 3, "slam", 4, "slide_hit", 2);
+        Map<String, Integer> contacts = Map.of("launch", 4, "air_slash_1", 3, "air_slash_2", 3, "slam", 4, "slide_hit", 2, "wall_hit", 3,
+                "sword_cut_1", 3, "sword_cut_2", 3, "sword_cut_3", 5, "sword_answer", 2);
         contacts.forEach((clip, contact) -> {
             assertTrue(BladeCuts.isPlain(clip), clip);
             assertEquals(1f, BladeCuts.plain(clip, contact), clip);
@@ -46,6 +49,22 @@ class BladeCutsTest {
         assertEquals(0f, BladeCuts.plain("sword_slash_1", blow, 103.5, 0));
         assertEquals(0f, BladeCuts.plain("sword_slash_1", blow, 105, 0));
         assertEquals(0f, BladeCuts.plain("sword_slash_1", blow, 105, 2));
+    }
+    @Test void everyStrikeOfTheSwordLeavesItsTrail() {
+        for (SilentStrike.Way way : SilentStrike.Way.values()) {
+            String clip = "silent_" + way.name().toLowerCase(Locale.ROOT);
+            assertEquals(1f, BladeCuts.plain(clip, 4), clip);
+            assertEquals(0f, BladeCuts.plain(clip, 7), clip);
+        }
+    }
+    /** Like the daggers when another weapon takes their place in the middle of a form. */
+    @Test void twoBladesCutShortLeaveNoTrailBehindEither() {
+        Clip clip = new Clip(14, 5, Layer.UPPER, false, Map.of(), Map.of());
+        ClipPlayback blow = new ClipPlayback(clip, 100, 5, 14, null);
+        assertEquals(1f, BladeCuts.strength("wind_blade", blow, false, 105, 0));
+        blow.stop(105);
+        assertEquals(0f, BladeCuts.strength("wind_blade", blow, false, 105, 0));
+        assertEquals(0f, BladeCuts.strength("wind_blade", blow, false, 106, 1));
     }
     @Test void onlyAWeaponLeavesATrail() {
         for (WeaponKind kind : WeaponKind.values()) {

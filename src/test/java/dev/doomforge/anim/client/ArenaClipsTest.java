@@ -8,8 +8,10 @@ import dev.doomforge.anim.core.FpPart;
 import dev.doomforge.anim.core.Layer;
 import dev.doomforge.anim.core.Part;
 import dev.doomforge.anim.core.PartPose;
+import dev.doomforge.anim.core.Quat;
 import dev.doomforge.anim.core.Rot;
 import dev.doomforge.combat.CombatClips;
+import dev.doomforge.combat.core.Move;
 import dev.doomforge.mobility.MobilityClips;
 import dev.doomforge.mobility.core.Heading;
 import java.util.List;
@@ -25,7 +27,9 @@ class ArenaClipsTest {
 
     @ParameterizedTest @CsvSource({"doomforge:roll_forward,10,6,1", "doomforge:roll_back,10,6,1", "doomforge:roll_left,10,6,1",
             "doomforge:roll_right,10,6,1", "doomforge:dash_hit,11,3,1.5", "doomforge:roll_hit,10,3,2.5", "doomforge:slide_hit,10,2,1",
-            "doomforge:launch,13,4,1", "doomforge:air_slash_1,7,3,1", "doomforge:air_slash_2,8,3,1", "doomforge:slam,12,4,1"})
+            "doomforge:launch,13,4,1", "doomforge:air_slash_1,7,3,1", "doomforge:air_slash_2,8,3,1", "doomforge:slam,12,4,1",
+            "doomforge:wall_hit,9,3,1", "doomforge:silent_behind,9,4,1", "doomforge:silent_above,9,4,1", "doomforge:silent_ledge,9,4,1",
+            "doomforge:silent_trail,9,4,1"})
     void ownTheBodyAndKeepTheTimesOfTheTable(String id, int length, int contact, float blend) throws Exception {
         Clip clip = SwordClipsTest.clip(id);
         assertEquals(Layer.FULL, clip.layer());
@@ -33,6 +37,43 @@ class ArenaClipsTest {
         assertEquals(contact, clip.contactTick());
         assertEquals(blend, clip.blendTicks());
         assertTrue(clip.firstPerson().keySet().containsAll(List.of(FpPart.RIGHT_ARM, FpPart.ITEM)));
+    }
+
+    /** While they walk, whoever strikes with these has the legs for walking. */
+    @ParameterizedTest @CsvSource({"CHAIN,0,8,3", "CHAIN,1,8,3", "CHAIN,2,12,5", "ANSWER,0,9,2"})
+    void thoseMadeWalkingKeepTheTimesOfTheTable(Move move, int place, int length, int contact) throws Exception {
+        Clip clip = SwordClipsTest.clip(CombatClips.of(move, place));
+        assertEquals(Layer.UPPER, clip.layer());
+        assertEquals(length, clip.lengthTicks());
+        assertEquals(contact, clip.contactTick());
+        assertTrue(clip.firstPerson().keySet().containsAll(List.of(FpPart.RIGHT_ARM, FpPart.ITEM)));
+    }
+
+    /** Each cut of the combo takes the weapon from where the one before left it, and the last one ends on guard. */
+    @Test void eachCutStartsWhereTheOneBeforeEnds() throws Exception {
+        List<String> chain = List.of(CombatClips.READY, CombatClips.cut(0), CombatClips.cut(1), CombatClips.cut(2), CombatClips.READY);
+        for (int i = 0; i + 1 < chain.size(); i++) {
+            Clip from = SwordClipsTest.clip(chain.get(i));
+            Clip to = SwordClipsTest.clip(chain.get(i + 1));
+            for (Part part : List.of(Part.ROOT, Part.BODY, Part.RIGHT_ARM, Part.RIGHT_FOREARM, Part.RIGHT_ITEM, Part.LEFT_ARM, Part.LEFT_FOREARM)) {
+                double apart = Quat.of(pose(from, part, from.lengthTicks())).from(Quat.of(pose(to, part, 0)));
+                assertEquals(0, apart, 20, chain.get(i) + " to " + chain.get(i + 1) + ", " + part);
+            }
+        }
+    }
+
+    /** The hand on the edge, which is where it hangs 1.58 blocks over the feet and goes down as the body goes up. */
+    @Test void theHandStaysOnTheEdge() throws Exception {
+        for (String id : List.of(MobilityClips.LEDGE, MobilityClips.CLIMB_UP)) {
+            Clip clip = SwordClipsTest.clip(id);
+            double until = id.equals(MobilityClips.LEDGE) ? clip.lengthTicks() : 3.25;
+            for (float tick = 0; tick <= until; tick += 0.25f) {
+                double edge = GROUND - 1.58 * 16 / 0.9375 + (id.equals(MobilityClips.LEDGE) ? 0 : 1.58 * 16 / 0.9375 * tick / 5);
+                double[] fist = BodyPoints.fist(clip, true, tick);
+                assertEquals(edge, fist[1], 1, id + " at " + tick);
+                assertTrue(fist[2] < -3.8 && fist[2] > -7, id + " at " + tick + ": " + fist[2]);
+            }
+        }
     }
 
     /** Once around, always the same way, with the head, and by the contact the turn is written as what is left of it. */
@@ -61,7 +102,7 @@ class ArenaClipsTest {
     }
 
     @Test void theFeetOfTheHitsNeitherSinkNorSlide() throws Exception {
-        for (String id : List.of(CombatClips.DASH_HIT, CombatClips.ROLL_HIT, CombatClips.LAUNCH)) {
+        for (String id : List.of(CombatClips.DASH_HIT, CombatClips.ROLL_HIT, CombatClips.LAUNCH, CombatClips.cut(0), CombatClips.cut(1), CombatClips.cut(2))) {
             Clip clip = SwordClipsTest.clip(id);
             int contact = clip.contactTick();
             double[] planted = foot(clip, contact, -1);

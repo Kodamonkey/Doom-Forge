@@ -7,8 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.doomforge.anim.client.LayeredBody.Bearing;
 import dev.doomforge.anim.client.PlayerAnimations.Playing;
 import dev.doomforge.anim.core.Clip;
+import dev.doomforge.anim.core.ClipSampler;
 import dev.doomforge.anim.core.HandsShare;
+import dev.doomforge.anim.core.Joint;
 import dev.doomforge.anim.core.Part;
+import dev.doomforge.anim.core.PartPose;
+import dev.doomforge.anim.core.Rot;
 import dev.doomforge.combat.CombatClips;
 import dev.doomforge.mobility.MobilityClips;
 import dev.doomforge.mobility.core.Stance;
@@ -180,6 +184,8 @@ class LayeredBodyTest {
             alone.play(id, clip, clip.contactTick(), clip.lengthTicks(), false, new Bearing(false, still.stance(), 0, leftHanded), 0);
             for (boolean left : new boolean[] {false, true}) {
                 double[] drawn = BladeReach.pose(clip, left, 3, 0.7);
+                double[] gives = shoulder(clip, left, 3);
+                for (int i = 0; i < 3; i++) drawn[i] += gives[i];
                 double[] seen = BladeReach.at(alone.mix(), left != leftHanded, 3, 0, 0.7);
                 assertEquals(drawn[0] * (leftHanded ? -1 : 1), seen[0], 0.02);
                 assertEquals(drawn[1], seen[1], 0.02);
@@ -187,6 +193,32 @@ class LayeredBodyTest {
             }
             assertTrue(alone.mix().playing(dev.doomforge.anim.core.BodyHalf.HANDS).orElseThrow().clip().parts().containsKey(Part.LEFT_ITEM));
         }
+    }
+
+    /** What it gives, as the torso and the hips leave it. */
+    private static double[] shoulder(Clip clip, boolean left, float tick) {
+        double[] v = Joint.shoulder(turn(clip, left ? Part.LEFT_ARM : Part.RIGHT_ARM, tick));
+        for (Part part : new Part[] {Part.BODY, Part.ROOT}) v = turn(clip, part, tick).apply(v[0], v[1], v[2]);
+        return v;
+    }
+
+    private static Rot turn(Clip clip, Part part, float tick) {
+        PartPose p = ClipSampler.sample(clip.parts().get(part), tick);
+        return Rot.ofDegrees(p.rotX(), p.rotY(), p.rotZ());
+    }
+
+    @Test void howItWaitsIsNobodysGesture() throws Exception {
+        LayeredBody alone = new LayeredBody();
+        alone.rest(CombatClips.READY, SwordClipsTest.clip(CombatClips.READY), Bearing.NONE, 0);
+        assertTrue(alone.handsFree() && alone.foremost().isEmpty() && alone.weapon().isEmpty());
+        assertFalse(alone.over(20));
+        assertTrue(alone.sinceStrike(0) > 1000);
+        Clip cut = SwordClipsTest.clip(CombatClips.cut(0));
+        alone.play(CombatClips.cut(0), cut, 3, 8, false, Bearing.NONE, 20);
+        assertEquals(5, alone.sinceStrike(25));
+        alone.rest(null, null, Bearing.NONE, 40);
+        alone.tick(Bearing.NONE, 40);
+        assertTrue(alone.over(50));
     }
 
     @Test void aStepToTheLeftIsInAMirrorOneToTheRight() {

@@ -307,6 +307,11 @@ public final class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer>
             float[] angles = seen.angles(to.xRot, to.yRot, to.zRot);
             to.setRotation(angles[0], angles[1], angles[2]);
             shift(to, seen.add());
+            if (part == Part.RIGHT_ARM || part == Part.LEFT_ARM) {
+                double[] gives = Joint.shoulder(Rot.ofRadians(angles[0], angles[1], angles[2]));
+                to.y += (float) gives[1] * seen.share();
+                to.z += (float) gives[2] * seen.share();
+            }
         }
 
         @Override

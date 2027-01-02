@@ -49,6 +49,9 @@ public enum HandsShare {
     /** The arm without the weapon goes with them, and not with the feet. */
     public boolean freeArm() { return freeArm; }
 
+    /** That arm holds on to something, and its hand stays there whatever the torso does. */
+    boolean holds() { return this == SLIDE || this == WALL || this == LEDGE; }
+
     /** A strike of the whole body may take the legs too, and any other while they stand still. */
     public boolean legs() { return legs; }
 

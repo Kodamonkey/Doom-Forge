@@ -16,6 +16,12 @@ public record Quat(double w, double x, double y, double z) {
         return ofRadians(Math.toRadians(p.rotX()), Math.toRadians(p.rotY()), Math.toRadians(p.rotZ()));
     }
 
+    /** The turn that takes the three axes to these, each at a right angle to the others. */
+    static Quat of(double[] x, double[] y, double[] z) {
+        float[] a = new Rot(x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]).angles();
+        return ofRadians(a[0], a[1], a[2]);
+    }
+
     private static Quat about(double x, double y, double z, double angle) {
         double sin = Math.sin(angle / 2);
         return new Quat(Math.cos(angle / 2), x * sin, y * sin, z * sin);
@@ -77,10 +83,14 @@ public record Quat(double w, double x, double y, double z) {
     /** The same turn in a mirror, for the opposite side of the body. */
     Quat mirrored() { return new Quat(w, x, -y, -z); }
 
+    double[] apply(double x, double y, double z) { return rot().apply(x, y, z); }
+
     /** The x, y and z angles, in radians: {@link Rot#angles}. */
-    public float[] angles() {
+    public float[] angles() { return rot().angles(); }
+
+    Rot rot() {
         return new Rot(1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y),
                 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x),
-                2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)).angles();
+                2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y));
     }
 }

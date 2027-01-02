@@ -22,6 +22,8 @@ public final class CombatParticles {
     public static final Supplier<SimpleParticleType> WHITE_SPARK = flash("white_spark");
     /** Along a blade whose streak is full. */
     public static final Supplier<SimpleParticleType> GLIMMER = flash("glimmer");
+    /** Those of steel on steel, with the new core. It has no picture: whoever gets it makes the others. */
+    public static final Supplier<ParticleType<SteelOption>> STEEL = REGISTRY.register("steel", SteelOption.Type::new);
 
     private CombatParticles() {
     }

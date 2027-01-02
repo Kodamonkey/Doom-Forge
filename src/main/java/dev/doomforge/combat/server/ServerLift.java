@@ -88,7 +88,7 @@ public final class ServerLift {
         return (move == Move.LAUNCH ? principal : move.ofTheAir() && !target.onGround()) && AirStrikes.lifts(target);
     }
 
-    static void move(ComboState combo, LivingEntity target) {
+    static void move(ServerPlayer player, ComboState combo, LivingEntity target) {
         if (combo.move() == Move.LAUNCH) {
             throwUp(target);
             return;
@@ -98,8 +98,18 @@ public final class ServerLift {
         send(target, slam ? Math.min(y, -AirString.THROWN_FALL) : AirString.lift(combo.hitIndex(), y));
         if (!slam) {
             target.resetFallDistance();
+            CombatAttachments.data(player).heldFoe = target.getId();
         }
         Stagger.apply(target, Lift.HELD_HELPLESS);
+    }
+
+    /** The slam takes the player down before it lands: whoever they had up there comes down with them, and is there for it. */
+    static void bringDown(ServerPlayer player) {
+        LivingEntity target = Forms.living(player.level(), CombatAttachments.data(player).heldFoe);
+        CombatAttachments.data(player).heldFoe = -1;
+        if (target != null && !target.onGround() && AirStrikes.lifts(target) && Forms.away(player, target) <= StrikeTargets.reach(player, SLACK + 3)) {
+            send(target, Math.min(target.getDeltaMovement().y, -AirString.SLAM_FALL));
+        }
     }
 
     private static void throwUp(LivingEntity target) {

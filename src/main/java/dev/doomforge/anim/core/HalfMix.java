@@ -14,11 +14,19 @@ import java.util.Optional;
 public final class HalfMix {
     /** Part of the turn of the hips that the torso takes over when the legs do not follow a strike. */
     private static final float HIPS_IN_TORSO = 0.5f;
+    /** Further down than this, in pixels, or leaning more than this, in degrees, a body takes its time to get up. */
+    private static final float DOWN = 3;
+    private static final float LEANING = 30;
+    /** What is left of the weapon's arm at rest, and of the other one, when the body walks: the walk swings them. */
+    private static final float ARMED = 0.5f;
+    private static final float FREE = 0.1f;
     /** To tell how fast something begins to go, in ticks. */
     private static final float SOON = 0.02f;
 
     /** @param mirror the clip is seen in a mirror: the other hand makes it, or the player is left-handed */
     private record Playing(ClipPlayback clip, boolean mirror, float ticks) {
+        boolean has(Part part) { return clip.clip().parts().containsKey(mirror ? part.mirror() : part); }
+
         Seen at(Part part, double now) {
             Seen s = clip.plain(mirror ? part.mirror() : part, now);
             return mirror ? s.mirrored() : s;
@@ -39,15 +47,24 @@ public final class HalfMix {
         }
     }
 
-    /** @param curled the hands are inside a roll: what they do does not show yet */
-    private record State(Playing feet, Playing hands, HandsShare share, boolean curled) {}
+    /**
+     * @param rest   what the body does under both, when they leave it anything
+     * @param curled the hands are inside a roll: what they do does not show yet
+     */
+    private record State(Playing feet, Playing hands, Playing rest, HandsShare share, boolean curled) {
+        /** The fist that the feet keep on something. */
+        boolean keeps(Part part) {
+            return share.holds() && feet != null && feet.has(part) && (part == Part.LEFT_ARM || part == Part.LEFT_FOREARM
+                    || part == Part.RIGHT_ARM || part == Part.RIGHT_FOREARM);
+        }
+    }
 
     /** All that is drawn between two changes. */
     private record Drawn(State state, Seams<Part> seams, Seam lying, float loweredAtFirst, float loweringAtFirst) {}
 
     private final Past<Drawn> past = new Past<>();
     private final Seams<Part> seams = new Seams<>(Part.class);
-    private State state = new State(null, null, HandsShare.GROUND, false);
+    private State state = new State(null, null, null, HandsShare.GROUND, false);
     /** A turn of the body goes on that was past its half: on the way it lies on the ground. */
     private Seam lying;
     private float loweredAtFirst;
@@ -76,6 +93,15 @@ public final class HalfMix {
         // What was going round in a roll takes its time all the same.
         boolean cut = stopped != null && !stopped.clip.clip().loop() && (half == BodyHalf.HANDS || state.share != HandsShare.ROLL);
         change(next, cut ? Blend.CUT.ticks() : resting(next), now, walk);
+    }
+
+    /**
+     * What the body does from now on when nothing else plays: a loop, or null to leave it to the game. It is nobody's gesture,
+     * and it is not in {@link #playing}.
+     */
+    public void rest(ClipPlayback clip, boolean mirror, double now, float walk) {
+        State next = new State(state.feet, state.hands, clip == null ? null : new Playing(clip, mirror, Blend.REST.ticks()), state.share, state.curled);
+        change(next, clip == null ? Blend.CUT.ticks() : Blend.REST.ticks(), now, walk);
     }
 
     /** The feet hold the body in another way. */
@@ -128,10 +154,10 @@ public final class HalfMix {
     public double since() { return past.since(seams.changed()); }
 
     /** Nothing plays, and nothing of what did is left. */
-    public boolean still(double now) { return state.feet == null && state.hands == null && seams.over(now); }
+    public boolean still(double now) { return state.feet == null && state.hands == null && state.rest == null && seams.over(now); }
 
-    private static State with(Playing feet, Playing hands, HandsShare share, double now) {
-        return new State(feet, hands, share,
+    private State with(Playing feet, Playing hands, HandsShare share, double now) {
+        return new State(feet, hands, state.rest, share,
                 feet != null && hands != null && !share.opens(feet.clip.elapsedTicks(now), hands.clip.clip()));
     }
 
@@ -146,7 +172,7 @@ public final class HalfMix {
         float left = next.hands == null ? 0 : next.hands.clip.untilContact(now) - Blend.BEFORE_CONTACT;
         float arms = left >= 1 ? Math.min(ticks, left) : ticks;
         // From lying to upright in what is left of a blow would be a jump, and the blow does not need it.
-        boolean rises = old.share == HandsShare.GLIDE || next.share == HandsShare.GLIDE;
+        boolean rises = old.share == HandsShare.GLIDE || next.share == HandsShare.GLIDE || getsUp(old, next, now, walk);
         seams.change(now, part -> rises && BodyHalf.of(part) == BodyHalf.FEET ? Math.max(arms, Blend.STANCE.ticks()) : arms, (part, t) -> seen(drawn(old), part, t, walk), (part, t) -> plain(old, part, t, walk),
                 (part, t) -> plain(next, part, t, walk));
         state = next;
@@ -156,6 +182,14 @@ public final class HalfMix {
             loweredAtFirst = lower(now, walk);
             loweringAtFirst = (lower(now + SOON, walk) - loweredAtFirst) / SOON;
         }
+    }
+
+    /** Something other than the feet takes them out of where they were down. A roll is round by then, and its strike goes on with it. */
+    private boolean getsUp(State old, State next, double now, float walk) {
+        boolean theirs = next.feet != null && next.feet != old.feet;
+        if (theirs || old.share == HandsShare.ROLL || next.share == HandsShare.ROLL) return false;
+        PartPose gap = seen(drawn(old), Part.ROOT, now, walk).add().plus(plain(next, Part.ROOT, now, walk).add(), -1).unwound();
+        return gap.offY() > DOWN || Math.abs(gap.rotX()) > LEANING;
     }
 
     private float lower(double now, float walk) {
@@ -178,7 +212,7 @@ public final class HalfMix {
         Playing hands = s.curled ? null : s.hands;
         float feetKeep = s.feet == null ? 0 : s.feet.clip.keepsLegs(now);
         float handsLegs = hands == null || !s.share.legs() ? 0 : handsLegs(hands, s.feet, feetKeep, now, walk);
-        Seen none = Seen.nothing(part.defaultMode());
+        Seen none = atRest(s, part, now, walk);
         Seen feet = s.feet == null ? none : s.feet.at(part, now);
         if (BodyHalf.of(part) == BodyHalf.FEET) {
             Seen below = none.under(feet, feetLegs);
@@ -190,12 +224,37 @@ public final class HalfMix {
             return hands == null ? below : below.under(hands.at(part, now), hands.clip.clip().gesture() ? 1 : handsLegs);
         }
         if (hands == null) return feet;
+        if (s.rest != null && !hands.has(part)) return feet;
         Seen top = hands.at(part, now);
         // A dash that has pushed gives the other arm back little by little: it would wave alone while the strike goes on.
-        if (hands.free(part) && s.feet != null && !s.share.freeArm()) return feet.under(top, 1 - feetKeep);
+        if (hands.free(part) && s.feet != null && !s.share.freeArm()) {
+            return (s.keeps(part) ? held(s, part, now, walk) : feet).under(top, 1 - feetKeep);
+        }
         if (part != Part.BODY) return top;
-        float turned = HIPS_IN_TORSO * (1 - handsLegs) * around(hands.at(Part.ROOT, now).add().rotY());
-        return feet.under(new Seen(null, top.add().plus(new PartPose(0, turned, 0, 0, 0, 0), 1), top.share()), s.share.torso());
+        PartPose hips = hands.at(Part.ROOT, now).add();
+        PartPose turned = new PartPose(around(hips.rotX()), around(hips.rotY()), around(hips.rotZ()), 0, 0, 0);
+        return feet.under(new Seen(null, top.add().plus(turned, HIPS_IN_TORSO * (1 - handsLegs)), top.share()), s.share.torso());
+    }
+
+    /** What is under whatever plays: the body at rest, as far as walking leaves it be. */
+    private static Seen atRest(State s, Part part, double now, float walk) {
+        Seen nothing = Seen.nothing(part.defaultMode());
+        if (s.rest == null || !s.rest.has(part)) return nothing;
+        float still = Layer.UPPER.legWeight(walk);
+        float over = BodyHalf.of(part) == BodyHalf.FEET || part == Part.BODY || part == Part.HEAD ? still
+                : still + (1 - still) * (s.rest.free(part) ? FREE : ARMED);
+        return nothing.under(s.rest.at(part, now), over);
+    }
+
+    /** The arm of a hand that holds on, which stays there although the torso goes with the strike. */
+    private static Seen held(State s, Part part, double now, float walk) {
+        boolean left = part == Part.LEFT_ARM || part == Part.LEFT_FOREARM;
+        Seen upper = s.feet.at(left ? Part.LEFT_ARM : Part.RIGHT_ARM, now);
+        Seen fore = s.feet.at(left ? Part.LEFT_FOREARM : Part.RIGHT_FOREARM, now);
+        Arm arm = new Arm(upper.set(), fore.set(), left ? 1 : -1)
+                .keeping(s.feet.at(Part.BODY, now).add(), plain(s, Part.BODY, now, walk).add());
+        boolean isUpper = part == Part.LEFT_ARM || part == Part.RIGHT_ARM;
+        return new Seen(isUpper ? arm.upper() : arm.fore(), (isUpper ? upper : fore).add(), 1);
     }
 
     /**
